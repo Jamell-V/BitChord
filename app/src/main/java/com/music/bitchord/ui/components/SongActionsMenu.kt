@@ -320,6 +320,15 @@ fun SongActionsMenu(
         // ride in this group rather than one of their own because for a
         // device file they can all be absent, and a group may not be empty.
         if (startsGroup()) IosMenuSeparator()
+        onAiDj?.let {
+            ActionRow(
+                icon = SfIcons.AutoAwesome,
+                label = if (aiDjOn) "Stop AI DJ" else "AI DJ",
+                description = if (aiDjOn) "Playing the best 40 seconds of new songs" else "Best 40 seconds of new songs, picked for you",
+                accent = palette.accent,
+                onClick = it,
+            )
+        }
         ActionRow(
             icon = SfIcons.Radio,
             label = stringResource(R.string.start_radio),
@@ -389,7 +398,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onAiDj != null) {
+        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -401,15 +410,6 @@ fun SongActionsMenu(
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
-            onAiDj?.let {
-                ActionRow(
-                    icon = SfIcons.AutoAwesome,
-                    label = if (aiDjOn) "Stop AI DJ" else "AI DJ",
-                    description = if (aiDjOn) "Playing the best 40 seconds of new songs" else "Best 40 seconds of new songs, picked for you",
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
             onAutomixOverview?.let {
                 ActionRow(
                     icon = SfIcons.GraphicEq,

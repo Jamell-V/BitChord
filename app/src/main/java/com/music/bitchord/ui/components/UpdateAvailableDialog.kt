@@ -95,7 +95,7 @@ fun UpdateAvailableDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(36.dp)
+    val shape = RoundedCornerShape(26.dp)
     val primary = MaterialTheme.colorScheme.primary
 
     Box(
@@ -112,7 +112,7 @@ fun UpdateAvailableDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 40.dp)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
                 .clickable(
@@ -125,7 +125,7 @@ fun UpdateAvailableDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(84.dp)
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(Color(0xFF1B1118), Color(0xFF09070B)),
@@ -137,12 +137,12 @@ fun UpdateAvailableDialog(
                     androidx.compose.foundation.Image(
                         painter = androidx.compose.ui.res.painterResource(R.drawable.ic_audiomix_logo),
                         contentDescription = null,
-                        modifier = Modifier.size(72.dp),
+                        modifier = Modifier.size(44.dp),
                     )
                     Text(
                         text = "AUDIOMIX",
-                        modifier = Modifier.padding(start = 16.dp),
-                        style = MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleLarge,
                         color = Color.White,
                     )
                 }
@@ -151,12 +151,12 @@ fun UpdateAvailableDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 20.dp, bottom = 22.dp),
+                    .padding(horizontal = 18.dp)
+                    .padding(top = 14.dp, bottom = 16.dp),
             ) {
                 Text(
                     text = "Audiomix $version",
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
@@ -167,8 +167,8 @@ fun UpdateAvailableDialog(
                         is AppUpdateChecker.DownloadState.Failed -> "Download failed"
                         else -> "A new version is available"
                     },
-                    modifier = Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
 
@@ -180,9 +180,9 @@ fun UpdateAvailableDialog(
                 }
                 Box(
                     Modifier
-                        .padding(top = 14.dp)
+                        .padding(top = 10.dp)
                         .fillMaxWidth()
-                        .height(8.dp)
+                        .height(6.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
                 ) {
@@ -191,7 +191,7 @@ fun UpdateAvailableDialog(
                         Box(
                             Modifier
                                 .fillMaxWidth(shown)
-                                .height(8.dp)
+                                .height(6.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(primary),
                         )
@@ -209,14 +209,14 @@ fun UpdateAvailableDialog(
                 if (!notes.isNullOrBlank()) {
                     Text(
                         text = "Changelog",
-                        modifier = Modifier.padding(top = 22.dp),
-                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(top = 12.dp),
+                        style = MaterialTheme.typography.titleMedium,
                         color = primary,
                     )
                     Box(
                         modifier = Modifier
                             .padding(top = 6.dp)
-                            .heightIn(max = 260.dp)
+                            .heightIn(max = 110.dp)
                             .verticalScroll(rememberScrollState()),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -238,7 +238,7 @@ fun UpdateAvailableDialog(
                     UpdateButton(
                         label = mainLabel,
                         filled = true,
-                        modifier = Modifier.padding(top = 20.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
                         onClick = when (state) {
                             is AppUpdateChecker.DownloadState.Ready -> onInstall
                             else -> onDownload
@@ -246,7 +246,7 @@ fun UpdateAvailableDialog(
                     )
                 }
                 Row(
-                    modifier = Modifier.padding(top = if (mainLabel != null) 10.dp else 22.dp),
+                    modifier = Modifier.padding(top = if (mainLabel != null) 8.dp else 14.dp),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                 ) {
                     UpdateButton(
@@ -279,8 +279,8 @@ private fun UpdateButton(
 ) {
     Box(
         modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .height(42.dp)
+            .clip(RoundedCornerShape(21.dp))
             .background(
                 if (filled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),

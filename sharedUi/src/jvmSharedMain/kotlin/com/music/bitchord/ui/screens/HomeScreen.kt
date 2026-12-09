@@ -53,6 +53,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -235,9 +237,6 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
-            if (onAiDj != null) {
-                item(key = "ai-dj") { AiDjCard(aiDjOn, aiDjBusy, onAiDj) }
-            }
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer) }
             }
@@ -1548,50 +1547,30 @@ private fun YearWidgetCard(
     }
 
     val info: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1, p2))),
-            ) {
-                if (song?.thumbnailUrl != null) {
-                    AsyncImage(
-                        model = song.thumbnailUrl,
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+        if (showSong == 1 || showArtist == 1) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = columnAlign) {
+                if (showSong == 1) {
+                    Text(
+                        song?.title ?: "Nothing playing",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = textAlign,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                } else {
-                    Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(34.dp))
                 }
-            }
-            if (showSong == 1 || showArtist == 1) {
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f), horizontalAlignment = columnAlign) {
-                    if (showSong == 1) {
-                        Text(
-                            song?.title ?: "Nothing playing",
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = textAlign,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (showArtist == 1) {
-                        Text(
-                            song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = textAlign,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = sub,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                if (showArtist == 1) {
+                    Text(
+                        song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = textAlign,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -1652,51 +1631,105 @@ private fun YearWidgetCard(
         }
     }
 
-    Column(
+    val base = MaterialTheme.colorScheme.background
+    val coverUrl = song?.thumbnailUrl
+    val zoom by transition.animateFloat(
+        initialValue = 1.25f,
+        targetValue = 1.45f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "zoom",
+    )
+    Box(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
             .fillMaxWidth()
-            .androidx_shadow(shape, p1)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.34f))
-            .drawBehind {
-                val f = if (fade == 0) drift else 0f
-                val base1 = if (fade == 1) accent else p1
-                val base2 = if (fade == 1) accent else p2
-                val c1 = androidx.compose.ui.graphics.lerp(base1, accent, f)
-                val c2 = androidx.compose.ui.graphics.lerp(base2, p1, f)
-                val c3 = androidx.compose.ui.graphics.lerp(accent, base2, f)
-                drawRect(
-                    androidx.compose.ui.graphics.Brush.linearGradient(
-                        colors = listOf(c1.copy(alpha = 0.62f), c2.copy(alpha = 0.34f), c3.copy(alpha = 0.50f)),
-                        start = androidx.compose.ui.geometry.Offset(size.width * f, 0f),
-                        end = androidx.compose.ui.geometry.Offset(size.width * (1f - f), size.height),
-                    ),
-                )
-            }
             .border(
                 1.5.dp,
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.98f), p1.copy(alpha = 0.35f), Color.White.copy(alpha = 0.70f)),
+                    listOf(Color.White.copy(alpha = 0.95f), accent.copy(alpha = 0.30f), Color.White.copy(alpha = 0.60f)),
                 ),
                 shape,
             )
-            .clickable { if (song != null) onOpenPlayer() else onReplay() }
-            .padding(22.dp),
+            .clickable { if (song != null) onOpenPlayer() else onReplay() },
     ) {
-        Text(
-            "REWIND ${data.year} \u00B7 %,d minutes  \u203A".format(data.minutes),
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReplay),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = sub,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(14.dp))
-        if (pos == 0) {
-            info(); bar(); controls()
-        } else {
-            bar(); controls(); Spacer(Modifier.height(14.dp)); info()
+        // The fade: the cover, enlarged, blurred and slowly drifting, melting
+        // into the page colour from the left and the bottom — no square, no edge.
+        Box(Modifier.matchParentSize().background(base)) {
+            if (coverUrl != null) {
+                AsyncImage(
+                    model = coverUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                        androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.45f) },
+                    ),
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            scaleX = zoom; scaleY = zoom
+                            translationX = (drift - 0.5f) * 40f
+                        }
+                        .blur(26.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+                )
+            }
+            // The colours drifting over it.
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val f = if (fade == 0) drift else 0f
+                    val a1 = if (fade == 1) accent else p1
+                    val a2 = if (fade == 1) accent else p2
+                    val c1 = androidx.compose.ui.graphics.lerp(a1, accent, f)
+                    val c2 = androidx.compose.ui.graphics.lerp(a2, p1, f)
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            colors = listOf(c1.copy(alpha = if (coverUrl != null) 0.30f else 0.70f), c2.copy(alpha = if (coverUrl != null) 0.12f else 0.40f)),
+                            start = androidx.compose.ui.geometry.Offset(size.width * f, 0f),
+                            end = androidx.compose.ui.geometry.Offset(size.width * (1f - f), size.height),
+                        ),
+                    )
+                },
+            )
+            // Left to right: page colour (for the words) melting into the cover.
+            Box(
+                Modifier.matchParentSize().background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        0f to base.copy(alpha = 0.90f),
+                        0.45f to base.copy(alpha = 0.55f),
+                        1f to base.copy(alpha = 0.04f),
+                    ),
+                ),
+            )
+            // Top and bottom melt into the page too.
+            Box(
+                Modifier.matchParentSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to base.copy(alpha = 0.55f),
+                        0.28f to Color.Transparent,
+                        0.62f to Color.Transparent,
+                        1f to base.copy(alpha = 0.92f),
+                    ),
+                ),
+            )
+        }
+        Column(Modifier.padding(22.dp)) {
+            Text(
+                "REWIND ${data.year} \u00B7 %,d minutes  \u203A".format(data.minutes),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReplay),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                color = sub,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(36.dp))
+            if (pos == 0) {
+                info(); bar(); controls()
+            } else {
+                bar(); controls(); Spacer(Modifier.height(14.dp)); info()
+            }
         }
     }
 }
