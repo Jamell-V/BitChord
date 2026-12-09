@@ -1533,21 +1533,23 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             row("Soft background", "background", "peach", "glow", "drifting", "dial") {
+                val on = com.music.bitchord.ui.Customize.softBackground.collectAsStateWithLifecycle().value == 1
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
                     title = "Soft drifting background",
                     subtitle = "Slow peach colours moving behind every page, like Dial",
-                    trailing = { IosSwitch(checked = pick("soft_background") == 1, onCheckedChange = { AppSettings.setCustom("soft_background", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("soft_background", if (pick("soft_background") == 1) 0 else 1) },
+                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("soft_background", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("soft_background", if (on) 0 else 1) },
                 )
             }
             row("Falling dots", "rain", "dots", "particles", "effects", "snow") {
+                val on = com.music.bitchord.ui.Customize.fallingDots.collectAsStateWithLifecycle().value == 1
                 SettingsRow(
                     icon = Icons.Rounded.Palette,
                     title = "Falling dots",
                     subtitle = "A light fall of soft dots over the background",
-                    trailing = { IosSwitch(checked = pick("falling_dots") == 1, onCheckedChange = { AppSettings.setCustom("falling_dots", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("falling_dots", if (pick("falling_dots") == 1) 0 else 1) },
+                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("falling_dots", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("falling_dots", if (on) 0 else 1) },
                 )
             }
             val themeTitle = stringResource(R.string.theme)
