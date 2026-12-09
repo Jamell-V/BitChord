@@ -42,7 +42,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -125,9 +124,6 @@ fun ReplayYearStories(
     var ready by remember { mutableStateOf(false) }
     var muted by remember { mutableStateOf(readMuted(context)) }
     var progress by remember { mutableFloatStateOf(0f) }
-    // Saving the story as a video: records the screen while it plays through once, from the first card.
-    var recorder by remember { mutableStateOf<ReplayRecorder?>(null) }
-    var recordKey by remember { mutableIntStateOf(0) }
 
     // Off screen (home, another app, the screen locked) the story stops where
     // it is, music and all, as if a finger were on the card, and carries on
@@ -214,21 +210,12 @@ fun ReplayYearStories(
         goTo(index + if (ahead) 1 else -1)
     }
 
-    LaunchedEffect(index, held, paused, hidden, ready, recordKey) {
+    LaunchedEffect(index, held, paused, hidden, ready) {
         if (!ready || held || paused || hidden) return@LaunchedEffect
         val remaining = ((1f - progress) * PAGE_MS).toInt().coerceAtLeast(0)
         animate(progress, 1f, animationSpec = tween(remaining, easing = LinearEasing)) { value, _ -> progress = value }
         // The last card waits out its time and then closes, as the Replay story does.
         if (index == slides.lastIndex) {
-            val rec = recorder
-            if (rec != null) {
-                recorder = null
-                delay(300)
-                scope.launch {
-                    val file = withContext(kotlinx.coroutines.Dispatchers.Default) { rec.finish() }
-                    if (file != null) saveAndShareReplayVideo(context, file)
-                }
-            }
             onClose()
         } else {
             goTo(index + 1)
@@ -239,7 +226,10 @@ fun ReplayYearStories(
 
     // The backdrop runs full screen, one piece with the card's own mesh, so no
     // seam shows where the story frame ends; the card sits on it, inside the safe area.
-    Box(Modifier.fillMaxSize().then(rememberReplayCapture(recorder))) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily),
+    ) {
+    Box(Modifier.fillMaxSize()) {
     YearBackdrop(slide, palette)
     Box(
         Modifier
@@ -310,56 +300,13 @@ fun ReplayYearStories(
                         writeMuted(context, muted)
                     },
                     onClose = onClose,
+                    onShare = { onShare(slide) },
+                    showShare = ready,
                 )
 
-                if (ready && recorder == null) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 72.dp, bottom = 18.dp)
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable {
-                                if (android.os.Build.VERSION.SDK_INT < 29) {
-                                    android.widget.Toast.makeText(context, "Saving a video needs Android 10 or newer.", android.widget.Toast.LENGTH_LONG).show()
-                                } else {
-                                    recorder = ReplayRecorder(context.applicationContext)
-                                    goTo(0)
-                                    recordKey++
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Videocam,
-                            contentDescription = "Save as video",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                if (ready && recorder == null) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 18.dp)
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable { onShare(slide) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.IosShare,
-                            contentDescription = stringResource(R.string.share_my_replay),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
             }
         }
+    }
     }
     }
 }
@@ -447,6 +394,8 @@ private fun YearChrome(
     muted: Boolean,
     onMute: () -> Unit,
     onClose: () -> Unit,
+    onShare: () -> Unit = {},
+    showShare: Boolean = true,
     /**
      * For the shared picture: only the name, where it sits on the story. The
      * buttons and segments keep their room, invisible, so the card below them
@@ -456,26 +405,8 @@ private fun YearChrome(
 ) {
     val controls = if (still) Modifier.alpha(0f) else Modifier
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp).then(controls),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = stringResource(if (muted) R.string.replay_year_unmute else R.string.replay_year_mute),
-                tint = Color.White,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onMute).padding(4.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.close_replay),
-                tint = Color.White,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onClose).padding(4.dp),
-            )
-        }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
+        // The progress dashes sit on top, as on any story.
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = controls) {
             repeat(count) { i ->
                 // Only the current segment reads the clock, so only it redraws per frame.
@@ -486,7 +417,8 @@ private fun YearChrome(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
+        // Then the title with share, sound and close beside it.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Replay ${year % 100}",
@@ -495,19 +427,30 @@ private fun YearChrome(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = "Audiomix",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W700,
-                color = Color.White.copy(alpha = 0.9f),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = controls) {
+                if (showShare) {
+                    Icon(
+                        imageVector = Icons.Rounded.IosShare,
+                        contentDescription = stringResource(R.string.share_my_replay),
+                        tint = Color.White,
+                        modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onShare).padding(6.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Icon(
+                    imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = stringResource(if (muted) R.string.replay_year_unmute else R.string.replay_year_mute),
+                    tint = Color.White,
+                    modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onMute).padding(6.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.close_replay),
+                    tint = Color.White,
+                    modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp),
+                )
+            }
         }
     }
 }
@@ -547,6 +490,9 @@ private fun paletteFor(year: ReplayYear, slide: YearSlide): com.music.bitchord.u
 internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifier = Modifier) {
     val palette = paletteFor(year, slide)
     val clock = remember { SlideClock({ PAGE_MS }, reduceMotion = false) }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily),
+    ) {
     Box(modifier.background(Color(0xFF17171A))) {
         YearBackdrop(slide, palette, live = false)
         androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
@@ -562,6 +508,7 @@ internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifie
             onClose = {},
             still = true,
         )
+    }
     }
 }
 

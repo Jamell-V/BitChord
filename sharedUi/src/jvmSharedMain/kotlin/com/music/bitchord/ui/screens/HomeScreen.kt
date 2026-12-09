@@ -281,7 +281,7 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(6) + (10 until 10 + REPLAY_DESIGN_COUNT)
+                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9)
                                                     val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
                                                     val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
                                                     custom.yearCard.value = order[to]
@@ -1410,11 +1410,17 @@ private fun YearInMusicCard(
     val custom = com.music.bitchord.ui.Customize
     val chart by custom.yearChart.collectAsState()
     val palette by custom.yearColors.collectAsState()
-    val rawCardStyle by custom.yearCard.collectAsState()
-    // The older card looks are gone; anyone still on one gets the first new design.
-    val cardStyle = if (rawCardStyle == 6 || rawCardStyle >= 10) rawCardStyle else 10
+    val cardStyle by custom.yearCard.collectAsState()
+    val dynamic by custom.replayDynamic.collectAsState()
     val accent = MaterialTheme.colorScheme.primary
-    val (p1, p2) = when (palette) {
+    val cover = data.topArtistCover ?: data.topSongCover ?: data.topAlbumCover
+    val coverColours = com.music.bitchord.ui.player.rememberArtworkColors(if (dynamic == 1) cover else null).colors
+    val (p1, p2) = if (dynamic == 1 && cover != null && coverColours.size >= 2) {
+        // Dynamic colours: the card takes the colours of the cover it shows.
+        val a = coverColours[0]
+        val b = coverColours.getOrElse(1) { a }
+        (if (a.luminance() > 0.85f) a.copy(alpha = 1f).let { Color(it.red * 0.8f, it.green * 0.8f, it.blue * 0.8f) } else a) to b
+    } else when (palette) {
         0 -> accent to accent.copy(alpha = 0.6f)
         2 -> Color(0xFF06B6D4) to Color(0xFF2563EB)
         3 -> Color(0xFF34D399) to Color(0xFF059669)
@@ -1452,10 +1458,6 @@ private fun YearInMusicCard(
         }
         return
     }
-    if (cardStyle >= 10) {
-        ReplayDesignCard(cardStyle - 10, data, onClick, shape, sizeFrac, sizeH.dp)
-        return
-    }
     if (cardStyle >= 7) {
         YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface, shape, sizeFrac, sizeH.dp)
         return
@@ -1470,6 +1472,7 @@ private fun YearInMusicCard(
                 .height(sizeH.dp)
                 .clip(shape)
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1.copy(alpha = 0.30f), p2.copy(alpha = 0.12f))))
+                .replayShine()
                 .clickable(onClick = onClick)
                 .padding(horizontal = 18.dp, vertical = 16.dp),
         ) {
@@ -1502,6 +1505,7 @@ private fun YearInMusicCard(
             .height(sizeH.dp)
             .clip(shape)
             .background(fill)
+            .replayShine()
             .then(
                 if (cardStyle == 4) Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape) else Modifier,
             )
@@ -2114,6 +2118,7 @@ private fun YearExtraCard(
             .height(sizeMin)
             .clip(shape)
             .background(fill)
+            .replayShine()
             .border(1.dp, ink.copy(alpha = 0.14f), shape)
             .clickable(onClick = onClick)
             .padding(22.dp),

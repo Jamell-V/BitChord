@@ -70,6 +70,9 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     val layer = rememberGraphicsLayer()
     var picture by remember { mutableStateOf<Bitmap?>(null) }
     var saved by remember { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
+    var madeCards by remember { mutableStateOf(0) }
+    var videoSaved by remember { mutableStateOf(false) }
 
     LaunchedEffect(year, slide) {
         // The covers on the card come from the image cache, but a frame or
@@ -144,9 +147,44 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
         Spacer(Modifier.height(22.dp))
 
         val ready = picture != null
+        if (making) {
+            Text(
+                text = "Making your video… $madeCards of ${year.slides.size}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 12.dp).align(Alignment.CenterHorizontally),
+            )
+            VideoMaker(
+                year = year,
+                onCard = { madeCards = it },
+                onDone = { file ->
+                    making = false
+                    scope.launch {
+                        val ok = file != null && saveReplayVideo(context, file)
+                        videoSaved = ok
+                        file?.delete()
+                        android.widget.Toast.makeText(
+                            context,
+                            if (ok) "Video saved to Movies/Audiomix" else "Couldn\u2019t make the video on this phone.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                },
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ShareAction(
-                label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
+                label = if (videoSaved) "Video saved" else if (making) "Making…" else "Save video",
+                icon = Icons.Rounded.Download,
+                accent = false,
+                enabled = ready && !making && !videoSaved && android.os.Build.VERSION.SDK_INT >= 29,
+                modifier = Modifier.weight(1f),
+            ) {
+                madeCards = 0
+                making = true
+            }
+            ShareAction(
+                label = if (saved) stringResource(R.string.saved) else "Save picture",
                 icon = Icons.Rounded.Download,
                 accent = false,
                 enabled = ready && !saved,
@@ -171,6 +209,53 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                     onDismiss()
                 }
             }
+        }
+    }
+}
+
+/**
+ * Draws each card of the year in turn, off to the side at a tenth of the size,
+ * and feeds the finished frames to a recorder. Takes a few seconds per card
+ * for the covers to settle, so the whole video is ready in well under a minute.
+ */
+@Composable
+private fun VideoMaker(year: ReplayYear, onCard: (Int) -> Unit, onDone: (java.io.File?) -> Unit) {
+    val context = LocalContext.current
+    val layer = rememberGraphicsLayer()
+    var at by remember { mutableStateOf(0) }
+    val recorder = remember { ReplayRecorder(context.applicationContext) }
+    LaunchedEffect(Unit) {
+        var prev: Bitmap? = null
+        var pushed = 0
+        for (i in year.slides.indices) {
+            at = i
+            delay(SETTLE_MS)
+            val frame = runCatching {
+                layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+            }.getOrNull() ?: continue
+            runCatching { recorder.pushCard(frame, prev) }
+            prev = frame
+            pushed++
+            onCard(i + 1)
+        }
+        val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (pushed > 0) recorder.finish() else null
+        }
+        if (file == null) recorder.discard()
+        onDone(file)
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).clipToBounds()) {
+        androidx.compose.runtime.key(at) {
+            YearCardStill(
+                year = year,
+                slide = year.slides[at],
+                modifier = Modifier
+                    .requiredSize(CARD_WIDTH.dp, CARD_HEIGHT.dp)
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    },
+            )
         }
     }
 }

@@ -4887,8 +4887,9 @@ private fun BitChordApp(
                                 .fillMaxWidth()
                                 .then(miniSlide.mini { if (navAutoHide == 1) navAway else 0f }),
                             autoMixArtwork = miniArtwork,
+                            progress = { if (player.durationMs <= 0) 0f else player.position.positionMs.toFloat() / player.durationMs },
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(com.music.bitchord.ui.components.dockGap()))
                     }
                     FloatingBottomBar(
                         tabs = navTabs,

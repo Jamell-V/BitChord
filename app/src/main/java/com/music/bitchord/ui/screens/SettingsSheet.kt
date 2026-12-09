@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.icons.SfIcons
@@ -1208,6 +1209,7 @@ fun SettingsScreen(
         run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
+            if (shows(SettingsCategory.THEMES) && search.isBlank()) SettingsGroup(header = "Preview") { LiveLookPreview() }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
@@ -1219,7 +1221,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.GridView,
                         title = "Replay card design",
-                        subtitle = "21 designs for your year card on Home, with pictures from your own music. They all follow the Widget size.",
+                        subtitle = "Ten looks for your year card on Home. They all follow the Widget size.",
                     )
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
                 }
@@ -1234,6 +1236,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (shows(SettingsCategory.GLASS) && search.isBlank()) SettingsGroup(header = "Preview") { LiveLookPreview() }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {
                 row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {
                     SettingsRow(
@@ -1261,6 +1264,52 @@ fun SettingsScreen(
                         subtitle = "The bar slides away as you scroll down and returns when you scroll up. Switch off to keep it always in place.",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_auto_hide", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("nav_auto_hide", if (on) 0 else 1) },
+                    )
+                }
+            }
+            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Player card") {
+                row("One card", "merge", "one card", "join", "mini player", "bar", "navigation", "combine") {
+                    val on = pick("nav_merge") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Mini player and bar as one card",
+                        subtitle = "The mini player and the tabs share one card, with the progress bar on its edge",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_merge", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("nav_merge", if (on) 0 else 1) },
+                    )
+                }
+                row("Dynamic colours", "dynamic", "colour", "color", "cover", "mini player", "bar", "navigation", "tint") {
+                    val on = pick("nav_dynamic") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Dynamic colours",
+                        subtitle = "The bar and mini player take the colour of the song that is playing",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_dynamic", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("nav_dynamic", if (on) 0 else 1) },
+                    )
+                }
+                row("Card height", "height", "mini player", "card", "size", "taller") {
+                    SliderRow(
+                        icon = Icons.Rounded.FormatLineSpacing,
+                        title = "Card height",
+                        value = "${pick("mini_height")}dp",
+                        sliderValue = pick("mini_height").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("mini_height", it.roundToInt()) },
+                        valueRange = 3f..18f,
+                        steps = 0,
+                        subtitle = "How tall the mini player part of the card is",
+                    )
+                }
+                row("Progress bar", "progress", "bar", "mini player", "line", "dots", "glow", "seek") {
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Progress bar",
+                        subtitle = "How the song's progress shows on the card",
+                    )
+                    DesignChips(
+                        options = listOf("Off", "Line", "Glow", "Dots"),
+                        selected = pick("mini_progress"),
+                        onSelect = { AppSettings.setCustom("mini_progress", it) },
                     )
                 }
             }
@@ -2539,12 +2588,13 @@ fun SettingsScreen(
             row(appIconTitle, "icon", "launcher", "logo") {
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
                 SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
-                Row(
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AppIcon.entries.forEach { option ->
                         val selected = option == selectedIcon
@@ -3811,7 +3861,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         fun absorbedBy(host: SettingsCategory): Set<SettingsCategory> = when (host) {
             THEMES -> setOf(APPEARANCE, SIZE_TEXT)
             NAVIGATION -> setOf(GLASS)
-            HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS)
+            HOME_SCREEN -> setOf(YEAR_CARD, WIDGET)
+            PLAYER -> setOf(SONG_MIX, COVERS_LYRICS)
             PLAYBACK -> setOf(CONTENT_PREFERENCES)
             DOWNLOADS -> setOf(STORAGE, LOCAL_MUSIC)
             MISCELLANEOUS -> setOf(PERFORMANCE, LANGUAGE)
@@ -3825,7 +3876,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             THEMES -> "Themes"
             GLASS -> "Glass & Player"
             NAVIGATION -> "Navigation"
-            PLAYER -> "Player"
+            PLAYER -> "Player & Lyrics"
             HOME_SCREEN -> "Home"
             YEAR_CARD -> "Year in Music"
             WIDGET -> "Widget"
@@ -3833,7 +3884,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             COVERS_LYRICS -> "Covers & Lyrics"
             SIZE_TEXT -> "Size & Font"
             DOWNLOADS -> "Offline & Storage"
-            PLAYBACK -> "Music & Playback"
+            PLAYBACK -> "Playback"
             CONTENT_PREFERENCES -> "Music & Videos"
             APPEARANCE -> "Display"
             PERFORMANCE -> "Speed & Battery"
@@ -3864,9 +3915,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
-        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.PLAYER, SettingsCategory.DOWNLOADS),
-        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.NAVIGATION),
-        "Home" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.WIDGET),
+        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.NAVIGATION, SettingsCategory.HOME_SCREEN),
+        "Music" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.PLAYER, SettingsCategory.DOWNLOADS),
         "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.VPN, SettingsCategory.MISCELLANEOUS),
     )
     groups.forEach { (title, categories) ->
@@ -3936,17 +3986,17 @@ private val SettingsCategory.tint: Color
 
 private val SettingsCategory.blurb: String
     get() = when (this) {
-        SettingsCategory.THEMES -> "Spotify, Apple Music and Tidal looks, Replay card designs, colours"
+        SettingsCategory.THEMES -> "Looks, colours, Replay cards, size and font"
         SettingsCategory.GLASS -> "Glass style, mini player and bar size"
-        SettingsCategory.NAVIGATION -> "Bar style, hide on scroll, mini player and glass"
-        SettingsCategory.PLAYER -> "Lyrics, lyric animations and the music player"
-        SettingsCategory.HOME_SCREEN -> "Sections, picks size and song lists"
+        SettingsCategory.NAVIGATION -> "Bottom bar, mini player, height and progress bar"
+        SettingsCategory.PLAYER -> "Lyrics, animations, covers and song mix"
+        SettingsCategory.HOME_SCREEN -> "Sections, widget and your year card"
         SettingsCategory.YEAR_CARD -> "Your year card: style, chart and colours"
         SettingsCategory.WIDGET -> "The mini player widget on Home"
         SettingsCategory.SONG_MIX -> "AI mix length and discovery"
         SettingsCategory.COVERS_LYRICS -> "Cover corners and lyrics look"
         SettingsCategory.SIZE_TEXT -> "Screen size and font"
-        SettingsCategory.PLAYBACK -> "Automix, crossfade, sound and quality"
+        SettingsCategory.PLAYBACK -> "Automix, crossfade, sound, quality and content"
         SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
         SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
         SettingsCategory.APPEARANCE -> "Fonts, theme, screen size and glass"
@@ -4068,11 +4118,13 @@ private fun ThemePresets() {
     val accent by custom.accent.collectAsStateWithLifecycle()
     val dark by custom.darkStyle.collectAsStateWithLifecycle()
     val light by custom.lightStyle.collectAsStateWithLifecycle()
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(THEME_PRESETS.size) { i ->
+        (0 until THEME_PRESETS.size).forEach { i ->
             val p = THEME_PRESETS[i]
             val on = p.accent == accent && p.dark == dark && p.light == light
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -4352,11 +4404,13 @@ private fun settingsTileColor(title: String): Color =
 @Composable
 private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    Row(
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
         Modifier
-            .horizontalScroll(rememberScrollState())
+            .fillMaxWidth()
             .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
     ) {
         options.forEachIndexed { i, name ->
             val on = i == selected
@@ -4377,8 +4431,7 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
 
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring") +
-        com.music.bitchord.ui.screens.ReplayDesignNames
+    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring")
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val fills = listOf(
         listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
@@ -4391,53 +4444,30 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(surface, Color(0xFF8B5CF6).copy(alpha = 0.30f)),
         listOf(Color(0xFF2A1B3D), Color(0xFFFF2A86)),
         listOf(surface, Color(0xFF06B6D4).copy(alpha = 0.30f)),
-        listOf(Color(0xFFFFEEF3), Color(0xFFF7B9D6)),
-        listOf(Color(0xFF7A4A2A), Color(0xFF2A1A12)),
-        listOf(Color(0xFF223B9A), Color(0xFF4DA3F5)),
-        listOf(Color(0xFFFFB38A), Color(0xFF7C4DB0)),
-        listOf(Color(0xFF3A2A33), Color(0xFF1C1418)),
-        listOf(Color(0xFF6A4DB8), Color(0xFF4F7FD8)),
-        listOf(Color(0xFF1A1633), Color(0xFF7C5CFF)),
-        listOf(Color(0xFF3A2480), Color(0xFF9A5BD6)),
-        listOf(Color(0xFF4A2A9A), Color(0xFFFF8A3D)),
-        listOf(Color(0xFFFFE0A8), Color(0xFF6A4B8F)),
-        listOf(Color(0xFFF6F2FF), Color(0xFFD9E4FF)),
-        listOf(Color(0xFF15183A), Color(0xFFB65CFF)),
-        listOf(Color(0xFF2B1B66), Color(0xFF7B4FC9)),
-        listOf(Color(0xFFFFF1E6), Color(0xFFE4D2F4)),
-        listOf(Color(0xFF191540), Color(0xFF2A2468)),
-        listOf(Color(0xFF2E2250), Color(0xFFFF9BD0)),
-        listOf(Color(0xFFFBF8FF), Color(0xFFD9E6FF)),
-        listOf(Color(0xFF14123F), Color(0xFFD9707F)),
-        listOf(Color(0xFFFFF4F7), Color(0xFFF1E4FB)),
-        listOf(Color(0xFF2A1B66), Color(0xFF9A4FD0)),
     )
-    // Only the widget and the twenty new designs are offered; the older looks are gone.
-    val keep = listOf(6) + (10..29)
-    val shownNames = keep.map { names[it] }
-    val shownFills = keep.map { fills[it] }
-    val current = if (selected == 6 || selected >= 10) selected else 10
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(keep.size) { i ->
-            val on = keep[i] == current
+        names.indices.forEach { i ->
+            val on = i == selected
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
                         .size(width = 78.dp, height = 54.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(shownFills[i]))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
                         .border(
                             if (on) 3.dp else 1.dp,
                             if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
                             RoundedCornerShape(14.dp),
                         )
-                        .clickable { onSelect(keep[i]) },
+                        .clickable { onSelect(i) },
                 )
                 Text(
-                    shownNames[i],
+                    names[i],
                     modifier = Modifier.padding(top = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
@@ -4447,7 +4477,6 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
-
 
 @Composable
 private fun YearColourDots(selected: Int, onSelect: (Int) -> Unit) {
@@ -4499,11 +4528,13 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
         Color(0xFF08080C).copy(alpha = 0.78f),
         Color.White.copy(alpha = 0.10f),
     )
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(names.size) { i ->
+        names.indices.forEach { i ->
             val on = i == selected
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(

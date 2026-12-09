@@ -129,6 +129,14 @@ object Customize {
 
     /** 1: the bottom bar slides away while scrolling down; 0 keeps it in place. */
     val navAutoHide = MutableStateFlow(1)
+    /** The bar and mini player take the colour of the cover that is playing. */
+    val navDynamic = MutableStateFlow(1)
+    /** Mini player and bar as one card. */
+    val navMerge = MutableStateFlow(1)
+    /** Vertical padding of the mini player, in dp. */
+    val miniHeight = MutableStateFlow(8)
+    /** 0 off, 1 line, 2 glow, 3 dots. */
+    val miniProgress = MutableStateFlow(1)
 
     /** Widget look: 0 cover fade, 1..12 the template designs. */
     val widgetStyle = MutableStateFlow(0)
@@ -189,6 +197,10 @@ object Customize {
         "dj_voice" to djVoice,
         "dj_listen" to djListen,
         "nav_auto_hide" to navAutoHide,
+        "nav_dynamic" to navDynamic,
+        "nav_merge" to navMerge,
+        "mini_height" to miniHeight,
+        "mini_progress" to miniProgress,
         "widget_swipe" to widgetSwipe,
         "widget_mode_kind" to widgetModeKind,
         "soft_background" to softBackground,

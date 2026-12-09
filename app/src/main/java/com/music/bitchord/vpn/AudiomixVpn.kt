@@ -193,7 +193,7 @@ object AudiomixVpn {
         val errors = java.util.concurrent.ConcurrentHashMap<String, Int>()
         val loadable = ConcurrentLinkedQueue<VpnServer>()
         var unresolved = 0
-        val gate = Semaphore(10)
+        val gate = Semaphore(24)
         val jobs = candidates.map { raw ->
             scope.async {
                 gate.withPermit {
@@ -202,7 +202,7 @@ object AudiomixVpn {
                     if (server == null) {
                         unresolved++
                     } else {
-                        val ms = withTimeoutOrNull(12_000) {
+                        val ms = withTimeoutOrNull(9_000) {
                             try {
                                 Libv2ray.measureOutboundDelay(VpnLinks.config(server, 0), TEST_URL)
                             } catch (e: Throwable) {
@@ -220,7 +220,15 @@ object AudiomixVpn {
                 }
             }
         }
-        withTimeoutOrNull(35_000) { jobs.forEach { it.await() } }
+        // Wait for everything, but stop early once a few servers have answered.
+        val began = System.currentTimeMillis()
+        while (jobs.any { it.isActive }) {
+            val waited = System.currentTimeMillis() - began
+            if (waited > 70_000) break
+            if (results.size >= 4 && waited > 5_000) break
+            if (results.size >= 1 && waited > 25_000) break
+            delay(300)
+        }
         jobs.forEach { it.cancel() }
         var ranked = results.sortedBy { it.second }.take(5)
         // Nothing answered the quick test: try a few that at least loaded, by really connecting.
@@ -249,7 +257,7 @@ object AudiomixVpn {
         }
         lastFailure = when {
             ranked.isNotEmpty() -> "${ranked.size} servers answered but no data came through" + (startError?.let { " ($it)" } ?: "")
-            errors.isNotEmpty() -> "Tested ${tested.get()} servers, none answered (${errors.entries.maxByOrNull { it.value }?.key})"
+            errors.isNotEmpty() -> "Tested ${tested.get()} of ${candidates.size} servers, none answered. Most common: " + errors.entries.sortedByDescending { it.value }.take(2).joinToString(" | ") { "${it.value}\u00D7 ${it.key}" }
             unresolved > 0 && results.isEmpty() -> "Tested ${tested.get()} servers, none answered ($unresolved had no address)"
             else -> "Tested ${tested.get()} servers, none answered"
         }
@@ -301,7 +309,7 @@ object AudiomixVpn {
             .filter { !plainVless(it) }
             .distinctBy { it.host }
             .sortedBy { if (it.link.contains(":443") || it.link.contains(":8443")) 0 else 1 }
-            .take(80)
+            .take(150)
             .toList()
     }
 

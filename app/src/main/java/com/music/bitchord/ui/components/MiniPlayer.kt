@@ -371,6 +371,8 @@ fun MiniPlayer(
     animationsActive: Boolean = true,
     modifier: Modifier = Modifier,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
+    /** 0..1 along the song, for the progress line. */
+    progress: () -> Float = { 0f },
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -392,14 +394,24 @@ fun MiniPlayer(
     val navStyle by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     // Audiomix: the mini player wears the same look as the navigation bar.
     val navLook = if (spotify) null else miniNavLook(navStyle)
+    val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
+    val miniPad by com.music.bitchord.ui.Customize.miniHeight.collectAsStateWithLifecycle()
+    val miniProgress by com.music.bitchord.ui.Customize.miniProgress.collectAsStateWithLifecycle()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        DockState.miniShown.value = true
+        onDispose { DockState.miniShown.value = false }
+    }
+    androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
     val shape = when {
+        merged == 1 -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         spotify -> RoundedCornerShape(8.dp)
         navLook != null -> RoundedCornerShape(navLook.radius.dp)
         else -> RoundedCornerShape(percent = 50)
     }
     Box(
         modifier = modifier
-            .padding(horizontal = if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
+            .dockTint()
+            .padding(horizontal = if (navLook != null || merged == 1) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -415,7 +427,7 @@ fun MiniPlayer(
                 onBlocked = onBlockedControl,
             )
             .then(
-                if (navLook?.shadow == true) {
+                if (navLook?.shadow == true && merged != 1) {
                     Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.16f))
                 } else {
                     Modifier
@@ -423,7 +435,9 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (navLook != null && !navLook.light) {
+                if (merged == 1) {
+                    Modifier.background(MaterialTheme.colorScheme.surface)
+                } else if (navLook != null && !navLook.light) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
                     Modifier.background(if (spotifyLook == 3) Color(0xFF1C1C1E) else androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
@@ -453,7 +467,7 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .padding(
                     horizontal = ROW_PADDING_HORIZONTAL,
-                    vertical = ROW_PADDING_VERTICAL,
+                    vertical = miniPad.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -551,6 +565,11 @@ fun MiniPlayer(
                 )
             }
         }
+        MiniProgressLine(
+            style = miniProgress,
+            progress = progress,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 22.dp, bottom = 2.dp),
+        )
     }
 }
 

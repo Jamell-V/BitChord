@@ -185,7 +185,12 @@ fun FloatingBottomBar(
     onActiveTabTap: () -> Unit = {},
 ) {
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
-    if (style == 15 || style == 16) {
+    val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
+    @Suppress("NAME_SHADOWING")
+    val modifier = modifier.dockTint()
+    if (merged == 1) {
+        MergedBottomBar(tabs, selectedIndex, onTabSelected, onActiveTabTap, modifier)
+    } else if (style == 15 || style == 16) {
         SpotifyBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap, tidal = style == 16)
     } else if (style >= 3) {
         DesignBottomBar(style - 3, tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
@@ -453,7 +458,7 @@ private fun PillBottomBar(
 }
 
 @Composable
-private fun BottomBarItem(
+internal fun BottomBarItem(
     tab: BottomTab,
     selected: Boolean,
     glassSpec: AnimationSpec<Float>,

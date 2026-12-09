@@ -61,6 +61,37 @@ class ReplayRecorder(private val context: Context, private val fps: Int = 24) {
         muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     }
 
+    /**
+     * Holds one finished card on screen for about two seconds, fading in over
+     * [prev] and drifting slowly closer, paced in real time because the encoder
+     * stamps each frame with the moment it is posted.
+     */
+    suspend fun pushCard(card: Bitmap, prev: Bitmap?) {
+        if (codec == null) begin(card.width, card.height)
+        val s = surface ?: return
+        val total = fps * 2
+        val fade = if (prev == null) 0 else (fps * 0.4f).toInt()
+        val fadePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        for (n in 0 until total) {
+            val canvas = s.lockHardwareCanvas()
+            try {
+                val zoom = 1f + 0.05f * n / total
+                canvas.save()
+                canvas.scale(zoom, zoom, w / 2f, h / 2f)
+                canvas.drawBitmap(card, null, Rect(0, 0, w, h), paint)
+                if (prev != null && n < fade) {
+                    fadePaint.alpha = (255 * (1f - n / fade.toFloat())).toInt().coerceIn(0, 255)
+                    canvas.drawBitmap(prev, null, Rect(0, 0, w, h), fadePaint)
+                }
+                canvas.restore()
+            } finally {
+                s.unlockCanvasAndPost(canvas)
+            }
+            drain(false)
+            delay(frameMs)
+        }
+    }
+
     fun push(bitmap: Bitmap) {
         if (codec == null) begin(bitmap.width, bitmap.height)
         val s = surface ?: return
@@ -128,6 +159,25 @@ class ReplayRecorder(private val context: Context, private val fps: Int = 24) {
         file.delete()
     }
 }
+
+/** Copies the finished video into the phone's Movies folder; true when it is there. */
+suspend fun saveReplayVideo(context: Context, file: File): Boolean {
+    val uri = withContext(Dispatchers.IO) { copyToMovies(context, file, delete = false) }
+    return uri != null
+}
+
+private fun copyToMovies(context: Context, file: File, delete: Boolean): android.net.Uri? = runCatching {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@runCatching null
+    val values = ContentValues().apply {
+        put(MediaStore.Video.Media.DISPLAY_NAME, "Audiomix Replay ${System.currentTimeMillis()}.mp4")
+        put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+        put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Audiomix")
+    }
+    val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
+    context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+    if (delete) file.delete()
+    uri
+}.getOrNull()
 
 /** Copies the finished video into the phone's Movies folder and opens the share sheet. */
 suspend fun saveAndShareReplayVideo(context: Context, file: File) {

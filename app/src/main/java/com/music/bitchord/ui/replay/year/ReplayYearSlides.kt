@@ -181,7 +181,6 @@ private fun ColumnScope.Opener(year: ReplayYear, accent: Color, confetti: List<C
                 Text(
                     text = digit.toString(),
                     style = huge(112.sp).copy(
-                        fontFamily = YearDigits,
                         shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 6f), blurRadius = 28f),
                     ),
                     color = Color.White,
@@ -317,7 +316,6 @@ private fun CoverWall(year: ReplayYear, start: Long, modifier: Modifier) {
  * (its W900 falls back to that), which is too light for the one word the
  * story opens on.
  */
-private val YearDigits = FontFamily(Font(R.font.sf_pro_display_heavy, FontWeight.W900))
 
 private val WALL_COVER = 96.dp
 private val WALL_GAP = 10.dp

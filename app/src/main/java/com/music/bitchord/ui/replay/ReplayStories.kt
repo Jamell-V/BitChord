@@ -299,6 +299,9 @@ private fun Stage(
     artwork: String?,
     page: ReplayStoryPage,
 ) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily),
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -359,7 +362,9 @@ private fun Stage(
             current = current,
             progress = progress.value,
             onClose = onClose,
+            onShare = { onShare(page) },
         )
+    }
     }
 }
 
@@ -378,21 +383,10 @@ private fun StoryChrome(
     current: Int,
     progress: Float,
     onClose: () -> Unit,
+    onShare: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.close_replay),
-                tint = Color.White,
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onClose)
-                    .padding(4.dp),
-            )
-        }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(count) { index ->
                 Segment(
@@ -405,12 +399,9 @@ private fun StoryChrome(
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                // "Replay'26" for a year, which is the shape everyone knows this
-                // by. A month or "All time" has no two-digit form and is spelt
-                // out rather than truncated into nonsense.
                 text = if (label.length == 4 && label.all { it.isDigit() }) {
                     "Replay ${label.takeLast(2)}"
                 } else {
@@ -421,19 +412,18 @@ private fun StoryChrome(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            // The mark and the word together, the way the card carries it.
             Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
+                imageVector = Icons.Rounded.IosShare,
+                contentDescription = stringResource(R.string.share_my_replay),
+                tint = Color.White,
+                modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onShare).padding(6.dp),
             )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = "Audiomix",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W700,
-                color = Color.White.copy(alpha = 0.9f),
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.close_replay),
+                tint = Color.White,
+                modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp),
             )
         }
     }
@@ -486,29 +476,6 @@ private fun StoryPage(
                     ReplayStoryPage.HABITS -> Habits(summary, headline)
                     ReplayStoryPage.SUMMARY -> Recap(summary, headline)
                 }
-            }
-        }
-        // The share button is on every card, not only the last one: the card
-        // somebody wants to send is whichever one surprised them, and making
-        // them sit through the rest to reach a button is how a share doesn't
-        // happen. It sends *this* card — the one being looked at — because that
-        // is the one that prompted the tap; the whole-Replay picture is what the
-        // button at the foot of the Replay page produces.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f))
-                    .clickable { onShare(page) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.IosShare,
-                    contentDescription = stringResource(R.string.share_my_replay),
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
             }
         }
     }
@@ -921,7 +888,7 @@ internal fun MeshPalette.rotated(degrees: Float): MeshPalette {
  * segments and the two words, measured rather than guessed at because the
  * chrome is drawn over the pager and cannot push anything down.
  */
-internal val CHROME_HEIGHT = 96.dp
+internal val CHROME_HEIGHT = 64.dp
 
 /** How far down a chart a card goes. */
 private const val STORY_ROWS = 5
