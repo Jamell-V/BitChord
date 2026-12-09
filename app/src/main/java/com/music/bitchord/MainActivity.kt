@@ -931,8 +931,17 @@ private fun BitChordApp(
     LaunchedEffect(updateDownload) {
         if (updateDownload is AppUpdateChecker.DownloadState.Ready) showUpdateDialog = true
     }
-    LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
+    // Audiomix: ask GitHub again every time the app comes back to the screen, so a
+    // new release shows its popup without having to kill the app first.
+    val updateScope = rememberCoroutineScope()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) {
+        updateScope.launch { AppUpdateChecker.check() }
+    }
+    var updateShownFor by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(updateNotice?.version) {
+        val v = updateNotice?.version
+        if (v != null && updateShownFor != v) {
+            updateShownFor = v
             updateDialogShown = true
             showUpdateDialog = true
         }
