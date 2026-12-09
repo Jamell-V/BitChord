@@ -76,6 +76,9 @@ object Customize {
     /** The mini player at the bottom: 1 shown. */
     val showMiniPlayer = MutableStateFlow(1)
 
+    /** Widget card's progress bar: 0 line, 1 thick, 2 dots, 3 wave, 4 bars, 5 none. */
+    val yearProgress = MutableStateFlow(0)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "accent" to accent,
@@ -102,6 +105,7 @@ object Customize {
         "year_card" to yearCard,
         "glass_style" to glassStyle,
         "show_mini_player" to showMiniPlayer,
+        "year_progress" to yearProgress,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
@@ -129,4 +133,13 @@ data class YearInMusic(
     val topArtist: String?,
     /** Minutes per month, January first. */
     val months: List<Long>,
+)
+
+/** Audiomix: what the Widget year card needs to act as a mini player. */
+class YearPlayerControls(
+    /** 0..1 along the current song, read while drawing so it never recomposes Home. */
+    val progress: () -> Float,
+    val onPlayPause: () -> Unit,
+    val onNext: () -> Unit,
+    val onPrevious: () -> Unit,
 )

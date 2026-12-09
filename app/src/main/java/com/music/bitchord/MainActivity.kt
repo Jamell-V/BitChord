@@ -3742,6 +3742,15 @@ private fun BitChordApp(
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 yearInMusic = yearInMusic,
                                 onYearClick = { navigator.push(AppRoute.Replay) },
+                                yearPlayer = com.music.bitchord.ui.YearPlayerControls(
+                                    progress = {
+                                        val d = player.durationMs
+                                        if (d > 0) (player.position.positionMs.toFloat() / d) else 0f
+                                    },
+                                    onPlayPause = { togglePlayPause() },
+                                    onNext = { controller?.seekToNextMediaItem() },
+                                    onPrevious = { controller?.seekToPrevious() },
+                                ),
                                 onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },

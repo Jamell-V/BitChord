@@ -1308,6 +1308,15 @@ fun SettingsScreen(
                     SettingsRow(icon = Icons.Rounded.GridView, title = "Card style", subtitle = "How your year looks on Home")
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
                 }
+                row("Widget progress bar", "year", "widget", "progress", "bar", "player", "rewind") {
+                    SettingsRow(icon = Icons.Rounded.Palette, title = "Widget progress bar", subtitle = "Shown on the Widget card's mini player")
+                    SegmentedControl(
+                        options = listOf("Line", "Thick", "Dots", "Wave", "Bars", "None"),
+                        selectedIndex = pick("year_progress"),
+                        onSelect = { AppSettings.setCustom("year_progress", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
                     SegmentedControl(
