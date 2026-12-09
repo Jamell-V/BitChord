@@ -116,6 +116,11 @@ object Customize {
     val widgetWidth = MutableStateFlow(100)
     val widgetCorner = MutableStateFlow(36)
 
+    /** The voice AI DJ: shown on Home (1), talks (1), listens (1). */
+    val djHostShow = MutableStateFlow(1)
+    val djVoice = MutableStateFlow(1)
+    val djListen = MutableStateFlow(1)
+
     /** Lyric animation: 0 classic, 1 zoom, 2 slide, 3 focus fade, 4 rise, 5 tilt, 6 bounce, 7 soft blur. */
     val lyricsAnim = MutableStateFlow(0)
 
@@ -173,6 +178,9 @@ object Customize {
         "nav_style" to navStyle,
         "widget_style" to widgetStyle,
         "lyrics_anim" to lyricsAnim,
+        "dj_host_show" to djHostShow,
+        "dj_voice" to djVoice,
+        "dj_listen" to djListen,
         "nav_auto_hide" to navAutoHide,
         "widget_swipe" to widgetSwipe,
         "widget_mode_kind" to widgetModeKind,

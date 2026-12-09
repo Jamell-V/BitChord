@@ -1512,6 +1512,38 @@ fun SettingsScreen(
                     toggle("widget_keep_mini", "Keep the mini player too", "The widget turns the bottom mini player off on Home. Switch on to show both.", Icons.Rounded.MusicNote)
                 }
             }
+            if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI DJ") {
+                row("AI DJ on Home", "dj", "ai", "host", "voice", "home", "show") {
+                    val on = pick("dj_host_show") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "AI DJ on Home",
+                        subtitle = "A blue card on Home. Tap it and the DJ talks, then plays your favourites with a few new songs.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_host_show", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("dj_host_show", if (on) 0 else 1) },
+                    )
+                }
+                row("DJ talks", "dj", "voice", "speak", "talk") {
+                    val on = pick("dj_voice") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.MusicNote,
+                        title = "DJ talks",
+                        subtitle = "Introduces songs between tracks in the phone\u2019s own voice.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_voice", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("dj_voice", if (on) 0 else 1) },
+                    )
+                }
+                row("DJ listens", "dj", "listen", "microphone", "mic", "speech") {
+                    val on = pick("dj_listen") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Mic,
+                        title = "DJ listens",
+                        subtitle = "Tap the mic on the card and say skip, like, more like this, something different or stop. Needs the microphone.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_listen", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("dj_listen", if (on) 0 else 1) },
+                    )
+                }
+            }
             if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI mixes") {
                 row("Song Mix length", "mix", "songs", "length", "ai") {
                     SettingsRow(icon = Icons.Rounded.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
@@ -3962,6 +3994,33 @@ private val THEME_PRESETS = listOf(
         AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.ALLO)
         AppSettings.setCustom("glass_style", 1)
         AppSettings.setCustom("year_progress", 3)
+        AppSettings.setCustom("soft_background", 0)
+        AppSettings.setCustom("falling_dots", 0)
+    },
+    ThemePreset("Spotify", 8, 0, 0, com.music.bitchord.data.settings.ThemeMode.DARK, 3, listOf(Color(0xFF121212), Color(0xFF1ED760))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.DEFAULT)
+        AppSettings.setCustom("glass_style", 0)
+        AppSettings.setCustom("home_layout", 3)
+        AppSettings.setCustom("nav_style", 5)
+        AppSettings.setCustom("year_progress", 5)
+        AppSettings.setCustom("soft_background", 0)
+        AppSettings.setCustom("falling_dots", 0)
+    },
+    ThemePreset("Tidal", 4, 0, 0, com.music.bitchord.data.settings.ThemeMode.DARK, 2, listOf(Color(0xFF000000), Color(0xFF00FFFF))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.DEFAULT)
+        AppSettings.setCustom("glass_style", 0)
+        AppSettings.setCustom("home_layout", 2)
+        AppSettings.setCustom("nav_style", 10)
+        AppSettings.setCustom("year_progress", 9)
+        AppSettings.setCustom("soft_background", 0)
+        AppSettings.setCustom("falling_dots", 0)
+    },
+    ThemePreset("Apple Music", 2, 0, 0, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFFFFF), Color(0xFFFA2D48))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.DEFAULT)
+        AppSettings.setCustom("glass_style", 1)
+        AppSettings.setCustom("home_layout", 2)
+        AppSettings.setCustom("nav_style", 1)
+        AppSettings.setCustom("year_progress", 5)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
     },

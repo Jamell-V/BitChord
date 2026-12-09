@@ -1005,6 +1005,11 @@ private fun MoodArt(
     val loop = if (still) null else loopPhase(style.periodMs)
     val cache = remember(mood) { EmblemCache() }
     Canvas(if (still) modifier else modifier.then(RetainedArt)) {
+        if (square && mood.isCoreMood) {
+            // Audiomix: the seven core moods get their own colours and drawings.
+            drawCoreTile(mood)
+            return@Canvas
+        }
         drawRect(style.background)
         val w = size.width
         val h = size.height
@@ -1725,5 +1730,108 @@ private fun String?.croppedAt(width: Int, height: Int = width): String? {
         replace(GOOGLE_SIZE_SUFFIX, "=w$width-h$height-p-l90-rj")
     } else {
         artworkAt(maxOf(width, height))
+    }
+}
+
+
+// ---- Audiomix's own Find Your Mood tiles ----------------------------------------
+
+private fun heartPath(path: Path, cx: Float, cy: Float, s: Float) {
+    path.moveTo(cx, cy + 0.85f * s)
+    path.cubicTo(cx - 1.35f * s, cy + 0.05f * s, cx - 0.75f * s, cy - 0.95f * s, cx, cy - 0.30f * s)
+    path.cubicTo(cx + 0.75f * s, cy - 0.95f * s, cx + 1.35f * s, cy + 0.05f * s, cx, cy + 0.85f * s)
+    path.close()
+}
+
+private fun DrawScope.drawCoreTile(mood: TopPickMood) {
+    val w = size.width
+    val h = size.height
+    val u = w / 100f
+    fun bg(a: Long, b: Long) = drawRect(
+        androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(a), Color(b)), start = Offset(0f, 0f), end = Offset(w, h)),
+    )
+    fun at(x: Float, y: Float) = Offset(x * u, y * u)
+    val round = StrokeCap.Round
+    when (mood) {
+        TopPickMood.ENERGY -> {
+            bg(0xFF00D26A, 0xFF0B7F6B)
+            for (i in 0 until 14) {
+                val a = i * (2f * PI.toFloat() / 14f)
+                drawLine(Color.White.copy(alpha = 0.30f), at(50f + 33f * cos(a), 52f + 33f * sin(a)), at(50f + 45f * cos(a), 52f + 45f * sin(a)), strokeWidth = 2.4f * u, cap = round)
+            }
+            val bolt = Path().apply {
+                moveTo(58f * u, 10f * u); lineTo(30f * u, 56f * u); lineTo(48f * u, 56f * u)
+                lineTo(42f * u, 92f * u); lineTo(72f * u, 42f * u); lineTo(54f * u, 42f * u); close()
+            }
+            drawPath(bolt, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF8B0), Color(0xFFFFD500)), startY = 10f * u, endY = 92f * u))
+            drawPath(bolt, Color.White.copy(alpha = 0.9f), style = Stroke(1.6f * u, join = StrokeJoin.Round))
+        }
+        TopPickMood.RELAX -> {
+            bg(0xFF56CCF2, 0xFF7B6CF6)
+            drawCircle(Color(0xFFFFE8A8), 17f * u, at(50f, 36f))
+            drawCircle(Color(0xFFFFE8A8).copy(alpha = 0.25f), 25f * u, at(50f, 36f))
+            listOf(58f to 0.22f, 70f to 0.32f, 82f to 0.5f).forEachIndexed { k, (y, a) ->
+                val wave = Path()
+                wave.moveTo(0f, y * u)
+                var x = 0f
+                while (x <= 100f) {
+                    wave.lineTo(x * u, (y + 4f * sin((x / 100f) * 2f * PI.toFloat() * 1.5f + k)) * u)
+                    x += 2f
+                }
+                wave.lineTo(w, h); wave.lineTo(0f, h); wave.close()
+                drawPath(wave, Color.White.copy(alpha = a))
+            }
+        }
+        TopPickMood.FEELING_BLUE -> {
+            bg(0xFF1A237E, 0xFF3F51B5)
+            val cloud = Color(0xFFC9D6FF)
+            drawCircle(cloud, 14f * u, at(36f, 40f))
+            drawCircle(cloud, 18f * u, at(54f, 33f))
+            drawCircle(cloud, 13f * u, at(69f, 42f))
+            drawRoundRect(cloud, at(23f, 40f), Size(58f * u, 14f * u), androidx.compose.ui.geometry.CornerRadius(7f * u, 7f * u))
+            listOf(34f to 62f, 46f to 70f, 58f to 62f, 70f to 70f, 52f to 82f, 40f to 86f).forEach { (x, y) ->
+                drawLine(Color(0xFF8FB8FF), at(x, y), at(x - 2f, y + 9f), strokeWidth = 3f * u, cap = round)
+            }
+        }
+        TopPickMood.FEEL_GOOD -> {
+            bg(0xFFFFB300, 0xFFFF6F00)
+            for (i in 0 until 12) {
+                val a = i * (2f * PI.toFloat() / 12f)
+                drawLine(Color(0xFFFFF3B0), at(50f + 31f * cos(a), 50f + 31f * sin(a)), at(50f + 40f * cos(a), 50f + 40f * sin(a)), strokeWidth = 3f * u, cap = round)
+            }
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFFFF59D), Color(0xFFFFD54F)), center = at(46f, 44f), radius = 28f * u), 25f * u, at(50f, 50f))
+            drawCircle(Color(0xFF8A4B00), 2.8f * u, at(41f, 45f))
+            drawCircle(Color(0xFF8A4B00), 2.8f * u, at(59f, 45f))
+            drawArc(Color(0xFF8A4B00), 25f, 130f, false, at(38f, 38f), Size(24f * u, 24f * u), style = Stroke(3f * u, cap = round))
+        }
+        TopPickMood.FOCUS -> {
+            bg(0xFFFF9800, 0xFFE8344C)
+            listOf(37f to 0.85f, 26f to 0.65f, 15f to 0.5f).forEach { (r, a) ->
+                drawCircle(Color.White.copy(alpha = a), r * u, at(50f, 50f), style = Stroke(3f * u))
+            }
+            drawCircle(Color.White, 6f * u, at(50f, 50f))
+            listOf(0f to -1f, 1f to 0f, 0f to 1f, -1f to 0f).forEach { (dx, dy) ->
+                drawLine(Color.White.copy(alpha = 0.9f), at(50f + dx * 40f, 50f + dy * 40f), at(50f + dx * 47f, 50f + dy * 47f), strokeWidth = 3f * u, cap = round)
+            }
+        }
+        TopPickMood.HEARTBREAK -> {
+            bg(0xFFEF5350, 0xFF8E1B4F)
+            val p = Path().also { heartPath(it, 50f * u, 50f * u, 29f * u) }
+            clipRect(0f, 0f, 50f * u, h) { translate(left = -3.5f * u, top = 1.5f * u) { drawPath(p, Color.White.copy(alpha = 0.93f)) } }
+            clipRect(50f * u, 0f, w, h) { translate(left = 3.5f * u, top = -1.5f * u) { drawPath(p, Color.White.copy(alpha = 0.93f)) } }
+            val crack = Path().apply {
+                moveTo(50f * u, 22f * u); lineTo(45f * u, 38f * u); lineTo(54f * u, 50f * u); lineTo(46f * u, 64f * u); lineTo(51f * u, 78f * u)
+            }
+            drawPath(crack, Color(0xFFB02A4E), style = Stroke(2.4f * u, cap = round, join = StrokeJoin.Round))
+        }
+        else -> {
+            bg(0xFFFF5DA2, 0xFFC2185B)
+            fun heart(cx: Float, cy: Float, s: Float, a: Float) {
+                val p = Path().also { heartPath(it, cx * u, cy * u, s * u) }
+                drawPath(p, Color.White.copy(alpha = a))
+            }
+            heart(26f, 26f, 8f, 0.5f); heart(78f, 30f, 10f, 0.6f); heart(74f, 80f, 7f, 0.45f); heart(24f, 76f, 9f, 0.4f)
+            heart(50f, 52f, 27f, 0.96f)
+        }
     }
 }

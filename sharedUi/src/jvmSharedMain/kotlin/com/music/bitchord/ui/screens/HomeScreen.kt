@@ -201,6 +201,11 @@ fun HomeScreen(
     onAiDj: (() -> Unit)? = null,
     aiDjOn: Boolean = false,
     aiDjBusy: Boolean = false,
+    /** Audiomix: the voice AI DJ card — on, what it is doing (0 rest, 1 talking, 2 listening), taps. */
+    djHostOn: Boolean = false,
+    djHostPhase: Int = 0,
+    onDjHost: (() -> Unit)? = null,
+    onDjHostMic: () -> Unit = {},
 ) {
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
@@ -295,6 +300,11 @@ fun HomeScreen(
                     ) {
                         YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer)
                     }
+                }
+            }
+            if (onDjHost != null && custom.djHostShow.value == 1) {
+                item(key = "dj-host") {
+                    DjHostCard(on = djHostOn, phase = djHostPhase, onClick = onDjHost, onMic = onDjHostMic)
                 }
             }
             if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
