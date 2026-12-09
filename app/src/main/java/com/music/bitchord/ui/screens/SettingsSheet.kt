@@ -36,6 +36,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.FormatLineSpacing
@@ -1136,6 +1139,34 @@ fun SettingsScreen(
                     val accent = pick("accent")
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
                     AccentDots(selected = accent, onSelect = { AppSettings.setCustom("accent", it) })
+                }
+                row("Dark mode look", "dark", "black", "amoled", "theme", "look") {
+                    SettingsRow(icon = Icons.Rounded.DarkMode, title = "Dark mode look", subtitle = "The background in dark mode")
+                    SegmentedControl(
+                        options = listOf("Pure black", "Dim", "Midnight"),
+                        selectedIndex = pick("dark_style"),
+                        onSelect = { AppSettings.setCustom("dark_style", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Light mode look", "light", "white", "warm", "theme", "look") {
+                    SettingsRow(icon = Icons.Rounded.LightMode, title = "Light mode look", subtitle = "The background in light mode")
+                    SegmentedControl(
+                        options = listOf("White", "Warm", "Cool"),
+                        selectedIndex = pick("light_style"),
+                        onSelect = { AppSettings.setCustom("light_style", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Bold text", "bold", "text", "heavy", "font") {
+                    val on = pick("bold_text") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.FormatBold,
+                        title = "Bold text",
+                        subtitle = "Every word in the app a step heavier",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("bold_text", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("bold_text", if (on) 0 else 1) },
+                    )
                 }
             }
             SearchableSettingsGroup(search, header = "Home screen") {

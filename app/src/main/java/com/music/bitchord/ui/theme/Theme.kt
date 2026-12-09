@@ -148,11 +148,27 @@ fun BitChordTheme(
 ) {
     // Audiomix: Settings → Customize → Accent colour.
     val accent by com.music.bitchord.ui.Customize.accent.collectAsState()
-    val base = if (darkTheme) DarkColors else LightColors
+    val darkStyle by com.music.bitchord.ui.Customize.darkStyle.collectAsState()
+    val lightStyle by com.music.bitchord.ui.Customize.lightStyle.collectAsState()
+    val boldText by com.music.bitchord.ui.Customize.boldText.collectAsState()
+    // Audiomix looks: the page colour behind everything, for dark and light mode.
+    val base = if (darkTheme) {
+        when (darkStyle) {
+            1 -> DarkColors.copy(background = Color(0xFF141416), surface = Color(0xFF1B1B1F), surfaceVariant = Color(0xFF26262B))
+            2 -> DarkColors.copy(background = Color(0xFF0A0F1E), surface = Color(0xFF101830), surfaceVariant = Color(0xFF18223D))
+            else -> DarkColors
+        }
+    } else {
+        when (lightStyle) {
+            1 -> LightColors.copy(background = Color(0xFFFBF7F0), surface = Color(0xFFF6F0E6), surfaceVariant = Color(0xFFF1E9DC))
+            2 -> LightColors.copy(background = Color(0xFFF5F8FD), surface = Color(0xFFEEF3FB), surfaceVariant = Color(0xFFE6EDF8))
+            else -> LightColors
+        }
+    }
     val accentColor = AUDIOMIX_ACCENTS.getOrNull(accent)
     MaterialTheme(
         colorScheme = if (accentColor == null) base else base.copy(primary = accentColor),
-        typography = when (font) {
+        typography = (when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
             // Audiomix: the phone's own fonts, set at the same sizes and weights.
@@ -162,7 +178,7 @@ fun BitChordTheme(
             )
             AppFont.SERIF -> BitChordTypography.withFamily(FontFamily.Serif)
             AppFont.MONO -> BitChordTypography.withFamily(FontFamily.Monospace)
-        },
+        }).let { if (boldText == 1) it.bolder() else it },
         content = content,
     )
 }
@@ -202,3 +218,15 @@ val AUDIOMIX_ACCENTS: List<androidx.compose.ui.graphics.Color?> = listOf(
     androidx.compose.ui.graphics.Color(0xFFE5A50A),
     androidx.compose.ui.graphics.Color(0xFFEF4444),
 )
+
+/** Audiomix "Bold text": every style one weight step heavier. */
+private fun Typography.bolder(): Typography {
+    fun TextStyle.up() = copy(fontWeight = FontWeight(((fontWeight ?: FontWeight.Normal).weight + 200).coerceAtMost(900)))
+    return Typography(
+        displayLarge = displayLarge.up(), displayMedium = displayMedium.up(), displaySmall = displaySmall.up(),
+        headlineLarge = headlineLarge.up(), headlineMedium = headlineMedium.up(), headlineSmall = headlineSmall.up(),
+        titleLarge = titleLarge.up(), titleMedium = titleMedium.up(), titleSmall = titleSmall.up(),
+        bodyLarge = bodyLarge.up(), bodyMedium = bodyMedium.up(), bodySmall = bodySmall.up(),
+        labelLarge = labelLarge.up(), labelMedium = labelMedium.up(), labelSmall = labelSmall.up(),
+    )
+}

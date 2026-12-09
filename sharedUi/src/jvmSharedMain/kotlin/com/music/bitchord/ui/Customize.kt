@@ -46,6 +46,15 @@ object Customize {
     /** How bright the lines not being sung are: 0 faint, 1 normal, 2 bright. */
     val lyricsDim = MutableStateFlow(1)
 
+    /** Dark mode look: 0 pure black, 1 dim grey, 2 midnight blue. */
+    val darkStyle = MutableStateFlow(0)
+
+    /** Light mode look: 0 white, 1 warm, 2 cool. */
+    val lightStyle = MutableStateFlow(0)
+
+    /** 1 makes every piece of text a step bolder. */
+    val boldText = MutableStateFlow(0)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "accent" to accent,
@@ -62,6 +71,9 @@ object Customize {
         "lyrics_size" to lyricsSize,
         "lyrics_spacing" to lyricsSpacing,
         "lyrics_dim" to lyricsDim,
+        "dark_style" to darkStyle,
+        "light_style" to lightStyle,
+        "bold_text" to boldText,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
