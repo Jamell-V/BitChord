@@ -51,9 +51,18 @@ object TasteMemory {
     /** Played far enough to count as a play. Also forgives an old skip. */
     fun finished(song: Song) = synchronized(lock) {
         done.merge(song.videoId, 1, Int::plus)
-        skips[song.videoId]?.let { if (it <= 1) skips.remove(song.videoId) else skips[song.videoId] = it - 1 }
-        artistKey(song)?.let { a -> artistSkips[a]?.let { if (it <= 1) artistSkips.remove(a) else artistSkips[a] = it - 1 } }
+        forgive(skips, song.videoId)
+        artistKey(song)?.let { forgive(artistSkips, it) }
         save()
+    }
+
+    private fun forgive(map: HashMap<String, Int>, key: String) {
+        val n = map[key] ?: return
+        if (n <= 1) {
+            map.remove(key)
+        } else {
+            map[key] = n - 1
+        }
     }
 
     fun skips(videoId: String): Int = synchronized(lock) { skips[videoId] ?: 0 }
