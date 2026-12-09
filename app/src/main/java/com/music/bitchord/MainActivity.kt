@@ -4747,7 +4747,9 @@ private fun BitChordApp(
                 CompositionLocalProvider(
                     LocalDensity provides Density(barBaseDensity.density * glassBarScale, barBaseDensity.fontScale),
                 ) {
-                if (glassActive) Column(
+                // Audiomix: the Glass and Tiles bar styles are drawn by the floating bar below.
+                val navStyleChoice by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
+                if (glassActive && navStyleChoice == 0) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -5393,8 +5395,18 @@ private fun BitChordApp(
                             nowPlaying(playerSong)
                         }
                     }
+                    // Audiomix: the player's menu slides up from the bottom as a sheet.
+                    val playerMenuSong = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer && !menuFromQueue }
+                    com.music.bitchord.ui.components.PlayerMenuSheet(
+                        song = playerMenuSong,
+                        liked = playerMenuSong?.let { likeStatusOf(it) == LikeStatus.LIKE } ?: false,
+                        onToggleLike = { toggleLikeOf(it) },
+                        onDismiss = { songActions = null },
+                    ) { song ->
+                        songMenuBody(song)
+                    }
                     IosMenuPopover(
-                        item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
+                        item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer && menuFromQueue },
                         anchor = songMenuAnchor,
                         onDismiss = { songActions = null },
                         backdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop,

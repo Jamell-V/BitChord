@@ -1,0 +1,184 @@
+package com.music.bitchord.ui.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.Song
+
+/**
+ * Audiomix: the player's song menu as a sheet that slides up from the bottom — a
+ * cover, the title and a heart on top, the actions below — instead of a panel
+ * hung off the ⋯ button. Not full height: it stops where its content does,
+ * or at about three quarters of the screen, and a drag down or a tap outside
+ * closes it.
+ */
+@Composable
+fun PlayerMenuSheet(
+    song: Song?,
+    liked: Boolean,
+    onToggleLike: (Song) -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable (Song) -> Unit,
+) {
+    // Kept after it closes, so the sheet can slide away still showing the song.
+    var shown by remember { mutableStateOf<Song?>(null) }
+    if (song != null) shown = song
+    val open = song != null
+    BackHandler(enabled = open, onBack = onDismiss)
+
+    Box(Modifier.fillMaxSize()) {
+        AnimatedVisibility(visible = open, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            )
+        }
+        AnimatedVisibility(
+            visible = open,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(320)) { it },
+            exit = slideOutVertically(tween(260)) { it },
+        ) {
+            val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.74f
+            val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+            val s = shown
+            if (s != null) {
+                var drag by remember { mutableStateOf(0f) }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxHeight)
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.background)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onDragStart = { drag = 0f },
+                                onDragEnd = { if (drag > 140f) onDismiss(); drag = 0f },
+                                onDragCancel = { drag = 0f },
+                            ) { _, delta -> drag += delta }
+                        }
+                        .navigationBarsPadding(),
+                ) {
+                    // The tinted top, as the artwork gives it.
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    ) {
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(top = 10.dp)
+                                .width(44.dp)
+                                .height(5.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AsyncImage(
+                                model = s.thumbnailUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(14.dp)),
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    s.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    s.artist,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Box(
+                                Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .clickable { onToggleLike(s) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                    contentDescription = null,
+                                    tint = if (liked) Color(0xFFE5365A) else MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                    }
+                    Box(Modifier.weight(1f, fill = false).padding(horizontal = 12.dp).padding(bottom = 14.dp)) {
+                        content(s)
+                    }
+                }
+            }
+        }
+    }
+}

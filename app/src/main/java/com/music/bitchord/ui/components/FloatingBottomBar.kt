@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -173,7 +174,7 @@ internal const val STRETCH = 0.16f
  */
 internal const val SQUASH = 0.5f
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
+/** Audiomix: the bar in whichever of three looks Settings picked — tray, glass or tiles. */
 @Composable
 fun FloatingBottomBar(
     tabs: List<BottomTab>,
@@ -181,8 +182,70 @@ fun FloatingBottomBar(
     onTabSelected: (Int) -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    onActiveTabTap: () -> Unit = {},
+) {
+    val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
+    if (style == 2) {
+        TileBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
+    } else {
+        PillBottomBar(tabs, selectedIndex, onTabSelected, hazeState, modifier, onActiveTabTap, glassLook = style == 1)
+    }
+}
+
+/** Four separate rounded tiles, the chosen one lifted and white. */
+@Composable
+private fun TileBottomBar(
+    tabs: List<BottomTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier,
+    onActiveTabTap: () -> Unit,
+) {
+    val tileShape = RoundedCornerShape(22.dp)
+    val surface = MaterialTheme.colorScheme.surface
+    Row(
+        modifier = modifier
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(horizontal = NAV_BAR_GUTTER)
+            .padding(bottom = NAV_BAR_LIFT)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tabs.forEachIndexed { index, tab ->
+            val on = index == selectedIndex
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(if (on) Modifier.shadow(10.dp, tileShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f)) else Modifier)
+                    .clip(tileShape)
+                    .background(if (on) surface else surface.copy(alpha = 0.62f))
+                    .border(1.dp, Color.White.copy(alpha = if (on) 0.9f else 0.6f), tileShape),
+            ) {
+                BottomBarItem(
+                    tab = tab,
+                    selected = on,
+                    glassSpec = snap(),
+                    onClick = { onTabSelected(index) },
+                    onActiveTabTap = onActiveTabTap,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun PillBottomBar(
+    tabs: List<BottomTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
+    /** The glass look: a white lifted indicator and a brighter, deeper rim. */
+    glassLook: Boolean = false,
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
@@ -267,7 +330,11 @@ fun FloatingBottomBar(
                     )
                 },
             )
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+            .border(
+                if (glassLook) 1.5.dp else GLASS_EDGE_WIDTH,
+                if (glassLook) Color.White.copy(alpha = 0.95f) else GLASS_EDGE_COLOR,
+                pillShape,
+            )
             .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
         if (tabWidthPx > 0f) {
@@ -285,8 +352,28 @@ fun FloatingBottomBar(
                         scaleX = 1f + lag * STRETCH
                         scaleY = 1f - lag * STRETCH * SQUASH
                     }
+                    .then(
+                        if (glassLook) {
+                            Modifier.shadow(8.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    .background(
+                        if (glassLook) {
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.55f)),
+                            )
+                        } else {
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                ),
+                            )
+                        },
+                    ),
             )
         }
 

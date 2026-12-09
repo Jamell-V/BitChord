@@ -1213,6 +1213,21 @@ fun SettingsScreen(
                     ThemePresets()
                 }
             }
+            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {
+                row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Bar style",
+                        subtitle = "Tray: one bar with a soft pill. Glass: a lifted white pill. Tiles: four separate buttons.",
+                    )
+                    SegmentedControl(
+                        options = listOf("Tray", "Glass", "Tiles"),
+                        selectedIndex = pick("nav_style"),
+                        onSelect = { AppSettings.setCustom("nav_style", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Bottom player") {
                 row("Mini player", "mini", "player", "bottom", "hide", "remove", "now playing") {
                     val on = pick("show_mini_player") == 1
