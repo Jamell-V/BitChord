@@ -901,13 +901,17 @@ private fun SweptLyricLine(
                 .drawWithContent {
                     val measured = layout
                     if (waveMode >= 8 && measured != null && phase.value == PHASE_MOVING) {
-                        waveWith(
-                            layout = measured,
-                            line = line,
-                            positionMs = clock.longValue,
-                            inset = glowRoom.toPx(),
-                            mode = waveMode,
-                        )
+                        try {
+                            waveWith(
+                                layout = measured,
+                                line = line,
+                                positionMs = clock.longValue,
+                                inset = glowRoom.toPx(),
+                                mode = waveMode,
+                            )
+                        } catch (_: Throwable) {
+                            drawContent()
+                        }
                     } else if (measured == null || line.words.isEmpty()) {
                         drawContent()
                     } else {

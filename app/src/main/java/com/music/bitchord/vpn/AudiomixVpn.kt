@@ -19,6 +19,8 @@ import libv2ray.CoreController
 import libv2ray.Libv2ray
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
@@ -26,6 +28,7 @@ import java.net.SocketAddress
 import java.net.URI
 import java.net.URL
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class VpnStatus { OFF, SEARCHING, CONNECTING, ON, ERROR }
 
@@ -145,7 +148,7 @@ object AudiomixVpn {
             while (scope.isActive) {
                 val ok = connectBest(ctx)
                 if (!ok) {
-                    _state.value = VpnState(VpnStatus.ERROR, "No server worked. Retrying shortly…")
+                    _state.value = VpnState(VpnStatus.ERROR, lastFailure.ifEmpty { "No server worked" } + ". Trying again soon…")
                     delay(15_000)
                     continue
                 }
@@ -178,38 +181,56 @@ object AudiomixVpn {
         val candidates = ArrayList<VpnServer>()
         prefs(ctx).getString("last", null)?.let { VpnLinks.parse(it) }?.let { candidates += it }
         val fetched = fetchServers()
-        if (fetched.isEmpty() && candidates.isEmpty()) return false
+        if (fetched.isEmpty() && candidates.isEmpty()) {
+            lastFailure = "Couldn’t download the server lists. Check your internet."
+            return false
+        }
         candidates += fetched
 
         val results = ConcurrentLinkedQueue<Pair<VpnServer, Long>>()
-        var tested = 0
-        val gate = Semaphore(8)
-        val jobs = candidates.map { server ->
+        val tested = AtomicInteger(0)
+        val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        var unresolved = 0
+        val gate = Semaphore(10)
+        val jobs = candidates.map { raw ->
             scope.async {
                 gate.withPermit {
-                    val ms = withTimeoutOrNull(9_000) {
-                        runCatching { Libv2ray.measureOutboundDelay(VpnLinks.config(server, 0), TEST_URL) }.getOrNull()
+                    // The core cannot look up names on its own on Android, so the address is looked up here.
+                    val server = resolved(raw)
+                    if (server == null) {
+                        unresolved++
+                    } else {
+                        val ms = withTimeoutOrNull(12_000) {
+                            try {
+                                Libv2ray.measureOutboundDelay(VpnLinks.config(server, 0), TEST_URL)
+                            } catch (e: Throwable) {
+                                firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
+                                null
+                            }
+                        }
+                        if (ms != null && ms > 0) results.add(server to ms)
                     }
-                    tested++
-                    if (ms != null && ms > 0) results.add(server to ms)
-                    _state.value = _state.value.copy(tested = tested, working = results.size)
+                    val n = tested.incrementAndGet()
+                    _state.value = _state.value.copy(tested = n, working = results.size)
                 }
             }
         }
-        withTimeoutOrNull(30_000) { jobs.forEach { it.await() } }
+        withTimeoutOrNull(35_000) { jobs.forEach { it.await() } }
         jobs.forEach { it.cancel() }
-        val ranked = results.sortedBy { it.second }.take(4)
+        val ranked = results.sortedBy { it.second }.take(5)
+        var startError: String? = null
         for ((server, ms) in ranked) {
             _state.value = VpnState(VpnStatus.CONNECTING, "Connecting…", server.name.ifEmpty { server.host }, ms.toInt())
             stopCore()
             val c = Libv2ray.newCoreController(handler)
             try {
                 c.startLoop(VpnLinks.config(server, PORT), 0)
-            } catch (_: Throwable) {
+            } catch (e: Throwable) {
+                startError = e.message ?: e.javaClass.simpleName
                 continue
             }
             controller = c
-            delay(600)
+            delay(800)
             val speed = speedTest()
             if (speed != null) {
                 routing = true
@@ -219,7 +240,25 @@ object AudiomixVpn {
             }
             stopCore()
         }
+        lastFailure = when {
+            ranked.isNotEmpty() -> "${ranked.size} servers answered but no data came through" + (startError?.let { " ($it)" } ?: "")
+            firstError.get() != null -> "Tested ${tested.get()} servers, none answered (${firstError.get()})"
+            unresolved > 0 && results.isEmpty() -> "Tested ${tested.get()} servers, none answered ($unresolved had no address)"
+            else -> "Tested ${tested.get()} servers, none answered"
+        }
         return false
+    }
+
+    @Volatile private var lastFailure = ""
+
+    private fun resolved(server: VpnServer): VpnServer? {
+        val h = server.host
+        if (h.isEmpty()) return null
+        if (h.contains(':') || Regex("^[0-9.]+$").matches(h)) return server
+        val ip = runCatching {
+            InetAddress.getAllByName(h).firstOrNull { it is Inet4Address }?.hostAddress
+        }.getOrNull() ?: return null
+        return VpnLinks.withAddress(server, ip)
     }
 
     private fun fetchServers(): List<VpnServer> {
@@ -246,14 +285,16 @@ object AudiomixVpn {
             .mapNotNull { VpnLinks.parse(it) }
             .distinctBy { it.host }
             .sortedBy { if (it.link.contains(":443") || it.link.contains(":8443")) 0 else 1 }
-            .take(60)
+            .take(80)
             .toList()
     }
 
     /** Megabits per second through the VPN, or null if nothing came back. */
-    private fun speedTest(): Float? = runCatching {
+    private fun speedTest(): Float? = speedOnce(SPEED_URL) ?: speedOnce("https://speed.cloudflare.com/__down?bytes=300000")
+
+    private fun speedOnce(url: String): Float? = runCatching {
         val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", PORT))
-        val c = URL(SPEED_URL).openConnection(proxy) as HttpURLConnection
+        val c = URL(url).openConnection(proxy) as HttpURLConnection
         c.connectTimeout = 8_000
         c.readTimeout = 10_000
         val start = System.nanoTime()

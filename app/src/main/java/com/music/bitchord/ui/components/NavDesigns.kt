@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -339,4 +340,32 @@ internal fun SpotifyBottomBar(
             }
         }
     }
+}
+
+
+/** What the mini player borrows from the navigation bar's look. */
+internal class MiniNavLook(
+    val bg: Brush,
+    val border: Brush,
+    val borderW: Float,
+    val radius: Int,
+    val shadow: Boolean,
+    /** True when the bar is light, so the mini player keeps its own dark-on-light colours. */
+    val light: Boolean,
+)
+
+/** Null for the looks the mini player already has of its own (tray, glass, Spotify, Tidal). */
+internal fun miniNavLook(style: Int): MiniNavLook? = when (style) {
+    2 -> MiniNavLook(
+        bg = solid(Color(0xFF26262C)),
+        border = solid(Color.White.copy(alpha = 0.10f)),
+        borderW = 1f,
+        radius = 22,
+        shadow = true,
+        light = false,
+    )
+    in 3..14 -> look(style - 3).let {
+        MiniNavLook(it.bg, it.border, it.borderW, it.radius.coerceAtMost(30), it.shadow, it.idle.luminance() < 0.5f)
+    }
+    else -> null
 }

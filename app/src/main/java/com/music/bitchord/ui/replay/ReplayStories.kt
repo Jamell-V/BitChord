@@ -270,8 +270,8 @@ fun ReplayStories(
  * edge of the screen on the exact devices most likely to be running this.
  */
 @Composable
-internal fun StoryFrame(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+internal fun StoryFrame(alignTop: Boolean = false, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (alignTop) Alignment.TopCenter else Alignment.Center) {
         val fitsByWidth = maxWidth / maxHeight < STORY_ASPECT
         Box(
             Modifier

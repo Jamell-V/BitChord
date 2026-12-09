@@ -248,7 +248,7 @@ fun ReplayYearStories(
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        StoryFrame {
+        StoryFrame(alignTop = true) {
             Box(
                 Modifier
                     .fillMaxSize()

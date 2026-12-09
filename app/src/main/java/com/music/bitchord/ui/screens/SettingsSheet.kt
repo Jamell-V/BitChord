@@ -1214,6 +1214,16 @@ fun SettingsScreen(
                     ThemePresets()
                 }
             }
+            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Replay cards") {
+                row("Replay card design", "year", "card", "style", "replay", "rewind", "design", "themes", "swipe") {
+                    SettingsRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "Replay card design",
+                        subtitle = "30 designs for your year card on Home. They all follow the Widget size.",
+                    )
+                    YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
+                }
+            }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {
                 row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {
                     SettingsRow(
@@ -1376,10 +1386,6 @@ fun SettingsScreen(
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_year", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("show_year", if (on) 0 else 1) },
                     )
-                }
-                row("Year card", "year", "card", "style", "prism", "rewind") {
-                    SettingsRow(icon = Icons.Rounded.GridView, title = "Card style", subtitle = "How your year looks on Home")
-                    YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
                 }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
@@ -3806,7 +3812,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     /** Audiomix: the name shown for this menu. */
     val label: String
         get() = when (this) {
-            THEMES -> "Look & Colour"
+            THEMES -> "Themes"
             GLASS -> "Glass & Player"
             NAVIGATION -> "Navigation"
             PLAYER -> "Player"
@@ -3920,7 +3926,7 @@ private val SettingsCategory.tint: Color
 
 private val SettingsCategory.blurb: String
     get() = when (this) {
-        SettingsCategory.THEMES -> "One-tap themes, accent colour and backgrounds"
+        SettingsCategory.THEMES -> "Spotify, Apple Music and Tidal looks, Replay card designs, colours"
         SettingsCategory.GLASS -> "Glass style, mini player and bar size"
         SettingsCategory.NAVIGATION -> "Bar style, hide on scroll, mini player and glass"
         SettingsCategory.PLAYER -> "Lyrics, lyric animations and the music player"
@@ -4361,7 +4367,8 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
 
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring")
+    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring") +
+        com.music.bitchord.ui.screens.ReplayDesignNames
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val fills = listOf(
         listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
@@ -4374,6 +4381,26 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(surface, Color(0xFF8B5CF6).copy(alpha = 0.30f)),
         listOf(Color(0xFF2A1B3D), Color(0xFFFF2A86)),
         listOf(surface, Color(0xFF06B6D4).copy(alpha = 0.30f)),
+        listOf(Color(0xFFFFEEF3), Color(0xFFF7B9D6)),
+        listOf(Color(0xFF7A4A2A), Color(0xFF2A1A12)),
+        listOf(Color(0xFF223B9A), Color(0xFF4DA3F5)),
+        listOf(Color(0xFFFFB38A), Color(0xFF7C4DB0)),
+        listOf(Color(0xFF3A2A33), Color(0xFF1C1418)),
+        listOf(Color(0xFF6A4DB8), Color(0xFF4F7FD8)),
+        listOf(Color(0xFF1A1633), Color(0xFF7C5CFF)),
+        listOf(Color(0xFF3A2480), Color(0xFF9A5BD6)),
+        listOf(Color(0xFF4A2A9A), Color(0xFFFF8A3D)),
+        listOf(Color(0xFFFFE0A8), Color(0xFF6A4B8F)),
+        listOf(Color(0xFFF6F2FF), Color(0xFFD9E4FF)),
+        listOf(Color(0xFF15183A), Color(0xFFB65CFF)),
+        listOf(Color(0xFF2B1B66), Color(0xFF7B4FC9)),
+        listOf(Color(0xFFFFF1E6), Color(0xFFE4D2F4)),
+        listOf(Color(0xFF191540), Color(0xFF2A2468)),
+        listOf(Color(0xFF2E2250), Color(0xFFFF9BD0)),
+        listOf(Color(0xFFFBF8FF), Color(0xFFD9E6FF)),
+        listOf(Color(0xFF14123F), Color(0xFFD9707F)),
+        listOf(Color(0xFFFFF4F7), Color(0xFFF1E4FB)),
+        listOf(Color(0xFF2A1B66), Color(0xFF9A4FD0)),
     )
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),

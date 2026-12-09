@@ -51,6 +51,15 @@ object VpnLinks {
         return root.toString()
     }
 
+    /** The same server with its address swapped for [ip] (the name stays in the TLS/Host settings). */
+    fun withAddress(server: VpnServer, ip: String): VpnServer {
+        val out = JSONObject(server.outbound.toString())
+        val settings = out.getJSONObject("settings")
+        val list = settings.optJSONArray("vnext") ?: settings.optJSONArray("servers")
+        list?.getJSONObject(0)?.put("address", ip)
+        return server.copy(outbound = out)
+    }
+
     private fun dec(s: String?): String = if (s == null) "" else URLDecoder.decode(s, "UTF-8")
 
     private fun b64(s: String): String {

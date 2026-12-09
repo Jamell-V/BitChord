@@ -1902,19 +1902,7 @@ private fun BitChordApp(
     var yearInMusic by remember { mutableStateOf<com.music.bitchord.ui.YearInMusic?>(null) }
     LaunchedEffect(homeFeedReady) {
         runCatching {
-            val y = java.time.LocalDate.now().year
-            val data = com.music.bitchord.data.stats.ListeningStats.year(y)
-            val months = LongArray(12)
-            data.dayMs.forEach { (date, ms) ->
-                val m = date.substring(5, 7).toIntOrNull() ?: return@forEach
-                if (m in 1..12) months[m - 1] += ms
-            }
-            yearInMusic = com.music.bitchord.ui.YearInMusic(
-                year = y,
-                minutes = months.sum() / 60_000L,
-                topArtist = data.summary.artists.firstOrNull()?.title,
-                months = months.map { it / 60_000L },
-            )
+            yearInMusic = com.music.bitchord.ui.buildYearInMusic(java.time.LocalDate.now().year)
         }
     }
     val playAiQueue: (List<Song>?, Int) -> Unit = playAiQueue@{ list, index ->
@@ -4815,6 +4803,7 @@ private fun BitChordApp(
                     label = "navAway",
                 )
                 LaunchedEffect(selectedTab) { navBarScroll.expand() }
+                val miniSlide = com.music.bitchord.ui.components.rememberMiniSlide()
                 if (glassActive && navStyleChoice == 0) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -4894,7 +4883,9 @@ private fun BitChordApp(
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(miniSlide.mini { if (navAutoHide == 1) navAway else 0f }),
                             autoMixArtwork = miniArtwork,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -4905,7 +4896,7 @@ private fun BitChordApp(
                         hazeState = hazeState,
                         onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
                         onActiveTabTap = onActiveTabTap,
-                        modifier = Modifier.graphicsLayer {
+                        modifier = Modifier.then(miniSlide.bar).graphicsLayer {
                             translationY = size.height * navAway * 1.6f
                             alpha = 1f - navAway
                         },

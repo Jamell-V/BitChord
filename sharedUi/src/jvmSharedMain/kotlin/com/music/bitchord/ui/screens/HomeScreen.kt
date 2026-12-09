@@ -281,7 +281,7 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9)
+                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9) + (10 until 10 + REPLAY_DESIGN_COUNT)
                                                     val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
                                                     val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
                                                     custom.yearCard.value = order[to]
@@ -1450,8 +1450,12 @@ private fun YearInMusicCard(
         }
         return
     }
+    if (cardStyle >= 10) {
+        ReplayDesignCard(cardStyle - 10, data, onClick, shape, sizeFrac, sizeH.dp)
+        return
+    }
     if (cardStyle >= 7) {
-        YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface, shape, sizeFrac, sizeMin)
+        YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface, shape, sizeFrac, sizeH.dp)
         return
     }
     if (cardStyle == 5) {
@@ -1461,7 +1465,7 @@ private fun YearInMusicCard(
             modifier = Modifier
                 .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
                 .fillMaxWidth(sizeFrac)
-                .heightIn(min = sizeMin * 0.5f)
+                .height(sizeH.dp)
                 .clip(shape)
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1.copy(alpha = 0.30f), p2.copy(alpha = 0.12f))))
                 .clickable(onClick = onClick)
@@ -1493,7 +1497,7 @@ private fun YearInMusicCard(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
             .fillMaxWidth(sizeFrac)
-            .heightIn(min = sizeMin)
+            .height(sizeH.dp)
             .clip(shape)
             .background(fill)
             .then(
@@ -2105,12 +2109,13 @@ private fun YearExtraCard(
         Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
             .fillMaxWidth(sizeFrac)
-            .heightIn(min = sizeMin)
+            .height(sizeMin)
             .clip(shape)
             .background(fill)
             .border(1.dp, ink.copy(alpha = 0.14f), shape)
             .clickable(onClick = onClick)
             .padding(22.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Text("REPLAY ${data.year}", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = inkSub)
         when (style) {

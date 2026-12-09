@@ -61,9 +61,7 @@ internal fun LyricsAnimPreview(style: Int) {
             val classic by animateFloatAsState(if (on) 1f else 0.94f, tween(420), label = "pc")
             if (style >= 8) {
                 WavePreviewLine(text, style, on)
-                return@forEachIndexed
-            }
-            Text(
+            } else Text(
                 text,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
                 fontWeight = FontWeight.Black,

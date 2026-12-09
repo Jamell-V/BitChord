@@ -221,7 +221,25 @@ data class YearInMusic(
     val topArtist: String?,
     /** Minutes per month, January first. */
     val months: List<Long>,
+    val songs: Int = 0,
+    val artists: Int = 0,
+    val topArtistCover: String? = null,
+    val topArtistMinutes: Long = 0,
+    val topSong: String? = null,
+    val topSongArtist: String? = null,
+    val topSongCover: String? = null,
+    val topAlbum: String? = null,
+    val topAlbumArtist: String? = null,
+    val topAlbumCover: String? = null,
+    val topArtists: List<YearArtist> = emptyList(),
+    /** Genre name and its share in percent. */
+    val genres: List<Pair<String, Int>> = emptyList(),
+    /** Minutes for Monday..Sunday. */
+    val weekdays: List<Long> = List(7) { 0L },
+    val nightPercent: Int = 0,
 )
+
+data class YearArtist(val name: String, val cover: String?)
 
 /**
  * Audiomix AI DJ: while it is on, [startMs] is where the 40-second window of the

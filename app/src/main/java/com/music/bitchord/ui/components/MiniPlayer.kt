@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -388,10 +389,17 @@ fun MiniPlayer(
     val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
     val spotify = spotifyLook == 1 || spotifyLook == 3
     val coverTint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
-    val shape = if (spotify) RoundedCornerShape(8.dp) else RoundedCornerShape(percent = 50)
+    val navStyle by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
+    // Audiomix: the mini player wears the same look as the navigation bar.
+    val navLook = if (spotify) null else miniNavLook(navStyle)
+    val shape = when {
+        spotify -> RoundedCornerShape(8.dp)
+        navLook != null -> RoundedCornerShape(navLook.radius.dp)
+        else -> RoundedCornerShape(percent = 50)
+    }
     Box(
         modifier = modifier
-            .padding(horizontal = BAR_GUTTER)
+            .padding(horizontal = if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -406,9 +414,18 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
+            .then(
+                if (navLook?.shadow == true) {
+                    Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.16f))
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
             .then(
-                if (spotify) {
+                if (navLook != null && !navLook.light) {
+                    Modifier.background(navLook.bg)
+                } else if (spotify) {
                     Modifier.background(if (spotifyLook == 3) Color(0xFF1C1C1E) else androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
                 } else if (reduceDynamicBlur) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
@@ -419,7 +436,13 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .then(
+                if (navLook != null && !navLook.light) {
+                    Modifier.border(navLook.borderW.dp, navLook.border, shape)
+                } else {
+                    Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+                },
+            )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
