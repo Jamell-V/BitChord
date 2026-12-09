@@ -1995,39 +1995,59 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
-        Text(
-            text = buildAnnotatedString {
-                append("bitchord $version  ")
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    ),
-                )
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append("GitHub")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+        // Audiomix's own colophon: logo, name, version and where to get it.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 24.dp, bottom = 8.dp),
-        )
+                .padding(top = 28.dp, bottom = 12.dp),
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_audiomix_logo),
+                contentDescription = null,
+                modifier = Modifier.size(52.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Audiomix",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = "Version $version",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            val linkStyles = TextLinkStyles(
+                style = SpanStyle(
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+            Text(
+                text = buildAnnotatedString {
+                    withLink(LinkAnnotation.Url(AUDIOMIX_GITHUB, linkStyles)) { append("GitHub") }
+                    append("   \u00B7   ")
+                    withLink(LinkAnnotation.Url(AUDIOMIX_DOWNLOAD, linkStyles)) { append("Download latest") }
+                },
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(10.dp))
+            // BitChord's GPL-3.0 licence asks for its credit to stay with the app.
+            Text(
+                text = buildAnnotatedString {
+                    append("Built on ")
+                    withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) { append("BitChord") }
+                    append(" \u00B7 GPL-3.0")
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+            )
+        }
         }
     }
 
@@ -2327,21 +2347,25 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-private fun AppFont.localizedLabel(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
-    },
-)
+private fun AppFont.localizedLabel(): String = when (this) {
+    AppFont.DEFAULT -> "iOS (SF Pro)"
+    AppFont.LEGACY -> "iOS Bold (SF Pro Heavy)"
+    AppFont.ANDROID -> "Android (Roboto)"
+    AppFont.CONDENSED -> "Condensed"
+    AppFont.SERIF -> "Classic Serif"
+    AppFont.MONO -> "Typewriter"
+}
 
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
-    },
-)
+private fun AppFont.description(): String = when (this) {
+    AppFont.DEFAULT -> "Apple\u2019s iPhone font, clean and light"
+    AppFont.LEGACY -> "Apple\u2019s iPhone font, heavy and bold"
+    AppFont.ANDROID -> "The standard Android font"
+    AppFont.CONDENSED -> "Narrow letters, fits more on each line"
+    AppFont.SERIF -> "Elegant letters with small feet, like a book"
+    AppFont.MONO -> "Every letter the same width"
+}
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
@@ -3140,18 +3164,132 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     FONT(R.string.font),
 }
 
-/** The main page's list of categories: a glyph and a name each, and a chevron into it. */
+/**
+ * Audiomix: the main settings page — the app's own header, then the categories
+ * in four groups, each with a coloured tile and a line saying what is inside.
+ */
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
-            if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
+    AudiomixSettingsHeader()
+    val groups = listOf(
+        "Listening" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
+        "Look & feel" to listOf(SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
+        "Your library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
+        "More" to listOf(SettingsCategory.MISCELLANEOUS),
+    )
+    groups.forEach { (title, categories) ->
+        SettingsGroup(header = title) {
+            categories.forEachIndexed { index, category ->
+                if (index > 0) RowDivider()
+                CategoryTileRow(category, onClick = { onOpen(category) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudiomixSettingsHeader() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_audiomix_logo),
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(
+                text = "Audiomix",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = "Your music, mixed for you",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+private val SettingsCategory.tint: Color
+    get() = when (this) {
+        SettingsCategory.PLAYBACK -> Color(0xFFFF2D6F)
+        SettingsCategory.CONTENT_PREFERENCES -> Color(0xFFFF7A3D)
+        SettingsCategory.DOWNLOADS -> Color(0xFF34C759)
+        SettingsCategory.APPEARANCE -> Color(0xFFAF52DE)
+        SettingsCategory.PERFORMANCE -> Color(0xFFFF9F0A)
+        SettingsCategory.LANGUAGE -> Color(0xFF0A84FF)
+        SettingsCategory.LOCAL_MUSIC -> Color(0xFFFF375F)
+        SettingsCategory.STORAGE -> Color(0xFF8E8E93)
+        SettingsCategory.YOUR_DATA -> Color(0xFF30B0C7)
+        SettingsCategory.MISCELLANEOUS -> Color(0xFF5E5CE6)
+    }
+
+private val SettingsCategory.blurb: String
+    get() = when (this) {
+        SettingsCategory.PLAYBACK -> "Automix, crossfade, sound and quality"
+        SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
+        SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
+        SettingsCategory.APPEARANCE -> "Fonts, theme, screen size and glass"
+        SettingsCategory.PERFORMANCE -> "Smoothness, battery and animations"
+        SettingsCategory.LANGUAGE -> "The app\u2019s language"
+        SettingsCategory.LOCAL_MUSIC -> "Songs saved on this phone"
+        SettingsCategory.STORAGE -> "Cache and space used"
+        SettingsCategory.YOUR_DATA -> "Save and restore your library"
+        SettingsCategory.MISCELLANEOUS -> "Everything else"
+    }
+
+@Composable
+private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(category.tint),
+        ) {
+            Icon(
+                imageVector = category.icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(category.title),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = category.blurb,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = SfIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 
@@ -3344,3 +3482,7 @@ internal fun <T> ChoiceGroup(
         }
     }
 }
+
+/** Audiomix's own pages. */
+private const val AUDIOMIX_GITHUB = "https://github.com/Jamell-V/BitChord"
+private const val AUDIOMIX_DOWNLOAD = "https://github.com/Jamell-V/BitChord/actions/workflows/android.yml"

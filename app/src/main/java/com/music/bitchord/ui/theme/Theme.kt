@@ -149,6 +149,13 @@ fun BitChordTheme(
         typography = when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
+            // Audiomix: the phone's own fonts, set at the same sizes and weights.
+            AppFont.ANDROID -> BitChordTypography.withFamily(FontFamily.SansSerif)
+            AppFont.CONDENSED -> BitChordTypography.withFamily(
+                FontFamily(androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("sans-serif-condensed"))),
+            )
+            AppFont.SERIF -> BitChordTypography.withFamily(FontFamily.Serif)
+            AppFont.MONO -> BitChordTypography.withFamily(FontFamily.Monospace)
         },
         content = content,
     )
