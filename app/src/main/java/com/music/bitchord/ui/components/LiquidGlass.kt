@@ -109,8 +109,11 @@ internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
  * arbitrary artwork, and it is what Echo's own glass nav bar uses.
  */
 @Composable
-fun glassContentColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
+fun glassContentColor(): Color {
+    // Audiomix: dark glass keeps white icons and labels on any page colour.
+    val style by com.music.bitchord.ui.Customize.glassStyle.collectAsStateWithLifecycle()
+    return if (style != 2 && MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
+}
 
 /**
  * Selected-tab indicator colour for a glass surface: white in both themes.
@@ -121,12 +124,16 @@ fun glassContentColor(): Color =
  * raised out of the bar, as on iOS, not sunk.
  */
 @Composable
-fun glassIndicatorColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+fun glassIndicatorColor(): Color {
+    val style by com.music.bitchord.ui.Customize.glassStyle.collectAsStateWithLifecycle()
+    return if (style == 2) {
+        Color.White.copy(alpha = 0.16f)
+    } else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color.White.copy(alpha = 0.5f)
     } else {
         Color.White.copy(alpha = DARK_INDICATOR_OPACITY)
     }
+}
 
 /** The selected tab's pill in dark theme, a step whiter than the bar. */
 private const val DARK_INDICATOR_OPACITY = 0.14f
@@ -145,7 +152,10 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+    val glassStyleLight by com.music.bitchord.ui.Customize.glassStyle.collectAsStateWithLifecycle()
+    val glassTint = if (glassStyleLight == 2) {
+        Color(0xFF08080C)
+    } else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
         Color(0xFF121212)
@@ -223,12 +233,22 @@ fun Modifier.liquidGlass(
         return background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
-    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassPerformanceSetting by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    // Audiomix: Settings → Customize → Glass style. 0 liquid, 1 frosted (no lens,
+    // wide blur, milky tint), 2 dark glass (smoky tint), 3 clear (barely tinted).
+    val glassStyle by com.music.bitchord.ui.Customize.glassStyle.collectAsStateWithLifecycle()
+    val glassPerformance = glassPerformanceSetting || glassStyle == 1
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else GLASS_RESOLUTION_SCALE
-    val blurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP
+    val blurRadiusDp = when {
+        glassStyle == 1 -> 22f
+        glassStyle == 2 -> 12f
+        glassStyle == 3 -> 3.5f
+        glassPerformance -> FROST_BLUR_RADIUS_DP
+        else -> BLUR_RADIUS_DP
+    }
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
@@ -237,7 +257,12 @@ fun Modifier.liquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+    val surfaceTintColor = surfaceTint ?: when (glassStyle) {
+        1 -> themeTint.copy(alpha = 0.58f)
+        2 -> Color(0xFF08080C).copy(alpha = 0.62f)
+        3 -> themeTint.copy(alpha = 0.10f)
+        else -> themeTint.copy(alpha = SURFACE_OPACITY)
+    }
 
     return drawBackdrop(
         backdrop = backdrop,

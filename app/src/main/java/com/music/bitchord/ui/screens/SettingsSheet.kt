@@ -1168,6 +1168,16 @@ fun SettingsScreen(
                     ThemePresets()
                 }
             }
+            SearchableSettingsGroup(search, header = "Glass") {
+                row("Glass style", "glass", "liquid", "frost", "frosted", "dark", "clear", "blur", "bar", "nav") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Contrast,
+                        title = "Glass style",
+                        subtitle = "The bottom bar, player and buttons. Needs Android 12 or newer",
+                    )
+                    GlassStylePicker(selected = pick("glass_style"), onSelect = { AppSettings.setCustom("glass_style", it) })
+                }
+            }
             SearchableSettingsGroup(search, header = "Colour") {
                 row("Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
@@ -4011,6 +4021,57 @@ private fun YearColourDots(selected: Int, onSelect: (Int) -> Unit) {
                     }
                 }
                 Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+
+/** Audiomix: the four glass looks, as little previews to tap. */
+@Composable
+private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
+    val names = listOf("Liquid", "Frosted", "Dark", "Clear")
+    val tints = listOf(
+        Color.White.copy(alpha = 0.40f),
+        Color.White.copy(alpha = 0.72f),
+        Color(0xFF08080C).copy(alpha = 0.78f),
+        Color.White.copy(alpha = 0.10f),
+    )
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(names.size) { i ->
+            val on = i == selected
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(width = 78.dp, height = 62.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86), Color(0xFF8B5CF6))))
+                        .border(
+                            if (on) 3.dp else 1.dp,
+                            if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(18.dp),
+                        )
+                        .clickable { onSelect(i) },
+                ) {
+                    Box(
+                        Modifier
+                            .size(width = 58.dp, height = 28.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(tints[i])
+                            .border(1.dp, Color.White.copy(alpha = if (i == 2) 0.25f else 0.7f), androidx.compose.foundation.shape.CircleShape),
+                    )
+                }
+                Text(
+                    names[i],
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
