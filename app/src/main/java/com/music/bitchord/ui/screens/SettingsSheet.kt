@@ -1209,7 +1209,7 @@ fun SettingsScreen(
         run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
-            if (shows(SettingsCategory.THEMES) && search.isBlank()) SettingsGroup(header = "Preview") { LiveLookPreview() }
+            if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Preview") { LiveLookPreview() }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
@@ -1236,7 +1236,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.GLASS) && search.isBlank()) SettingsGroup(header = "Preview") { LiveLookPreview() }
+            if (shows(SettingsCategory.GLASS) && !searching) SettingsGroup(header = "Preview") { LiveLookPreview() }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {
                 row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {
                     SettingsRow(
