@@ -219,19 +219,13 @@ fun ReplayYearStories(
 
     val palette = paletteFor(year, slide)
 
+    // The backdrop runs full screen, one piece with the card's own mesh, so no
+    // seam shows where the story frame ends; the card sits on it, inside the safe area.
+    Box(Modifier.fillMaxSize()) {
+    YearBackdrop(slide, palette)
     Box(
         Modifier
             .fillMaxSize()
-            // The card keeps its shape inside the safe area; what is behind it
-            // runs on to every edge in the card's own colours, not black bars.
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(
-                        palette.colors.firstOrNull()?.copy(alpha = 1f) ?: Color.Black,
-                        palette.colors.lastOrNull()?.copy(alpha = 1f) ?: Color.Black,
-                    ),
-                ),
-            )
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
@@ -240,7 +234,6 @@ fun ReplayYearStories(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF17171A))
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onPress = {
@@ -267,8 +260,6 @@ fun ReplayYearStories(
                         )
                     },
             ) {
-                YearBackdrop(slide, palette)
-
                 if (!ready) {
                     Building()
                 } else {
@@ -325,6 +316,7 @@ fun ReplayYearStories(
             }
         }
     }
+    }
 }
 
 /**
@@ -336,13 +328,19 @@ private fun transitionInto(slide: YearSlide, forward: Boolean, reduceMotion: Boo
     if (reduceMotion) return fadeIn(tween(220)) togetherWith fadeOut(tween(180))
     val enterMs = 420
     val exitMs = 320
-    return when (slide.ordinal % 3) {
+    return when (slide.ordinal % 6) {
         0 -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.82f else 1.18f) + fadeIn(tween(enterMs))) togetherWith
             (scaleOut(tween(exitMs), targetScale = if (forward) 1.2f else 0.85f) + fadeOut(tween(exitMs)))
         1 -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
             (slideOutVertically(tween(exitMs)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(exitMs)))
-        else -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(enterMs / 2))) togetherWith
+        2 -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(enterMs / 2))) togetherWith
             (slideOutHorizontally(tween(exitMs)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(exitMs)))
+        3 -> (scaleIn(tween(enterMs + 80), initialScale = 0.4f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)) + fadeIn(tween(enterMs))) togetherWith
+            (scaleOut(tween(exitMs), targetScale = 1.5f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)) + fadeOut(tween(exitMs)))
+        4 -> (slideInVertically(tween(enterMs + 60)) { if (forward) -it else it } + scaleIn(tween(enterMs), initialScale = 0.9f) + fadeIn(tween(enterMs))) togetherWith
+            (slideOutVertically(tween(exitMs)) { if (forward) it / 2 else -it / 2 } + fadeOut(tween(exitMs)))
+        else -> (slideInHorizontally(tween(enterMs + 40)) { if (forward) it / 2 else -it / 2 } + scaleIn(tween(enterMs), initialScale = 0.8f) + fadeIn(tween(enterMs))) togetherWith
+            (scaleOut(tween(exitMs), targetScale = 0.7f) + slideOutHorizontally(tween(exitMs)) { if (forward) -it else it } + fadeOut(tween(exitMs)))
     }
 }
 
