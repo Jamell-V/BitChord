@@ -1358,7 +1358,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Text alignment", "widget", "align", "left", "center", "right") {
-                    SettingsRow(icon = androidx.compose.material.icons.automirrored.rounded.Notes, title = "Text alignment")
+                    SettingsRow(icon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Notes, title = "Text alignment")
                     SegmentedControl(
                         options = listOf("Left", "Center", "Right"),
                         selectedIndex = pick("widget_align"),
