@@ -137,7 +137,7 @@ enum class ThemeMode(val label: String) {
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
-enum class AppFont { DEFAULT, LEGACY, ANDROID, CONDENSED, SERIF, MONO }
+enum class AppFont { ALLO, DEFAULT, LEGACY, ANDROID, CONDENSED, SERIF, MONO }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -451,7 +451,7 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
-    val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val appFont = MutableStateFlow(AppFont.ALLO)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1108,8 +1108,8 @@ object AppSettings {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
         appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
-        }.getOrDefault(AppFont.DEFAULT)
+            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.ALLO.name)
+        }.getOrDefault(AppFont.ALLO)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
@@ -1164,6 +1164,14 @@ object AppSettings {
             com.music.bitchord.ui.Customize.boldText.value = 0
             themeMode.value = ThemeMode.LIGHT
             appFont.value = AppFont.LEGACY
+        }
+        // 1.0.23: Dial's own typeface, Allo, as the default font.
+        if (!prefs.getBoolean("look_dial_v2", false)) {
+            prefs.edit()
+                .putString(KEY_APP_FONT, AppFont.ALLO.name)
+                .putBoolean("look_dial_v2", true)
+                .apply()
+            appFont.value = AppFont.ALLO
         }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)

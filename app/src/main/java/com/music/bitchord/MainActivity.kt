@@ -926,6 +926,11 @@ private fun BitChordApp(
      */
     val updateNotice = updateAvailable
 
+    // A download that finishes while the popup is minimized brings it back, ready to install.
+    val updateDownload by AppUpdateChecker.download.collectAsStateWithLifecycle()
+    LaunchedEffect(updateDownload) {
+        if (updateDownload is AppUpdateChecker.DownloadState.Ready) showUpdateDialog = true
+    }
     LaunchedEffect(updateNotice) {
         if (updateNotice != null && !updateDialogShown) {
             updateDialogShown = true
@@ -3824,6 +3829,11 @@ private fun BitChordApp(
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 yearInMusic = yearInMusic,
                                 onYearClick = { navigator.push(AppRoute.Replay) },
+                                onOpenPlayer = if (reducePlayerMotion) {
+                                    { showNowPlaying = true }
+                                } else {
+                                    playerSheetMotion::open
+                                },
                                 onAiDj = { if (djOn) stopDj() else startDj() },
                                 aiDjOn = djOn,
                                 aiDjBusy = djBuilding,
@@ -4640,7 +4650,14 @@ private fun BitChordApp(
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                 // Audiomix: Settings → Glass & Player → Mini player can hide the bottom player.
                 val showMiniPlayer by com.music.bitchord.ui.Customize.showMiniPlayer.collectAsStateWithLifecycle()
-                val miniSong = player.song.takeIf { showMiniPlayer == 1 }
+                // The Widget year card is a mini player of its own, so the bottom one steps
+                // aside on Home while it is shown, unless Settings → Widget keeps both.
+                val yearCardStyle by com.music.bitchord.ui.Customize.yearCard.collectAsStateWithLifecycle()
+                val yearCardShown by com.music.bitchord.ui.Customize.showYear.collectAsStateWithLifecycle()
+                val widgetKeepMini by com.music.bitchord.ui.Customize.widgetKeepMini.collectAsStateWithLifecycle()
+                val widgetOnScreen = yearCardStyle == 6 && yearCardShown == 1 && widgetKeepMini == 0 &&
+                    route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME
+                val miniSong = player.song.takeIf { showMiniPlayer == 1 && !widgetOnScreen }
                 // Audiomix: Settings → Glass bar size scales the tab bar and mini player.
                 val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
                 val barBaseDensity = LocalDensity.current

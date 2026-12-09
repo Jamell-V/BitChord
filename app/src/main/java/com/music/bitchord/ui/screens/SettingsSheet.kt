@@ -39,6 +39,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.filled.Download as FilledDownload
 import androidx.compose.material.icons.filled.Palette as FilledPalette
 import androidx.compose.material.icons.filled.Brush as FilledBrush
@@ -1308,15 +1310,6 @@ fun SettingsScreen(
                     SettingsRow(icon = Icons.Rounded.GridView, title = "Card style", subtitle = "How your year looks on Home")
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
                 }
-                row("Widget progress bar", "year", "widget", "progress", "bar", "player", "rewind") {
-                    SettingsRow(icon = Icons.Rounded.Palette, title = "Widget progress bar", subtitle = "Shown on the Widget card's mini player")
-                    SegmentedControl(
-                        options = listOf("Line", "Thick", "Dots", "Wave", "Bars", "None"),
-                        selectedIndex = pick("year_progress"),
-                        onSelect = { AppSettings.setCustom("year_progress", it) },
-                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    )
-                }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
                     SegmentedControl(
@@ -1329,6 +1322,65 @@ fun SettingsScreen(
                 row("Year colours", "year", "colour", "color", "gradient", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart colours", subtitle = "The colours of your year card")
                     YearColourDots(selected = pick("year_colors"), onSelect = { AppSettings.setCustom("year_colors", it) })
+                }
+            }
+            if (shows(SettingsCategory.WIDGET)) SearchableSettingsGroup(search, header = "Widget") {
+                @Composable
+                fun toggle(key: String, title: String, subtitle: String? = null, icon: ImageVector, vararg words: String) {
+                    val on = pick(key) == 1
+                    SettingsRow(
+                        icon = icon,
+                        title = title,
+                        subtitle = subtitle,
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom(key, if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom(key, if (on) 0 else 1) },
+                    )
+                }
+                row("Controls", "widget", "buttons", "play", "next") {
+                    toggle("widget_controls", "Controls", null, Icons.Rounded.PlayArrow)
+                }
+                row("Accent gradient behind controls", "widget", "gradient", "accent") {
+                    toggle("widget_gradient", "Accent gradient behind controls", "Tint the gradient behind the playback buttons with the accent colour", Icons.Rounded.Palette)
+                }
+                row("Song name", "widget", "song", "title") {
+                    toggle("widget_song", "Song name", null, Icons.Rounded.MusicNote)
+                }
+                row("Artist", "widget", "artist") {
+                    toggle("widget_artist", "Artist", null, Icons.Rounded.Mic)
+                }
+                row("Song and artist position", "widget", "position", "top", "bottom") {
+                    SettingsRow(icon = Icons.Rounded.FormatLineSpacing, title = "Song and artist position")
+                    SegmentedControl(
+                        options = listOf("Top", "Bottom"),
+                        selectedIndex = pick("widget_pos"),
+                        onSelect = { AppSettings.setCustom("widget_pos", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Text alignment", "widget", "align", "left", "center", "right") {
+                    SettingsRow(icon = androidx.compose.material.icons.automirrored.rounded.Notes, title = "Text alignment")
+                    SegmentedControl(
+                        options = listOf("Left", "Center", "Right"),
+                        selectedIndex = pick("widget_align"),
+                        onSelect = { AppSettings.setCustom("widget_align", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Progress bar", "widget", "progress", "bar", "wave", "squiggle", "glow", "plain") {
+                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar")
+                    WidgetProgressGrid(selected = pick("year_progress"), onSelect = { AppSettings.setCustom("year_progress", it) })
+                }
+                row("Fade", "widget", "fade", "gradient", "colours", "changing", "animated") {
+                    SettingsRow(icon = Icons.Rounded.AutoAwesome, title = "Fade", subtitle = "The glass colours behind the widget")
+                    SegmentedControl(
+                        options = listOf("Changing", "Accent", "Still"),
+                        selectedIndex = pick("widget_fade"),
+                        onSelect = { AppSettings.setCustom("widget_fade", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Keep mini player", "widget", "mini", "player", "bottom", "keep") {
+                    toggle("widget_keep_mini", "Keep the mini player too", "The widget turns the bottom mini player off on Home. Switch on to show both.", Icons.Rounded.MusicNote)
                 }
             }
             if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI mixes") {
@@ -2707,6 +2759,7 @@ private fun PlayerTheme.description(): String = stringResource(
 
 @Composable
 private fun AppFont.localizedLabel(): String = when (this) {
+    AppFont.ALLO -> "Dial (Allo)"
     AppFont.DEFAULT -> "iOS (SF Pro)"
     AppFont.LEGACY -> "iOS Bold (SF Pro Heavy)"
     AppFont.ANDROID -> "Android (Roboto)"
@@ -2718,6 +2771,7 @@ private fun AppFont.localizedLabel(): String = when (this) {
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
 private fun AppFont.description(): String = when (this) {
+    AppFont.ALLO -> "Dial\u2019s own rounded, heavy font"
     AppFont.DEFAULT -> "Apple\u2019s iPhone font, clean and light"
     AppFont.LEGACY -> "Apple\u2019s iPhone font, heavy and bold"
     AppFont.ANDROID -> "The standard Android font"
@@ -3491,6 +3545,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     GLASS(R.string.customize),
     HOME_SCREEN(R.string.customize),
     YEAR_CARD(R.string.customize),
+    WIDGET(R.string.customize),
     SONG_MIX(R.string.customize),
     COVERS_LYRICS(R.string.customize),
     SIZE_TEXT(R.string.customize),
@@ -3513,6 +3568,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             GLASS -> androidx.compose.material.icons.Icons.Rounded.Waves
             HOME_SCREEN -> androidx.compose.material.icons.Icons.Filled.FilledDashboard
             YEAR_CARD -> androidx.compose.material.icons.Icons.Rounded.History
+            WIDGET -> androidx.compose.material.icons.Icons.Rounded.Widgets
             SONG_MIX -> androidx.compose.material.icons.Icons.Rounded.AutoAwesome
             COVERS_LYRICS -> androidx.compose.material.icons.Icons.Rounded.Album
             SIZE_TEXT -> androidx.compose.material.icons.Icons.Rounded.ZoomIn
@@ -3535,6 +3591,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             GLASS -> "Glass & Player"
             HOME_SCREEN -> "Home Screen"
             YEAR_CARD -> "Year in Music"
+            WIDGET -> "Widget"
             SONG_MIX -> "Song Mix"
             COVERS_LYRICS -> "Covers & Lyrics"
             SIZE_TEXT -> "Size & Font"
@@ -3571,7 +3628,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     val groups = listOf(
         "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
         "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.GLASS, SettingsCategory.SIZE_TEXT, SettingsCategory.APPEARANCE),
-        "Home & Mixes" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.YEAR_CARD, SettingsCategory.SONG_MIX, SettingsCategory.COVERS_LYRICS),
+        "Home & Mixes" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.YEAR_CARD, SettingsCategory.WIDGET, SettingsCategory.SONG_MIX, SettingsCategory.COVERS_LYRICS),
         "Library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
         "More" to listOf(SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
     )
@@ -3621,6 +3678,7 @@ private val SettingsCategory.tint: Color
         SettingsCategory.GLASS -> Color(0xFF32ADE6)
         SettingsCategory.HOME_SCREEN -> Color(0xFFFF9500)
         SettingsCategory.YEAR_CARD -> Color(0xFF2EAF6A)
+        SettingsCategory.WIDGET -> Color(0xFF2EAF6A)
         SettingsCategory.SONG_MIX -> Color(0xFF8B5CF6)
         SettingsCategory.COVERS_LYRICS -> Color(0xFFFF6B4A)
         SettingsCategory.SIZE_TEXT -> Color(0xFF64748B)
@@ -3642,6 +3700,7 @@ private val SettingsCategory.blurb: String
         SettingsCategory.GLASS -> "Glass style, mini player and bar size"
         SettingsCategory.HOME_SCREEN -> "Sections, picks size and song lists"
         SettingsCategory.YEAR_CARD -> "Your year card: style, chart and colours"
+        SettingsCategory.WIDGET -> "The mini player widget on Home"
         SettingsCategory.SONG_MIX -> "AI mix length and discovery"
         SettingsCategory.COVERS_LYRICS -> "Cover corners and lyrics look"
         SettingsCategory.SIZE_TEXT -> "Screen size and font"
@@ -4120,6 +4179,58 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
                     fontWeight = FontWeight.Bold,
                     color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+
+/** Audiomix: the widget's progress bar looks as little previews, the way Dial's Player settings show them. */
+@Composable
+private fun WidgetProgressGrid(selected: Int, onSelect: (Int) -> Unit) {
+    val names = listOf("Glow", "Wave", "Plain", "Squiggle", "None")
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        names.chunked(2).forEachIndexed { rowIndex, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                pair.forEachIndexed { i, name ->
+                    val index = rowIndex * 2 + i
+                    val on = selected == index
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(84.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                                .border(
+                                    if (on) 2.dp else 1.dp,
+                                    if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                                    RoundedCornerShape(22.dp),
+                                )
+                                .clickable { onSelect(index) }
+                                .padding(horizontal = 16.dp),
+                        ) {
+                            if (index < 4) {
+                                com.music.bitchord.ui.screens.YearProgressBar(index, { 0.55f }, accent)
+                            } else {
+                                Text("Hidden", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Text(
+                            name,
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

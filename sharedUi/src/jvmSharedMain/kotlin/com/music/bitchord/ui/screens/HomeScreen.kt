@@ -52,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -181,6 +182,7 @@ fun HomeScreen(
     yearInMusic: com.music.bitchord.ui.YearInMusic? = null,
     onYearClick: (() -> Unit)? = null,
     yearPlayer: com.music.bitchord.ui.YearPlayerControls? = null,
+    onOpenPlayer: (() -> Unit)? = null,
     onAiDj: (() -> Unit)? = null,
     aiDjOn: Boolean = false,
     aiDjBusy: Boolean = false,
@@ -236,7 +238,7 @@ fun HomeScreen(
                 item(key = "ai-dj") { AiDjCard(aiDjOn, aiDjBusy, onAiDj) }
             }
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
-                item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer) }
+                item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer) }
             }
             if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
@@ -1311,6 +1313,7 @@ private fun YearInMusicCard(
     song: Song? = null,
     playing: Boolean = false,
     player: com.music.bitchord.ui.YearPlayerControls? = null,
+    onOpenPlayer: (() -> Unit)? = null,
 ) {
     val custom = com.music.bitchord.ui.Customize
     val chart by custom.yearChart.collectAsState()
@@ -1342,7 +1345,7 @@ private fun YearInMusicCard(
     }
     val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
     if (cardStyle == 6) {
-        YearWidgetCard(data, onClick, song, playing, player, p1, p2)
+        YearWidgetCard(data, onClick, onOpenPlayer ?: onClick, song, playing, player, p1, p2)
         return
     }
     if (cardStyle == 5) {
@@ -1494,50 +1497,56 @@ private fun Modifier.androidx_shadow(shape: androidx.compose.ui.graphics.Shape, 
 /**
  * Audiomix: the Widget year card. Same size as the other cards, but it is a
  * glass mini player — what is playing, a progress bar of your choice and the
- * back / play / next buttons — with the year's minutes on top.
+ * back / play / next buttons — on a fade that slowly changes colour. Every part
+ * of it can be switched in Settings → Widget. Tapping it opens the player;
+ * tapping the "Rewind" line opens the year's Replay.
  */
 @Composable
 private fun YearWidgetCard(
     data: com.music.bitchord.ui.YearInMusic,
-    onClick: () -> Unit,
+    onReplay: () -> Unit,
+    onOpenPlayer: () -> Unit,
     song: Song?,
     playing: Boolean,
     player: com.music.bitchord.ui.YearPlayerControls?,
     p1: Color,
     p2: Color,
 ) {
-    val progressStyle by com.music.bitchord.ui.Customize.yearProgress.collectAsState()
+    val custom = com.music.bitchord.ui.Customize
+    val progressStyle by custom.yearProgress.collectAsState()
+    val showControls by custom.widgetControls.collectAsState()
+    val gradientBehind by custom.widgetGradient.collectAsState()
+    val showSong by custom.widgetSong.collectAsState()
+    val showArtist by custom.widgetArtist.collectAsState()
+    val pos by custom.widgetPos.collectAsState()
+    val align by custom.widgetAlign.collectAsState()
+    val fade by custom.widgetFade.collectAsState()
+    val accent = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(36.dp)
     val ink = MaterialTheme.colorScheme.onBackground
-    Column(
-        modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-            .fillMaxWidth()
-            .androidx_shadow(shape, p1)
-            .clip(shape)
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.60f), p1.copy(alpha = 0.22f), Color.White.copy(alpha = 0.40f)),
-                ),
-            )
-            .border(
-                1.5.dp,
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.98f), p1.copy(alpha = 0.35f), Color.White.copy(alpha = 0.70f)),
-                ),
-                shape,
-            )
-            .clickable(onClick = onClick)
-            .padding(22.dp),
-    ) {
-        Text(
-            "REWIND ${data.year} \u00B7 %,d minutes".format(data.minutes),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(14.dp))
+    val sub = MaterialTheme.colorScheme.onSurfaceVariant
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "widget-fade")
+    val drift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "drift",
+    )
+    val textAlign = when (align) {
+        1 -> androidx.compose.ui.text.style.TextAlign.Center
+        2 -> androidx.compose.ui.text.style.TextAlign.End
+        else -> androidx.compose.ui.text.style.TextAlign.Start
+    }
+    val columnAlign = when (align) {
+        1 -> Alignment.CenterHorizontally
+        2 -> Alignment.End
+        else -> Alignment.Start
+    }
+
+    val info: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -1556,125 +1565,223 @@ private fun YearWidgetCard(
                     Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(34.dp))
                 }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    song?.title ?: "Nothing playing",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (showSong == 1 || showArtist == 1) {
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), horizontalAlignment = columnAlign) {
+                    if (showSong == 1) {
+                        Text(
+                            song?.title ?: "Nothing playing",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = textAlign,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                            color = ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (showArtist == 1) {
+                        Text(
+                            song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = textAlign,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = sub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
-        if (progressStyle != 5) {
+    }
+    val bar: @Composable () -> Unit = {
+        if (progressStyle != 4) {
             Spacer(Modifier.height(16.dp))
-            YearProgressBar(progressStyle, player?.progress, p1, p2)
+            YearProgressBar(progressStyle, player?.progress, accent)
         }
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).clickable { player?.onPrevious?.invoke() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(34.dp)) }
-            Spacer(Modifier.width(22.dp))
-            Box(
-                Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.95f))
-                    .clickable { player?.onPlayPause?.invoke() },
-                contentAlignment = Alignment.Center,
+    }
+    val controls: @Composable () -> Unit = {
+        if (showControls == 1) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (gradientBehind == 1) {
+                            Modifier
+                                .clip(RoundedCornerShape(40.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        listOf(Color.Transparent, accent.copy(alpha = 0.38f), Color.Transparent),
+                                    ),
+                                )
+                                .padding(vertical = 6.dp)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    null, tint = Color.Black, modifier = Modifier.size(38.dp),
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape).clickable { player?.onPrevious?.invoke() },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(34.dp)) }
+                Spacer(Modifier.width(22.dp))
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.95f))
+                        .clickable { player?.onPlayPause?.invoke() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        null, tint = Color.Black, modifier = Modifier.size(38.dp),
+                    )
+                }
+                Spacer(Modifier.width(22.dp))
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape).clickable { player?.onNext?.invoke() },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(34.dp)) }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+            .fillMaxWidth()
+            .androidx_shadow(shape, p1)
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.34f))
+            .drawBehind {
+                val f = if (fade == 0) drift else 0f
+                val base1 = if (fade == 1) accent else p1
+                val base2 = if (fade == 1) accent else p2
+                val c1 = androidx.compose.ui.graphics.lerp(base1, accent, f)
+                val c2 = androidx.compose.ui.graphics.lerp(base2, p1, f)
+                val c3 = androidx.compose.ui.graphics.lerp(accent, base2, f)
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(c1.copy(alpha = 0.62f), c2.copy(alpha = 0.34f), c3.copy(alpha = 0.50f)),
+                        start = androidx.compose.ui.geometry.Offset(size.width * f, 0f),
+                        end = androidx.compose.ui.geometry.Offset(size.width * (1f - f), size.height),
+                    ),
                 )
             }
-            Spacer(Modifier.width(22.dp))
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).clickable { player?.onNext?.invoke() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(34.dp)) }
+            .border(
+                1.5.dp,
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.98f), p1.copy(alpha = 0.35f), Color.White.copy(alpha = 0.70f)),
+                ),
+                shape,
+            )
+            .clickable { if (song != null) onOpenPlayer() else onReplay() }
+            .padding(22.dp),
+    ) {
+        Text(
+            "REWIND ${data.year} \u00B7 %,d minutes  \u203A".format(data.minutes),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReplay),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            color = sub,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(14.dp))
+        if (pos == 0) {
+            info(); bar(); controls()
+        } else {
+            bar(); controls(); Spacer(Modifier.height(14.dp)); info()
         }
     }
 }
 
-/** Audiomix: the Widget card's progress bar, in the look chosen in Settings. */
+/**
+ * Audiomix: the progress bar looks from Dial's player settings — 0 Glow,
+ * 1 Wave, 2 Plain, 3 Squiggle — drawn in [color]. [progress] is read while
+ * drawing, so it never recomposes the page; null shows the bar empty.
+ */
 @Composable
-private fun YearProgressBar(style: Int, progress: (() -> Float)?, p1: Color, p2: Color) {
-    val track = Color.Black.copy(alpha = 0.12f)
-    val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(p1, p2))
-    val h = when (style) { 1 -> 14.dp; 3 -> 30.dp; 4 -> 30.dp; 2 -> 14.dp; else -> 16.dp }
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(h)) {
+fun YearProgressBar(style: Int, progress: (() -> Float)?, color: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(30.dp)) {
         val f = (progress?.invoke() ?: 0f).coerceIn(0f, 1f)
         val w = size.width
         val cy = size.height / 2f
+        val head = w * f
+        val track = Color.Black.copy(alpha = 0.16f)
+        val round = androidx.compose.ui.graphics.StrokeCap.Round
+        fun line(x0: Float, x1: Float, c: Color, t: Float) =
+            drawLine(c, androidx.compose.ui.geometry.Offset(x0, cy), androidx.compose.ui.geometry.Offset(x1, cy), strokeWidth = t, cap = round)
         when (style) {
-            1 -> {
-                val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2, size.height / 2)
-                drawRoundRect(track, androidx.compose.ui.geometry.Offset.Zero, size, r)
-                if (f > 0f) drawRoundRect(brush, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Size((w * f).coerceAtLeast(size.height), size.height), r)
-            }
-            2 -> {
-                val n = 26
-                val slot = w / n
-                for (i in 0 until n) {
-                    val on = (i + 0.5f) / n <= f
-                    drawCircle(if (on) p1 else track, slot * 0.28f, androidx.compose.ui.geometry.Offset(slot * i + slot / 2, cy))
+            0 -> {
+                val t = 8.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > t) {
+                    drawLine(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(color.copy(alpha = 0.30f), color, Color.White),
+                            startX = 0f, endX = head,
+                        ),
+                        androidx.compose.ui.geometry.Offset(t / 2, cy), androidx.compose.ui.geometry.Offset(head, cy),
+                        strokeWidth = t, cap = round,
+                    )
+                    drawCircle(color.copy(alpha = 0.28f), t * 1.6f, androidx.compose.ui.geometry.Offset(head, cy))
                 }
+            }
+            1 -> {
+                val t = 4.dp.toPx()
+                line(head, w - t / 2, track, 3.dp.toPx())
+                val path = androidx.compose.ui.graphics.Path()
+                val hump = 46.dp.toPx()
+                val amp = 6.dp.toPx()
+                path.moveTo(t / 2, cy)
+                val startHump = (head - hump).coerceAtLeast(t / 2)
+                path.lineTo(startHump, cy)
+                var x = startHump
+                while (x <= head) {
+                    val u = if (head > startHump) (x - startHump) / (head - startHump) else 0f
+                    path.lineTo(x, cy - kotlin.math.sin(u * Math.PI).toFloat() * amp)
+                    x += 2f
+                }
+                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = t, cap = round))
+                val r = 9.dp.toPx()
+                val kx = head.coerceIn(r, w - r)
+                drawCircle(Color.White, r, androidx.compose.ui.geometry.Offset(kx, cy))
+                drawCircle(color, r, androidx.compose.ui.geometry.Offset(kx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
             }
             3 -> {
+                val t = 4.dp.toPx()
+                val amp = 6.dp.toPx()
+                val wave = 30.dp.toPx()
                 val path = androidx.compose.ui.graphics.Path()
-                val played = androidx.compose.ui.graphics.Path()
-                var x = 0f
-                while (x <= w) {
-                    val y = cy + kotlin.math.sin(x / w * 18f) * (size.height * 0.32f)
-                    if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                    x += 3f
+                var x = t / 2
+                path.moveTo(x, cy)
+                while (x <= head) {
+                    path.lineTo(x, cy + kotlin.math.sin((x / wave) * 2 * Math.PI).toFloat() * amp)
+                    x += 2f
                 }
-                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                drawPath(path, track, style = stroke)
-                clipRect(right = w * f) { drawPath(path, brush, style = stroke) }
-            }
-            4 -> {
-                val n = 30
-                val slot = w / n
-                for (i in 0 until n) {
-                    val hh = size.height * (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(i * 1.7f)))
-                    val on = (i + 0.5f) / n <= f
-                    drawRoundRect(
-                        if (on) p1 else track,
-                        androidx.compose.ui.geometry.Offset(slot * i + slot * 0.2f, cy - hh / 2),
-                        androidx.compose.ui.geometry.Size(slot * 0.6f, hh),
-                        androidx.compose.ui.geometry.CornerRadius(slot * 0.3f, slot * 0.3f),
-                    )
-                }
+                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = t, cap = round))
+                line(head + 6.dp.toPx(), w - t / 2, track, t)
+                val th = 26.dp.toPx()
+                drawRoundRect(
+                    color,
+                    androidx.compose.ui.geometry.Offset(head - 2.dp.toPx(), cy - th / 2),
+                    androidx.compose.ui.geometry.Size(4.dp.toPx(), th),
+                    androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                )
             }
             else -> {
-                val t = 6f
-                val r = androidx.compose.ui.geometry.CornerRadius(t / 2, t / 2)
-                drawRoundRect(track, androidx.compose.ui.geometry.Offset(0f, cy - t / 2), androidx.compose.ui.geometry.Size(w, t), r)
-                drawRoundRect(brush, androidx.compose.ui.geometry.Offset(0f, cy - t / 2), androidx.compose.ui.geometry.Size((w * f).coerceAtLeast(t), t), r)
-                drawCircle(Color.White, 9f, androidx.compose.ui.geometry.Offset((w * f).coerceIn(9f, w - 9f), cy))
-                drawCircle(p1, 9f, androidx.compose.ui.geometry.Offset((w * f).coerceIn(9f, w - 9f), cy), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+                val t = 8.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > 0f) line(t / 2, head.coerceAtLeast(t / 2), color, t)
             }
         }
     }
 }
-
 
 /** Audiomix: the AI DJ card on Home — start or stop the 40-second best-parts mix. */
 @Composable

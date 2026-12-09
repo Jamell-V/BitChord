@@ -121,6 +121,26 @@ private val LegacyTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
 ).withFamily(SFProDisplayLegacy)
 
+/**
+ * Allo, Dial's own typeface: one variable file drawn at each weight the scale
+ * asks for, at Dial's default roundness (50) and optical size (25).
+ */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val AlloFamily = FontFamily(
+    (1..9).map { step ->
+        val asked = step * 100
+        Font(
+            R.font.allo_variable,
+            weight = FontWeight(asked),
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+                androidx.compose.ui.text.font.FontVariation.weight(asked),
+                androidx.compose.ui.text.font.FontVariation.Setting("ROND", 50f),
+                androidx.compose.ui.text.font.FontVariation.Setting("opsz", 25f),
+            ),
+        )
+    },
+)
+
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
@@ -174,6 +194,7 @@ fun BitChordTheme(
     MaterialTheme(
         colorScheme = if (accentColor == null) base else base.copy(primary = accentColor),
         typography = (when (font) {
+            AppFont.ALLO -> LegacyTypography.withFamily(AlloFamily)
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
             // Audiomix: the phone's own fonts, set at the same sizes and weights.

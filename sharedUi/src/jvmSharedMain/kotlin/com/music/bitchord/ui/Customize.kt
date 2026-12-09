@@ -76,8 +76,30 @@ object Customize {
     /** The mini player at the bottom: 1 shown. */
     val showMiniPlayer = MutableStateFlow(1)
 
-    /** Widget card's progress bar: 0 line, 1 thick, 2 dots, 3 wave, 4 bars, 5 none. */
-    val yearProgress = MutableStateFlow(0)
+    /** Widget card's progress bar: 0 glow, 1 wave, 2 plain, 3 squiggle, 4 none. */
+    val yearProgress = MutableStateFlow(2)
+
+    /** Widget card: playback buttons shown (1). */
+    val widgetControls = MutableStateFlow(1)
+
+    /** Widget card: accent gradient behind the buttons (1). */
+    val widgetGradient = MutableStateFlow(0)
+
+    /** Widget card: song name and artist shown (1). */
+    val widgetSong = MutableStateFlow(1)
+    val widgetArtist = MutableStateFlow(1)
+
+    /** Widget card: song and artist above (0) or below (1) the buttons. */
+    val widgetPos = MutableStateFlow(0)
+
+    /** Widget card text: 0 left, 1 centre, 2 right. */
+    val widgetAlign = MutableStateFlow(0)
+
+    /** Widget card fade: 0 changing colours, 1 accent, 2 still. */
+    val widgetFade = MutableStateFlow(0)
+
+    /** 1 keeps the bottom mini player on Home while the Widget card is shown. */
+    val widgetKeepMini = MutableStateFlow(0)
 
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
@@ -106,6 +128,14 @@ object Customize {
         "glass_style" to glassStyle,
         "show_mini_player" to showMiniPlayer,
         "year_progress" to yearProgress,
+        "widget_controls" to widgetControls,
+        "widget_gradient" to widgetGradient,
+        "widget_song" to widgetSong,
+        "widget_artist" to widgetArtist,
+        "widget_pos" to widgetPos,
+        "widget_align" to widgetAlign,
+        "widget_fade" to widgetFade,
+        "widget_keep_mini" to widgetKeepMini,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
