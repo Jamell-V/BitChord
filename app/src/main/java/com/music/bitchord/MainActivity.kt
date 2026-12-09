@@ -1997,6 +1997,7 @@ private fun BitChordApp(
         }
     }
     // ---- The voice AI DJ: talks between songs, listens when asked, plays your own music ----
+    com.music.bitchord.ui.PrefetchHomeCovers((visibleHomeState as? UiState.Success)?.data.orEmpty())
     val djSession = com.music.bitchord.dj.rememberDjHostSession(
         context = context,
         scope = scope,

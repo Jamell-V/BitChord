@@ -839,6 +839,8 @@ private fun SweptLyricLine(
     // rather than allocated per frame: a held word is seven letters at the
     // outside, but this runs on every frame of every line that has one.
     val growth = remember { CharGrowth() }
+    // Audiomix: wave animations (8 word wave, 9 letter wave, 10 big swell, 11 ripple).
+    val waveMode by com.music.bitchord.ui.Customize.lyricsAnim.collectAsStateWithLifecycle()
 
     // Where this line is in its own animation — not started, moving, or done —
     // which changes three times a line rather than sixty times a second. The
@@ -898,7 +900,15 @@ private fun SweptLyricLine(
             Modifier
                 .drawWithContent {
                     val measured = layout
-                    if (measured == null || line.words.isEmpty()) {
+                    if (waveMode >= 8 && measured != null && phase.value == PHASE_MOVING) {
+                        waveWith(
+                            layout = measured,
+                            line = line,
+                            positionMs = clock.longValue,
+                            inset = glowRoom.toPx(),
+                            mode = waveMode,
+                        )
+                    } else if (measured == null || line.words.isEmpty()) {
                         drawContent()
                     } else {
                         riseWith(
@@ -1165,6 +1175,61 @@ private fun ContentDrawScope.riseWith(
         }
         if (at < lineEnd) {
             sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+        }
+    }
+}
+
+
+/**
+ * Audiomix: a wave that travels along the line being sung. Word modes lift whole
+ * words one after another, letter modes lift every letter a little behind the one
+ * before it. Pieces only ever rise (never dip below the row), so the clip stays
+ * exactly the row's own box and nothing from the row below is drawn twice.
+ */
+private fun ContentDrawScope.waveWith(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    inset: Float,
+    mode: Int,
+) {
+    val letters = mode == 9 || mode == 11
+    val ampDp = when (mode) { 8 -> 5f; 9 -> 4.5f; 10 -> 9f; else -> 3.5f }
+    val period = when (mode) { 8 -> 1500f; 9 -> 1300f; 10 -> 2200f; else -> 850f }
+    val step = when (mode) { 8 -> 0.8f; 9 -> 0.5f; 10 -> 0.55f; else -> 0.7f }
+    val amp = ampDp.dp.toPx()
+    val fadeMs = 400f
+    val env = minOf(
+        1f,
+        (positionMs - line.timeMs) / fadeMs,
+        (line.endMs - positionMs) / fadeMs,
+    ).coerceIn(0f, 1f)
+    val text = layout.layoutInput.text.text
+    val twoPi = (2.0 * Math.PI).toFloat()
+    val base = positionMs / period * twoPi
+    var piece = 0
+    for (visualLine in 0 until layout.lineCount) {
+        val lineStart = layout.getLineStart(visualLine)
+        val lineEnd = layout.getLineEnd(visualLine, visibleEnd = true)
+        val top = layout.getLineTop(visualLine) + inset
+        val bottom = layout.getLineBottom(visualLine) + inset
+        var start = lineStart
+        while (start < lineEnd) {
+            var end = start + 1
+            if (!letters) {
+                while (end < lineEnd && text[end - 1] != ' ') end++
+            }
+            val from = layout.xOn(start, visualLine, inset)
+            val to = layout.xOn(end, visualLine, inset)
+            if (to > from) {
+                val hump = 0.5f + 0.5f * kotlin.math.sin(base - piece * step)
+                val dy = -amp * env * hump * hump
+                clipShiftedDown(left = from, top = top - amp, right = to, bottom = bottom, dy = dy) {
+                    this@waveWith.drawContent()
+                }
+            }
+            piece++
+            start = end
         }
     }
 }

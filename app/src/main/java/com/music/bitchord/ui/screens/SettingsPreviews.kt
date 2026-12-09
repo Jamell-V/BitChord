@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-internal val LyricAnimNames = listOf("Classic", "Zoom", "Slide", "Focus fade", "Rise", "Tilt", "Bounce", "Soft blur")
+internal val LyricAnimNames = listOf("Classic", "Zoom", "Slide", "Focus fade", "Rise", "Tilt", "Bounce", "Soft blur", "Word wave", "Letter wave", "Big swell", "Ripple")
 
 /** A small live sample of a lyric animation: three lines, the sung one moving down every moment. */
 @Composable
@@ -58,6 +58,10 @@ internal fun LyricsAnimPreview(style: Int) {
             val act by animateFloatAsState(if (on) 1f else 0f, tween(420, easing = LinearOutSlowInEasing), label = "pa")
             val bounce by animateFloatAsState(if (on) 1f else 0.9f, spring(dampingRatio = 0.38f, stiffness = 260f), label = "pb")
             val classic by animateFloatAsState(if (on) 1f else 0.94f, tween(420), label = "pc")
+            if (style >= 8) {
+                WavePreviewLine(text, style, on)
+                return@forEachIndexed
+            }
             Text(
                 text,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
@@ -84,6 +88,41 @@ internal fun LyricsAnimPreview(style: Int) {
                             cameraDistance = 14f * density
                         }
                     },
+            )
+        }
+    }
+}
+
+/** A sample line whose words or letters ride a wave while it is the sung line. */
+@Composable
+private fun WavePreviewLine(text: String, style: Int, on: Boolean) {
+    val letters = style == 9 || style == 11
+    val amp = when (style) { 8 -> 5f; 9 -> 4.5f; 10 -> 9f; else -> 3.5f }
+    val period = when (style) { 8 -> 1500; 9 -> 1300; 10 -> 2200; else -> 850 }
+    val step = when (style) { 8 -> 0.8f; 9 -> 0.5f; 10 -> 0.55f; else -> 0.7f }
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
+    val phase by transition.animateFloat(
+        0f, (2.0 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(period, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "wp",
+    )
+    val env by animateFloatAsState(if (on) 1f else 0f, tween(400), label = "we")
+    val pieces = if (letters) text.map { it.toString() } else text.split(" ").mapIndexed { i, w -> if (i == 0) w else " $w" }
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        pieces.forEachIndexed { i, piece ->
+            Text(
+                piece,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                fontWeight = FontWeight.Black,
+                color = Color.White.copy(alpha = 0.35f + 0.65f * env),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.graphicsLayer {
+                    val h = 0.5f + 0.5f * kotlin.math.sin(phase - i * step)
+                    translationY = -amp.dp.toPx() * env * h * h
+                },
             )
         }
     }
