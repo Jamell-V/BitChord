@@ -350,7 +350,7 @@ fun SongActionsMenu(
             )
         }
         DownloadRow(song, palette, isOffline, onDownload)
-        onRemoveFromCache?.let {
+        onRemoveFromCache?.takeIf { SHOW_PLAYER_EXTRAS }?.let {
             ActionRow(
                 icon = SfIcons.Trash,
                 label = stringResource(R.string.remove_from_cache),
@@ -398,7 +398,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null) {
+        if (SHOW_PLAYER_EXTRAS && (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null)) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -1032,3 +1032,6 @@ internal fun SheetHeading(text: String) {
         modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
     )
 }
+
+/** Audiomix keeps the song menu clean: cache removal, sleep timer, Automix overview and lyrics offset are not listed. */
+private const val SHOW_PLAYER_EXTRAS = false

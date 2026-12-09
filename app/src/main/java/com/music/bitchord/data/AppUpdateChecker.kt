@@ -69,6 +69,9 @@ object AppUpdateChecker {
         data class Failed(val message: String) : DownloadState
     }
 
+    /** Bumped by Settings' "Check for updates" so the update popup opens. */
+    val dialogRequests = MutableStateFlow(0)
+
     private val _download = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val download = _download.asStateFlow()
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
@@ -202,6 +203,7 @@ fun HomeScreen(
 ) {
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
+    val homeLayoutState = com.music.bitchord.ui.Customize.homeLayout.value
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -247,6 +249,7 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
+            val homeLayoutMode = homeLayoutState
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
@@ -337,6 +340,7 @@ fun HomeScreen(
                         onItemLongPress = onItemLongPress,
                         currentSong = currentSong,
                         isPlaying = isPlaying,
+                        layoutMode = homeLayoutMode,
                     )
                     if (loadingMore) feedMoreSkeleton()
                 }
@@ -376,6 +380,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     isPlaying: Boolean,
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     onMoodsShowAll: () -> Unit = {},
+    layoutMode: Int = 0,
 ) {
     shelves.forEachIndexed { index, shelf ->
         // Find Your Mood follows the lead shelf, as on Apple Music's Home.
@@ -386,8 +391,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
-            if (shelf.layout == ShelfLayout.LIST ||
-                (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))
+            if (layoutMode == 3) {
+                HomeTiles(
+                    title = shelf.title,
+                    subtitle = shelf.subtitle,
+                    tiles = shelf.items.map { it.title to it.thumbnailUrl },
+                    onClick = { i -> shelf.items.getOrNull(i)?.let(openItem) },
+                    onLongPress = onItemLongPress?.let { lp -> { i -> shelf.items.getOrNull(i)?.let(lp) } },
+                )
+            } else if (layoutMode == 1 || (layoutMode == 0 && (shelf.layout == ShelfLayout.LIST ||
+                (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))))
             ) {
                 RecentShelf(
                     shelf = shelf,
@@ -1221,8 +1234,15 @@ private fun AiMixShelf(
                 )
             }
         }
+        val mixMode = com.music.bitchord.ui.Customize.homeLayout.collectAsState().value
+        val mixCards = if (mixMode == 0) com.music.bitchord.ui.Customize.songStyle.value == 1 else mixMode == 2
         when {
-            !songs.isNullOrEmpty() && com.music.bitchord.ui.Customize.songStyle.value == 1 -> SongCardRow(songs, onPlay)
+            !songs.isNullOrEmpty() && mixMode == 3 -> HomeTilesBody(
+                tiles = songs.map { it.title to it.thumbnailUrl },
+                onClick = onPlay,
+                onLongPress = null,
+            )
+            !songs.isNullOrEmpty() && mixCards -> SongCardRow(songs, onPlay)
             !songs.isNullOrEmpty() -> BoxWithConstraints {
                 val columnWidth = trackColumnWidth(maxWidth)
                 val indexed = songs.withIndex().toList()
@@ -1703,6 +1723,11 @@ private fun YearWidgetCard(
 
     val base = MaterialTheme.colorScheme.background
     val coverUrl = song?.thumbnailUrl
+    // As Dial's player does: the cover's own colours carry on below it, deep and
+    // soft, instead of the cover ending in a flat page colour.
+    val mesh = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl).colors
+    val tint = mesh.firstOrNull() ?: accent
+    val fadeBase = androidx.compose.ui.graphics.lerp(base, tint.copy(alpha = 1f), 0.42f)
     val zoom by transition.animateFloat(
         initialValue = 1.25f,
         targetValue = 1.45f,
@@ -1761,15 +1786,35 @@ private fun YearWidgetCard(
                 },
             )
             // Top to bottom: the cover clear, then melting into the page colour.
+            // The cover's colours drifting through the lower half, slowly.
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val cols = if (mesh.size >= 2) mesh else listOf(tint, accent)
+                    cols.take(3).forEachIndexed { i, c ->
+                        val ph = drift * 2f * Math.PI.toFloat() + i * 2.1f
+                        val centre = androidx.compose.ui.geometry.Offset(
+                            size.width * (0.5f + 0.4f * kotlin.math.sin(ph)),
+                            size.height * (0.78f + 0.12f * kotlin.math.cos(ph * 1.3f)),
+                        )
+                        val r = size.width * 0.75f
+                        drawCircle(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                listOf(c.copy(alpha = 0.45f), Color.Transparent), center = centre, radius = r,
+                            ),
+                            r, centre,
+                        )
+                    }
+                },
+            )
             Box(
                 Modifier.matchParentSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         0f to Color.Transparent,
                         0.22f to Color.Transparent,
-                        0.42f to base.copy(alpha = 0.55f),
-                        0.60f to base.copy(alpha = 0.88f),
-                        0.80f to base.copy(alpha = 0.98f),
-                        1f to base,
+                        0.42f to fadeBase.copy(alpha = 0.55f),
+                        0.60f to fadeBase.copy(alpha = 0.88f),
+                        0.80f to fadeBase.copy(alpha = 0.98f),
+                        1f to fadeBase,
                     ),
                 ),
             )
@@ -1997,6 +2042,67 @@ private fun YearExtraCard(
         }
         if (style != 9) data.topArtist?.let {
             Text("Most played: $it", modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = inkSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+
+/** Audiomix: a section as Spotify lays one out — two tiles across, a small square cover and the title, cut with dots when long. */
+@Composable
+internal fun HomeTiles(
+    title: String,
+    subtitle: String,
+    tiles: List<Pair<String, String?>>,
+    onClick: (Int) -> Unit,
+    onLongPress: ((Int) -> Unit)?,
+) {
+    Column(Modifier.padding(bottom = 26.dp)) {
+        SectionHeader(title, subtitle)
+        HomeTilesBody(tiles, onClick, onLongPress)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun HomeTilesBody(
+    tiles: List<Pair<String, String?>>,
+    onClick: (Int) -> Unit,
+    onLongPress: ((Int) -> Unit)?,
+) {
+    val shown = tiles.take(8)
+    Column(Modifier.padding(horizontal = PAGE_GUTTER), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        shown.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { col, (name, thumb) ->
+                    val index = row * 2 + col
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
+                            .combinedClickable(onClick = { onClick(index) }, onLongClick = onLongPress?.let { { it(index) } }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AsyncImage(
+                            model = thumb,
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.size(56.dp).background(MaterialTheme.colorScheme.surface),
+                        )
+                        Text(
+                            name,
+                            modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

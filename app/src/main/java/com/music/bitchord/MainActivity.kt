@@ -392,6 +392,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -937,6 +938,9 @@ private fun BitChordApp(
     val updateScope = rememberCoroutineScope()
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) {
         updateScope.launch { AppUpdateChecker.check() }
+    }
+    LaunchedEffect(Unit) {
+        AppUpdateChecker.dialogRequests.drop(1).collect { showUpdateDialog = true }
     }
     var updateShownFor by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(updateNotice?.version) {
@@ -4718,6 +4722,11 @@ private fun BitChordApp(
                     scrollJob?.cancel()
                     scrollJob = scrollScope.launch {
                         currentListState.scrollToTopEased()
+                    }
+                    // Tapping Home again brings in fresh things, as pulling down does.
+                    if (selectedTab == TAB_HOME) {
+                        viewModel.refresh(MainViewModel.Feed.HOME)
+                        buildAiMix()
                     }
                 }
 

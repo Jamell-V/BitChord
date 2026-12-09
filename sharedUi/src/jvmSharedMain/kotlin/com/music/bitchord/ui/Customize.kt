@@ -55,6 +55,9 @@ object Customize {
     /** 1 makes every piece of text a step bolder. */
     val boldText = MutableStateFlow(0)
 
+    /** How every Home section looks: 0 as each is, 1 lists, 2 cards, 3 tiles (two across, like Spotify). */
+    val homeLayout = MutableStateFlow(0)
+
     /** How song lists on Home look: 0 rows, 1 cards. */
     val songStyle = MutableStateFlow(0)
 
@@ -148,6 +151,7 @@ object Customize {
         "widget_align" to widgetAlign,
         "widget_fade" to widgetFade,
         "dj_fade" to djFade,
+        "home_layout" to homeLayout,
         "soft_background" to softBackground,
         "falling_dots" to fallingDots,
         "widget_height" to widgetHeight,

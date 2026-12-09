@@ -222,6 +222,8 @@ import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.launch
+import com.music.bitchord.BuildConfig
+import com.music.bitchord.data.AppUpdateChecker
 import kotlin.math.roundToInt
 import java.util.Locale
 
@@ -495,7 +497,9 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
-    fun shows(category: SettingsCategory) = section == category || searching
+    // Audiomix: several menus share one page, so there are fewer to wade through.
+    fun shows(category: SettingsCategory) =
+        searching || section == category || (section != null && category in SettingsCategory.absorbedBy(section))
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -670,6 +674,29 @@ fun SettingsScreen(
                     SettingsGroup {
                         WearOsSettingsRow(onClick = onWearOs)
                     }
+                }
+                val updateScope = rememberCoroutineScope()
+                var checkingUpdate by remember { mutableStateOf(false) }
+                SettingsGroup(header = "App updates") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Sync,
+                        title = "Check for updates",
+                        subtitle = if (checkingUpdate) "Checking…" else "You have version ${BuildConfig.VERSION_NAME}",
+                        onClick = {
+                            if (!checkingUpdate) {
+                                checkingUpdate = true
+                                updateScope.launch {
+                                    AppUpdateChecker.check()
+                                    checkingUpdate = false
+                                    if (AppUpdateChecker.available.value != null) {
+                                        AppUpdateChecker.dialogRequests.value += 1
+                                    } else {
+                                        android.widget.Toast.makeText(context, "Audiomix is up to date", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -1285,6 +1312,19 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
+                row("Section layout", "layout", "tiles", "spotify", "carousel", "cards", "list", "rows", "grid", "sections") {
+                    SettingsRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "Section layout",
+                        subtitle = "Every Home section as it comes, as lists, as cards you swipe, or as two-across tiles like Spotify",
+                    )
+                    SegmentedControl(
+                        options = listOf("As is", "Lists", "Cards", "Tiles"),
+                        selectedIndex = pick("home_layout"),
+                        onSelect = { AppSettings.setCustom("home_layout", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
                 row("Song lists", "songs", "list", "cards", "rows", "prism", "style") {
                     SettingsRow(icon = Icons.Rounded.GridView, title = "Song lists", subtitle = "Song Mix and Recents as rows or big cards")
                     SegmentedControl(
@@ -1537,7 +1577,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
                     title = "Soft drifting background",
-                    subtitle = "Slow peach colours moving behind every page, like Dial",
+                    subtitle = "Slow peach colours moving behind every page",
                     trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("soft_background", if (it) 1 else 0) }) },
                     onClick = { AppSettings.setCustom("soft_background", if (on) 0 else 1) },
                 )
@@ -2820,7 +2860,7 @@ private fun PlayerTheme.description(): String = stringResource(
 
 @Composable
 private fun AppFont.localizedLabel(): String = when (this) {
-    AppFont.ALLO -> "Dial (Allo)"
+    AppFont.ALLO -> "Allo"
     AppFont.DEFAULT -> "iOS (SF Pro)"
     AppFont.LEGACY -> "iOS Bold (SF Pro Heavy)"
     AppFont.ANDROID -> "Android (Roboto)"
@@ -3645,26 +3685,38 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
         }
 
+    companion object {
+        /** The menus whose settings are shown on [host]'s page too. */
+        fun absorbedBy(host: SettingsCategory): Set<SettingsCategory> = when (host) {
+            THEMES -> setOf(GLASS, APPEARANCE, SIZE_TEXT)
+            HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS)
+            PLAYBACK -> setOf(CONTENT_PREFERENCES)
+            DOWNLOADS -> setOf(STORAGE, LOCAL_MUSIC)
+            MISCELLANEOUS -> setOf(PERFORMANCE, LANGUAGE)
+            else -> emptySet()
+        }
+    }
+
     /** Audiomix: the name shown for this menu. */
     val label: String
         get() = when (this) {
-            THEMES -> "Themes & Colour"
+            THEMES -> "Look & Colour"
             GLASS -> "Glass & Player"
-            HOME_SCREEN -> "Home Screen"
+            HOME_SCREEN -> "Home"
             YEAR_CARD -> "Year in Music"
             WIDGET -> "Widget"
             SONG_MIX -> "Song Mix"
             COVERS_LYRICS -> "Covers & Lyrics"
             SIZE_TEXT -> "Size & Font"
-            DOWNLOADS -> "Offline"
-            PLAYBACK -> "Sound & Playback"
+            DOWNLOADS -> "Offline & Storage"
+            PLAYBACK -> "Music & Playback"
             CONTENT_PREFERENCES -> "Music & Videos"
             APPEARANCE -> "Display"
             PERFORMANCE -> "Speed & Battery"
             LOCAL_MUSIC -> "On This Phone"
             STORAGE -> "Space & Cache"
             YOUR_DATA -> "Sync & Backup"
-            MISCELLANEOUS -> "About & Extras"
+            MISCELLANEOUS -> "More & About"
             LANGUAGE -> "Language"
         }
 }
@@ -3687,11 +3739,10 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
-        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
-        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.GLASS, SettingsCategory.SIZE_TEXT, SettingsCategory.APPEARANCE),
-        "Home & Mixes" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.YEAR_CARD, SettingsCategory.WIDGET, SettingsCategory.SONG_MIX, SettingsCategory.COVERS_LYRICS),
-        "Library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
-        "More" to listOf(SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
+        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS),
+        "Look" to listOf(SettingsCategory.THEMES),
+        "Home" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.WIDGET),
+        "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.MISCELLANEOUS),
     )
     groups.forEach { (title, categories) ->
         SettingsGroup(header = title) {
@@ -3820,22 +3871,22 @@ private data class ThemePreset(
 )
 
 private val THEME_PRESETS = listOf(
-    // Dial's three Quick Themes: Default, Apple and Google.
-    ThemePreset("Dial", 9, 0, 1, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFD9C7), Color(0xFFB5651D))) {
+    // Three whole-app looks.
+    ThemePreset("Peach", 9, 0, 1, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFD9C7), Color(0xFFB5651D))) {
         AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.ALLO)
         AppSettings.setCustom("glass_style", 0)
         AppSettings.setCustom("year_progress", 0)
         AppSettings.setCustom("soft_background", 1)
         AppSettings.setCustom("falling_dots", 0)
     },
-    ThemePreset("Dial Apple", 4, 0, 1, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 1, listOf(Color(0xFFF2F2F7), Color(0xFF0A84FF))) {
+    ThemePreset("Frost", 4, 0, 1, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 1, listOf(Color(0xFFF2F2F7), Color(0xFF0A84FF))) {
         AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.LEGACY)
         AppSettings.setCustom("glass_style", 1)
         AppSettings.setCustom("year_progress", 2)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
     },
-    ThemePreset("Dial Google", 4, 0, 2, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 2, listOf(Color(0xFFE8DEF8), Color(0xFF6750A4))) {
+    ThemePreset("Material", 4, 0, 2, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 2, listOf(Color(0xFFE8DEF8), Color(0xFF6750A4))) {
         AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.ALLO)
         AppSettings.setCustom("glass_style", 1)
         AppSettings.setCustom("year_progress", 3)
