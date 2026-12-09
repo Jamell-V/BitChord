@@ -2269,11 +2269,16 @@ internal fun LyricsPanel(
                 }
             } else {
                 val alignEnd = duet && line.alignment == LyricAlignment.End
+                // Audiomix: big, heavy and widely spaced, as Settings → Customize sets it.
+                val lyricSize by com.music.bitchord.ui.Customize.lyricsSize.collectAsStateWithLifecycle()
+                val lyricWide by com.music.bitchord.ui.Customize.lyricsSpacing.collectAsStateWithLifecycle()
+                val size = when (lyricSize) { 0 -> 27f; 2 -> 36f; 3 -> 41f; else -> 31f }
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = size.sp,
+                        lineHeight = (size * 1.32f).sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = if (lyricWide == 1) 0.35.sp else (-0.4).sp,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
@@ -2637,7 +2642,7 @@ private fun PanelVoice(
         // popped up to meet the rest of it in a single frame. Animating the
         // tail instead lets a finished line close up as it dims away.
         val tail by animateFloatAsState(
-            targetValue = if (sung) 1f else UNSUNG_ALPHA,
+            targetValue = if (sung) 1f else com.music.bitchord.ui.Customize.unsungAlpha(),
             label = "lyricTail",
         )
         SweptLyricLine(
@@ -2661,7 +2666,7 @@ private fun PanelVoice(
         // browsing or picking; only the unfocused-row blur is removed there.
         // Non-active lines get the same dim tail as when not browsing.
         val tail by animateFloatAsState(
-            targetValue = if (sung) 1f else UNSUNG_ALPHA,
+            targetValue = if (sung) 1f else com.music.bitchord.ui.Customize.unsungAlpha(),
             label = "lyricTail",
         )
         SweptLyricLine(

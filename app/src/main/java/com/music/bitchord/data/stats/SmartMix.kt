@@ -69,7 +69,14 @@ object SmartMix {
                 picks += if (fav || n.isEmpty()) f.removeFirst() else n.removeFirst()
                 i++
             }
-            val mix = spreadArtists(discoveries.drop(pickNew.size))
+            // Settings → Customize: how long the Song Mix is, and whether a few
+            // favourites are mixed in among the new songs.
+            var mixList = discoveries.drop(pickNew.size).take(com.music.bitchord.ui.Customize.songMixLength())
+            if (com.music.bitchord.ui.Customize.discovery.value == 1) {
+                val favs = ArrayDeque(pickSeeds(liked, mixList.size / 4))
+                mixList = mixList.flatMapIndexed { i, s -> if (i % 4 == 3 && favs.isNotEmpty()) listOf(favs.removeFirst(), s) else listOf(s) }
+            }
+            val mix = spreadArtists(mixList)
             HomeMix(
                 picks = picks.map { it.copy(radioName = PICKS_NAME, playbackSource = PICKS_NAME) },
                 mix = mix.map { it.copy(radioName = NAME, playbackSource = NAME) },

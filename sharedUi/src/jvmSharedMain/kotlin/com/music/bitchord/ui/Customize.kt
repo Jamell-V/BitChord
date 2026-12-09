@@ -1,0 +1,83 @@
+package com.music.bitchord.ui
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * Audiomix: Settings → Customize. Every choice is a small number, saved by the
+ * app's settings store under "custom_<name>" (see AppSettings.setCustom) and
+ * read here by the screens it changes.
+ */
+object Customize {
+    /** 0 Classic, 1 Pink, 2 Coral, 3 Purple, 4 Blue, 5 Green, 6 Gold, 7 Red. */
+    val accent = MutableStateFlow(0)
+
+    /** Home: which sections show (1 shown, 0 hidden). */
+    val showPicks = MutableStateFlow(1)
+    val showSongMix = MutableStateFlow(1)
+    val showMoods = MutableStateFlow(1)
+    val showRecents = MutableStateFlow(1)
+    val showListenAgain = MutableStateFlow(1)
+    val showGreeting = MutableStateFlow(1)
+
+    /** Picks: 2 big cards across, or 3 smaller. */
+    val picksAcross = MutableStateFlow(2)
+
+    /** Song Mix length: 0 short (20), 1 normal (35), 2 long (50). */
+    val songMixSize = MutableStateFlow(1)
+
+    /** 0 only songs never played, 1 mostly new with some favourites. */
+    val discovery = MutableStateFlow(0)
+
+    /** Album art corners: 0 square, 1 rounded, 2 very round. */
+    val coverCorners = MutableStateFlow(1)
+
+    /** Lyrics text: 0 small, 1 medium, 2 large, 3 huge. */
+    val lyricsSize = MutableStateFlow(1)
+
+    /** Lyrics letter spacing: 0 tight, 1 wide. */
+    val lyricsSpacing = MutableStateFlow(1)
+
+    /** How bright the lines not being sung are: 0 faint, 1 normal, 2 bright. */
+    val lyricsDim = MutableStateFlow(1)
+
+    /** Every setting by its saved name. */
+    val all: Map<String, MutableStateFlow<Int>> = mapOf(
+        "accent" to accent,
+        "show_picks" to showPicks,
+        "show_song_mix" to showSongMix,
+        "show_moods" to showMoods,
+        "show_recents" to showRecents,
+        "show_listen_again" to showListenAgain,
+        "show_greeting" to showGreeting,
+        "picks_across" to picksAcross,
+        "song_mix_size" to songMixSize,
+        "discovery" to discovery,
+        "cover_corners" to coverCorners,
+        "lyrics_size" to lyricsSize,
+        "lyrics_spacing" to lyricsSpacing,
+        "lyrics_dim" to lyricsDim,
+    )
+
+    fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
+
+    fun unsungAlpha(): Float = when (lyricsDim.value) { 0 -> 0.28f; 2 -> 0.62f; else -> 0.45f }
+}
+
+/** Album art corners as chosen in Customize, scaled from [base]. */
+@Composable
+fun coverShape(base: Dp): RoundedCornerShape {
+    val corners by Customize.coverCorners.collectAsState()
+    return RoundedCornerShape(
+        when (corners) {
+            0 -> 2.dp
+            2 -> base * 2.2f
+            else -> base
+        },
+    )
+}

@@ -354,6 +354,22 @@
     <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
+    <string name="app_icon_am_light" translatable="false">Light</string>
+    <string name="app_icon_am_sunset" translatable="false">Sunset</string>
+    <string name="app_icon_am_neon" translatable="false">Neon</string>
+    <string name="app_icon_am_midnight" translatable="false">Midnight</string>
+    <string name="app_icon_am_gold" translatable="false">Gold</string>
+    <string name="app_icon_am_monodark" translatable="false">Black &amp; White</string>
+    <string name="app_icon_am_monolight" translatable="false">White &amp; Black</string>
+    <string name="app_icon_am_ocean" translatable="false">Ocean</string>
+    <string name="app_icon_am_forest" translatable="false">Forest</string>
+    <string name="app_icon_am_haze" translatable="false">Purple Haze</string>
+    <string name="app_icon_am_fire" translatable="false">Fire</string>
+    <string name="app_icon_am_candy" translatable="false">Candy</string>
+    <string name="app_icon_am_ice" translatable="false">Ice</string>
+    <string name="app_icon_am_rosegold" translatable="false">Rose Gold</string>
+    <string name="app_icon_am_emerald" translatable="false">Emerald</string>
+    <string name="app_icon_am_aurora" translatable="false">Aurora</string>
     <string name="app_icon_monochrome" translatable="false">Monochrome</string>
     <string name="app_icon_liquid_glass" translatable="false">Liquid Glass</string>
     <string name="app_icon_liquid_glass_dark" translatable="false">Liquid Glass Dark</string>
@@ -450,6 +466,7 @@
     <string name="download_quality_subtitle">%1$s per track, whatever the connection</string>
     <string name="filter_non_music_audio">Filter non-music audio</string>
     <string name="filter_non_music_audio_subtitle">Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds</string>
+    <string name="customize">Customize</string>
     <string name="performance">Speed &amp; Battery</string>
     <string name="high_performance_mode">High performance mode</string>
     <string name="high_performance_subtitle">Uses full animations and blur, and requests a higher display refresh rate</string>

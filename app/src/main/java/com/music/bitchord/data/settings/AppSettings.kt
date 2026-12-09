@@ -1145,8 +1145,11 @@ object AppSettings {
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
-        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, true)
-        com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, true)
+        com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
+            flow.value = prefs.getInt("custom_$name", flow.value)
+        }
+        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
+        com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -1728,6 +1731,12 @@ object AppSettings {
     fun setLyricSparkle(value: Boolean) {
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = value
         prefs.edit().putBoolean(KEY_LYRIC_SPARKLE, value).apply()
+    }
+
+    /** Audiomix: one of the Settings → Customize choices — see [com.music.bitchord.ui.Customize]. */
+    fun setCustom(name: String, value: Int) {
+        com.music.bitchord.ui.Customize.all[name]?.value = value
+        prefs.edit().putInt("custom_$name", value).apply()
     }
 
     fun setLyricsBlur(value: Boolean) {
@@ -2453,8 +2462,8 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_UI_SCALE = "audiomix_ui_scale"
-    private const val KEY_LIQUID_FLOW = "audiomix_liquid_flow"
-    private const val KEY_LYRIC_SPARKLE = "audiomix_lyric_sparkle"
+    private const val KEY_LIQUID_FLOW = "audiomix_liquid_flow_v2"
+    private const val KEY_LYRIC_SPARKLE = "audiomix_lyric_sparkle_v2"
     private const val KEY_GLASS_BAR_SCALE = "audiomix_glass_bar_scale"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"

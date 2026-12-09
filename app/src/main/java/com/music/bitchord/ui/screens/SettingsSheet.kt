@@ -36,6 +36,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.FormatLineSpacing
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.RoundedCorner
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.CropFree
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.automirrored.rounded.Notes
@@ -1114,6 +1123,167 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
                 )
+            }
+        }
+
+        // ---- Audiomix: Customize ----
+        if (shows(SettingsCategory.CUSTOMIZE)) {
+            val custom = com.music.bitchord.ui.Customize
+            @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
+            SearchableSettingsGroup(search, header = "Colour") {
+                row("Accent colour", "colour", "color", "theme", "accent") {
+                    val accent = pick("accent")
+                    SettingsRow(icon = Icons.Rounded.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
+                    AccentDots(selected = accent, onSelect = { AppSettings.setCustom("accent", it) })
+                }
+            }
+            SearchableSettingsGroup(search, header = "Home screen") {
+                listOf(
+                    Triple("show_greeting", "Greeting", "Good morning and your name at the top"),
+                    Triple("show_picks", "Morning picks", "Big album covers picked for you"),
+                    Triple("show_song_mix", "Song Mix", "Your AI mix of new songs"),
+                    Triple("show_moods", "Find your mood", "Mood and activity tiles"),
+                    Triple("show_recents", "Recents", "Songs you played lately"),
+                    Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
+                ).forEach { (name, title, sub) ->
+                    row(title, "home", "show", "hide", "section") {
+                        val on = pick(name) == 1
+                        SettingsRow(
+                            icon = Icons.Rounded.Home,
+                            title = title,
+                            subtitle = sub,
+                            trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom(name, if (it) 1 else 0) }) },
+                            onClick = { AppSettings.setCustom(name, if (on) 0 else 1) },
+                        )
+                    }
+                }
+                row("Picks size", "picks", "cards", "covers", "size") {
+                    SettingsRow(icon = Icons.Rounded.GridView, title = "Picks size", subtitle = "How many album covers fit across")
+                    SegmentedControl(
+                        options = listOf("Two big", "Three small"),
+                        selectedIndex = if (pick("picks_across") == 3) 1 else 0,
+                        onSelect = { AppSettings.setCustom("picks_across", if (it == 1) 3 else 2) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, header = "AI mixes") {
+                row("Song Mix length", "mix", "songs", "length", "ai") {
+                    SettingsRow(icon = Icons.Rounded.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
+                    SegmentedControl(
+                        options = listOf("20 songs", "35 songs", "50 songs"),
+                        selectedIndex = pick("song_mix_size"),
+                        onSelect = { AppSettings.setCustom("song_mix_size", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Discovery", "new", "discover", "favourites", "ai") {
+                    SettingsRow(icon = Icons.Rounded.Explore, title = "Discovery", subtitle = "Only new songs, or a few favourites mixed in. Pull Home down to apply.")
+                    SegmentedControl(
+                        options = listOf("Only new", "Mostly new"),
+                        selectedIndex = pick("discovery"),
+                        onSelect = { AppSettings.setCustom("discovery", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, header = "Album covers") {
+                row("Cover corners", "corners", "round", "square", "covers") {
+                    SettingsRow(icon = Icons.Rounded.RoundedCorner, title = "Cover corners", subtitle = "The shape of album art on Home")
+                    SegmentedControl(
+                        options = listOf("Square", "Rounded", "Round"),
+                        selectedIndex = pick("cover_corners"),
+                        onSelect = { AppSettings.setCustom("cover_corners", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, header = "Lyrics") {
+                row("Lyrics size", "lyrics", "text", "size", "big") {
+                    SettingsRow(icon = Icons.Rounded.FormatSize, title = "Lyrics size")
+                    SegmentedControl(
+                        options = listOf("Small", "Medium", "Large", "Huge"),
+                        selectedIndex = pick("lyrics_size"),
+                        onSelect = { AppSettings.setCustom("lyrics_size", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Letter spacing", "lyrics", "spacing", "wide") {
+                    SettingsRow(icon = Icons.Rounded.FormatLineSpacing, title = "Letter spacing")
+                    SegmentedControl(
+                        options = listOf("Tight", "Wide"),
+                        selectedIndex = pick("lyrics_spacing"),
+                        onSelect = { AppSettings.setCustom("lyrics_spacing", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Other lines", "lyrics", "dim", "faded", "brightness") {
+                    SettingsRow(icon = Icons.Rounded.Contrast, title = "Lines not being sung", subtitle = "How faded they look")
+                    SegmentedControl(
+                        options = listOf("Faint", "Normal", "Bright"),
+                        selectedIndex = pick("lyrics_dim"),
+                        onSelect = { AppSettings.setCustom("lyrics_dim", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("LiquidFlow lyrics", "lyrics", "flow", "glow") {
+                    val liquidFlow by com.music.bitchord.ui.player.LyricEffects.liquidFlow.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Waves,
+                        title = "LiquidFlow lyrics",
+                        subtitle = "A soft light flows through the words",
+                        trailing = { IosSwitch(checked = liquidFlow, onCheckedChange = AppSettings::setLiquidFlow) },
+                        onClick = { AppSettings.setLiquidFlow(!liquidFlow) },
+                    )
+                }
+                row("Lyric sparkle", "lyrics", "sparkle", "glitter") {
+                    val sparkle by com.music.bitchord.ui.player.LyricEffects.sparkle.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Lyric sparkle",
+                        subtitle = "Tiny glimmers off the words being sung",
+                        trailing = { IosSwitch(checked = sparkle, onCheckedChange = AppSettings::setLyricSparkle) },
+                        onClick = { AppSettings.setLyricSparkle(!sparkle) },
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, header = "Size & text") {
+                row("Screen size", "resize", "zoom", "scale") {
+                    val uiScale by AppSettings.uiScale.collectAsStateWithLifecycle()
+                    SliderRow(
+                        icon = Icons.Rounded.ZoomIn,
+                        title = "Screen size",
+                        subtitle = "Everything on screen bigger or smaller",
+                        value = "${(uiScale * 100).roundToInt()}%",
+                        sliderValue = uiScale,
+                        onSliderValue = { AppSettings.setUiScale((it * 20).roundToInt() / 20f) },
+                        valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
+                        steps = 9,
+                    )
+                }
+                row("Glass bar size", "glass", "tab bar", "mini player") {
+                    val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
+                    SliderRow(
+                        icon = Icons.Rounded.CropFree,
+                        title = "Glass bar size",
+                        subtitle = "The tab bar and mini player at the bottom",
+                        value = "${(glassBarScale * 100).roundToInt()}%",
+                        sliderValue = glassBarScale,
+                        onSliderValue = { AppSettings.setGlassBarScale((it * 20).roundToInt() / 20f) },
+                        valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
+                        steps = 9,
+                    )
+                }
+                row("Font", "font", "typeface", "ios") {
+                    val font by AppSettings.appFont.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = SfIcons.Font,
+                        title = "Font",
+                        subtitle = font.description(),
+                        value = font.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
+                    )
+                }
             }
         }
 
@@ -3127,6 +3297,7 @@ internal fun SegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    CUSTOMIZE(R.string.customize),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
@@ -3141,6 +3312,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            CUSTOMIZE -> SfIcons.Appearance
             DOWNLOADS -> SfIcons.Download
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
@@ -3173,7 +3345,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
         "Listening" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
-        "Look & feel" to listOf(SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
+        "Look & feel" to listOf(SettingsCategory.CUSTOMIZE, SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
         "Your library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
         "More" to listOf(SettingsCategory.MISCELLANEOUS),
     )
@@ -3219,6 +3391,7 @@ private fun AudiomixSettingsHeader() {
 
 private val SettingsCategory.tint: Color
     get() = when (this) {
+        SettingsCategory.CUSTOMIZE -> Color(0xFFFF4F79)
         SettingsCategory.PLAYBACK -> Color(0xFFFF2D6F)
         SettingsCategory.CONTENT_PREFERENCES -> Color(0xFFFF7A3D)
         SettingsCategory.DOWNLOADS -> Color(0xFF34C759)
@@ -3233,6 +3406,7 @@ private val SettingsCategory.tint: Color
 
 private val SettingsCategory.blurb: String
     get() = when (this) {
+        SettingsCategory.CUSTOMIZE -> "Colours, Home, AI mixes, covers and lyrics"
         SettingsCategory.PLAYBACK -> "Automix, crossfade, sound and quality"
         SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
         SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
@@ -3486,3 +3660,39 @@ internal fun <T> ChoiceGroup(
 /** Audiomix's own pages. */
 private const val AUDIOMIX_GITHUB = "https://github.com/Jamell-V/BitChord"
 private const val AUDIOMIX_DOWNLOAD = "https://github.com/Jamell-V/BitChord/actions/workflows/android.yml"
+
+/** Audiomix: the accent colour choices as a row of dots. */
+@Composable
+private fun AccentDots(selected: Int, onSelect: (Int) -> Unit) {
+    val names = listOf("Classic", "Pink", "Coral", "Purple", "Blue", "Green", "Gold", "Red")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        names.forEachIndexed { i, name ->
+            val c = com.music.bitchord.ui.theme.AUDIOMIX_ACCENTS[i] ?: MaterialTheme.colorScheme.onBackground
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(c)
+                        .clickable { onSelect(i) },
+                ) {
+                    if (i == selected) {
+                        Box(
+                            Modifier
+                                .size(12.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                }
+                Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

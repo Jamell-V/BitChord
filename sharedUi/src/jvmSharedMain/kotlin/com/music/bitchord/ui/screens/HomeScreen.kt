@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -170,6 +171,8 @@ fun HomeScreen(
     aiPicks: List<Song>? = null,
     onAiPickPlay: ((Int) -> Unit)? = null,
 ) {
+    // Audiomix: read the Customize choices here so Home redraws when one changes.
+    com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -200,7 +203,7 @@ fun HomeScreen(
                 contentPadding
             },
         ) {
-            if (title != null) {
+            if (title != null && com.music.bitchord.ui.Customize.showGreeting.value == 1) {
                 item { HomeTitle(title, replayYear) }
             }
             if (!signedIn && onSignIn != null) {
@@ -214,10 +217,11 @@ fun HomeScreen(
                     )
                 }
             }
-            if (onAiPickPlay != null && !aiPicks.isNullOrEmpty()) {
+            val custom = com.music.bitchord.ui.Customize
+            if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
-            if (onAiMixPlay != null) {
+            if (onAiMixPlay != null && custom.showSongMix.value == 1) {
                 item(key = "ai-mix") {
                     AiMixShelf(
                         songs = aiMixSongs,
@@ -259,12 +263,13 @@ fun HomeScreen(
                     }
                     itemsIndexedShelves(
                         // Audiomix: our own AI Song Mix stands in for YouTube's "Song mixes".
-                        shelves = if (onAiMixPlay != null) {
-                            state.data.filterNot { it.title.trim().equals("Song mixes", ignoreCase = true) }
-                        } else {
-                            state.data
+                        shelves = state.data.filterNot { shelf ->
+                            val t = shelf.title.trim().lowercase()
+                            (onAiMixPlay != null && t == "song mixes") ||
+                                (custom.showRecents.value == 0 && t.contains("recent")) ||
+                                (custom.showListenAgain.value == 0 && t.contains("listen again"))
                         },
-                        onMoodClick = onMoodClick,
+                        onMoodClick = onMoodClick.takeIf { custom.showMoods.value == 1 },
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
@@ -456,7 +461,7 @@ fun CompactTrackRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
+                    .clip(com.music.bitchord.ui.coverShape(7.dp))
                     .thumbnailBorder(RoundedCornerShape(7.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
@@ -829,7 +834,7 @@ fun VideoShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(com.music.bitchord.ui.coverShape(12.dp))
                 .thumbnailBorder(RoundedCornerShape(12.dp))
                 .background(placeholderColor),
         ) {
@@ -889,7 +894,7 @@ internal fun NewShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(com.music.bitchord.ui.coverShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -941,7 +946,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(com.music.bitchord.ui.coverShape(12.dp)),
         contentAlignment = Alignment.Center,
     ) {
         MeshGradientBackground(
@@ -983,7 +988,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(com.music.bitchord.ui.coverShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1025,7 +1030,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(com.music.bitchord.ui.coverShape(12.dp))
                         .thumbnailBorder(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
@@ -1128,26 +1133,6 @@ private fun AiMixShelf(
                     strokeWidth = 2.dp,
                 )
             }
-            if (!songs.isNullOrEmpty()) {
-                Spacer(Modifier.width(0.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(gradient)
-                        .clickable { onPlay(0) }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Play", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                }
-            }
         }
         when {
             !songs.isNullOrEmpty() -> BoxWithConstraints {
@@ -1167,8 +1152,8 @@ private fun AiMixShelf(
                                     thumbnailUrl = song.thumbnailUrl,
                                     onClick = { onPlay(index) },
                                     onLongPress = null,
-                                    isCurrent = current,
-                                    isPlaying = current && isPlaying,
+                                    isCurrent = false,
+                                    isPlaying = false,
                                     isVideo = song.isVideo,
                                 )
                             }
@@ -1238,9 +1223,9 @@ private fun AiPicksShelf(
                         browseId = null,
                     ),
                     onClick = { onPlay(index) },
-                    modifier = Modifier.width(fittedWidth(PICK_CARD_TARGET)),
-                    isCurrent = current,
-                    isPlaying = current && isPlaying,
+                    modifier = Modifier.width(fittedWidth(if (com.music.bitchord.ui.Customize.picksAcross.value == 3) 112.dp else PICK_CARD_TARGET)),
+                    isCurrent = false,
+                    isPlaying = false,
                 )
             }
         }

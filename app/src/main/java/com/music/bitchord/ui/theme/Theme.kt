@@ -7,6 +7,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -144,8 +146,12 @@ fun BitChordTheme(
     font: AppFont = AppFont.DEFAULT,
     content: @Composable () -> Unit,
 ) {
+    // Audiomix: Settings → Customize → Accent colour.
+    val accent by com.music.bitchord.ui.Customize.accent.collectAsState()
+    val base = if (darkTheme) DarkColors else LightColors
+    val accentColor = AUDIOMIX_ACCENTS.getOrNull(accent)
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (accentColor == null) base else base.copy(primary = accentColor),
         typography = when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
@@ -184,3 +190,15 @@ fun SystemBarIcons(dark: Boolean) {
     }
 }
 
+
+/** Audiomix accent colours, by Customize index; 0 keeps the classic black and white. */
+val AUDIOMIX_ACCENTS: List<androidx.compose.ui.graphics.Color?> = listOf(
+    null,
+    androidx.compose.ui.graphics.Color(0xFFFF3D7F),
+    androidx.compose.ui.graphics.Color(0xFFFF6B4A),
+    androidx.compose.ui.graphics.Color(0xFF8B5CF6),
+    androidx.compose.ui.graphics.Color(0xFF0A84FF),
+    androidx.compose.ui.graphics.Color(0xFF22C55E),
+    androidx.compose.ui.graphics.Color(0xFFE5A50A),
+    androidx.compose.ui.graphics.Color(0xFFEF4444),
+)

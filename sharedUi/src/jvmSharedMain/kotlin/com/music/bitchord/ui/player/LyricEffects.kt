@@ -11,6 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - [sparkle]: tiny glimmers rise off the letters being sung.
  */
 object LyricEffects {
-    val liquidFlow = MutableStateFlow(true)
-    val sparkle = MutableStateFlow(true)
+    val liquidFlow = MutableStateFlow(false)
+    val sparkle = MutableStateFlow(false)
 }
