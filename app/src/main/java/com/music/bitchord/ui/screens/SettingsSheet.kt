@@ -106,6 +106,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LocalOffer
@@ -1573,6 +1574,11 @@ fun SettingsScreen(
                         onSelect = { AppSettings.setCustom("cover_corners", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
+                }
+            }
+            if (shows(SettingsCategory.VPN)) SearchableSettingsGroup(search, header = "VPN") {
+                row("VPN", "vpn", "proxy", "unblock", "blocked", "country", "speed") {
+                    VpnPanel()
                 }
             }
             if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
@@ -3755,6 +3761,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language),
+    VPN(R.string.miscellaneous),
     ;
 
     // Audiomix: bold, filled icons of its own.
@@ -3780,6 +3787,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             YOUR_DATA -> androidx.compose.material.icons.Icons.Filled.FilledCloud
             MISCELLANEOUS -> androidx.compose.material.icons.Icons.Rounded.Widgets
             LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
+            VPN -> androidx.compose.material.icons.Icons.Rounded.Public
         }
 
     companion object {
@@ -3818,6 +3826,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             YOUR_DATA -> "Sync & Backup"
             MISCELLANEOUS -> "More & About"
             LANGUAGE -> "Language"
+            VPN -> "VPN"
         }
 }
 
@@ -3842,7 +3851,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
         "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.PLAYER, SettingsCategory.DOWNLOADS),
         "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.NAVIGATION),
         "Home" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.WIDGET),
-        "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.MISCELLANEOUS),
+        "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.VPN, SettingsCategory.MISCELLANEOUS),
     )
     groups.forEach { (title, categories) ->
         SettingsGroup(header = title) {
@@ -3902,6 +3911,7 @@ private val SettingsCategory.tint: Color
         SettingsCategory.APPEARANCE -> Color(0xFFAF52DE)
         SettingsCategory.PERFORMANCE -> Color(0xFFFF9F0A)
         SettingsCategory.LANGUAGE -> Color(0xFF0A84FF)
+        SettingsCategory.VPN -> Color(0xFF16A34A)
         SettingsCategory.LOCAL_MUSIC -> Color(0xFFFF375F)
         SettingsCategory.STORAGE -> Color(0xFF8E8E93)
         SettingsCategory.YOUR_DATA -> Color(0xFF30B0C7)
@@ -3926,6 +3936,7 @@ private val SettingsCategory.blurb: String
         SettingsCategory.APPEARANCE -> "Fonts, theme, screen size and glass"
         SettingsCategory.PERFORMANCE -> "Smoothness, battery and animations"
         SettingsCategory.LANGUAGE -> "The app\u2019s language"
+        SettingsCategory.VPN -> "Use Audiomix where YouTube Music is blocked, with live speed"
         SettingsCategory.LOCAL_MUSIC -> "Songs saved on this phone"
         SettingsCategory.STORAGE -> "Cache and space used"
         SettingsCategory.YOUR_DATA -> "Spotify, other apps, backup and restore"

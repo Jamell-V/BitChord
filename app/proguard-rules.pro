@@ -94,3 +94,8 @@
 -dontwarn org.conscrypt.**
 -dontwarn com.android.org.conscrypt.**
 -dontwarn io.github.muntashirakon.adb.**
+
+# Xray core (gomobile)
+-keep class go.** { *; }
+-keep class libv2ray.** { *; }
+-dontwarn go.**
