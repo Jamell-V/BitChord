@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -1522,7 +1523,10 @@ private fun YearWidgetCard(
     val align by custom.widgetAlign.collectAsState()
     val fade by custom.widgetFade.collectAsState()
     val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(36.dp)
+    val wHeight by custom.widgetHeight.collectAsState()
+    val wWidth by custom.widgetWidth.collectAsState()
+    val wCorner by custom.widgetCorner.collectAsState()
+    val shape = RoundedCornerShape(wCorner.dp)
     val ink = MaterialTheme.colorScheme.onBackground
     val sub = MaterialTheme.colorScheme.onSurfaceVariant
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "widget-fade")
@@ -1561,13 +1565,15 @@ private fun YearWidgetCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (showSong == 1 && showArtist == 1) Spacer(Modifier.height(10.dp))
                 if (showArtist == 1) {
                     Text(
                         song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = textAlign,
                         style = MaterialTheme.typography.titleMedium,
-                        color = sub,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        color = ink.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1648,10 +1654,12 @@ private fun YearWidgetCard(
         ),
         label = "zoom",
     )
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     Box(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-            .fillMaxWidth()
+            .fillMaxWidth(wWidth.coerceIn(60, 100) / 100f)
+            .heightIn(min = wHeight.dp)
             .clip(shape)
             .border(
                 1.5.dp,
@@ -1701,23 +1709,24 @@ private fun YearWidgetCard(
                 Modifier.matchParentSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.30f to Color.Transparent,
-                        0.52f to base.copy(alpha = 0.38f),
-                        0.72f to base.copy(alpha = 0.80f),
-                        0.90f to base.copy(alpha = 0.96f),
+                        0.22f to Color.Transparent,
+                        0.42f to base.copy(alpha = 0.55f),
+                        0.60f to base.copy(alpha = 0.88f),
+                        0.80f to base.copy(alpha = 0.98f),
                         1f to base,
                     ),
                 ),
             )
         }
         Column(Modifier.padding(22.dp)) {
-            Spacer(Modifier.height(120.dp))
+            Spacer(Modifier.height((wHeight * 0.28f).dp))
             if (pos == 0) {
                 info(); bar(); controls()
             } else {
                 bar(); controls(); Spacer(Modifier.height(14.dp)); info()
             }
         }
+    }
     }
 }
 

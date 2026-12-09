@@ -1379,6 +1379,35 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
+                row("Widget size", "widget", "size", "height", "width", "corner", "corners", "radius") {
+                    SliderRow(
+                        icon = Icons.Rounded.FormatLineSpacing,
+                        title = "Height",
+                        value = "${pick("widget_height")}dp",
+                        sliderValue = pick("widget_height").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("widget_height", ((it / 10f).roundToInt() * 10)) },
+                        valueRange = 300f..620f,
+                        steps = 0,
+                    )
+                    SliderRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Width",
+                        value = "${pick("widget_width")}%",
+                        sliderValue = pick("widget_width").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("widget_width", it.roundToInt()) },
+                        valueRange = 60f..100f,
+                        steps = 0,
+                    )
+                    SliderRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Corners",
+                        value = "${pick("widget_corner")}dp",
+                        sliderValue = pick("widget_corner").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("widget_corner", it.roundToInt()) },
+                        valueRange = 0f..60f,
+                        steps = 0,
+                    )
+                }
                 row("Keep mini player", "widget", "mini", "player", "bottom", "keep") {
                     toggle("widget_keep_mini", "Keep the mini player too", "The widget turns the bottom mini player off on Home. Switch on to show both.", Icons.Rounded.MusicNote)
                 }

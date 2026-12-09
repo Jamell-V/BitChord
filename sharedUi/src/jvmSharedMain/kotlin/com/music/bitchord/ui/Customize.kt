@@ -98,6 +98,11 @@ object Customize {
     /** Widget card fade: 0 changing colours, 1 accent, 2 still. */
     val widgetFade = MutableStateFlow(0)
 
+    /** Widget card size: height in dp, width as a percent of the page, corner radius in dp. */
+    val widgetHeight = MutableStateFlow(430)
+    val widgetWidth = MutableStateFlow(100)
+    val widgetCorner = MutableStateFlow(36)
+
     /** 1 keeps the bottom mini player on Home while the Widget card is shown. */
     val widgetKeepMini = MutableStateFlow(0)
 
@@ -135,6 +140,9 @@ object Customize {
         "widget_pos" to widgetPos,
         "widget_align" to widgetAlign,
         "widget_fade" to widgetFade,
+        "widget_height" to widgetHeight,
+        "widget_width" to widgetWidth,
+        "widget_corner" to widgetCorner,
         "widget_keep_mini" to widgetKeepMini,
     )
 

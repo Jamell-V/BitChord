@@ -1983,7 +1983,10 @@ private fun BitChordApp(
         }
     }
     LaunchedEffect(djOn) {
-        if (!djOn) com.music.bitchord.ui.AiDjSegment.startMs.value = null
+        if (!djOn) {
+            com.music.bitchord.ui.AiDjSegment.startMs.value = null
+            controller?.volume = 1f
+        }
     }
     LaunchedEffect(djOn, player.song?.videoId) {
         if (!djOn) return@LaunchedEffect
@@ -2004,11 +2007,23 @@ private fun BitChordApp(
         if (dur != null && from + 40_000 > dur) from = (dur - 40_000).coerceAtLeast(0L)
         val segStart = if (from > 3000L) from else 0L
         com.music.bitchord.ui.AiDjSegment.startMs.value = segStart
+        // Crossfade: each song swells in from silence and sinks out before the next.
+        c.volume = 0f
         if (segStart > 0L) c.seekTo(segStart)
         val end = segStart + 40_000
-        while (true) {
-            delay(400)
-            if (c.currentPosition >= end) break
+        val fadeMs = 2500L
+        try {
+            while (true) {
+                delay(100)
+                val p = c.currentPosition
+                if (p >= end) break
+                val inF = ((p - segStart).coerceAtLeast(0L).toFloat() / fadeMs).coerceIn(0f, 1f)
+                val outF = ((end - p).toFloat() / fadeMs).coerceIn(0f, 1f)
+                val v = minOf(inF, outF)
+                c.volume = v * v * (3f - 2f * v)
+            }
+        } finally {
+            if (!djOn) c.volume = 1f
         }
         if (c.hasNextMediaItem()) {
             c.seekToNextMediaItem()
