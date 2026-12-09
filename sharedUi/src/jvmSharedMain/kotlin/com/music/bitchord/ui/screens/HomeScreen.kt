@@ -96,7 +96,7 @@ import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
-private val HOME_TITLE_LIFT = 28.dp
+private val HOME_TITLE_LIFT = 64.dp
 
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
@@ -511,7 +511,7 @@ private fun HomeTitle(
         // is a year to tell. Sized off the wordmark so the two keep their
         // proportion under the system font scale.
         Row(
-            modifier = Modifier.padding(bottom = 14.dp),
+            modifier = Modifier.padding(bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -540,7 +540,7 @@ private fun HomeTitle(
 private const val LOGO_TO_FONT = 0.9f
 
 /** ic_logo's viewport, 730 x 484. */
-private const val LOGO_ASPECT = 730f / 484f
+private const val LOGO_ASPECT = 327f / 300f
 
 /**
  * Shared by the home feed, Explore and Library so headings line up across tabs.

@@ -4450,6 +4450,13 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
+                // Audiomix: Radio is not in the bottom bar; the rest keep their numbers.
+                val navTabs = tabs.filterIndexed { i, _ -> i != TAB_RADIO }
+                val navSelected = when {
+                    selectedTab == TAB_RADIO -> TAB_HOME
+                    selectedTab > TAB_RADIO -> selectedTab - 1
+                    else -> selectedTab
+                }
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
@@ -4498,9 +4505,9 @@ private fun BitChordApp(
                     // controls dock into the tab bar rather than riding above it,
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
-                        onTabSelected = onTabSelected,
+                        tabs = navTabs,
+                        selectedIndex = navSelected,
+                        onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
                         scrollConnection = navBarScroll,
                         song = player.song,
                         isPlaying = player.isPlaying,
@@ -4566,10 +4573,10 @@ private fun BitChordApp(
                         Spacer(Modifier.height(8.dp))
                     }
                     FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = navTabs,
+                        selectedIndex = navSelected,
                         hazeState = hazeState,
-                        onTabSelected = onTabSelected,
+                        onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
                         onActiveTabTap = onActiveTabTap,
                     )
                 }

@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.rounded.FormatSize
@@ -2123,7 +2124,7 @@ fun SettingsScreen(
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(68.dp)
-                                        .scale(1.5f),
+                                        .clip(RoundedCornerShape(22.dp)),
                                 )
                             }
                             Text(
@@ -2139,6 +2140,19 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // Audiomix: the open-source notice BitChord's GPL-3.0 licence asks to keep with the app.
+        if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = "About") {
+            row("Open-source licence", "licence", "license", "gpl", "about", "credits") {
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                SettingsRow(
+                    icon = Icons.Rounded.Info,
+                    title = "Open-source licence",
+                    subtitle = "Audiomix is free software under GPL-3.0, built on the BitChord project",
+                    onClick = { uri.openUri("https://github.com/Jamell-V/BitChord/blob/main/LICENSE") },
+                )
             }
         }
 
@@ -2203,18 +2217,6 @@ fun SettingsScreen(
                     withLink(LinkAnnotation.Url(AUDIOMIX_DOWNLOAD, linkStyles)) { append("Download latest") }
                 },
                 style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            // BitChord's GPL-3.0 licence asks for its credit to stay with the app.
-            Text(
-                text = buildAnnotatedString {
-                    append("Built on ")
-                    withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) { append("BitChord") }
-                    append(" \u00B7 GPL-3.0")
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
             )
         }
@@ -3035,14 +3037,23 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+            // Audiomix: each setting's glyph sits on a coloured rounded tile.
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(ICON_SIZE + 8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(settingsTileColor(title)),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(ICON_SIZE - 6.dp),
+                )
+            }
         }
-        Spacer(Modifier.width(ICON_GAP))
+        Spacer(Modifier.width(ICON_GAP - 6.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -3696,3 +3707,12 @@ private fun AccentDots(selected: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
+
+/** Audiomix: a steady colour per setting, from a premium palette. */
+private val SETTINGS_TILE_COLORS = listOf(
+    Color(0xFFFF3B6B), Color(0xFFFF7A45), Color(0xFFFFB020), Color(0xFF34C759), Color(0xFF00B8A9),
+    Color(0xFF0A84FF), Color(0xFF5E5CE6), Color(0xFFAF52DE), Color(0xFFFF2D92), Color(0xFF8E8E93),
+)
+
+private fun settingsTileColor(title: String): Color =
+    SETTINGS_TILE_COLORS[Math.floorMod(title.hashCode(), SETTINGS_TILE_COLORS.size)]

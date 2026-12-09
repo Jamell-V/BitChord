@@ -88,7 +88,8 @@ fun ShelfRow(
 
 /** Audiomix: the room a shelf's cards share, for [fittedWidth]. */
 class ShelfFit(val inner: Dp, val spacing: Dp) {
-    fun width(target: Dp): Dp = fitWidth(inner, target, spacing)
+    // Audiomix: cards always come two whole ones across a phone (more on a tablet).
+    fun width(target: Dp): Dp = minOf(fitWidth(inner, target, spacing), (inner - spacing) / 2)
 }
 
 val LocalShelfFit = compositionLocalOf<ShelfFit?> { null }
