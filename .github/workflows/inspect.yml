@@ -9,6 +9,21 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
+    - name: Check server lists
+      run: |
+        for u in \
+         https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/trojan.txt \
+         https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vless.txt \
+         https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vmess.txt \
+         https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/ss.txt \
+         https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/Splitted-By-Protocol/trojan.txt \
+         https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/Splitted-By-Protocol/vless.txt \
+         https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt \
+         https://raw.githubusercontent.com/soroushmirzaei/telegram-configs-collector/main/protocols/trojan \
+         https://raw.githubusercontent.com/soroushmirzaei/telegram-configs-collector/main/protocols/vless \
+         https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt \
+         https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt ; do
+          echo "== $u"; curl -sL --max-time 40 "$u" -o t.txt -w "%{http_code} %{size_download}\n"; wc -l < t.txt; head -c 300 t.txt | cut -c1-200; echo; done
     - name: Download and list libv2ray
       env:
         GH_TOKEN: ${{ github.token }}
