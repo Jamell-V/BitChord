@@ -78,14 +78,14 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        V=$(grep -o 'bitchordVersionName"\] = "[^"]*' build.gradle.kts | sed 's/.*"//')
-        TAG="v${V}-build${{ github.run_number }}"
+        V="1.0.${{ github.run_number }}"
         mkdir -p release
-        cp app/build/outputs/apk/prod/release/*arm64-v8a*.apk "release/Audiomix-${V}_arm64-v8a.apk"
-        cp app/build/outputs/apk/prod/release/*universal*.apk "release/Audiomix-${V}.apk"
+        # Fixed file names keep the download links the same for every version.
+        cp app/build/outputs/apk/prod/release/*arm64-v8a*.apk "release/Audiomix-app_arm64-v8a.apk"
+        cp app/build/outputs/apk/prod/release/*universal*.apk "release/Audiomix-app.apk"
         ls -la release
-        gh release create "$TAG" release/*.apk \
+        gh release create "v${V}" release/*.apk \
           --repo "${{ github.repository }}" \
-          --title "Audiomix ${V} (build ${{ github.run_number }})" \
-          --notes "Install Audiomix-${V}_arm64-v8a.apk on most phones. If it will not install, use Audiomix-${V}.apk, which works on every phone." \
+          --title "Audiomix ${V}" \
+          --notes "Audiomix version ${V}. Install Audiomix-app_arm64-v8a.apk on most phones; if it will not install, use Audiomix-app.apk, which works on every phone." \
           --latest

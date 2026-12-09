@@ -41,8 +41,11 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 43
-extra["bitchordVersionName"] = "1.0.0"
+// Audiomix: every GitHub build gets the next number — 1.0.<build>, and a
+// versionCode that always goes up — so each update installs as a newer version.
+val audiomixBuild = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+extra["bitchordVersionCode"] = if (audiomixBuild != null) 100 + audiomixBuild else 43
+extra["bitchordVersionName"] = if (audiomixBuild != null) "1.0.$audiomixBuild" else "1.0.0"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
