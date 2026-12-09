@@ -3813,9 +3813,33 @@ private data class ThemePreset(
     val name: String, val accent: Int, val dark: Int, val light: Int,
     val mode: com.music.bitchord.data.settings.ThemeMode?, val year: Int,
     val swatch: List<Color>,
+    /** Anything else a whole look sets: font, glass, progress bar, background. */
+    val extra: (() -> Unit)? = null,
 )
 
 private val THEME_PRESETS = listOf(
+    // Dial's three Quick Themes: Default, Apple and Google.
+    ThemePreset("Dial", 9, 0, 1, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFD9C7), Color(0xFFB5651D))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.ALLO)
+        AppSettings.setCustom("glass_style", 0)
+        AppSettings.setCustom("year_progress", 0)
+        AppSettings.setCustom("soft_background", 1)
+        AppSettings.setCustom("falling_dots", 0)
+    },
+    ThemePreset("Dial Apple", 4, 0, 1, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 1, listOf(Color(0xFFF2F2F7), Color(0xFF0A84FF))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.LEGACY)
+        AppSettings.setCustom("glass_style", 1)
+        AppSettings.setCustom("year_progress", 2)
+        AppSettings.setCustom("soft_background", 0)
+        AppSettings.setCustom("falling_dots", 0)
+    },
+    ThemePreset("Dial Google", 4, 0, 2, com.music.bitchord.data.settings.ThemeMode.SYSTEM, 2, listOf(Color(0xFFE8DEF8), Color(0xFF6750A4))) {
+        AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.ALLO)
+        AppSettings.setCustom("glass_style", 1)
+        AppSettings.setCustom("year_progress", 3)
+        AppSettings.setCustom("soft_background", 0)
+        AppSettings.setCustom("falling_dots", 0)
+    },
     ThemePreset("Classic", 0, 0, 0, null, 1, listOf(Color(0xFF000000), Color(0xFFFFFFFF))),
     ThemePreset("Prism", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
     ThemePreset("Sunset", 2, 4, 4, null, 1, listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86))),
@@ -3853,6 +3877,7 @@ private fun ThemePresets() {
                             AppSettings.setCustom("light_style", p.light)
                             AppSettings.setCustom("year_colors", p.year)
                             p.mode?.let { AppSettings.setThemeMode(it) }
+                            p.extra?.invoke()
                         },
                 )
                 Text(
@@ -4110,7 +4135,7 @@ private fun settingsTileColor(title: String): Color =
 /** Audiomix: the year card's looks, as little previews to tap. */
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget")
+    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring")
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val fills = listOf(
         listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
@@ -4120,6 +4145,9 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(surface.copy(alpha = 0.5f), Color.White.copy(alpha = 0.3f)),
         listOf(Color(0xFFFF7A5C).copy(alpha = 0.3f), Color(0xFFFF2A86).copy(alpha = 0.12f)),
         listOf(Color.White.copy(alpha = 0.85f), Color(0xFFFF7A5C).copy(alpha = 0.35f)),
+        listOf(surface, Color(0xFF8B5CF6).copy(alpha = 0.30f)),
+        listOf(Color(0xFF2A1B3D), Color(0xFFFF2A86)),
+        listOf(surface, Color(0xFF06B6D4).copy(alpha = 0.30f)),
     )
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -4130,7 +4158,7 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
-                        .size(width = 78.dp, height = if (i >= 5) 36.dp else 54.dp)
+                        .size(width = 78.dp, height = if (i == 5 || i == 6) 36.dp else 54.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
                         .border(

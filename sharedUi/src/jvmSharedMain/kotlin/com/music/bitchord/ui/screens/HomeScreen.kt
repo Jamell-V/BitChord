@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -259,7 +261,7 @@ fun HomeScreen(
                                 alpha = (1f - kotlin.math.abs(swipe.value) / cardWidth).coerceIn(0f, 1f)
                             }
                             .pointerInput(Unit) {
-                                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                detectHorizontalDragGestures(
                                     onDragEnd = {
                                         swipeScope.launch {
                                             if (kotlin.math.abs(swipe.value) > cardWidth * 0.35f) {
@@ -1386,6 +1388,10 @@ private fun YearInMusicCard(
         YearWidgetCard(data, onClick, onOpenPlayer ?: onClick, song, playing, player, p1, p2)
         return
     }
+    if (cardStyle >= 7) {
+        YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface)
+        return
+    }
     if (cardStyle == 5) {
         // Compact: one row, the minutes big, a play button at the end.
         Row(
@@ -1903,6 +1909,94 @@ private fun AiDjCard(on: Boolean, busy: Boolean, onClick: () -> Unit) {
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = Color.White,
             )
+        }
+    }
+}
+
+
+/** Audiomix year card styles 7 Bars, 8 Poster and 9 Ring: the same numbers drawn another way. */
+@Composable
+private fun YearExtraCard(
+    style: Int,
+    data: com.music.bitchord.ui.YearInMusic,
+    onClick: () -> Unit,
+    p1: Color,
+    p2: Color,
+    titleColor: Color,
+    subColor: Color,
+    surface: Color,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    val bold = style == 8
+    val ink = if (bold) Color.White else MaterialTheme.colorScheme.onBackground
+    val inkSub = if (bold) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val fill = if (bold) {
+        androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2A1B3D), p1, p2))
+    } else {
+        androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface, p1.copy(alpha = 0.20f)))
+    }
+    Column(
+        Modifier
+            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, ink.copy(alpha = 0.14f), shape)
+            .clickable(onClick = onClick)
+            .padding(22.dp),
+    ) {
+        Text("REPLAY ${data.year}", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = inkSub)
+        when (style) {
+            7 -> {
+                Spacer(Modifier.height(14.dp))
+                val max = (data.months.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
+                Row(Modifier.fillMaxWidth().height(86.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
+                    data.months.forEach { m ->
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight((m / max).coerceIn(0.06f, 1f))
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p1, p2))),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("%,d minutes".format(data.minutes), style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = ink)
+            }
+            8 -> {
+                Text(
+                    "${data.year}",
+                    style = MaterialTheme.typography.displayLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    color = ink,
+                )
+                Text("%,d minutes of music".format(data.minutes), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = ink)
+            }
+            else -> {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                            val t = 12.dp.toPx()
+                            drawArc(p1.copy(alpha = 0.18f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(t))
+                            val frac = ((data.minutes % 6000L) / 6000f).coerceIn(0.08f, 1f)
+                            drawArc(
+                                androidx.compose.ui.graphics.Brush.sweepGradient(listOf(p1, p2, p1)),
+                                -90f, 360f * frac, false,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(t, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                            )
+                        }
+                        Text("%,d".format(data.minutes), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = ink)
+                    }
+                    Spacer(Modifier.width(18.dp))
+                    Column {
+                        Text("minutes listened", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = ink)
+                        data.topArtist?.let { Text("Most played: $it", style = MaterialTheme.typography.bodyMedium, color = inkSub, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+            }
+        }
+        if (style != 9) data.topArtist?.let {
+            Text("Most played: $it", modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = inkSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

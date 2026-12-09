@@ -221,7 +221,16 @@ fun ReplayStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            // The card keeps its shape inside the safe area; what is behind it
+            // runs on to every edge in the card's own colours, not black bars.
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        palette.colors.firstOrNull()?.copy(alpha = 1f) ?: Color.Black,
+                        palette.colors.lastOrNull()?.copy(alpha = 1f) ?: Color.Black,
+                    ),
+                ),
+            )
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
