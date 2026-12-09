@@ -384,7 +384,11 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(percent = 50)
+    // Audiomix: the Spotify look turns the pill into a rounded card tinted with the cover's colour.
+    val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+    val spotify = spotifyLook == 1
+    val coverTint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
+    val shape = if (spotify) RoundedCornerShape(8.dp) else RoundedCornerShape(percent = 50)
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -404,7 +408,9 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (reduceDynamicBlur) {
+                if (spotify) {
+                    Modifier.background(androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
+                } else if (reduceDynamicBlur) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
                 } else {
                     Modifier.optimizedHazeEffect(

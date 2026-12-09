@@ -4012,7 +4012,8 @@ private val THEME_PRESETS = listOf(
         AppSettings.setAppFont(com.music.bitchord.data.settings.AppFont.DEFAULT)
         AppSettings.setCustom("glass_style", 0)
         AppSettings.setCustom("home_layout", 3)
-        AppSettings.setCustom("nav_style", 5)
+        AppSettings.setCustom("app_look", 1)
+        AppSettings.setCustom("nav_style", 15)
         AppSettings.setCustom("year_progress", 5)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
@@ -4067,6 +4068,8 @@ private fun ThemePresets() {
                             else Modifier,
                         )
                         .clickable {
+                            AppSettings.setCustom("app_look", 0)
+                            if (com.music.bitchord.ui.Customize.navStyle.value == 15) AppSettings.setCustom("nav_style", 0)
                             AppSettings.setCustom("accent", p.accent)
                             AppSettings.setCustom("dark_style", p.dark)
                             AppSettings.setCustom("light_style", p.light)

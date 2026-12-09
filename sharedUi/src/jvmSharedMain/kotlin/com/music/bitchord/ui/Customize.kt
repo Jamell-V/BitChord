@@ -124,6 +124,9 @@ object Customize {
     /** Lyric animation: 0 classic, 1 zoom, 2 slide, 3 focus fade, 4 rise, 5 tilt, 6 bounce, 7 soft blur. */
     val lyricsAnim = MutableStateFlow(0)
 
+    /** Whole-app look: 0 Audiomix, 1 Spotify, 2 Apple Music, 3 Tidal. */
+    val appLook = MutableStateFlow(0)
+
     /** 1: the bottom bar slides away while scrolling down; 0 keeps it in place. */
     val navAutoHide = MutableStateFlow(1)
 
@@ -178,6 +181,7 @@ object Customize {
         "nav_style" to navStyle,
         "widget_style" to widgetStyle,
         "lyrics_anim" to lyricsAnim,
+        "app_look" to appLook,
         "dj_host_show" to djHostShow,
         "dj_voice" to djVoice,
         "dj_listen" to djListen,

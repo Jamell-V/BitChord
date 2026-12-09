@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 
@@ -293,5 +294,47 @@ fun NavDesignPreview(design: Int) {
             .background(Brush.linearGradient(listOf(Color(0xFFFFD9C2), Color(0xFFCBD9FF), Color(0xFFE6C9F5)))),
     ) {
         DesignBottomBar(design, tabs, sel, { sel = it }, Modifier, {}, preview = true)
+    }
+}
+
+/** Spotify's bottom bar: full width on a dark fade, an icon over a small label, white when chosen. */
+@Composable
+internal fun SpotifyBottomBar(
+    tabs: List<BottomTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier,
+    onActiveTabTap: () -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000))))
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(top = 14.dp, bottom = 6.dp),
+    ) {
+        tabs.forEachIndexed { i, tab ->
+            val on = i == selectedIndex
+            val color = if (on) Color.White else Color(0xFFB3B3B3)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { if (on) onActiveTabTap() else onTabSelected(i) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    tab.label,
+                    color = color,
+                    fontSize = 11.sp,
+                    fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
