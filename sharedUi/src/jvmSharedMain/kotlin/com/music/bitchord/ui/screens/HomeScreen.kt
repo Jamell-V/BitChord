@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cached
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Folder
@@ -170,6 +171,9 @@ fun HomeScreen(
     /** Audiomix: the big cards at the top — new finds with a few favourites. */
     aiPicks: List<Song>? = null,
     onAiPickPlay: ((Int) -> Unit)? = null,
+    /** Audiomix: the "Your year in music" card, and what tapping it opens. */
+    yearInMusic: com.music.bitchord.ui.YearInMusic? = null,
+    onYearClick: (() -> Unit)? = null,
 ) {
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
@@ -218,6 +222,9 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
+            if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
+                item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick) }
+            }
             if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
@@ -356,6 +363,26 @@ private fun RecentShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
+    if (com.music.bitchord.ui.Customize.songStyle.value == 1) {
+        // Audiomix: song lists as big cards, two across.
+        Column(Modifier.padding(bottom = 26.dp)) {
+            RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
+            ShelfRow(
+                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(shelf.items) { item ->
+                    ShelfCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        onLongPress = onItemLongPress?.let { { it(item) } },
+                        modifier = Modifier.width(fittedWidth(200.dp)),
+                    )
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.padding(bottom = 26.dp)) {
         RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
@@ -1005,6 +1032,11 @@ internal fun ShelfCard(
                     )
                 }
             }
+            "LM", "VLLM" -> ServiceCard(
+                colors = listOf(Color(0xFFFF4F79), Color(0xFF8B5CF6)),
+                trackKey = "liked",
+                icon = Icons.Rounded.Favorite,
+            )
             "local:all" -> ServiceCard(
                 colors = listOf(Color(0xFF134E5E), Color(0xFF71B280)),
                 trackKey = "local:all",
@@ -1135,6 +1167,7 @@ private fun AiMixShelf(
             }
         }
         when {
+            !songs.isNullOrEmpty() && com.music.bitchord.ui.Customize.songStyle.value == 1 -> SongCardRow(songs, onPlay)
             !songs.isNullOrEmpty() -> BoxWithConstraints {
                 val columnWidth = trackColumnWidth(maxWidth)
                 val indexed = songs.withIndex().toList()
@@ -1234,3 +1267,114 @@ private fun AiPicksShelf(
 
 /** Two whole cards across a phone, each bigger than a normal shelf card. */
 private val PICK_CARD_TARGET = 200.dp
+
+
+/** Audiomix: songs as big square cards, two across — the "Cards" song style. */
+@Composable
+private fun SongCardRow(songs: List<Song>, onPlay: (Int) -> Unit) {
+    ShelfRow(
+        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(songs.size) { index ->
+            val song = songs[index]
+            ShelfCard(
+                item = ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null),
+                onClick = { onPlay(index) },
+                modifier = Modifier.width(fittedWidth(200.dp)),
+            )
+        }
+    }
+}
+
+/**
+ * Audiomix: "Your year in music" — minutes this year, top artist, and a chart
+ * of every month, drawn as bars, a line, dots or rings as Customize says.
+ */
+@Composable
+private fun YearInMusicCard(data: com.music.bitchord.ui.YearInMusic, onClick: () -> Unit) {
+    val custom = com.music.bitchord.ui.Customize
+    val chart by custom.yearChart.collectAsState()
+    val palette by custom.yearColors.collectAsState()
+    val accent = MaterialTheme.colorScheme.primary
+    val (c1, c2) = when (palette) {
+        0 -> accent to accent.copy(alpha = 0.55f)
+        2 -> Color(0xFF06B6D4) to Color(0xFF2563EB)
+        3 -> Color(0xFF34D399) to Color(0xFF059669)
+        else -> Color(0xFFFF7A5C) to Color(0xFFFF2A86)
+    }
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier = Modifier
+            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(MaterialTheme.colorScheme.surfaceVariant, c1.copy(alpha = 0.22f)),
+                ),
+            )
+            .clickable(onClick = onClick)
+            .padding(22.dp),
+    ) {
+        Text(
+            text = "REWIND ${data.year}",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(Modifier.padding(top = 6.dp, bottom = 10.dp).width(36.dp).height(3.dp).clip(CircleShape).background(c1))
+        Text(
+            text = "Your year in music",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: ""),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(16.dp))
+        val max = (data.months.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(86.dp)) {
+            val n = data.months.size.coerceAtLeast(1)
+            val slot = size.width / n
+            val brush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c1, c2))
+            val pts = data.months.mapIndexed { i, m ->
+                androidx.compose.ui.geometry.Offset(slot * i + slot / 2f, size.height - (m / max) * (size.height - 8f) - 4f)
+            }
+            when (chart) {
+                1 -> {
+                    val path = androidx.compose.ui.graphics.Path()
+                    pts.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
+                    drawPath(path, brush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    pts.forEach { drawCircle(c1, 6f, it) }
+                }
+                2 -> pts.forEach { p ->
+                    val r = 4f + (size.height - p.y) / size.height * slot * 0.38f
+                    drawCircle(brush, r, androidx.compose.ui.geometry.Offset(p.x, size.height / 2f))
+                }
+                3 -> pts.forEachIndexed { i, p ->
+                    val frac = (size.height - p.y) / size.height
+                    val c = androidx.compose.ui.geometry.Offset(p.x, size.height / 2f)
+                    val r = slot * 0.36f
+                    drawCircle(c1.copy(alpha = 0.18f), r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(5f))
+                    drawArc(brush, -90f, 360f * frac, false, androidx.compose.ui.geometry.Offset(c.x - r, c.y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(5f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                else -> pts.forEach { p ->
+                    val w = slot * 0.56f
+                    drawRoundRect(brush, androidx.compose.ui.geometry.Offset(p.x - w / 2, p.y), androidx.compose.ui.geometry.Size(w, size.height - p.y), androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").take(data.months.size).forEach {
+                Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
+}

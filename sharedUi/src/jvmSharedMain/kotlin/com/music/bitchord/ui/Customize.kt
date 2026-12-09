@@ -55,6 +55,18 @@ object Customize {
     /** 1 makes every piece of text a step bolder. */
     val boldText = MutableStateFlow(0)
 
+    /** How song lists on Home look: 0 rows, 1 cards. */
+    val songStyle = MutableStateFlow(0)
+
+    /** The "Your year in music" card on Home: 1 shown. */
+    val showYear = MutableStateFlow(1)
+
+    /** Its chart: 0 bars, 1 line, 2 dots, 3 rings. */
+    val yearChart = MutableStateFlow(0)
+
+    /** Its chart colours: 0 accent, 1 sunset, 2 ocean, 3 mint. */
+    val yearColors = MutableStateFlow(1)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "accent" to accent,
@@ -74,6 +86,10 @@ object Customize {
         "dark_style" to darkStyle,
         "light_style" to lightStyle,
         "bold_text" to boldText,
+        "song_style" to songStyle,
+        "show_year" to showYear,
+        "year_chart" to yearChart,
+        "year_colors" to yearColors,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
@@ -93,3 +109,12 @@ fun coverShape(base: Dp): RoundedCornerShape {
         },
     )
 }
+
+/** Audiomix: what the Home "Your year in music" card shows. */
+data class YearInMusic(
+    val year: Int,
+    val minutes: Long,
+    val topArtist: String?,
+    /** Minutes per month, January first. */
+    val months: List<Long>,
+)

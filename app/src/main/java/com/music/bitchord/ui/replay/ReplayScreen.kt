@@ -356,12 +356,17 @@ internal fun ReplayCardRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
 ) {
     val rowState = rememberLazyListState()
+    // Audiomix: one whole card at a time, snapped to the left margin.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+    val cardWidth = maxWidth - PAGE_GUTTER * 2
     LazyRow(
-        modifier = modifier,
         state = rowState,
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        horizontalArrangement = Arrangement.spacedBy(PAGE_GUTTER),
+        flingBehavior = rememberSnapFlingBehavior(
+            lazyListState = rowState,
+            snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start,
+        ),
     ) {
         items(cards, key = { it.label }) { card ->
             ReplayCreditCard(
@@ -372,9 +377,10 @@ internal fun ReplayCardRow(
                 holder = holder,
                 memberSince = memberSince,
                 onClick = { onCardClick(card.page) },
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(cardWidth),
             )
         }
+    }
     }
 }
 

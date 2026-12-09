@@ -54,7 +54,10 @@ fun ShelfRow(
     horizontalArrangement: Arrangement.Horizontal,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
-    flingBehavior: FlingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+    flingBehavior: FlingBehavior = rememberSnapFlingBehavior(
+        lazyListState = state,
+        snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start,
+    ),
     content: LazyListScope.() -> Unit,
 ) {
     // Audiomix: cards are sized so a whole number of them fits between the

@@ -1848,6 +1848,25 @@ private fun BitChordApp(
         delay(800)
         if (aiMixSongs.isNullOrEmpty() || aiPicks.isNullOrEmpty()) buildAiMix()
     }
+    // Audiomix: "Your year in music" on Home, from this phone's own listening.
+    var yearInMusic by remember { mutableStateOf<com.music.bitchord.ui.YearInMusic?>(null) }
+    LaunchedEffect(homeFeedReady) {
+        runCatching {
+            val y = java.time.LocalDate.now().year
+            val data = com.music.bitchord.data.stats.ListeningStats.year(y)
+            val months = LongArray(12)
+            data.dayMs.forEach { (date, ms) ->
+                val m = date.substring(5, 7).toIntOrNull() ?: return@forEach
+                if (m in 1..12) months[m - 1] += ms
+            }
+            yearInMusic = com.music.bitchord.ui.YearInMusic(
+                year = y,
+                minutes = months.sum() / 60_000L,
+                topArtist = data.summary.artists.firstOrNull()?.title,
+                months = months.map { it / 60_000L },
+            )
+        }
+    }
     val playAiQueue: (List<Song>?, Int) -> Unit = playAiQueue@{ list, index ->
         val songs = list?.takeIf { it.isNotEmpty() } ?: return@playAiQueue
         val c = controller
@@ -3690,6 +3709,8 @@ private fun BitChordApp(
                                 aiMixNote = aiMixNote,
                                 onAiMixPlay = { playAiQueue(aiMixSongs, it) },
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
+                                yearInMusic = yearInMusic,
+                                onYearClick = { navigator.push(AppRoute.Replay) },
                                 onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },

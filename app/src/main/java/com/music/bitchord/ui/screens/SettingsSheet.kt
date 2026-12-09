@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1134,6 +1136,12 @@ fun SettingsScreen(
         if (shows(SettingsCategory.CUSTOMIZE)) {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
+            SearchableSettingsGroup(search, header = "Theme") {
+                row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
+                    SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
+                    ThemePresets()
+                }
+            }
             SearchableSettingsGroup(search, header = "Colour") {
                 row("Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
@@ -1143,7 +1151,7 @@ fun SettingsScreen(
                 row("Dark mode look", "dark", "black", "amoled", "theme", "look") {
                     SettingsRow(icon = Icons.Rounded.DarkMode, title = "Dark mode look", subtitle = "The background in dark mode")
                     SegmentedControl(
-                        options = listOf("Pure black", "Dim", "Midnight"),
+                        options = listOf("Black", "Dim", "Navy", "Forest", "Plum"),
                         selectedIndex = pick("dark_style"),
                         onSelect = { AppSettings.setCustom("dark_style", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1152,7 +1160,7 @@ fun SettingsScreen(
                 row("Light mode look", "light", "white", "warm", "theme", "look") {
                     SettingsRow(icon = Icons.Rounded.LightMode, title = "Light mode look", subtitle = "The background in light mode")
                     SegmentedControl(
-                        options = listOf("White", "Warm", "Cool"),
+                        options = listOf("White", "Warm", "Cool", "Mist", "Peach"),
                         selectedIndex = pick("light_style"),
                         onSelect = { AppSettings.setCustom("light_style", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1177,6 +1185,7 @@ fun SettingsScreen(
                     Triple("show_moods", "Find your mood", "Mood and activity tiles"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
                     Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
+                    Triple("show_year", "Your year in music", "Minutes, top artist and a chart of your year"),
                 ).forEach { (name, title, sub) ->
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1
@@ -1195,6 +1204,35 @@ fun SettingsScreen(
                         options = listOf("Two big", "Three small"),
                         selectedIndex = if (pick("picks_across") == 3) 1 else 0,
                         onSelect = { AppSettings.setCustom("picks_across", if (it == 1) 3 else 2) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Song lists", "songs", "list", "cards", "rows", "prism", "style") {
+                    SettingsRow(icon = Icons.Rounded.GridView, title = "Song lists", subtitle = "Song Mix and Recents as rows or big cards")
+                    SegmentedControl(
+                        options = listOf("Rows", "Cards"),
+                        selectedIndex = pick("song_style"),
+                        onSelect = { AppSettings.setCustom("song_style", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, header = "Your year in music") {
+                row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
+                    SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
+                    SegmentedControl(
+                        options = listOf("Bars", "Line", "Dots", "Rings"),
+                        selectedIndex = pick("year_chart"),
+                        onSelect = { AppSettings.setCustom("year_chart", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                row("Year colours", "year", "colour", "color", "gradient", "rewind") {
+                    SettingsRow(icon = Icons.Rounded.Palette, title = "Chart colours", subtitle = "The colours of your year card")
+                    SegmentedControl(
+                        options = listOf("Accent", "Sunset", "Ocean", "Mint"),
+                        selectedIndex = pick("year_colors"),
+                        onSelect = { AppSettings.setCustom("year_colors", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
@@ -3072,24 +3110,20 @@ internal fun SettingsRow(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(ICON_SIZE + 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(ICON_SIZE + 12.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(settingsTileColor(title)),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(ICON_SIZE - 6.dp),
-                )
+                HeavyIcon(icon, Modifier.size(ICON_SIZE - 2.dp))
             }
         }
-        Spacer(Modifier.width(ICON_GAP - 6.dp))
+        Spacer(Modifier.width(ICON_GAP - 4.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3477,19 +3511,14 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(10.dp))
                 .background(category.tint),
         ) {
-            Icon(
-                imageVector = category.icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
-            )
+            HeavyIcon(category.icon, Modifier.size(22.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(category.title),
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
@@ -3503,9 +3532,84 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
         Icon(
             imageVector = SfIcons.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
         )
+    }
+}
+
+/** Audiomix: a white glyph drawn a touch thicker — the same icon stacked a hair apart. */
+@Composable
+private fun HeavyIcon(icon: ImageVector, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        val d = 0.55.dp
+        listOf(-d to 0.dp, d to 0.dp, 0.dp to -d, 0.dp to d, 0.dp to 0.dp).forEach { (x, y) ->
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.matchParentSize().offset(x = x, y = y),
+            )
+        }
+    }
+}
+
+/** Audiomix theme presets: accent, dark look, light look and mode in one tap. */
+private data class ThemePreset(
+    val name: String, val accent: Int, val dark: Int, val light: Int,
+    val mode: com.music.bitchord.data.settings.ThemeMode?, val year: Int,
+    val swatch: List<Color>,
+)
+
+private val THEME_PRESETS = listOf(
+    ThemePreset("Classic", 0, 0, 0, null, 1, listOf(Color(0xFF000000), Color(0xFFFFFFFF))),
+    ThemePreset("Prism", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
+    ThemePreset("Sunset", 2, 4, 4, null, 1, listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86))),
+    ThemePreset("Ocean", 4, 2, 2, null, 2, listOf(Color(0xFF06B6D4), Color(0xFF2563EB))),
+    ThemePreset("Midnight", 3, 2, 0, com.music.bitchord.data.settings.ThemeMode.DARK, 0, listOf(Color(0xFF0A0F1E), Color(0xFF8B5CF6))),
+    ThemePreset("Forest", 5, 3, 3, com.music.bitchord.data.settings.ThemeMode.DARK, 3, listOf(Color(0xFF0B1410), Color(0xFF22C55E))),
+)
+
+@Composable
+private fun ThemePresets() {
+    val custom = com.music.bitchord.ui.Customize
+    val accent by custom.accent.collectAsStateWithLifecycle()
+    val dark by custom.darkStyle.collectAsStateWithLifecycle()
+    val light by custom.lightStyle.collectAsStateWithLifecycle()
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(THEME_PRESETS.size) { i ->
+            val p = THEME_PRESETS[i]
+            val on = p.accent == accent && p.dark == dark && p.light == light
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(p.swatch))
+                        .then(
+                            if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(18.dp))
+                            else Modifier,
+                        )
+                        .clickable {
+                            AppSettings.setCustom("accent", p.accent)
+                            AppSettings.setCustom("dark_style", p.dark)
+                            AppSettings.setCustom("light_style", p.light)
+                            AppSettings.setCustom("year_colors", p.year)
+                            p.mode?.let { AppSettings.setThemeMode(it) }
+                        },
+                )
+                Text(
+                    p.name,
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -3706,7 +3810,7 @@ private const val AUDIOMIX_DOWNLOAD = "https://github.com/Jamell-V/BitChord/acti
 /** Audiomix: the accent colour choices as a row of dots. */
 @Composable
 private fun AccentDots(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Classic", "Pink", "Coral", "Purple", "Blue", "Green", "Gold", "Red")
+    val names = listOf("Classic", "Pink", "Coral", "Purple", "Blue", "Green", "Gold", "Red", "Mint")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -3719,7 +3823,7 @@ private fun AccentDots(selected: Int, onSelect: (Int) -> Unit) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(androidx.compose.foundation.shape.CircleShape)
                         .background(c)
                         .clickable { onSelect(i) },

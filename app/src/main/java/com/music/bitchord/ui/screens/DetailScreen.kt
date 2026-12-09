@@ -745,7 +745,7 @@ fun DetailScreen(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
+                                flingBehavior = rememberSnapFlingBehavior(snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start, lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
                                     Column(Modifier.width(columnWidth)) {

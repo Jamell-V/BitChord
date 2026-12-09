@@ -156,12 +156,17 @@ fun BitChordTheme(
         when (darkStyle) {
             1 -> DarkColors.copy(background = Color(0xFF141416), surface = Color(0xFF1B1B1F), surfaceVariant = Color(0xFF26262B))
             2 -> DarkColors.copy(background = Color(0xFF0A0F1E), surface = Color(0xFF101830), surfaceVariant = Color(0xFF18223D))
+            3 -> DarkColors.copy(background = Color(0xFF0B1410), surface = Color(0xFF111D17), surfaceVariant = Color(0xFF1A2A22))
+            4 -> DarkColors.copy(background = Color(0xFF140B1F), surface = Color(0xFF1C1229), surfaceVariant = Color(0xFF2A1C3B))
             else -> DarkColors
         }
     } else {
         when (lightStyle) {
             1 -> LightColors.copy(background = Color(0xFFFBF7F0), surface = Color(0xFFF6F0E6), surfaceVariant = Color(0xFFF1E9DC))
             2 -> LightColors.copy(background = Color(0xFFF5F8FD), surface = Color(0xFFEEF3FB), surfaceVariant = Color(0xFFE6EDF8))
+            // Prism: soft grey-white page, white cards.
+            3 -> LightColors.copy(background = Color(0xFFEDECEF), surface = Color(0xFFF6F5F8), surfaceVariant = Color(0xFFFFFFFF))
+            4 -> LightColors.copy(background = Color(0xFFFFF1EC), surface = Color(0xFFFFF7F3), surfaceVariant = Color(0xFFFFE6DC))
             else -> LightColors
         }
     }
@@ -217,6 +222,7 @@ val AUDIOMIX_ACCENTS: List<androidx.compose.ui.graphics.Color?> = listOf(
     androidx.compose.ui.graphics.Color(0xFF22C55E),
     androidx.compose.ui.graphics.Color(0xFFE5A50A),
     androidx.compose.ui.graphics.Color(0xFFEF4444),
+    androidx.compose.ui.graphics.Color(0xFF2EAF6A),
 )
 
 /** Audiomix "Bold text": every style one weight step heavier. */
