@@ -8,6 +8,9 @@ on:
 jobs:
   build-prod-release:
     runs-on: ubuntu-latest
+    # Publishing the APKs as a GitHub release needs write access to the repository.
+    permissions:
+      contents: write
 
     steps:
     - name: Checkout Repository
@@ -68,3 +71,21 @@ jobs:
         name: Audiomix-TV-APK
         path: tv/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
+
+    # Audiomix: the phone APK as a plain download on the Releases page — no zip
+    # to unpack on the phone — and the asset names the in-app updater looks for.
+    - name: Publish Audiomix release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        V=$(grep -o 'bitchordVersionName"\] = "[^"]*' build.gradle.kts | sed 's/.*"//')
+        TAG="v${V}-build${{ github.run_number }}"
+        mkdir -p release
+        cp app/build/outputs/apk/prod/release/*arm64-v8a*.apk "release/Audiomix-${V}_arm64-v8a.apk"
+        cp app/build/outputs/apk/prod/release/*universal*.apk "release/Audiomix-${V}.apk"
+        ls -la release
+        gh release create "$TAG" release/*.apk \
+          --repo "${{ github.repository }}" \
+          --title "Audiomix ${V} (build ${{ github.run_number }})" \
+          --notes "Install Audiomix-${V}_arm64-v8a.apk on most phones. If it will not install, use Audiomix-${V}.apk, which works on every phone." \
+          --latest
