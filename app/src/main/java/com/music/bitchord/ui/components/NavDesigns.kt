@@ -20,6 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -268,10 +273,10 @@ private fun DesignItem(
 fun NavDesignPreview(design: Int) {
     val tabs = remember {
         listOf(
-            BottomTab("Home", androidx.compose.material.icons.Icons.Rounded.Home),
-            BottomTab("Explore", androidx.compose.material.icons.Icons.Rounded.Explore),
-            BottomTab("Library", androidx.compose.material.icons.Icons.Rounded.LibraryMusic),
-            BottomTab("Search", androidx.compose.material.icons.Icons.Rounded.Search),
+            BottomTab("Home", Icons.Rounded.Home),
+            BottomTab("Explore", Icons.Rounded.Explore),
+            BottomTab("Library", Icons.Rounded.LibraryMusic),
+            BottomTab("Search", Icons.Rounded.Search),
         )
     }
     var sel by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
