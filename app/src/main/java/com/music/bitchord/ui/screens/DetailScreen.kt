@@ -944,7 +944,8 @@ private fun ReleaseHeader(
     var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
     // A placeholder is a sleeve or it is nothing, as on the player: blown out
     // to the page's width it would only tint the top of the screen.
-    val bleed = fullBleed && page.thumbnailUrl != null && !artFailed
+    val bleed = fullBleed && page.thumbnailUrl != null && !artFailed &&
+        !com.music.bitchord.ui.components.isLikedMusicId(page.browseId)
 
     Column(
         modifier = Modifier
@@ -1040,6 +1041,10 @@ private fun ReleaseHeader(
                 onState = { artFailed = it is AsyncImagePainter.State.Error },
                 modifier = Modifier.matchParentSize(),
             )
+            // Audiomix: Liked Music wears a heart, not YouTube's thumbs-up.
+            if (com.music.bitchord.ui.components.isLikedMusicId(page.browseId)) {
+                com.music.bitchord.ui.components.LikedMusicArt(Modifier.matchParentSize())
+            }
             // Animated cover art, inside the same frame. Always running:
             // unlike the player's sleeve there is no transport here to follow,
             // and the page is only up while it's being read.

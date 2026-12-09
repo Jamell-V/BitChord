@@ -11,6 +11,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1296,48 +1297,107 @@ private fun YearInMusicCard(data: com.music.bitchord.ui.YearInMusic, onClick: ()
     val custom = com.music.bitchord.ui.Customize
     val chart by custom.yearChart.collectAsState()
     val palette by custom.yearColors.collectAsState()
+    val cardStyle by custom.yearCard.collectAsState()
     val accent = MaterialTheme.colorScheme.primary
-    val (c1, c2) = when (palette) {
-        0 -> accent to accent.copy(alpha = 0.55f)
+    val (p1, p2) = when (palette) {
+        0 -> accent to accent.copy(alpha = 0.6f)
         2 -> Color(0xFF06B6D4) to Color(0xFF2563EB)
         3 -> Color(0xFF34D399) to Color(0xFF059669)
+        4 -> Color(0xFFC084FC) to Color(0xFF7C3AED)
+        5 -> Color(0xFFFBBF24) to Color(0xFFF97316)
         else -> Color(0xFFFF7A5C) to Color(0xFFFF2A86)
     }
-    val shape = RoundedCornerShape(26.dp)
+    val onBold = cardStyle == 1 || cardStyle == 3
+    // On a bold card the chart is drawn in white, so it reads on the colour.
+    val c1 = if (cardStyle == 1) Color.White else p1
+    val c2 = if (cardStyle == 1) Color.White.copy(alpha = 0.75f) else p2
+    val titleColor = if (onBold) Color.White else MaterialTheme.colorScheme.onBackground
+    val subColor = if (onBold) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = RoundedCornerShape(if (cardStyle == 5) 22.dp else 28.dp)
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val fill = when (cardStyle) {
+        1 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1, p2))
+        2 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1.copy(alpha = 0.42f), p1.copy(alpha = 0.16f)))
+        3 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF101014), Color(0xFF1E1E26)))
+        4 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface.copy(alpha = 0.55f), p1.copy(alpha = 0.10f)))
+        else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface, p1.copy(alpha = 0.22f)))
+    }
+    val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
+    if (cardStyle == 5) {
+        // Compact: one row, the minutes big, a play button at the end.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1.copy(alpha = 0.30f), p2.copy(alpha = 0.12f))))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "REWIND ${data.year}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = subColor,
+                )
+                Text(
+                    "%,d minutes".format(data.minutes),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = titleColor,
+                )
+                data.topArtist?.let {
+                    Text("Most played: $it", style = MaterialTheme.typography.bodyMedium, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            YearPlayButton(p1)
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(MaterialTheme.colorScheme.surfaceVariant, c1.copy(alpha = 0.22f)),
-                ),
+            .background(fill)
+            .then(
+                if (cardStyle == 4) Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape) else Modifier,
             )
             .clickable(onClick = onClick)
             .padding(22.dp),
     ) {
-        Text(
-            text = "REWIND ${data.year}",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Box(Modifier.padding(top = 6.dp, bottom = 10.dp).width(36.dp).height(3.dp).clip(CircleShape).background(c1))
-        Text(
-            text = "Your year in music",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: ""),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "REWIND ${data.year}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = subColor,
+                )
+                Box(Modifier.padding(top = 6.dp, bottom = 10.dp).width(36.dp).height(3.dp).clip(CircleShape).background(if (onBold) Color.White else p1))
+                Text(
+                    text = "Your year in music",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = titleColor,
+                )
+                Text(
+                    text = minutesLine,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = subColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (cardStyle == 2 || cardStyle == 3) {
+                Spacer(Modifier.width(12.dp))
+                YearPlayButton(p1)
+            }
+        }
+        if (chart == 4) return@Column
         Spacer(Modifier.height(16.dp))
         val max = (data.months.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
         androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(86.dp)) {
@@ -1373,8 +1433,25 @@ private fun YearInMusicCard(data: com.music.bitchord.ui.YearInMusic, onClick: ()
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").take(data.months.size).forEach {
-                Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = subColor, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
+    }
+}
+
+
+/** Audiomix: the round play button on the year card, as on Prism's Rewind. */
+@Composable
+private fun YearPlayButton(tint: Color) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = Color.Black,
+            modifier = Modifier.size(28.dp),
+        )
     }
 }

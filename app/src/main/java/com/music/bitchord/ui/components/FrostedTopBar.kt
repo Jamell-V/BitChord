@@ -180,6 +180,8 @@ fun FrostedTopBar(
      */
     accessory: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    /** Audiomix: how far (px) the page has scrolled the actions up with it; 0 keeps them put. */
+    actionsScroll: () -> Float = { 0f },
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useFloatingChrome = artworkPageChrome ||
@@ -324,7 +326,14 @@ fun FrostedTopBar(
                     // The page's gutter (the navbar keeps Apple's wider one);
                     // the pill's inset below is internal padding around the
                     // icons, not extra margin.
-                    .padding(end = edge),
+                    .padding(end = edge)
+                    // Audiomix: on Home the download and profile buttons ride
+                    // up with the page, like the wordmark and Replay beside them.
+                    .graphicsLayer {
+                        val dy = actionsScroll()
+                        translationY = -dy
+                        alpha = (1f - dy / (size.height.coerceAtLeast(1f) * 1.4f)).coerceIn(0f, 1f)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (accessory != null) {

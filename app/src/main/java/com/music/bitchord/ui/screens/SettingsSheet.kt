@@ -38,6 +38,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.DarkMode
@@ -376,6 +379,22 @@ fun SettingsScreen(
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
     val backupScope = rememberCoroutineScope()
+    // Audiomix: bringing music in from Spotify and other YouTube Music apps.
+    var otherAppStatus by remember { mutableStateOf<String?>(null) }
+    var spotifySyncStatus by remember { mutableStateOf<String?>(null) }
+    val spotifyCookie by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
+    val otherAppPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        otherAppStatus = "Reading your liked songs\u2026"
+        backupScope.launch {
+            otherAppStatus = runCatching {
+                com.music.bitchord.data.AudiomixSync.importLikedFromBackup(context, uri)
+            }.fold(
+                onSuccess = { if (it.isEmpty()) "No liked songs found in that file" else "Added ${it.size} liked songs" },
+                onFailure = { "Couldn\u2019t read that file" },
+            )
+        }
+    }
 
     val batterySettingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -1218,10 +1237,14 @@ fun SettingsScreen(
                 }
             }
             SearchableSettingsGroup(search, header = "Your year in music") {
+                row("Year card", "year", "card", "style", "prism", "rewind") {
+                    SettingsRow(icon = Icons.Rounded.GridView, title = "Card style", subtitle = "How your year looks on Home")
+                    YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
+                }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
                     SegmentedControl(
-                        options = listOf("Bars", "Line", "Dots", "Rings"),
+                        options = listOf("Bars", "Line", "Dots", "Rings", "None"),
                         selectedIndex = pick("year_chart"),
                         onSelect = { AppSettings.setCustom("year_chart", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1229,12 +1252,7 @@ fun SettingsScreen(
                 }
                 row("Year colours", "year", "colour", "color", "gradient", "rewind") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Chart colours", subtitle = "The colours of your year card")
-                    SegmentedControl(
-                        options = listOf("Accent", "Sunset", "Ocean", "Mint"),
-                        selectedIndex = pick("year_colors"),
-                        onSelect = { AppSettings.setCustom("year_colors", it) },
-                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    )
+                    YearColourDots(selected = pick("year_colors"), onSelect = { AppSettings.setCustom("year_colors", it) })
                 }
             }
             SearchableSettingsGroup(search, header = "AI mixes") {
@@ -1924,6 +1942,43 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Bring your music") {
+            row("Spotify", "spotify", "sync", "import", "playlists", "liked") {
+                SettingsRow(
+                    icon = Icons.Rounded.Sync,
+                    title = "Spotify",
+                    subtitle = if (spotifyCookie.isBlank()) "Sign in to bring your playlists and Liked Songs"
+                    else "Signed in \u00B7 open your Spotify playlists",
+                    onClick = { com.music.bitchord.data.AudiomixSync.openSpotify?.invoke() },
+                )
+            }
+            if (spotifyCookie.isNotBlank()) row("Sync everything from Spotify", "spotify", "sync", "import", "all") {
+                SettingsRow(
+                    icon = Icons.Rounded.CloudSync,
+                    title = "Sync everything from Spotify",
+                    subtitle = spotifySyncStatus ?: "Every playlist copied over, and your Liked Songs liked here too",
+                    onClick = {
+                        if (spotifySyncStatus?.endsWith("\u2026") != true) backupScope.launch {
+                            spotifySyncStatus = "Starting\u2026"
+                            spotifySyncStatus = runCatching {
+                                com.music.bitchord.data.AudiomixSync.syncSpotify { spotifySyncStatus = "$it\u2026" }
+                            }.fold(
+                                onSuccess = { "Done \u00B7 $it playlists brought over" },
+                                onFailure = { "Spotify sync stopped: ${it.message ?: "try again"}" },
+                            )
+                        }
+                    },
+                )
+            }
+            row("Liked songs from other apps", "liked", "import", "metrolist", "innertune", "vimusic", "other apps", "backup") {
+                SettingsRow(
+                    icon = Icons.Rounded.Favorite,
+                    title = "Liked songs from other apps",
+                    subtitle = otherAppStatus ?: "Pick a backup from Metrolist, InnerTune, OuterTune or ViMusic",
+                    onClick = { otherAppPicker.launch(arrayOf("*/*")) },
+                )
+            }
+        }
         if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.your_data)) {
             val replayTitle = stringResource(R.string.replay)
             row(replayTitle, "stats", "history", "wrapped") {
@@ -3386,19 +3441,36 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LANGUAGE(R.string.language),
     ;
 
+    // Audiomix: bold, filled icons of its own.
     val icon: ImageVector
         get() = when (this) {
-            CUSTOMIZE -> SfIcons.Appearance
-            DOWNLOADS -> SfIcons.Download
-            PLAYBACK -> SfIcons.PlayCircle
-            CONTENT_PREFERENCES -> SfIcons.Video
-            APPEARANCE -> SfIcons.Appearance
-            PERFORMANCE -> SfIcons.Performance
-            LOCAL_MUSIC -> SfIcons.LibraryMusic
-            STORAGE -> SfIcons.Storage
-            YOUR_DATA -> SfIcons.YourData
-            MISCELLANEOUS -> SfIcons.Miscellaneous
-            LANGUAGE -> SfIcons.Language
+            CUSTOMIZE -> androidx.compose.material.icons.Icons.Rounded.AutoAwesome
+            DOWNLOADS -> androidx.compose.material.icons.Icons.Rounded.DownloadForOffline
+            PLAYBACK -> androidx.compose.material.icons.Icons.Rounded.GraphicEq
+            CONTENT_PREFERENCES -> androidx.compose.material.icons.Icons.Rounded.VideoLibrary
+            APPEARANCE -> androidx.compose.material.icons.Icons.Rounded.Contrast
+            PERFORMANCE -> androidx.compose.material.icons.Icons.Rounded.Bolt
+            LOCAL_MUSIC -> androidx.compose.material.icons.Icons.Rounded.PhoneAndroid
+            STORAGE -> androidx.compose.material.icons.Icons.Rounded.Inventory2
+            YOUR_DATA -> androidx.compose.material.icons.Icons.Rounded.Shield
+            MISCELLANEOUS -> androidx.compose.material.icons.Icons.Rounded.Widgets
+            LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
+        }
+
+    /** Audiomix: the name shown for this menu. */
+    val label: String
+        get() = when (this) {
+            CUSTOMIZE -> "Make It Yours"
+            DOWNLOADS -> "Offline"
+            PLAYBACK -> "Sound & Playback"
+            CONTENT_PREFERENCES -> "Music & Videos"
+            APPEARANCE -> "Display"
+            PERFORMANCE -> "Speed & Battery"
+            LOCAL_MUSIC -> "On This Phone"
+            STORAGE -> "Space & Cache"
+            YOUR_DATA -> "Sync & Backup"
+            MISCELLANEOUS -> "About & Extras"
+            LANGUAGE -> "Language"
         }
 }
 
@@ -3420,9 +3492,9 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
-        "Listening" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
-        "Look & feel" to listOf(SettingsCategory.CUSTOMIZE, SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
-        "Your library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
+        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
+        "Style" to listOf(SettingsCategory.CUSTOMIZE, SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
+        "Library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
         "More" to listOf(SettingsCategory.MISCELLANEOUS),
     )
     groups.forEach { (title, categories) ->
@@ -3482,7 +3554,7 @@ private val SettingsCategory.tint: Color
 
 private val SettingsCategory.blurb: String
     get() = when (this) {
-        SettingsCategory.CUSTOMIZE -> "Colours, Home, AI mixes, covers and lyrics"
+        SettingsCategory.CUSTOMIZE -> "Themes, Home, AI mixes, covers and lyrics"
         SettingsCategory.PLAYBACK -> "Automix, crossfade, sound and quality"
         SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
         SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
@@ -3491,7 +3563,7 @@ private val SettingsCategory.blurb: String
         SettingsCategory.LANGUAGE -> "The app\u2019s language"
         SettingsCategory.LOCAL_MUSIC -> "Songs saved on this phone"
         SettingsCategory.STORAGE -> "Cache and space used"
-        SettingsCategory.YOUR_DATA -> "Save and restore your library"
+        SettingsCategory.YOUR_DATA -> "Spotify, other apps, backup and restore"
         SettingsCategory.MISCELLANEOUS -> "Everything else"
     }
 
@@ -3516,7 +3588,7 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(category.title),
+                text = category.label,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -3851,3 +3923,88 @@ private val SETTINGS_TILE_COLORS = listOf(
 
 private fun settingsTileColor(title: String): Color =
     SETTINGS_TILE_COLORS[Math.floorMod(title.hashCode(), SETTINGS_TILE_COLORS.size)]
+
+
+/** Audiomix: the year card's looks, as little previews to tap. */
+@Composable
+private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
+    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact")
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val fills = listOf(
+        listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
+        listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86)),
+        listOf(Color(0xFF34D399).copy(alpha = 0.45f), Color(0xFF34D399).copy(alpha = 0.15f)),
+        listOf(Color(0xFF101014), Color(0xFF2A2A34)),
+        listOf(surface.copy(alpha = 0.5f), Color.White.copy(alpha = 0.3f)),
+        listOf(Color(0xFFFF7A5C).copy(alpha = 0.3f), Color(0xFFFF2A86).copy(alpha = 0.12f)),
+    )
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(names.size) { i ->
+            val on = i == selected
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(width = 78.dp, height = if (i == 5) 36.dp else 54.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
+                        .border(
+                            if (on) 3.dp else 1.dp,
+                            if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(14.dp),
+                        )
+                        .clickable { onSelect(i) },
+                )
+                Text(
+                    names[i],
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun YearColourDots(selected: Int, onSelect: (Int) -> Unit) {
+    val names = listOf("Accent", "Sunset", "Ocean", "Mint", "Berry", "Gold")
+    val accent = MaterialTheme.colorScheme.primary
+    val pairs = listOf(
+        accent to accent.copy(alpha = 0.6f),
+        Color(0xFFFF7A5C) to Color(0xFFFF2A86),
+        Color(0xFF06B6D4) to Color(0xFF2563EB),
+        Color(0xFF34D399) to Color(0xFF059669),
+        Color(0xFFC084FC) to Color(0xFF7C3AED),
+        Color(0xFFFBBF24) to Color(0xFFF97316),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        names.forEachIndexed { i, name ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(pairs[i].first, pairs[i].second)))
+                        .clickable { onSelect(i) },
+                ) {
+                    if (i == selected) {
+                        Box(
+                            Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                }
+                Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +64,8 @@ fun SpotifyLibraryScreen(
     var playlists by remember { mutableStateOf<List<SpotifyPlaylist>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var syncStatus by remember { mutableStateOf<String?>(null) }
+    val syncScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(cookie) {
         if (cookie.isBlank()) {
@@ -125,6 +128,31 @@ fun SpotifyLibraryScreen(
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
+                }
+            }
+            item {
+                // Audiomix: everything from Spotify in one tap.
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    Button(
+                        enabled = syncStatus?.endsWith("\u2026") != true,
+                        onClick = {
+                            syncScope.launch {
+                                syncStatus = "Starting\u2026"
+                                syncStatus = runCatching {
+                                    com.music.bitchord.data.AudiomixSync.syncSpotify { syncStatus = "$it\u2026" }
+                                }.fold(
+                                    onSuccess = { "Done \u00B7 $it playlists brought over" },
+                                    onFailure = { "Sync stopped: ${it.message ?: "try again"}" },
+                                )
+                            }
+                        },
+                    ) { Text("Sync everything to Audiomix") }
+                    Text(
+                        text = syncStatus ?: "Copies every playlist, and likes your Spotify Liked Songs here",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                    )
                 }
             }
             error?.let { message ->

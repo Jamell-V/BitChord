@@ -463,9 +463,11 @@ class MainActivity : AppCompatActivity() {
                 // the floor the pages have always been drawn against, so it is
                 // laid down here too and the recording is opaque like the screen.
                 val windowBackground = MaterialTheme.colorScheme.background
-                val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
+                // Audiomix: read live, so a theme change reaches the glass too.
+                val liveBackground = androidx.compose.runtime.rememberUpdatedState(windowBackground)
+                val paintBackdrop: ContentDrawScope.() -> Unit = remember {
                     {
-                        drawRect(windowBackground)
+                        drawRect(liveBackground.value)
                         drawContent()
                     }
                 }
@@ -492,7 +494,9 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(
                     LocalDensity provides Density(baseDensity.density * uiScale, baseDensity.fontScale),
                 ) {
-                BoxWithConstraints(Modifier.fillMaxSize()) {
+                // Audiomix: the theme's page colour painted under everything, so
+                // Theme, Dark look and Light look actually show.
+                BoxWithConstraints(Modifier.fillMaxSize().background(windowBackground)) {
                     BitChordApp(
                         darkTheme = darkTheme,
                         windowWidth = maxWidth,
@@ -1847,6 +1851,33 @@ private fun BitChordApp(
     LaunchedEffect(homeFeedReady) {
         delay(800)
         if (aiMixSongs.isNullOrEmpty() || aiPicks.isNullOrEmpty()) buildAiMix()
+    }
+    // Audiomix: imports from Spotify and other apps land as playlists and likes.
+    val likeQueue = remember { kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED) }
+    LaunchedEffect(Unit) {
+        for (id in likeQueue) {
+            if (viewModel.likeStatusOf(id) != LikeStatus.LIKE) {
+                viewModel.setLike(id, LikeStatus.LIKE)
+                delay(350)
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        com.music.bitchord.data.AudiomixSync.save = { title, songs ->
+            viewModel.createPlaylistWithVideoIds(
+                title,
+                com.music.bitchord.data.model.PlaylistPrivacy.PRIVATE,
+                songs.map { it.videoId },
+                songs,
+            )
+        }
+        com.music.bitchord.data.AudiomixSync.like = { id -> likeQueue.trySend(id) }
+        com.music.bitchord.data.AudiomixSync.openSpotify = { navigator.push(AppRoute.Spotify) }
+        onDispose {
+            com.music.bitchord.data.AudiomixSync.save = null
+            com.music.bitchord.data.AudiomixSync.like = null
+            com.music.bitchord.data.AudiomixSync.openSpotify = null
+        }
     }
     // Audiomix: "Your year in music" on Home, from this phone's own listening.
     var yearInMusic by remember { mutableStateOf<com.music.bitchord.ui.YearInMusic?>(null) }
@@ -4119,7 +4150,7 @@ private fun BitChordApp(
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
-                        is AppRoute.SettingsSection -> stringResource(route.category.title)
+                        is AppRoute.SettingsSection -> route.category.label
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
@@ -4194,6 +4225,12 @@ private fun BitChordApp(
                             )
                         }
                     } else null,
+                    actionsScroll = {
+                        if (homeHeadingVisible && selectedMoodGenre == null) {
+                            if (homeListState.firstVisibleItemIndex > 0) 10_000f
+                            else homeListState.firstVisibleItemScrollOffset.toFloat()
+                        } else 0f
+                    },
                     actions = {
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a
