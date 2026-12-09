@@ -280,6 +280,12 @@ object AppSettings {
     // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow],
     // which now reads [effectiveAudioQuality] and nothing else.
 
+    /** Audiomix: how big everything on screen is drawn, 0.8 to 1.3 (1 = normal). */
+    val uiScale = MutableStateFlow(1f)
+
+    /** Audiomix: how big the glass tab bar and mini player are, on top of [uiScale]. */
+    val glassBarScale = MutableStateFlow(1f)
+
     val crossfadeSeconds = MutableStateFlow(0)
 
     /**
@@ -1055,6 +1061,8 @@ object AppSettings {
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
+        uiScale.value = prefs.getFloat(KEY_UI_SCALE, 1f).coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
+        glassBarScale.value = prefs.getFloat(KEY_GLASS_BAR_SCALE, 1f).coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
@@ -1377,6 +1385,21 @@ object AppSettings {
         wifiOnlyDownloads.value = value
         prefs.edit().putBoolean(KEY_WIFI_ONLY_DOWNLOADS, value).apply()
     }
+
+    fun setUiScale(value: Float) {
+        val v = value.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
+        uiScale.value = v
+        prefs.edit().putFloat(KEY_UI_SCALE, v).apply()
+    }
+
+    fun setGlassBarScale(value: Float) {
+        val v = value.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
+        glassBarScale.value = v
+        prefs.edit().putFloat(KEY_GLASS_BAR_SCALE, v).apply()
+    }
+
+    const val UI_SCALE_MIN = 0.8f
+    const val UI_SCALE_MAX = 1.3f
 
     fun setCrossfadeSeconds(value: Int) {
         crossfadeSeconds.value = value
@@ -2415,6 +2438,8 @@ object AppSettings {
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
+    private const val KEY_UI_SCALE = "audiomix_ui_scale"
+    private const val KEY_GLASS_BAR_SCALE = "audiomix_glass_bar_scale"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"

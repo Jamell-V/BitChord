@@ -65,6 +65,9 @@ object TasteMemory {
         }
     }
 
+    /** Every song this device has finished or skipped: songs the listener already knows. */
+    fun knownIds(): Set<String> = synchronized(lock) { skips.keys + done.keys }
+
     fun skips(videoId: String): Int = synchronized(lock) { skips[videoId] ?: 0 }
     fun finishes(videoId: String): Int = synchronized(lock) { done[videoId] ?: 0 }
     fun artistSkips(song: Song): Int = synchronized(lock) { artistKey(song)?.let { artistSkips[it] } ?: 0 }

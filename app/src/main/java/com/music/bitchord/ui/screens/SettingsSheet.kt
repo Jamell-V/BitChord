@@ -36,6 +36,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CropFree
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
@@ -1124,6 +1126,32 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            row("Screen size", "resize", "zoom", "scale", "bigger", "smaller") {
+                val uiScale by AppSettings.uiScale.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = Icons.Rounded.ZoomIn,
+                    title = "Screen size",
+                    subtitle = "Makes everything on screen bigger or smaller",
+                    value = "${(uiScale * 100).roundToInt()}%",
+                    sliderValue = uiScale,
+                    onSliderValue = { AppSettings.setUiScale((it * 20).roundToInt() / 20f) },
+                    valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
+                    steps = 9,
+                )
+            }
+            row("Glass bar size", "glass", "tab bar", "navigation", "mini player", "resize") {
+                val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = Icons.Rounded.CropFree,
+                    title = "Glass bar size",
+                    subtitle = "Resizes the glass tab bar and mini player at the bottom",
+                    value = "${(glassBarScale * 100).roundToInt()}%",
+                    sliderValue = glassBarScale,
+                    onSliderValue = { AppSettings.setGlassBarScale((it * 20).roundToInt() / 20f) },
+                    valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
+                    steps = 9,
                 )
             }
             val fontTitle = stringResource(R.string.font)

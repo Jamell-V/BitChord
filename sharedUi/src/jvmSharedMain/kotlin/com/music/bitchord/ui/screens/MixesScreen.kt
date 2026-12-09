@@ -307,7 +307,7 @@ private fun FeatureCarousel(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = onItemLongPress?.let { { it(item) } },
-                    modifier = Modifier.width(FEATURE_CARD_WIDTH),
+                    modifier = Modifier.width(com.music.bitchord.ui.components.fittedWidth(FEATURE_CARD_WIDTH)),
                 )
             }
         }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.bitchord.ui.components.ShelfRow
+import com.music.bitchord.ui.components.fittedWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
@@ -157,9 +159,13 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
-    /** Audiomix: starts the AI Mix built from this device's listening. The card is drawn only when set. */
-    onAiMix: (() -> Unit)? = null,
+    /** Audiomix: new songs picked from this device's listening. The shelf is drawn only when [onAiMixPlay] is set. */
+    aiMixSongs: List<Song>? = null,
     aiMixLoading: Boolean = false,
+    aiMixNote: String? = null,
+    /** Plays the AI Mix from the song at this index. */
+    onAiMixPlay: ((Int) -> Unit)? = null,
+    onAiMixRefresh: () -> Unit = {},
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
@@ -205,8 +211,18 @@ fun HomeScreen(
                     )
                 }
             }
-            if (onAiMix != null) {
-                item(key = "ai-mix") { AiMixCard(loading = aiMixLoading, onClick = onAiMix) }
+            if (onAiMixPlay != null) {
+                item(key = "ai-mix") {
+                    AiMixShelf(
+                        songs = aiMixSongs,
+                        loading = aiMixLoading,
+                        note = aiMixNote,
+                        onPlay = onAiMixPlay,
+                        onRefresh = onAiMixRefresh,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
+                    )
+                }
             }
             if (onTopPickClick != null) {
                 when {
@@ -786,7 +802,7 @@ fun VideoShelfCard(
     item: ShelfItem,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.width(VIDEO_CARD_WIDTH),
+    modifier: Modifier = Modifier.width(fittedWidth(VIDEO_CARD_WIDTH)),
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     titleColor: Color = MaterialTheme.colorScheme.onBackground,
@@ -851,7 +867,7 @@ internal fun NewShelfCard(
     label: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
+    modifier: Modifier = Modifier.width(fittedWidth(SHELF_CARD_WIDTH)),
     /** A full-colour mark drawn in place of [icon], for a card that stands for a brand. */
     logo: DrawableResource? = null,
 ) {
@@ -938,7 +954,7 @@ internal fun ShelfCard(
     item: ShelfItem,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
+    modifier: Modifier = Modifier.width(fittedWidth(SHELF_CARD_WIDTH)),
     /** Set on a Library playlist card that's in [AppSettings.pinnedPlaylists][com.music.bitchord.data.settings.AppSettings.pinnedPlaylists]. */
     isPinned: Boolean = false,
     isCurrent: Boolean = false,
@@ -1048,70 +1064,129 @@ internal fun ShelfCard(
 
 
 /**
- * Audiomix: the AI Mix card at the top of Home. One tap builds a queue from the
- * listener's own history (see SmartMix in the app module) and Automix blends it.
+ * Audiomix: the AI Mix shelf at the top of Home — new songs picked from the
+ * listener's own history (see SmartMix in the app module), four to a page like
+ * Recents, with Play and Refresh. Automix blends them as they play.
  */
 @Composable
-private fun AiMixCard(loading: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(shape)
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF6D28D9), Color(0xFFDB2777), Color(0xFFF59E0B)),
-                ),
-            )
-            .clickable(enabled = !loading, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
+private fun AiMixShelf(
+    songs: List<Song>?,
+    loading: Boolean,
+    note: String?,
+    onPlay: (Int) -> Unit,
+    onRefresh: () -> Unit,
+    currentSong: Song?,
+    isPlaying: Boolean,
+) {
+    val gradient = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Color(0xFF6D28D9), Color(0xFFDB2777), Color(0xFFF59E0B)),
+    )
+    Column(Modifier.padding(bottom = 26.dp)) {
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.22f)),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (loading) {
-                androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = Color.White,
-                    strokeWidth = 2.5.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp),
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color(0xFFDB2777),
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "AI Mix",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                Text(
+                    text = if (loading) "Learning your taste and finding new songs…" else "New songs for you, blended by Automix",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(enabled = !loading, onClick = onRefresh),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (loading) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "New AI Mix",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            if (!songs.isNullOrEmpty()) {
+                Spacer(Modifier.width(10.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(gradient)
+                        .clickable { onPlay(0) }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Play", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "AI Mix",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            )
-            Text(
-                text = if (loading) "Learning your taste and mixing…" else "Mixed from your listening, blended by Automix",
-                color = Color.White.copy(alpha = 0.88f),
+        when {
+            !songs.isNullOrEmpty() -> BoxWithConstraints {
+                val columnWidth = trackColumnWidth(maxWidth)
+                val indexed = songs.withIndex().toList()
+                ShelfRow(
+                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(indexed.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                        Column(Modifier.width(columnWidth)) {
+                            column.forEach { (index, song) ->
+                                val current = currentSong?.videoId == song.videoId
+                                CompactTrackRow(
+                                    title = song.title,
+                                    subtitle = song.artist,
+                                    thumbnailUrl = song.thumbnailUrl,
+                                    onClick = { onPlay(index) },
+                                    onLongPress = null,
+                                    isCurrent = current,
+                                    isPlaying = current && isPlaying,
+                                    isVideo = song.isVideo,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            note != null && !loading -> Text(
+                text = note,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
             )
         }
-        Spacer(Modifier.width(10.dp))
-        Icon(
-            imageVector = Icons.Rounded.PlayArrow,
-            contentDescription = "Play AI Mix",
-            tint = Color.White,
-            modifier = Modifier.size(30.dp),
-        )
     }
 }

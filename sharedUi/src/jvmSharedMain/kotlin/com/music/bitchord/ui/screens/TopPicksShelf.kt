@@ -144,7 +144,11 @@ private val TOP_PICK_MAX_WIDTH = 280.dp
 
 private val TopPickShape = RoundedCornerShape(12.dp)
 
-private fun topPickWidth(available: Dp): Dp = minOf(available * TOP_PICK_FRACTION, TOP_PICK_MAX_WIDTH)
+// Audiomix: two whole cards across a phone (more on a tablet), with the same margin on both sides.
+private fun topPickWidth(available: Dp): Dp =
+    com.music.bitchord.ui.components.fitWidth(available - PAGE_GUTTER * 2, TOP_PICK_TARGET_WIDTH, 14.dp)
+
+private val TOP_PICK_TARGET_WIDTH = 180.dp
 
 @Composable
 internal fun TopPicksShelf(
@@ -1568,7 +1572,7 @@ internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll
             state = rowState,
         ) {
             items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
-                MoodTile(mood, onClick, Modifier.width(SHELF_CARD_WIDTH))
+                MoodTile(mood, onClick, Modifier.width(com.music.bitchord.ui.components.fittedWidth(SHELF_CARD_WIDTH)))
             }
         }
     }

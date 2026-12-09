@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.ui.unit.Dp
+
+import androidx.compose.runtime.compositionLocalOf
+
+import androidx.compose.runtime.CompositionLocalProvider
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -47,14 +55,47 @@ fun ShelfRow(
     flingBehavior: FlingBehavior = rememberSnapFlingBehavior(lazyListState = state),
     content: LazyListScope.() -> Unit,
 ) {
-    LocalShelfRowChrome.current.Wrap(state) {
-        LazyRow(
-            modifier = modifier,
-            state = state,
-            contentPadding = contentPadding,
-            horizontalArrangement = horizontalArrangement,
-            flingBehavior = flingBehavior,
-            content = content,
+    // Audiomix: cards are sized so a whole number of them fits between the
+    // margins, and the snap lines one up with the left margin, so no card is
+    // ever left cut off at the right edge. See [fittedWidth].
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val fit = if (maxWidth == Dp.Infinity) null else ShelfFit(
+            inner = maxWidth - contentPadding.calculateStartPadding(dir) - contentPadding.calculateEndPadding(dir),
+            spacing = horizontalArrangement.spacing,
         )
+        CompositionLocalProvider(LocalShelfFit provides fit) {
+            LocalShelfRowChrome.current.Wrap(state) {
+                LazyRow(
+                    modifier = modifier,
+                    state = state,
+                    contentPadding = contentPadding,
+                    horizontalArrangement = horizontalArrangement,
+                    flingBehavior = flingBehavior,
+                    content = content,
+                )
+            }
+        }
     }
+}
+
+/** Audiomix: the room a shelf's cards share, for [fittedWidth]. */
+class ShelfFit(val inner: Dp, val spacing: Dp) {
+    fun width(target: Dp): Dp = fitWidth(inner, target, spacing)
+}
+
+val LocalShelfFit = compositionLocalOf<ShelfFit?> { null }
+
+/**
+ * The card width nearest [target] that lets a whole number of cards fill the
+ * row exactly, so none is cut at the edge. [target] itself outside a shelf.
+ */
+@Composable
+fun fittedWidth(target: Dp): Dp = LocalShelfFit.current?.width(target) ?: target
+
+/** How wide each of a whole number of cards near [target] must be to fill [inner] exactly. */
+fun fitWidth(inner: Dp, target: Dp, spacing: Dp): Dp {
+    if (inner <= 0.dp) return target
+    val n = kotlin.math.max(1, kotlin.math.round((inner + spacing) / (target + spacing)).toInt())
+    return (inner - spacing * (n - 1)) / n
 }

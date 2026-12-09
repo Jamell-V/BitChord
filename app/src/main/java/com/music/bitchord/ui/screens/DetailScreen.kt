@@ -862,11 +862,10 @@ fun DetailScreen(
                         horizontalPadding = ARTIST_CONTENT_GUTTER,
                     )
                     val carouselState = rememberLazyListState()
-                    LazyRow(
+                    com.music.bitchord.ui.components.ShelfRow(
                         state = carouselState,
                         contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
                         items(displayItems) { item ->
                             SectionCard(
@@ -874,7 +873,7 @@ fun DetailScreen(
                                 palette = palette,
                                 onClick = { onSectionItemClick(item) },
                                 onLongPress = onSectionItemLongPress?.let { { it(item) } },
-                                modifier = Modifier.width(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH),
+                                modifier = Modifier.width(com.music.bitchord.ui.components.fittedWidth(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH)),
                             )
                         }
                     }
@@ -2368,7 +2367,7 @@ private fun SectionCard(
     item: ShelfItem,
     palette: ArtworkPalette,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
+    modifier: Modifier = Modifier.width(com.music.bitchord.ui.components.fittedWidth(SHELF_CARD_WIDTH)),
     onLongPress: (() -> Unit)? = null,
 ) {
     // An artist's Videos shelf: widescreen, as on the web player.

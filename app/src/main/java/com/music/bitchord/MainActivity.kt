@@ -486,6 +486,12 @@ class MainActivity : AppCompatActivity() {
                 // longer exists and a page squeezed to a sliver to pay for it.
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
+                // Audiomix: Settings → Screen size draws everything bigger or smaller.
+                val uiScale by AppSettings.uiScale.collectAsStateWithLifecycle()
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseDensity.density * uiScale, baseDensity.fontScale),
+                ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     BitChordApp(
                         darkTheme = darkTheme,
@@ -493,6 +499,7 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
+                }
                 }
                 }
             }
@@ -1790,40 +1797,44 @@ private fun BitChordApp(
      * Automix and AutoPlay carry on from it.
      */
     var aiMixLoading by remember { mutableStateOf(false) }
-    val startAiMix: () -> Unit = startAiMix@{
-        if (aiMixLoading) return@startAiMix
-        val originalController = controller
-        if (originalController != null && !refusedByHost()) {
-            val request = ++playRequestGeneration
-            aiMixLoading = true
-            scope.launch {
-                val result = com.music.bitchord.data.stats.SmartMix.build()
-                aiMixLoading = false
-                val songs = result.getOrElse { e ->
-                    if (request == playRequestGeneration) {
-                        Toast.makeText(
-                            context,
-                            if (e is com.music.bitchord.data.stats.SmartMix.NoHistory) {
-                                "Play a few songs first, then AI Mix will learn your taste."
-                            } else {
-                                context.getString(R.string.couldnt_load_tracks)
-                            },
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                    return@launch
+    var aiMixSongs by remember { mutableStateOf<List<Song>?>(null) }
+    var aiMixNote by remember { mutableStateOf<String?>(null) }
+    val buildAiMix: () -> Unit = buildAiMix@{
+        if (aiMixLoading) return@buildAiMix
+        aiMixLoading = true
+        scope.launch {
+            com.music.bitchord.data.stats.SmartMix.build()
+                .onSuccess {
+                    aiMixSongs = it
+                    aiMixNote = if (it.isEmpty()) "No new songs found right now. Tap refresh to try again." else null
                 }
-                if (songs.isEmpty() || request != playRequestGeneration) return@launch
-                val activeController = originalController
-                activeController.beginRadioQueue()
-                activeRadioSeed = null
-                activeController.playSongs(
-                    songs.map { it.copy(playbackSourceType = PlaybackSourceType.HOME) },
-                    0,
-                )
-                activeController.commitRadioQueue()
-                Toast.makeText(context, "AI Mix: ${songs.size} songs picked for you", Toast.LENGTH_SHORT).show()
-            }
+                .onFailure { e ->
+                    aiMixNote = if (e is com.music.bitchord.data.stats.SmartMix.NoHistory) {
+                        "Play a few songs first. AI Mix learns your taste from what you listen to."
+                    } else {
+                        "Couldn't make your AI Mix. Check your internet, then tap refresh."
+                    }
+                }
+            aiMixLoading = false
+        }
+    }
+    // Built once when the app opens, after the first screen has settled.
+    LaunchedEffect(Unit) {
+        delay(1_500)
+        if (aiMixSongs == null) buildAiMix()
+    }
+    val playAiMix: (Int) -> Unit = playAiMix@{ index ->
+        val songs = aiMixSongs?.takeIf { it.isNotEmpty() } ?: return@playAiMix
+        val c = controller
+        if (c != null && !refusedByHost()) {
+            ++playRequestGeneration
+            c.beginRadioQueue()
+            activeRadioSeed = null
+            c.playSongs(
+                songs.map { it.copy(playbackSourceType = PlaybackSourceType.HOME) },
+                index.coerceIn(0, songs.lastIndex),
+            )
+            c.commitRadioQueue()
         }
     }
 
@@ -3642,8 +3653,11 @@ private fun BitChordApp(
                                 listenerName = account?.name,
                                 // Neither shelf is drawn without its callback.
                                 onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                onAiMix = startAiMix,
+                                aiMixSongs = aiMixSongs,
                                 aiMixLoading = aiMixLoading,
+                                aiMixNote = aiMixNote,
+                                onAiMixPlay = playAiMix,
+                                onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
@@ -4432,6 +4446,12 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                // Audiomix: Settings → Glass bar size scales the tab bar and mini player.
+                val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
+                val barBaseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(barBaseDensity.density * glassBarScale, barBaseDensity.fontScale),
+                ) {
                 if (glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -4519,6 +4539,7 @@ private fun BitChordApp(
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
                     )
+                }
                 }
             }
 

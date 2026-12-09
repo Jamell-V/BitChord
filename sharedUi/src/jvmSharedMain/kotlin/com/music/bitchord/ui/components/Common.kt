@@ -206,7 +206,8 @@ private val TRACK_COLUMN_MAX_WIDTH = 400.dp
  * them, which have to agree to the pixel or the page jumps when the data lands.
  */
 fun trackColumnWidth(available: Dp): Dp =
-    minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
+    // Audiomix: whole columns between the side margins, never one peeking in cut off.
+    fitWidth(available - PAGE_GUTTER * 2, TRACK_COLUMN_MAX_WIDTH, 12.dp)
 
 /** How many cards sit across a library grid row, and how wide each lands. */
 data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)

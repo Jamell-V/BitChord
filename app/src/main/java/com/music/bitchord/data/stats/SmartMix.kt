@@ -10,21 +10,29 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /**
- * Audiomix AI Mix: a queue built from this device's own listening.
+ * Audiomix AI Mix: new songs, chosen from this device's own listening.
+ *
+ * Only songs the listener has never played. The history is used to learn their
+ * taste, not to repeat it:
  *
  * 1. Taste. Every song in the listening history gets a weight: plays and minutes
- *    this month count most, all-time plays count too, and songs the listener
- *    keeps skipping ([TasteMemory]) are pushed down or left out.
- * 2. Seeds. A handful of songs are drawn by that weight (so the mix is different
- *    every time, but always leans to what is played most).
- * 3. Discovery. YouTube Music's own station for each seed is fetched. A song that
- *    turns up in several of them, near the top, by an artist the listener already
- *    plays, scores higher; skipped songs and much-skipped artists score lower.
- * 4. Blend. Roughly one favourite to every two new finds, never the same artist
- *    twice in a row. The player's Automix then times and blends the transitions.
+ *    this month count most, all-time plays count too, songs played to the end
+ *    count more, and songs or artists the listener keeps skipping count less
+ *    ([TasteMemory]).
+ * 2. Seeds. Up to eight songs are drawn by that weight, at most two per artist,
+ *    so the mix covers the whole of the listener's taste rather than one corner.
+ * 3. Sound-alikes. For each seed, YouTube Music's own station: the songs it
+ *    judges closest in sound, era, mood and style to that one song.
+ * 4. Agreement. A new song that turns up in the stations of several different
+ *    favourites matches the listener's taste as a whole, not just one song, so
+ *    it scores much higher. Higher in a station scores higher. Artists the
+ *    listener already plays score a little higher; skipped songs and much-skipped
+ *    artists lower.
+ * 5. Anything already played — by id or by the same title and artist — is left
+ *    out, the rest ordered by score with no artist twice in a row. Automix then
+ *    times and blends every transition.
  *
- * It learns simply by being used: every play and skip changes the weights the
- * next mix is built from. Nothing leaves the device except the station requests.
+ * It learns simply by being used: every play and skip changes the next mix.
  */
 object SmartMix {
 
@@ -32,23 +40,23 @@ object SmartMix {
 
     class NoHistory : IllegalStateException("No listening history yet")
 
-    suspend fun build(limit: Int = 40): Result<List<Song>> = withContext(Dispatchers.IO) {
+    suspend fun build(limit: Int = 50): Result<List<Song>> = withContext(Dispatchers.IO) {
         runCatching {
             val month = ListeningStats.summary(ReplayPeriod.THIS_MONTH)
             val all = ListeningStats.summary(ReplayPeriod.ALL_TIME)
 
-            val known = HashMap<String, Song>()
+            val history = HashMap<String, Song>()
             val weight = HashMap<String, Double>()
             all.songs.forEach { r ->
-                known[r.song.videoId] = r.song
+                history[r.song.videoId] = r.song
                 weight.merge(r.song.videoId, r.plays * 0.5 + r.ms / 600_000.0, Double::plus)
             }
             month.songs.forEach { r ->
-                known[r.song.videoId] = r.song
+                history[r.song.videoId] = r.song
                 weight.merge(r.song.videoId, r.plays * 2.0 + r.ms / 300_000.0, Double::plus)
             }
             val liked = weight.mapNotNull { (id, w) ->
-                val song = known[id] ?: return@mapNotNull null
+                val song = history[id] ?: return@mapNotNull null
                 val skips = TasteMemory.skips(id)
                 if (skips >= 3) return@mapNotNull null
                 val bonus = 1.0 + 0.2 * TasteMemory.finishes(id).coerceAtMost(10)
@@ -56,65 +64,71 @@ object SmartMix {
             }.filter { it.second > 0.0 }
             if (liked.isEmpty()) throw NoHistory()
 
-            val favouriteArtists = (month.artists.take(15) + all.artists.take(15))
+            // Everything already heard, by id and by "title|artist" so another
+            // upload of the same song does not sneak back in.
+            val heardIds = history.keys + TasteMemory.knownIds()
+            val heardKeys = history.values.map(::songKey).toHashSet()
+
+            val favouriteArtists = (month.artists.take(20) + all.artists.take(20))
                 .map { it.title.lowercase() }
                 .toSet()
 
-            val seeds = weightedPick(liked, 5)
+            val seeds = pickSeeds(liked, 8)
             val stations = coroutineScope {
                 seeds.map { seed -> async { YtMusicRepository.radio(seed.videoId).getOrNull().orEmpty() } }.awaitAll()
             }
 
-            val score = HashMap<String, Double>()
             val found = LinkedHashMap<String, Song>()
+            val score = HashMap<String, Double>()
+            val agreement = HashMap<String, Int>()
             stations.forEach { station ->
                 val size = station.size.coerceAtLeast(1)
                 station.forEachIndexed { i, s ->
-                    if (s.videoId in known || seeds.any { it.videoId == s.videoId }) return@forEachIndexed
+                    if (s.videoId in heardIds || songKey(s) in heardKeys) return@forEachIndexed
                     found.putIfAbsent(s.videoId, s)
-                    score.merge(s.videoId, 1.0 + 0.6 * (1.0 - i.toDouble() / size), Double::plus)
+                    agreement.merge(s.videoId, 1, Int::plus)
+                    score.merge(s.videoId, 0.6 * (1.0 - i.toDouble() / size), Double::plus)
                 }
             }
-            val discoveries = found.values.mapNotNull { s ->
+            val ranked = found.values.mapNotNull { s ->
                 val skips = TasteMemory.skips(s.videoId)
-                if (skips >= 2) return@mapNotNull null
-                var sc = score[s.videoId] ?: 0.0
-                if (TasteMemory.artistKey(s) in favouriteArtists) sc += 0.8
-                sc -= 1.5 * skips + 0.3 * TasteMemory.artistSkips(s)
-                s to sc * Random.nextDouble(0.85, 1.15)
-            }.sortedByDescending { it.second }.map { it.first }
+                if (skips >= 1) return@mapNotNull null
+                val agree = agreement[s.videoId] ?: 1
+                var sc = (score[s.videoId] ?: 0.0) + 1.6 * agree
+                if (TasteMemory.artistKey(s) in favouriteArtists) sc += 0.6
+                sc -= 0.4 * TasteMemory.artistSkips(s)
+                s to sc * Random.nextDouble(0.9, 1.1)
+            }.sortedByDescending { it.second }
+                .map { it.first }
+                .distinctBy(::songKey)
+                .take(limit)
 
-            val favourites = weightedPick(liked, (limit * 0.35).toInt().coerceAtLeast(3))
-
-            val blended = ArrayList<Song>()
-            val f = ArrayDeque(favourites)
-            val d = ArrayDeque(discoveries)
-            var turn = 0
-            while (blended.size < limit && (f.isNotEmpty() || d.isNotEmpty())) {
-                val wantFavourite = turn % 3 == 0
-                val from = if ((wantFavourite && f.isNotEmpty()) || d.isEmpty()) f else d
-                blended += from.removeFirst()
-                turn++
-            }
-            spreadArtists(blended.distinctBy { it.videoId }).map {
-                it.copy(radioName = NAME, playbackSource = NAME)
-            }
+            spreadArtists(ranked).map { it.copy(radioName = NAME, playbackSource = NAME) }
         }
     }
 
-    /** Draws [n] different songs, each chosen with a chance in proportion to its weight. */
-    private fun weightedPick(pool: List<Pair<Song, Double>>, n: Int): List<Song> {
+    private fun songKey(s: Song): String =
+        s.title.lowercase().replace(Regex("""\s*[(\[].*?[)\]]"""), "").replace(Regex("[^a-z0-9]"), "") +
+            "|" + (TasteMemory.artistKey(s) ?: "")
+
+    /** Draws up to [n] seeds by weight, no more than two from one artist. */
+    private fun pickSeeds(pool: List<Pair<Song, Double>>, n: Int): List<Song> {
         val left = pool.toMutableList()
         val out = ArrayList<Song>()
+        val perArtist = HashMap<String?, Int>()
         while (out.size < n && left.isNotEmpty()) {
             var r = Random.nextDouble() * left.sumOf { it.second }
             val i = left.indexOfFirst { r -= it.second; r <= 0 }.let { if (it < 0) left.lastIndex else it }
-            out += left.removeAt(i).first
+            val song = left.removeAt(i).first
+            val artist = TasteMemory.artistKey(song)
+            if ((perArtist[artist] ?: 0) >= 2) continue
+            perArtist.merge(artist, 1, Int::plus)
+            out += song
         }
         return out
     }
 
-    /** Moves a song forward or back so the same lead artist never plays twice in a row. */
+    /** Moves a song forward so the same lead artist never plays twice in a row. */
     private fun spreadArtists(songs: List<Song>): List<Song> {
         val list = songs.toMutableList()
         for (i in 1 until list.size) {
@@ -122,8 +136,7 @@ object SmartMix {
             val j = (i + 1 until list.size).firstOrNull {
                 TasteMemory.artistKey(list[it]) != TasteMemory.artistKey(list[i - 1])
             } ?: continue
-            val moved = list.removeAt(j)
-            list.add(i, moved)
+            list.add(i, list.removeAt(j))
         }
         return list
     }
