@@ -826,6 +826,12 @@ private fun SweptLyricLine(
     color: Color = Color.White,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
+    // Audiomix: LiquidFlow and sparkle, only on a page of lyrics ([rise]).
+    val liquidFlowOn by LyricEffects.liquidFlow.collectAsStateWithLifecycle()
+    val sparkleOn by LyricEffects.sparkle.collectAsStateWithLifecycle()
+    val liquid = rise && liquidFlowOn
+    val sparkles = rise && sparkleOn
+    val risePeak = if (liquid) WORD_RISE * 2.2f else WORD_RISE
 
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
@@ -900,7 +906,7 @@ private fun SweptLyricLine(
                             line = line,
                             positionMs = drawnAt(),
                             inset = glowRoom.toPx(),
-                            peak = WORD_RISE.toPx(),
+                            peak = risePeak.toPx(),
                             growth = growth,
                         )
                     }
@@ -927,7 +933,18 @@ private fun SweptLyricLine(
 
     val right = alignsRight(line.text, alignEnd, laneLocked)
     Box(
-        modifier.lyricParticles(layout, translationProgress, glowRoom),
+        modifier
+            .lyricParticles(layout, translationProgress, glowRoom)
+            .liquidAndSparkle(
+                layout = { layout },
+                line = line,
+                moving = { phase.value == PHASE_MOVING },
+                positionMs = { clock.longValue },
+                inset = glowRoom,
+                liquid = liquid,
+                sparkle = sparkles,
+                color = color,
+            ),
         contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft,
     ) {
         Text(
@@ -970,7 +987,7 @@ private fun SweptLyricLine(
                             line = line,
                             positionMs = drawnAt(),
                             inset = glowRoom.toPx(),
-                            peak = WORD_RISE.toPx(),
+                            peak = risePeak.toPx(),
                             growth = growth,
                         )
                     },
@@ -3328,3 +3345,91 @@ internal fun rememberLyricsTranslation(
         toggleRomanization = toggleRomanization,
     )
 }
+
+
+/**
+ * Audiomix: LiquidFlow and sparkle for the line being sung.
+ *
+ * LiquidFlow is a soft light riding the head of the sweep, so the highlight
+ * reads as flowing through the words rather than a hard edge moving across
+ * them. Sparkle is a handful of tiny glimmers that rise off the letters just
+ * sung and fade. Both are worked out from the playback position alone — no
+ * state, no allocation per frame — and draw nothing on a line nobody is singing.
+ */
+private fun Modifier.liquidAndSparkle(
+    layout: () -> TextLayoutResult?,
+    line: LyricLine,
+    moving: () -> Boolean,
+    positionMs: () -> Long,
+    inset: Dp,
+    liquid: Boolean,
+    sparkle: Boolean,
+    color: Color,
+): Modifier {
+    if (!liquid && !sparkle) return this
+    return drawWithContent {
+        drawContent()
+        val measured = layout() ?: return@drawWithContent
+        if (!moving()) return@drawWithContent
+        val now = positionMs()
+        if (now <= line.timeMs || now >= line.endMs) return@drawWithContent
+        val length = measured.layoutInput.text.length
+        if (length == 0) return@drawWithContent
+        val pad = inset.toPx()
+        val em = measured.layoutInput.style.fontSize.toPx()
+
+        fun headAt(ms: Long): Offset? {
+            if (ms <= line.timeMs || ms >= line.endMs) return null
+            val revealed = line.revealedChars(ms)
+            val index = revealed.toInt().coerceIn(0, length - 1)
+            val visualLine = measured.getLineForOffset(index)
+            val x = measured.xOn(index, visualLine, pad)
+            val y = (measured.getLineTop(visualLine) + measured.getLineBottom(visualLine)) / 2f + pad
+            return Offset(x, y)
+        }
+
+        if (liquid) {
+            headAt(now)?.let { head ->
+                val r = em * 1.15f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.10f), Color.Transparent),
+                        center = head,
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = head,
+                )
+            }
+        }
+
+        if (sparkle) {
+            val bucket = now / SPARKLE_EVERY_MS
+            for (b in (bucket - SPARKLE_BUCKETS + 1)..bucket) {
+                val born = b * SPARKLE_EVERY_MS
+                val origin = headAt(born) ?: continue
+                val age = (now - born).toFloat() / SPARKLE_LIFE_MS
+                if (age < 0f || age > 1f) continue
+                val rnd = Random(line.text.hashCode() * 31 + b.toInt())
+                repeat(SPARKLES_PER_BURST) {
+                    val dx = (rnd.nextFloat() - 0.5f) * em * 1.6f
+                    val lift = (0.4f + rnd.nextFloat() * 0.9f) * em
+                    val size = (0.06f + rnd.nextFloat() * 0.07f) * em
+                    val ease = 1f - (1f - age) * (1f - age)
+                    val center = origin + Offset(dx * ease, -lift * ease)
+                    val alpha = sin(PI * age).toFloat() * (0.55f + rnd.nextFloat() * 0.45f)
+                    // A soft dot with a four-point glint across it.
+                    drawCircle(color, size * 2.4f, center, alpha = alpha * 0.18f)
+                    drawCircle(color, size * 0.7f, center, alpha = alpha)
+                    drawLine(color, center - Offset(size * 2f, 0f), center + Offset(size * 2f, 0f), size * 0.35f, alpha = alpha * 0.8f)
+                    drawLine(color, center - Offset(0f, size * 2f), center + Offset(0f, size * 2f), size * 0.35f, alpha = alpha * 0.8f)
+                }
+            }
+        }
+    }
+}
+
+private const val SPARKLE_EVERY_MS = 260L
+private const val SPARKLE_LIFE_MS = 1_000f
+private const val SPARKLE_BUCKETS = 4
+private const val SPARKLES_PER_BURST = 3

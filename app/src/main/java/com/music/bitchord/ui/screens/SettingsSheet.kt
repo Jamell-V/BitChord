@@ -1458,6 +1458,26 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
                     )
                 }
+                row("LiquidFlow lyrics", "lyrics", "flow", "glow", "animation") {
+                    val liquidFlow by com.music.bitchord.ui.player.LyricEffects.liquidFlow.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Waves,
+                        title = "LiquidFlow lyrics",
+                        subtitle = "A soft light flows through the words as they\u2019re sung",
+                        trailing = { IosSwitch(checked = liquidFlow, onCheckedChange = AppSettings::setLiquidFlow) },
+                        onClick = { AppSettings.setLiquidFlow(!liquidFlow) },
+                    )
+                }
+                row("Lyric sparkle", "lyrics", "sparkle", "glitter", "particles") {
+                    val sparkle by com.music.bitchord.ui.player.LyricEffects.sparkle.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Lyric sparkle",
+                        subtitle = "Tiny glimmers rise off the words being sung",
+                        trailing = { IosSwitch(checked = sparkle, onCheckedChange = AppSettings::setLyricSparkle) },
+                        onClick = { AppSettings.setLyricSparkle(!sparkle) },
+                    )
+                }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(

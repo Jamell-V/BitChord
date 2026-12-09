@@ -547,7 +547,7 @@ object AppSettings {
     val disableBlendEffects = MutableStateFlow(false)
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
-    val liquidGlass = MutableStateFlow(false)
+    val liquidGlass = MutableStateFlow(true)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
@@ -1141,10 +1141,12 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
+        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, true)
+        com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -1714,6 +1716,18 @@ object AppSettings {
         val normalized = normalizePerformanceRefreshRate(value)
         performanceRefreshRate.value = normalized
         prefs.edit().putInt(KEY_PERFORMANCE_REFRESH_RATE, normalized).apply()
+    }
+
+    /** Audiomix: LiquidFlow lyrics — see [com.music.bitchord.ui.player.LyricEffects]. */
+    fun setLiquidFlow(value: Boolean) {
+        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = value
+        prefs.edit().putBoolean(KEY_LIQUID_FLOW, value).apply()
+    }
+
+    /** Audiomix: lyric sparkle — see [com.music.bitchord.ui.player.LyricEffects]. */
+    fun setLyricSparkle(value: Boolean) {
+        com.music.bitchord.ui.player.LyricEffects.sparkle.value = value
+        prefs.edit().putBoolean(KEY_LYRIC_SPARKLE, value).apply()
     }
 
     fun setLyricsBlur(value: Boolean) {
@@ -2439,6 +2453,8 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_UI_SCALE = "audiomix_ui_scale"
+    private const val KEY_LIQUID_FLOW = "audiomix_liquid_flow"
+    private const val KEY_LYRIC_SPARKLE = "audiomix_lyric_sparkle"
     private const val KEY_GLASS_BAR_SCALE = "audiomix_glass_bar_scale"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"

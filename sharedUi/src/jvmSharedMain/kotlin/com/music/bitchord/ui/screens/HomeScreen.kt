@@ -166,6 +166,9 @@ fun HomeScreen(
     /** Plays the AI Mix from the song at this index. */
     onAiMixPlay: ((Int) -> Unit)? = null,
     onAiMixRefresh: () -> Unit = {},
+    /** Audiomix: the big cards at the top — new finds with a few favourites. */
+    aiPicks: List<Song>? = null,
+    onAiPickPlay: ((Int) -> Unit)? = null,
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
@@ -210,6 +213,9 @@ fun HomeScreen(
                         motion = LocalArtworkMotion.current && !listState.isScrollInProgress,
                     )
                 }
+            }
+            if (onAiPickPlay != null && !aiPicks.isNullOrEmpty()) {
+                item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
             if (onAiMixPlay != null) {
                 item(key = "ai-mix") {
@@ -1098,7 +1104,7 @@ private fun AiMixShelf(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "AI Mix",
+                        text = "Song Mix",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -1127,7 +1133,7 @@ private fun AiMixShelf(
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "New AI Mix",
+                        contentDescription = "New Song Mix",
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(22.dp),
                     )
@@ -1190,3 +1196,67 @@ private fun AiMixShelf(
         }
     }
 }
+
+
+/** "Morning picks", "Afternoon picks"… by the phone's clock. */
+private fun picksTitle(): String = when (java.time.LocalTime.now().hour) {
+    in 5..11 -> "Morning picks"
+    in 12..16 -> "Afternoon picks"
+    in 17..21 -> "Evening picks"
+    else -> "Tonight\u2019s picks"
+}
+
+/**
+ * Audiomix: the picks at the top of Home — big square covers, two whole cards
+ * across the screen, new songs found from the listener's taste with a few
+ * favourites among them. Different every time the app opens or Home refreshes.
+ */
+@Composable
+private fun AiPicksShelf(
+    picks: List<Song>,
+    onPlay: (Int) -> Unit,
+    currentSong: Song?,
+    isPlaying: Boolean,
+) {
+    Column(Modifier.padding(bottom = 26.dp)) {
+        Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp)) {
+            Text(
+                text = picksTitle(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = "New finds shaped by your listening",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        ShelfRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(picks.size) { index ->
+                val song = picks[index]
+                val current = currentSong?.videoId == song.videoId
+                ShelfCard(
+                    item = ShelfItem(
+                        title = song.title,
+                        subtitle = song.artist,
+                        thumbnailUrl = song.thumbnailUrl,
+                        videoId = song.videoId,
+                        browseId = null,
+                    ),
+                    onClick = { onPlay(index) },
+                    modifier = Modifier.width(fittedWidth(PICK_CARD_TARGET)),
+                    isCurrent = current,
+                    isPlaying = current && isPlaying,
+                )
+            }
+        }
+    }
+}
+
+/** Two whole cards across a phone, each bigger than a normal shelf card. */
+private val PICK_CARD_TARGET = 210.dp

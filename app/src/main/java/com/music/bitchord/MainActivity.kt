@@ -1798,43 +1798,48 @@ private fun BitChordApp(
      */
     var aiMixLoading by remember { mutableStateOf(false) }
     var aiMixSongs by remember { mutableStateOf<List<Song>?>(null) }
+    var aiPicks by remember { mutableStateOf<List<Song>?>(null) }
     var aiMixNote by remember { mutableStateOf<String?>(null) }
+    // Audiomix: Morning picks and Song Mix, both from SmartMix. Built when the
+    // app opens and again on every pull-to-refresh, so each time is new.
     val buildAiMix: () -> Unit = buildAiMix@{
         if (aiMixLoading) return@buildAiMix
         aiMixLoading = true
         scope.launch {
-            com.music.bitchord.data.stats.SmartMix.build()
+            com.music.bitchord.data.stats.SmartMix.buildHome()
                 .onSuccess {
-                    aiMixSongs = it
-                    aiMixNote = if (it.isEmpty()) "No new songs found right now. Tap refresh to try again." else null
+                    aiPicks = it.picks
+                    aiMixSongs = it.mix
+                    aiMixNote = if (it.mix.isEmpty()) "No new songs found right now. Tap refresh to try again." else null
                 }
                 .onFailure { e ->
                     aiMixNote = if (e is com.music.bitchord.data.stats.SmartMix.NoHistory) {
-                        "Play a few songs first. AI Mix learns your taste from what you listen to."
+                        "Play a few songs first. Audiomix learns your taste from what you listen to."
                     } else {
-                        "Couldn't make your AI Mix. Check your internet, then tap refresh."
+                        "Couldn't make your mix. Check your internet, then tap refresh."
                     }
                 }
             aiMixLoading = false
         }
     }
-    // Built once when the app opens, after the first screen has settled.
     LaunchedEffect(Unit) {
         delay(1_500)
         if (aiMixSongs == null) buildAiMix()
     }
-    val playAiMix: (Int) -> Unit = playAiMix@{ index ->
-        val songs = aiMixSongs?.takeIf { it.isNotEmpty() } ?: return@playAiMix
+    val playAiQueue: (List<Song>?, Int) -> Unit = playAiQueue@{ list, index ->
+        val songs = list?.takeIf { it.isNotEmpty() } ?: return@playAiQueue
         val c = controller
         if (c != null && !refusedByHost()) {
             ++playRequestGeneration
-            c.beginRadioQueue()
-            activeRadioSeed = null
-            c.playSongs(
-                songs.map { it.copy(playbackSourceType = PlaybackSourceType.HOME) },
-                index.coerceIn(0, songs.lastIndex),
-            )
-            c.commitRadioQueue()
+            scope.launch {
+                c.beginRadioQueue()
+                activeRadioSeed = null
+                c.playSongs(
+                    songs.map { it.copy(playbackSourceType = PlaybackSourceType.HOME) },
+                    index.coerceIn(0, songs.lastIndex),
+                )
+                c.commitRadioQueue()
+            }
         }
     }
 
@@ -3642,7 +3647,10 @@ private fun BitChordApp(
                                 onItemLongPress = onShelfLongPress,
                                 onRetry = viewModel::loadHome,
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
+                                onRefresh = {
+                                    viewModel.refresh(MainViewModel.Feed.HOME)
+                                    buildAiMix()
+                                },
                                 pullState = homePull,
                                 contentPadding = listPadding,
                                 onLoadMore = viewModel::loadMoreHome,
@@ -3652,11 +3660,14 @@ private fun BitChordApp(
                                 topPicksLoading = topPicksLoading,
                                 listenerName = account?.name,
                                 // Neither shelf is drawn without its callback.
-                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                // Audiomix: Morning picks take Top Picks' place.
+                                onTopPickClick = null,
                                 aiMixSongs = aiMixSongs,
+                                aiPicks = aiPicks,
                                 aiMixLoading = aiMixLoading,
                                 aiMixNote = aiMixNote,
-                                onAiMixPlay = playAiMix,
+                                onAiMixPlay = { playAiQueue(aiMixSongs, it) },
+                                onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },

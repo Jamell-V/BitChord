@@ -40,8 +40,45 @@ object SmartMix {
 
     class NoHistory : IllegalStateException("No listening history yet")
 
+    /**
+     * What Home shows: [picks] for the big cards at the top — mostly new finds
+     * with a few favourites mixed in — and [mix], the Song Mix list, new songs only.
+     */
+    data class HomeMix(val picks: List<Song>, val mix: List<Song>)
+
+    suspend fun buildHome(): Result<HomeMix> = withContext(Dispatchers.IO) {
+        runCatching {
+            val (liked, discoveries) = compute(70)
+            val pickNew = discoveries.take(9)
+            val favourites = pickSeeds(liked, 3)
+            val picks = ArrayList<Song>()
+            val n = ArrayDeque(pickNew)
+            val f = ArrayDeque(favourites)
+            var i = 0
+            while (n.isNotEmpty() || f.isNotEmpty()) {
+                val fav = i % 4 == 2 && f.isNotEmpty()
+                picks += if (fav || n.isEmpty()) f.removeFirst() else n.removeFirst()
+                i++
+            }
+            val mix = spreadArtists(discoveries.drop(pickNew.size))
+            HomeMix(
+                picks = picks.map { it.copy(radioName = PICKS_NAME, playbackSource = PICKS_NAME) },
+                mix = mix.map { it.copy(radioName = NAME, playbackSource = NAME) },
+            )
+        }
+    }
+
+    const val PICKS_NAME = "Picks"
+
     suspend fun build(limit: Int = 50): Result<List<Song>> = withContext(Dispatchers.IO) {
         runCatching {
+            spreadArtists(compute(limit).second).map { it.copy(radioName = NAME, playbackSource = NAME) }
+        }
+    }
+
+    /** The listener's weighted favourites and the ranked new finds. */
+    private suspend fun compute(limit: Int): Pair<List<Pair<Song, Double>>, List<Song>> {
+        run {
             val month = ListeningStats.summary(ReplayPeriod.THIS_MONTH)
             val all = ListeningStats.summary(ReplayPeriod.ALL_TIME)
 
@@ -103,7 +140,7 @@ object SmartMix {
                 .distinctBy(::songKey)
                 .take(limit)
 
-            spreadArtists(ranked).map { it.copy(radioName = NAME, playbackSource = NAME) }
+            return liked to ranked
         }
     }
 
