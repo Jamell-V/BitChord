@@ -159,7 +159,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
                 MiniProgressLine(
                     style = miniProgress,
                     progress = { 0.4f },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp, bottom = 1.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = 1.dp),
                 )
             }
             if (merged != 1) Spacer(Modifier.height(6.dp))

@@ -568,7 +568,7 @@ fun MiniPlayer(
         MiniProgressLine(
             style = miniProgress,
             progress = progress,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 22.dp, bottom = 2.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
         )
     }
 }
