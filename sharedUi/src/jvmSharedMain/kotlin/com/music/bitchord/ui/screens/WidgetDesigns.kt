@@ -218,6 +218,19 @@ private fun WidgetCover(url: String?, size: Dp, corner: Dp, a: Color, b: Color) 
 @Composable
 private fun WidgetBar(spec: WSpec, player: com.music.bitchord.ui.YearPlayerControls?, height: Dp = 30.dp) {
     val seek = remember { SeekState() }
+    val chosen by com.music.bitchord.ui.Customize.yearProgress.collectAsState()
+    if (chosen != 12 && chosen != 4) {
+        // A bar picked in Settings → Widget → Progress bar replaces the design's own.
+        YearProgressBar(
+            chosen,
+            { seek.drag ?: player?.progress?.invoke() ?: 0f },
+            spec.barA,
+            Modifier.seekable(seek) { player?.onSeek?.invoke(it) },
+            spec.track,
+        )
+        return
+    }
+    if (chosen == 4) return
     Canvas(
         Modifier.fillMaxWidth().height(height).seekable(seek) { player?.onSeek?.invoke(it) },
     ) {

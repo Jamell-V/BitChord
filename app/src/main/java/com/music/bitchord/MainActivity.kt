@@ -4785,8 +4785,9 @@ private fun BitChordApp(
                 // Audiomix: the Glass and Tiles bar styles are drawn by the floating bar below.
                 val navStyleChoice by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
                 // Scrolling down the page slides the bar away; scrolling back up brings it in.
+                val navAutoHide by com.music.bitchord.ui.Customize.navAutoHide.collectAsStateWithLifecycle()
                 val navAway by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (navBarScroll.isInline) 1f else 0f,
+                    targetValue = if (navBarScroll.isInline && navAutoHide == 1) 1f else 0f,
                     animationSpec = androidx.compose.animation.core.tween(240),
                     label = "navAway",
                 )

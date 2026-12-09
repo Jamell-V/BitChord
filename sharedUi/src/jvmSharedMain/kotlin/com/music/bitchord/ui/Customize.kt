@@ -83,7 +83,7 @@ object Customize {
     val showMiniPlayer = MutableStateFlow(1)
 
     /** Widget card's progress bar: 0 glow, 1 wave, 2 plain, 3 squiggle, 4 none. */
-    val yearProgress = MutableStateFlow(2)
+    val yearProgress = MutableStateFlow(12)
 
     /** Widget card: playback buttons shown (1). */
     val widgetControls = MutableStateFlow(1)
@@ -116,11 +116,17 @@ object Customize {
     val widgetWidth = MutableStateFlow(100)
     val widgetCorner = MutableStateFlow(36)
 
+    /** Lyric animation: 0 classic, 1 zoom, 2 slide, 3 focus fade, 4 rise, 5 tilt, 6 bounce, 7 soft blur. */
+    val lyricsAnim = MutableStateFlow(0)
+
+    /** 1: the bottom bar slides away while scrolling down; 0 keeps it in place. */
+    val navAutoHide = MutableStateFlow(1)
+
     /** Widget look: 0 cover fade, 1..12 the template designs. */
     val widgetStyle = MutableStateFlow(0)
 
     /** 1: swiping the year card brings the next card style instead of putting it away. */
-    val widgetSwipe = MutableStateFlow(0)
+    val widgetSwipe = MutableStateFlow(1)
 
     /** The widget's mode button: 0 shuffle, 1 repeat, 2 infinity (repeat one). Hold to change. */
     val widgetModeKind = MutableStateFlow(0)
@@ -166,6 +172,8 @@ object Customize {
         "home_layout" to homeLayout,
         "nav_style" to navStyle,
         "widget_style" to widgetStyle,
+        "lyrics_anim" to lyricsAnim,
+        "nav_auto_hide" to navAutoHide,
         "widget_swipe" to widgetSwipe,
         "widget_mode_kind" to widgetModeKind,
         "soft_background" to softBackground,

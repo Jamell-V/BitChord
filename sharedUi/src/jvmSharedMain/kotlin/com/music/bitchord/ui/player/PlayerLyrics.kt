@@ -2328,6 +2328,18 @@ internal fun LyricsPanel(
                     animationSpec = tween(durationMillis = 420),
                     label = "lyricGlow",
                 )
+                // Audiomix: the lyric animation chosen in Settings → Player.
+                val animStyle by com.music.bitchord.ui.Customize.lyricsAnim.collectAsStateWithLifecycle()
+                val act by animateFloatAsState(
+                    targetValue = if (isActive) 1f else 0f,
+                    animationSpec = tween(durationMillis = 420, easing = LYRIC_EASING),
+                    label = "lyricAct",
+                )
+                val bounce by animateFloatAsState(
+                    targetValue = if (isActive) 1f else 0.9f,
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 260f),
+                    label = "lyricBounce",
+                )
                 // No width held back for the swell any more: nothing draws past
                 // its own bounds now that the playing line tops out at 1, so the
                 // text gets the full column and wraps where the panel does.
@@ -2341,10 +2353,21 @@ internal fun LyricsPanel(
                         end = if (duet && !alignEnd) DUET_LANE else 0.dp,
                     )
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
+                        val sc = when (animStyle) {
+                            1 -> 0.82f + 0.24f * act
+                            3, 7 -> 1f
+                            6 -> bounce
+                            else -> scale
+                        }
+                        scaleX = sc
+                        scaleY = sc
                         transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
-                        alpha = lineAlpha
+                        alpha = if (animStyle == 3) lineAlpha * (0.25f + 0.75f * act) else lineAlpha
+                        if (animStyle == 2) translationX = (1f - act) * 28.dp.toPx() * (if (alignEnd) -1f else 1f)
+                        if (animStyle == 5) {
+                            rotationX = (if (sung) 1f else -1f) * (1f - act) * 28f
+                            cameraDistance = 14f * density
+                        }
                         // Held back against the list's own movement: the list
                         // has already taken this row part of the way, so giving
                         // back what it has not earned yet is what leaves it
@@ -2355,7 +2378,7 @@ internal fun LyricsPanel(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = if (staggerDelay <= 0f) {
+                        translationY = (if (animStyle == 4) (1f - act) * 14.dp.toPx() else 0f) + if (staggerDelay <= 0f) {
                             0f
                         } else {
                             val elapsed = since.floatValue
@@ -2369,7 +2392,7 @@ internal fun LyricsPanel(
                                 )
                         }
                     }
-                    .blur(blur, BlurredEdgeTreatment.Unbounded)
+                    .blur(if (animStyle == 7) (7f * (1f - act)).dp else blur, BlurredEdgeTreatment.Unbounded)
                     .clip(RoundedCornerShape(10.dp))
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would

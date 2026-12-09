@@ -1225,6 +1225,22 @@ fun SettingsScreen(
                         selected = pick("nav_style"),
                         onSelect = { AppSettings.setCustom("nav_style", it) },
                     )
+                    val navPick = pick("nav_style")
+                    if (navPick >= 3) {
+                        Box(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)) {
+                            com.music.bitchord.ui.components.NavDesignPreview(navPick - 3)
+                        }
+                    }
+                }
+                row("Hide on scroll", "navigation", "nav", "bar", "hide", "scroll", "pause", "disappear") {
+                    val on = pick("nav_auto_hide") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Explore,
+                        title = "Hide on scroll",
+                        subtitle = "The bar slides away as you scroll down and returns when you scroll up. Switch off to keep it always in place.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_auto_hide", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("nav_auto_hide", if (on) 0 else 1) },
+                    )
                 }
             }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Bottom player") {
@@ -1527,7 +1543,20 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.COVERS_LYRICS)) SearchableSettingsGroup(search, header = "Lyrics") {
+            if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
+                row("Lyric animation", "lyrics", "animation", "animate", "zoom", "slide", "tilt", "bounce", "blur", "style") {
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Lyric animation",
+                        subtitle = "How the sung line moves. The sample below shows it live.",
+                    )
+                    DesignChips(
+                        options = LyricAnimNames,
+                        selected = pick("lyrics_anim"),
+                        onSelect = { AppSettings.setCustom("lyrics_anim", it) },
+                    )
+                    LyricsAnimPreview(pick("lyrics_anim"))
+                }
                 row("Lyrics size", "lyrics", "text", "size", "big") {
                     SettingsRow(icon = Icons.Rounded.FormatSize, title = "Lyrics size")
                     SegmentedControl(
@@ -3676,6 +3705,8 @@ internal fun SegmentedControl(
 enum class SettingsCategory(@param:StringRes val title: Int) {
     THEMES(R.string.customize),
     GLASS(R.string.customize),
+    NAVIGATION(R.string.customize),
+    PLAYER(R.string.customize),
     HOME_SCREEN(R.string.customize),
     YEAR_CARD(R.string.customize),
     WIDGET(R.string.customize),
@@ -3699,6 +3730,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         get() = when (this) {
             THEMES -> androidx.compose.material.icons.Icons.Filled.FilledBrush
             GLASS -> androidx.compose.material.icons.Icons.Rounded.Waves
+            NAVIGATION -> androidx.compose.material.icons.Icons.Rounded.Explore
+            PLAYER -> androidx.compose.material.icons.Icons.Rounded.MusicNote
             HOME_SCREEN -> androidx.compose.material.icons.Icons.Filled.FilledDashboard
             YEAR_CARD -> androidx.compose.material.icons.Icons.Rounded.History
             WIDGET -> androidx.compose.material.icons.Icons.Rounded.Widgets
@@ -3720,7 +3753,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The menus whose settings are shown on [host]'s page too. */
         fun absorbedBy(host: SettingsCategory): Set<SettingsCategory> = when (host) {
-            THEMES -> setOf(GLASS, APPEARANCE, SIZE_TEXT)
+            THEMES -> setOf(APPEARANCE, SIZE_TEXT)
+            NAVIGATION -> setOf(GLASS)
             HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS)
             PLAYBACK -> setOf(CONTENT_PREFERENCES)
             DOWNLOADS -> setOf(STORAGE, LOCAL_MUSIC)
@@ -3734,6 +3768,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         get() = when (this) {
             THEMES -> "Look & Colour"
             GLASS -> "Glass & Player"
+            NAVIGATION -> "Navigation"
+            PLAYER -> "Player"
             HOME_SCREEN -> "Home"
             YEAR_CARD -> "Year in Music"
             WIDGET -> "Widget"
@@ -3771,8 +3807,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
-        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS),
-        "Look" to listOf(SettingsCategory.THEMES),
+        "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.PLAYER, SettingsCategory.DOWNLOADS),
+        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.NAVIGATION),
         "Home" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.WIDGET),
         "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.MISCELLANEOUS),
     )
@@ -3820,6 +3856,8 @@ private val SettingsCategory.tint: Color
     get() = when (this) {
         SettingsCategory.THEMES -> Color(0xFFFF4F79)
         SettingsCategory.GLASS -> Color(0xFF32ADE6)
+        SettingsCategory.NAVIGATION -> Color(0xFF32ADE6)
+        SettingsCategory.PLAYER -> Color(0xFFFF6B4A)
         SettingsCategory.HOME_SCREEN -> Color(0xFFFF9500)
         SettingsCategory.YEAR_CARD -> Color(0xFF2EAF6A)
         SettingsCategory.WIDGET -> Color(0xFF2EAF6A)
@@ -3842,6 +3880,8 @@ private val SettingsCategory.blurb: String
     get() = when (this) {
         SettingsCategory.THEMES -> "One-tap themes, accent colour and backgrounds"
         SettingsCategory.GLASS -> "Glass style, mini player and bar size"
+        SettingsCategory.NAVIGATION -> "Bar style, hide on scroll, mini player and glass"
+        SettingsCategory.PLAYER -> "Lyrics, lyric animations and the music player"
         SettingsCategory.HOME_SCREEN -> "Sections, picks size and song lists"
         SettingsCategory.YEAR_CARD -> "Your year card: style, chart and colours"
         SettingsCategory.WIDGET -> "The mini player widget on Home"
@@ -4386,7 +4426,7 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
 /** Audiomix: the widget's progress bar looks as little previews, the way Dial's Player settings show them. */
 @Composable
 private fun WidgetProgressGrid(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Glow", "Wave", "Plain", "Squiggle", "None")
+    val names = listOf("Glow", "Soft wave", "Plain", "Ripple", "None", "Thin", "Pill", "Dots", "Bars", "Gradient", "Dashes", "Pulse", "Design\u2019s own")
     val accent = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -4413,10 +4453,10 @@ private fun WidgetProgressGrid(selected: Int, onSelect: (Int) -> Unit) {
                                 .clickable { onSelect(index) }
                                 .padding(horizontal = 16.dp),
                         ) {
-                            if (index < 4) {
+                            if (index != 4 && index != 12) {
                                 com.music.bitchord.ui.screens.YearProgressBar(index, { 0.55f }, accent)
                             } else {
-                                Text("Hidden", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (index == 12) "As designed" else "Hidden", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Text(

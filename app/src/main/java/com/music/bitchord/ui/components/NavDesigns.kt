@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,14 +152,20 @@ internal fun DesignBottomBar(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier,
     onActiveTabTap: () -> Unit,
+    /** Drawn small inside Settings: no screen-edge insets. */
+    preview: Boolean = false,
 ) {
     val l = look(design)
     val shape = RoundedCornerShape(l.radius.dp)
-    val frame = Modifier
-        .windowInsetsPadding(floatingBarInsets)
-        .padding(horizontal = NAV_BAR_GUTTER)
-        .padding(bottom = NAV_BAR_LIFT)
-        .fillMaxWidth()
+    val frame = if (preview) {
+        Modifier.padding(horizontal = 12.dp, vertical = 12.dp).fillMaxWidth()
+    } else {
+        Modifier
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(horizontal = NAV_BAR_GUTTER)
+            .padding(bottom = NAV_BAR_LIFT)
+            .fillMaxWidth()
+    }
     if (l.split) {
         // Two pills side by side; the one holding the chosen tab takes the colour.
         val half = (tabs.size + 1) / 2
@@ -253,5 +260,33 @@ private fun DesignItem(
             Spacer(Modifier.height(3.dp))
             Box(Modifier.size(5.dp).clip(CircleShape).background(if (selected) l.accent else Color.Transparent))
         }
+    }
+}
+
+/** A small, live picture of a template bar for Settings: the tabs light up one after another. */
+@Composable
+fun NavDesignPreview(design: Int) {
+    val tabs = remember {
+        listOf(
+            BottomTab("Home", androidx.compose.material.icons.Icons.Rounded.Home),
+            BottomTab("Explore", androidx.compose.material.icons.Icons.Rounded.Explore),
+            BottomTab("Library", androidx.compose.material.icons.Icons.Rounded.LibraryMusic),
+            BottomTab("Search", androidx.compose.material.icons.Icons.Rounded.Search),
+        )
+    }
+    var sel by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1400)
+            sel = (sel + 1) % tabs.size
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFFFD9C2), Color(0xFFCBD9FF), Color(0xFFE6C9F5)))),
+    ) {
+        DesignBottomBar(design, tabs, sel, { sel = it }, Modifier, {}, preview = true)
     }
 }

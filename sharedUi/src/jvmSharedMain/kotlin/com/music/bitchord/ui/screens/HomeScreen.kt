@@ -281,7 +281,7 @@ fun HomeScreen(
                                                     swipe.snapTo(-dir * cardWidth * 0.5f)
                                                     swipe.animateTo(0f, androidx.compose.animation.core.tween(240))
                                                 } else {
-                                                    custom.showYear.value = 0
+                                                    swipe.animateTo(0f)
                                                 }
                                             } else {
                                                 swipe.animateTo(0f)
@@ -289,7 +289,7 @@ fun HomeScreen(
                                         }
                                     },
                                     onDragCancel = { swipeScope.launch { swipe.animateTo(0f) } },
-                                ) { _, delta -> swipeScope.launch { swipe.snapTo(swipe.value + delta) } }
+                                ) { _, delta -> if (custom.widgetSwipe.value == 1) swipeScope.launch { swipe.snapTo(swipe.value + delta) } }
                             },
                         contentAlignment = Alignment.TopCenter,
                     ) {
@@ -1604,7 +1604,7 @@ private fun YearWidgetCard(
     p2: Color,
 ) {
     val custom = com.music.bitchord.ui.Customize
-    val progressStyle by custom.yearProgress.collectAsState()
+    val progressStyle = custom.yearProgress.collectAsState().value.let { if (it == 12) 2 else it }
     val showControls by custom.widgetControls.collectAsState()
     val gradientBehind by custom.widgetGradient.collectAsState()
     val showSong by custom.widgetSong.collectAsState()
@@ -1837,21 +1837,48 @@ private fun YearWidgetCard(
 }
 
 /**
- * Audiomix: the progress bar looks from Dial's player settings — 0 Glow,
- * 1 Wave, 2 Plain, 3 Squiggle — drawn in [color]. [progress] is read while
- * drawing, so it never recomposes the page; null shows the bar empty.
+ * Audiomix: the progress bar looks — 0 Glow, 1 Soft wave, 2 Plain, 3 Ripple,
+ * 5 Thin, 6 Pill, 7 Dots, 8 Bars, 9 Gradient, 10 Dashes, 11 Pulse — drawn in
+ * [color]. [progress] is read every frame and eased towards, so the bar glides
+ * instead of stepping; null shows it empty.
  */
 @Composable
-fun YearProgressBar(style: Int, progress: (() -> Float)?, color: Color, modifier: Modifier = Modifier) {
+fun YearProgressBar(
+    style: Int,
+    progress: (() -> Float)?,
+    color: Color,
+    modifier: Modifier = Modifier,
+    track: Color = Color.Black.copy(alpha = 0.16f),
+) {
+    val latest by androidx.compose.runtime.rememberUpdatedState(progress)
+    var shownF by remember { androidx.compose.runtime.mutableFloatStateOf(progress?.invoke() ?: 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { }
+            val target = (latest?.invoke() ?: 0f).coerceIn(0f, 1f)
+            val d = target - shownF
+            shownF = if (kotlin.math.abs(d) > 0.2f) target else shownF + d * 0.22f
+        }
+    }
+    val clock = androidx.compose.animation.core.rememberInfiniteTransition(label = "bar")
+    val phase by clock.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "phase",
+    )
     androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(30.dp)) {
-        val f = (progress?.invoke() ?: 0f).coerceIn(0f, 1f)
+        val f = shownF.coerceIn(0f, 1f)
         val w = size.width
         val cy = size.height / 2f
         val head = w * f
-        val track = Color.Black.copy(alpha = 0.16f)
         val round = androidx.compose.ui.graphics.StrokeCap.Round
+        val tau = 2f * Math.PI.toFloat()
         fun line(x0: Float, x1: Float, c: Color, t: Float) =
             drawLine(c, androidx.compose.ui.geometry.Offset(x0, cy), androidx.compose.ui.geometry.Offset(x1, cy), strokeWidth = t, cap = round)
+        fun dot(x: Float, r: Float, c: Color) = drawCircle(c, r, androidx.compose.ui.geometry.Offset(x, cy))
         when (style) {
             0 -> {
                 val t = 8.dp.toPx()
@@ -1865,50 +1892,118 @@ fun YearProgressBar(style: Int, progress: (() -> Float)?, color: Color, modifier
                         androidx.compose.ui.geometry.Offset(t / 2, cy), androidx.compose.ui.geometry.Offset(head, cy),
                         strokeWidth = t, cap = round,
                     )
-                    drawCircle(color.copy(alpha = 0.28f), t * 1.6f, androidx.compose.ui.geometry.Offset(head, cy))
+                    dot(head, t * 1.6f, color.copy(alpha = 0.28f))
                 }
             }
             1 -> {
-                val t = 4.dp.toPx()
-                line(head, w - t / 2, track, 3.dp.toPx())
-                val path = androidx.compose.ui.graphics.Path()
-                val hump = 46.dp.toPx()
-                val amp = 6.dp.toPx()
-                path.moveTo(t / 2, cy)
-                val startHump = (head - hump).coerceAtLeast(t / 2)
-                path.lineTo(startHump, cy)
-                var x = startHump
-                while (x <= head) {
-                    val u = if (head > startHump) (x - startHump) / (head - startHump) else 0f
-                    path.lineTo(x, cy - kotlin.math.sin(u * Math.PI).toFloat() * amp)
-                    x += 2f
-                }
-                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = t, cap = round))
-                val r = 9.dp.toPx()
-                val kx = head.coerceIn(r, w - r)
-                drawCircle(Color.White, r, androidx.compose.ui.geometry.Offset(kx, cy))
-                drawCircle(color, r, androidx.compose.ui.geometry.Offset(kx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-            }
-            3 -> {
-                val t = 4.dp.toPx()
-                val amp = 6.dp.toPx()
-                val wave = 30.dp.toPx()
+                // Tiny, soft ripples that flow along the played part.
+                val t = 3.dp.toPx()
+                line(head, w - t / 2, track, 2.dp.toPx())
+                val amp = 2.2.dp.toPx()
+                val len = 20.dp.toPx()
                 val path = androidx.compose.ui.graphics.Path()
                 var x = t / 2
                 path.moveTo(x, cy)
                 while (x <= head) {
-                    path.lineTo(x, cy + kotlin.math.sin((x / wave) * 2 * Math.PI).toFloat() * amp)
-                    x += 2f
+                    // Eases in from flat at the start so it never jumps.
+                    val ease = (x / (24.dp.toPx())).coerceIn(0f, 1f)
+                    path.lineTo(x, cy + kotlin.math.sin((x / len) * tau - phase * tau * 2f) * amp * ease)
+                    x += 1.5f
                 }
-                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = t, cap = round))
-                line(head + 6.dp.toPx(), w - t / 2, track, t)
-                val th = 26.dp.toPx()
-                drawRoundRect(
-                    color,
-                    androidx.compose.ui.geometry.Offset(head - 2.dp.toPx(), cy - th / 2),
-                    androidx.compose.ui.geometry.Size(4.dp.toPx(), th),
-                    androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                )
+                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = t, cap = round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                dot(head.coerceIn(5.dp.toPx(), w), 5.dp.toPx(), Color.White)
+                dot(head.coerceIn(5.dp.toPx(), w), 5.dp.toPx(), color.copy(alpha = 0.0f))
+            }
+            3 -> {
+                val t = 4.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > 0f) line(t / 2, head.coerceAtLeast(t / 2), color, t)
+                val hx = head.coerceIn(6.dp.toPx(), w)
+                for (k in 0 until 3) {
+                    val u = (phase + k / 3f) % 1f
+                    drawCircle(color.copy(alpha = (1f - u) * 0.45f), 4.dp.toPx() + u * 10.dp.toPx(), androidx.compose.ui.geometry.Offset(hx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                }
+                dot(hx, 6.dp.toPx(), color)
+            }
+            5 -> {
+                line(1.dp.toPx(), w - 1.dp.toPx(), track, 2.dp.toPx())
+                if (head > 0f) line(1.dp.toPx(), head.coerceAtLeast(1.dp.toPx()), color, 2.dp.toPx())
+                dot(head.coerceIn(4.dp.toPx(), w), 4.dp.toPx(), color)
+            }
+            6 -> {
+                val t = 14.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > 0f) {
+                    drawLine(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(color.copy(alpha = 0.85f), color), startY = cy - t / 2, endY = cy + t / 2,
+                        ),
+                        androidx.compose.ui.geometry.Offset(t / 2, cy), androidx.compose.ui.geometry.Offset(head.coerceAtLeast(t / 2), cy),
+                        strokeWidth = t, cap = round,
+                    )
+                    drawLine(
+                        Color.White.copy(alpha = 0.35f),
+                        androidx.compose.ui.geometry.Offset(t, cy - t / 4), androidx.compose.ui.geometry.Offset(head.coerceAtLeast(t), cy - t / 4),
+                        strokeWidth = 2.dp.toPx(), cap = round,
+                    )
+                }
+            }
+            7 -> {
+                val step = 11.dp.toPx()
+                val n = (w / step).toInt().coerceAtLeast(2)
+                val gap = w / n
+                for (i in 0 until n) {
+                    val x = gap * i + gap / 2f
+                    val played = x <= head
+                    val near = if (played && head - x < gap * 1.2f) 1f + 0.35f * kotlin.math.sin(phase * tau * 2f) else 1f
+                    dot(x, (if (played) 3.2.dp.toPx() else 2.2.dp.toPx()) * near, if (played) color else track)
+                }
+            }
+            8 -> {
+                val step = 7.dp.toPx()
+                val n = (w / step).toInt().coerceAtLeast(2)
+                val gap = w / n
+                for (i in 0 until n) {
+                    val x = gap * i + gap / 2f
+                    val played = x <= head
+                    val lively = 0.5f + 0.5f * kotlin.math.sin(i * 0.55f + phase * tau * 2f)
+                    val h = if (played) 6.dp.toPx() + 16.dp.toPx() * lively else 5.dp.toPx()
+                    drawLine(if (played) color else track, androidx.compose.ui.geometry.Offset(x, cy - h / 2f), androidx.compose.ui.geometry.Offset(x, cy + h / 2f), strokeWidth = 2.6.dp.toPx(), cap = round)
+                }
+            }
+            9 -> {
+                val t = 7.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > 0f) {
+                    drawLine(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(color, Color(0xFFFF7AB6), Color(0xFFFFB86B)), startX = 0f, endX = w.coerceAtLeast(1f),
+                        ),
+                        androidx.compose.ui.geometry.Offset(t / 2, cy), androidx.compose.ui.geometry.Offset(head.coerceAtLeast(t / 2), cy),
+                        strokeWidth = t, cap = round,
+                    )
+                    dot(head.coerceIn(t, w), t * 1.1f, Color.White)
+                }
+            }
+            10 -> {
+                val dash = 12.dp.toPx()
+                val gap = 6.dp.toPx()
+                val t = 5.dp.toPx()
+                var x = 0f
+                while (x + dash <= w) {
+                    val played = x + dash / 2f <= head
+                    line(x + t / 2, x + dash - t / 2, if (played) color else track, t)
+                    x += dash + gap
+                }
+            }
+            11 -> {
+                val t = 4.dp.toPx()
+                line(t / 2, w - t / 2, track, t)
+                if (head > 0f) line(t / 2, head.coerceAtLeast(t / 2), color, t)
+                val hx = head.coerceIn(8.dp.toPx(), w)
+                val pulse = 0.5f + 0.5f * kotlin.math.sin(phase * tau)
+                dot(hx, (9f + 5f * pulse).dp.toPx(), color.copy(alpha = 0.22f))
+                dot(hx, 6.dp.toPx(), color)
             }
             else -> {
                 val t = 8.dp.toPx()
