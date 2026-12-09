@@ -190,6 +190,8 @@ object AudiomixVpn {
         val results = ConcurrentLinkedQueue<Pair<VpnServer, Long>>()
         val tested = AtomicInteger(0)
         val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val errors = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        val loadable = ConcurrentLinkedQueue<VpnServer>()
         var unresolved = 0
         val gate = Semaphore(10)
         val jobs = candidates.map { raw ->
@@ -204,7 +206,10 @@ object AudiomixVpn {
                             try {
                                 Libv2ray.measureOutboundDelay(VpnLinks.config(server, 0), TEST_URL)
                             } catch (e: Throwable) {
-                                firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
+                                val m = (e.message ?: e.javaClass.simpleName).substringAfterLast("> ").take(110)
+                                errors.merge(m, 1, Int::plus)
+                                firstError.compareAndSet(null, m)
+                                if (!m.contains("config", ignoreCase = true) && !m.contains("prohibited", ignoreCase = true)) loadable.add(server)
                                 null
                             }
                         }
@@ -217,7 +222,9 @@ object AudiomixVpn {
         }
         withTimeoutOrNull(35_000) { jobs.forEach { it.await() } }
         jobs.forEach { it.cancel() }
-        val ranked = results.sortedBy { it.second }.take(5)
+        var ranked = results.sortedBy { it.second }.take(5)
+        // Nothing answered the quick test: try a few that at least loaded, by really connecting.
+        if (ranked.isEmpty() && loadable.isNotEmpty()) ranked = loadable.take(8).map { it to 0L }
         var startError: String? = null
         for ((server, ms) in ranked) {
             _state.value = VpnState(VpnStatus.CONNECTING, "Connecting…", server.name.ifEmpty { server.host }, ms.toInt())
@@ -242,7 +249,7 @@ object AudiomixVpn {
         }
         lastFailure = when {
             ranked.isNotEmpty() -> "${ranked.size} servers answered but no data came through" + (startError?.let { " ($it)" } ?: "")
-            firstError.get() != null -> "Tested ${tested.get()} servers, none answered (${firstError.get()})"
+            errors.isNotEmpty() -> "Tested ${tested.get()} servers, none answered (${errors.entries.maxByOrNull { it.value }?.key})"
             unresolved > 0 && results.isEmpty() -> "Tested ${tested.get()} servers, none answered ($unresolved had no address)"
             else -> "Tested ${tested.get()} servers, none answered"
         }
@@ -251,9 +258,17 @@ object AudiomixVpn {
 
     @Volatile private var lastFailure = ""
 
+    private fun plainVless(server: VpnServer): Boolean =
+        server.outbound.optString("protocol") == "vless" &&
+            server.outbound.optJSONObject("streamSettings")?.optString("security").let { it.isNullOrEmpty() || it == "none" }
+
     private fun resolved(server: VpnServer): VpnServer? {
         val h = server.host
         if (h.isEmpty()) return null
+        // The core refuses VLESS with no encryption at all on a public address.
+        if (server.outbound.optString("protocol") == "vless" &&
+            server.outbound.optJSONObject("streamSettings")?.optString("security").let { it.isNullOrEmpty() || it == "none" }
+        ) return null
         if (h.contains(':') || Regex("^[0-9.]+$").matches(h)) return server
         val ip = runCatching {
             InetAddress.getAllByName(h).firstOrNull { it is Inet4Address }?.hostAddress
@@ -283,6 +298,7 @@ object AudiomixVpn {
         return lines.shuffled()
             .asSequence()
             .mapNotNull { VpnLinks.parse(it) }
+            .filter { !plainVless(it) }
             .distinctBy { it.host }
             .sortedBy { if (it.link.contains(":443") || it.link.contains(":8443")) 0 else 1 }
             .take(80)

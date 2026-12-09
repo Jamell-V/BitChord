@@ -281,7 +281,7 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9) + (10 until 10 + REPLAY_DESIGN_COUNT)
+                                                    val order = listOf(6) + (10 until 10 + REPLAY_DESIGN_COUNT)
                                                     val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
                                                     val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
                                                     custom.yearCard.value = order[to]
@@ -1410,7 +1410,9 @@ private fun YearInMusicCard(
     val custom = com.music.bitchord.ui.Customize
     val chart by custom.yearChart.collectAsState()
     val palette by custom.yearColors.collectAsState()
-    val cardStyle by custom.yearCard.collectAsState()
+    val rawCardStyle by custom.yearCard.collectAsState()
+    // The older card looks are gone; anyone still on one gets the first new design.
+    val cardStyle = if (rawCardStyle == 6 || rawCardStyle >= 10) rawCardStyle else 10
     val accent = MaterialTheme.colorScheme.primary
     val (p1, p2) = when (palette) {
         0 -> accent to accent.copy(alpha = 0.6f)

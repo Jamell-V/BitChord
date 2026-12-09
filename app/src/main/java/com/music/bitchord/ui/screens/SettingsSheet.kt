@@ -1219,7 +1219,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.GridView,
                         title = "Replay card design",
-                        subtitle = "30 designs for your year card on Home. They all follow the Widget size.",
+                        subtitle = "21 designs for your year card on Home. They all follow the Widget size.",
                     )
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
                 }
@@ -4402,27 +4402,32 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(Color(0xFFFFF4F7), Color(0xFFF1E4FB)),
         listOf(Color(0xFF2A1B66), Color(0xFF9A4FD0)),
     )
+    // Only the widget and the twenty new designs are offered; the older looks are gone.
+    val keep = listOf(6) + (10..29)
+    val shownNames = keep.map { names[it] }
+    val shownFills = keep.map { fills[it] }
+    val current = if (selected == 6 || selected >= 10) selected else 10
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(names.size) { i ->
-            val on = i == selected
+        items(keep.size) { i ->
+            val on = keep[i] == current
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
-                        .size(width = 78.dp, height = if (i == 5 || i == 6) 36.dp else 54.dp)
+                        .size(width = 78.dp, height = 54.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(shownFills[i]))
                         .border(
                             if (on) 3.dp else 1.dp,
                             if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
                             RoundedCornerShape(14.dp),
                         )
-                        .clickable { onSelect(i) },
+                        .clickable { onSelect(keep[i]) },
                 )
                 Text(
-                    names[i],
+                    shownNames[i],
                     modifier = Modifier.padding(top = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,

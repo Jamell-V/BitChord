@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -113,14 +114,15 @@ internal fun ReplayDesignCard(
     }
     val u = (height.value / 260f).coerceIn(0.8f, 1.8f)
     val fx = Fx({ t.value }, { pulse.value }, { enter.value }, u)
+    val glow = GLOWS[design.coerceIn(0, GLOWS.size - 1)]
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(
             Modifier
-                .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
                 .fillMaxWidth(widthFrac)
                 .height(height)
+                .shadow(18.dp, shape, ambientColor = glow.copy(alpha = 0.40f), spotColor = glow.copy(alpha = 0.55f))
                 .clip(shape)
-                .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
                 .clickable(onClick = onClick),
         ) {
             when (design) {
@@ -145,8 +147,47 @@ internal fun ReplayDesignCard(
                 18 -> SongLight(data, fx)
                 else -> TopListener(data, fx)
             }
+            GlassFinish(shape)
         }
     }
+}
+
+private val GLOWS = listOf(
+    Color(0xFFFF4D8D), Color(0xFF7A4A2A), Color(0xFF4D6BF0), Color(0xFFF0728F), Color(0xFF1C1418),
+    Color(0xFF7A6BE0), Color(0xFF3A2D80), Color(0xFF7C4DB0), Color(0xFFFF8A3D), Color(0xFFFF9F7A),
+    Color(0xFFB59BF0), Color(0xFF6B8CFF), Color(0xFF5A34A8), Color(0xFFE8A9C4), Color(0xFF2A2468),
+    Color(0xFF9A5BD6), Color(0xFFB9A8F0), Color(0xFF3F3484), Color(0xFFFF7FA6), Color(0xFF9A4FD0),
+)
+
+/** The liquid-glass finish laid over every design: a bright upper-left sheen, a glassy rim and an inner edge. */
+@Composable
+private fun GlassFinish(shape: Shape) {
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.06f), Color.Transparent),
+                Offset(0f, 0f), Offset(size.width * 0.65f, size.height),
+            ),
+        )
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.14f)),
+                Offset(size.width * 0.5f, size.height * 0.2f), Offset(size.width, size.height),
+            ),
+        )
+        drawRect(
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent), 0f, size.height * 0.22f),
+            size = Size(size.width, size.height * 0.22f),
+        )
+    }
+    Box(
+        Modifier.fillMaxSize().border(
+            1.6.dp,
+            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.75f))),
+            shape,
+        ),
+    )
+    Box(Modifier.fillMaxSize().padding(3.dp).border(1.dp, Color.White.copy(alpha = 0.16f), shape))
 }
 
 // ───────────────────────────── shared pieces ─────────────────────────────
@@ -198,7 +239,7 @@ private fun PlayDot(fx: Fx, bg: Color = Color.White.copy(alpha = 0.22f), fg: Col
 
 /** Bars that rise and fall to nothing in particular, forever. */
 @Composable
-private fun Wave(fx: Fx, color: Color, modifier: Modifier, bars: Int = 30, thin: Boolean = false) {
+private fun Wave(fx: Fx, color: Color, modifier: Modifier, bars: Int = 30, thin: Boolean = false, fade: Boolean = false) {
     Canvas(modifier) {
         val slot = size.width / bars
         val w = slot * (if (thin) 0.34f else 0.52f)
@@ -207,7 +248,8 @@ private fun Wave(fx: Fx, color: Color, modifier: Modifier, bars: Int = 30, thin:
             val env = 0.3f + 0.7f * abs(sin(i * 0.55f + 1.3f))
             val v = 0.25f + 0.75f * (0.5f + 0.5f * sin(tt * 2f + i * 0.6f))
             val h = max(size.height * env * v * fx.enter(), w)
-            drawRoundRect(color, Offset(i * slot + (slot - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
+            val c = if (fade) color.copy(alpha = color.alpha * (1f - 0.8f * i / bars)) else color
+            drawRoundRect(c, Offset(i * slot + (slot - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
         }
     }
 }
@@ -286,7 +328,7 @@ private fun PinkRing(d: YearInMusic, fx: Fx) {
                         val inset = sw / 2f
                         val arc = Size(size.width - sw, size.height - sw)
                         drawArc(Color(0xFFFF4D8D).copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(sw))
-                        val frac = (0.12f + (d.minutes % 600) / 600f * 0.8f) * fx.enter()
+                        val frac = 0.2f * fx.enter()
                         drawArc(Color(0xFFFF4D8D), -90f, 360f * frac, false, Offset(inset, inset), arc, style = Stroke(sw, cap = StrokeCap.Round))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -338,6 +380,16 @@ private fun BlueWave(d: YearInMusic, fx: Fx) {
             val shift = size.width * 0.06f * sin(fx.t() * 2f * PI.toFloat())
             drawCircle(Color.White.copy(alpha = 0.10f), size.height * 0.9f, Offset(size.width * 0.95f + shift, size.height * 0.2f))
             drawCircle(Color.White.copy(alpha = 0.07f), size.height * 0.6f, Offset(size.width * 0.75f - shift, size.height * 0.95f))
+            for (k in 0..2) {
+                val sw = Path()
+                sw.moveTo(size.width * (0.55f + 0.05f * k) + shift, 0f)
+                sw.cubicTo(
+                    size.width * (0.95f + 0.05f * k), size.height * 0.25f,
+                    size.width * (0.45f + 0.05f * k) - shift, size.height * 0.6f,
+                    size.width * (0.9f + 0.04f * k), size.height,
+                )
+                drawPath(sw, Color.White.copy(alpha = 0.18f - 0.04f * k), style = Stroke(size.height * (0.10f - 0.02f * k)))
+            }
         }
         Column(Modifier.fillMaxSize().padding(fx.dp(18f)), verticalArrangement = Arrangement.SpaceBetween) {
             Txt("Replay ${d.year}", 20f, fx, Color.White.copy(alpha = 0.92f))
@@ -349,7 +401,7 @@ private fun BlueWave(d: YearInMusic, fx: Fx) {
                     Txt("listened", 16f, fx, Color.White.copy(alpha = 0.8f))
                 }
             }
-            Wave(fx, Color.White.copy(alpha = 0.85f), Modifier.fillMaxWidth().height(fx.dp(46f)), 34)
+            Wave(fx, Color.White.copy(alpha = 0.9f), Modifier.fillMaxWidth(0.72f).height(fx.dp(46f)), 30, fade = true)
         }
     }
 }
@@ -547,13 +599,27 @@ private fun GlassBlob(d: YearInMusic, fx: Fx) {
             val a = fx.t() * 2f * PI.toFloat()
             drawCircle(Color(0xFF5B8CFF).copy(alpha = 0.45f), size.height * 0.5f, Offset(size.width * (0.25f + 0.1f * sin(a)), size.height * 0.55f))
             drawCircle(Color(0xFFB65CFF).copy(alpha = 0.40f), size.height * 0.5f, Offset(size.width * (0.8f - 0.1f * cos(a)), size.height * 0.45f))
-            drawRoundRect(
-                Brush.linearGradient(listOf(Color(0xFF8FE3FF), Color(0xFFD59BFF), Color(0xFFFF9BD0))),
-                Offset(size.width * 0.06f, size.height * 0.14f),
-                Size(size.width * 0.88f, size.height * 0.72f),
-                CornerRadius(size.height * 0.3f),
-                style = Stroke(4f),
-            )
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val rx = size.width * 0.43f
+            val ry = size.height * 0.34f
+            val pts = List(8) { k ->
+                val ang = k * 2f * PI.toFloat() / 8f
+                val f = 1f + 0.10f * sin(a + k * 1.3f)
+                Offset(cx + cos(ang) * rx * f, cy + sin(ang) * ry * f)
+            }
+            val blob = Path()
+            fun mid(p: Offset, q: Offset) = Offset((p.x + q.x) / 2f, (p.y + q.y) / 2f)
+            val m0 = mid(pts[7], pts[0])
+            blob.moveTo(m0.x, m0.y)
+            for (k in 0 until 8) {
+                val c = pts[k]
+                val e = mid(pts[k], pts[(k + 1) % 8])
+                blob.cubicTo(c.x, c.y, c.x, c.y, e.x, e.y)
+            }
+            blob.close()
+            drawPath(blob, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f))))
+            drawPath(blob, Brush.linearGradient(listOf(Color(0xFF8FE3FF), Color(0xFFD59BFF), Color(0xFFFF9BD0))), style = Stroke(5f))
         }
         Column(Modifier.fillMaxSize().padding(fx.dp(18f)), verticalArrangement = Arrangement.SpaceBetween) {
             Txt("Replay ${d.year}", 20f, fx, Color.White.copy(alpha = 0.9f))
