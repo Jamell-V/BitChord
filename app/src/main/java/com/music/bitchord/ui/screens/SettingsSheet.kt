@@ -1220,11 +1220,10 @@ fun SettingsScreen(
                         title = "Bar style",
                         subtitle = "Tray: one bar with a soft pill. Glass: a lifted white pill. Tiles: four separate buttons.",
                     )
-                    SegmentedControl(
-                        options = listOf("Tray", "Glass", "Tiles"),
-                        selectedIndex = pick("nav_style"),
+                    DesignChips(
+                        options = listOf("Tray", "Glass", "Tiles") + com.music.bitchord.ui.components.NavDesignNames,
+                        selected = pick("nav_style"),
                         onSelect = { AppSettings.setCustom("nav_style", it) },
-                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
             }
@@ -1390,6 +1389,24 @@ fun SettingsScreen(
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom(key, if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom(key, if (on) 0 else 1) },
                     )
+                }
+                row("Widget design", "widget", "design", "style", "glass", "neon", "vinyl", "pill", "gold", "aurora", "template") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Widget design",
+                        subtitle = "Pick how the widget looks. Needs the Widget year card style.",
+                    )
+                    DesignChips(
+                        options = listOf("Cover fade", "Glassmorphism", "Minimal dark", "Aurora glow", "Tactile glass", "Full artwork", "Soft light", "Neon synth", "Vinyl modern", "Compact pill", "Luxury gold", "Frosted bevel", "Waveform glow"),
+                        selected = pick("widget_style"),
+                        onSelect = {
+                            AppSettings.setCustom("widget_style", it)
+                            AppSettings.setCustom("year_card", 6)
+                        },
+                    )
+                }
+                row("Swipe changes the card", "widget", "swipe", "card", "next", "replay", "cards") {
+                    toggle("widget_swipe", "Swipe changes the card", "Swiping the year card brings the next card style (Replay bars, rings, poster…) instead of putting it away.", Icons.Rounded.Palette)
                 }
                 row("Controls", "widget", "buttons", "play", "next") {
                     toggle("widget_controls", "Controls", null, Icons.Rounded.PlayArrow)
@@ -4201,6 +4218,32 @@ private fun settingsTileColor(title: String): Color =
 
 
 /** Audiomix: the year card's looks, as little previews to tap. */
+@Composable
+private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEachIndexed { i, name ->
+            val on = i == selected
+            Text(
+                name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (on) accent else MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onSelect(i) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
     val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring")

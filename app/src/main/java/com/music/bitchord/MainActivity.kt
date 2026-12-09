@@ -3222,6 +3222,14 @@ private fun BitChordApp(
         androidx.compose.runtime.snapshotFlow { com.music.bitchord.ui.Customize.showYear.value }
             .collect { v -> AppSettings.setCustom("show_year", v) }
     }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { com.music.bitchord.ui.Customize.yearCard.value }
+            .collect { v -> AppSettings.setCustom("year_card", v) }
+    }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { com.music.bitchord.ui.Customize.widgetModeKind.value }
+            .collect { v -> AppSettings.setCustom("widget_mode_kind", v) }
+    }
     val washSoft by com.music.bitchord.ui.Customize.softBackground.collectAsStateWithLifecycle()
     val washFall by com.music.bitchord.ui.Customize.fallingDots.collectAsStateWithLifecycle()
     val washAccent = MaterialTheme.colorScheme.primary
@@ -3891,7 +3899,8 @@ private fun BitChordApp(
                                 onAiMixPlay = { playAiQueue(aiMixSongs, it) },
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 yearInMusic = yearInMusic,
-                                onYearClick = { navigator.push(AppRoute.Replay) },
+                                // Straight into the story of your year, as Replay opens it.
+                                onYearClick = { if (replayYear != null) yearStoryOpen = true else navigator.push(AppRoute.Replay) },
                                 onOpenPlayer = if (reducePlayerMotion) {
                                     { showNowPlaying = true }
                                 } else {
@@ -3923,6 +3932,32 @@ private fun BitChordApp(
                                     onPlayPause = { togglePlayPause() },
                                     onNext = { controller?.seekToNextMediaItem() },
                                     onPrevious = { controller?.seekToPrevious() },
+                                    onSeek = { f ->
+                                        val d = player.durationMs
+                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
+                                        if (d > 0) {
+                                            val target = if (seg != null) seg + (f * com.music.bitchord.ui.AiDjSegment.LENGTH_MS).toLong() else (f * d).toLong()
+                                            controller?.seekTo(target.coerceIn(0L, d))
+                                        }
+                                    },
+                                    modeActive = { kind ->
+                                        when (kind) {
+                                            0 -> shuffleEnabled
+                                            1 -> player.repeatMode == Player.REPEAT_MODE_ALL
+                                            else -> player.repeatMode == Player.REPEAT_MODE_ONE
+                                        }
+                                    },
+                                    onMode = { kind ->
+                                        when (kind) {
+                                            0 -> controller?.toggleShuffle()
+                                            else -> controller?.let {
+                                                val want = if (kind == 1) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE
+                                                val next = if (it.repeatMode == want) Player.REPEAT_MODE_OFF else want
+                                                AppSettings.setRepeatMode(next)
+                                                it.repeatMode = next
+                                            }
+                                        }
+                                    },
                                 ),
                                 onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
@@ -4749,9 +4784,20 @@ private fun BitChordApp(
                 ) {
                 // Audiomix: the Glass and Tiles bar styles are drawn by the floating bar below.
                 val navStyleChoice by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
+                // Scrolling down the page slides the bar away; scrolling back up brings it in.
+                val navAway by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (navBarScroll.isInline) 1f else 0f,
+                    animationSpec = androidx.compose.animation.core.tween(240),
+                    label = "navAway",
+                )
+                LaunchedEffect(selectedTab) { navBarScroll.expand() }
                 if (glassActive && navStyleChoice == 0) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            translationY = size.height * navAway * 1.2f
+                            alpha = 1f - navAway
+                        }
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
@@ -4835,6 +4881,10 @@ private fun BitChordApp(
                         hazeState = hazeState,
                         onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
                         onActiveTabTap = onActiveTabTap,
+                        modifier = Modifier.graphicsLayer {
+                            translationY = size.height * navAway * 1.6f
+                            alpha = 1f - navAway
+                        },
                     )
                 }
                 }

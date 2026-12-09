@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -258,6 +259,7 @@ fun HomeScreen(
                     var cardWidth by remember { mutableStateOf(1f) }
                     Box(
                         Modifier
+                            .fillMaxWidth()
                             .onSizeChanged { cardWidth = it.width.toFloat().coerceAtLeast(1f) }
                             .graphicsLayer {
                                 translationX = swipe.value
@@ -267,9 +269,20 @@ fun HomeScreen(
                                 detectHorizontalDragGestures(
                                     onDragEnd = {
                                         swipeScope.launch {
-                                            if (kotlin.math.abs(swipe.value) > cardWidth * 0.35f) {
-                                                swipe.animateTo(if (swipe.value > 0) cardWidth else -cardWidth)
-                                                custom.showYear.value = 0
+                                            if (kotlin.math.abs(swipe.value) > cardWidth * 0.30f) {
+                                                val dir = if (swipe.value > 0) 1 else -1
+                                                swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
+                                                if (custom.widgetSwipe.value == 1) {
+                                                    // Next card in, from the side it was swiped towards.
+                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9)
+                                                    val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
+                                                    val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
+                                                    custom.yearCard.value = order[to]
+                                                    swipe.snapTo(-dir * cardWidth * 0.5f)
+                                                    swipe.animateTo(0f, androidx.compose.animation.core.tween(240))
+                                                } else {
+                                                    custom.showYear.value = 0
+                                                }
                                             } else {
                                                 swipe.animateTo(0f)
                                             }
@@ -278,6 +291,7 @@ fun HomeScreen(
                                     onDragCancel = { swipeScope.launch { swipe.animateTo(0f) } },
                                 ) { _, delta -> swipeScope.launch { swipe.snapTo(swipe.value + delta) } }
                             },
+                        contentAlignment = Alignment.TopCenter,
                     ) {
                         YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer)
                     }
@@ -1394,7 +1408,12 @@ private fun YearInMusicCard(
     val c2 = if (cardStyle == 1) Color.White.copy(alpha = 0.75f) else p2
     val titleColor = if (onBold) Color.White else MaterialTheme.colorScheme.onBackground
     val subColor = if (onBold) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val shape = RoundedCornerShape(if (cardStyle == 5) 22.dp else 28.dp)
+    val sizeH by custom.widgetHeight.collectAsState()
+    val sizeW by custom.widgetWidth.collectAsState()
+    val sizeC by custom.widgetCorner.collectAsState()
+    val shape = RoundedCornerShape(sizeC.dp)
+    val sizeMin = (190 * (sizeH / 430f).coerceIn(1f, 1.6f)).dp
+    val sizeFrac = sizeW.coerceIn(60, 100) / 100f
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val fill = when (cardStyle) {
         1 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1, p2))
@@ -1405,11 +1424,16 @@ private fun YearInMusicCard(
     }
     val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
     if (cardStyle == 6) {
-        YearWidgetCard(data, onClick, onOpenPlayer ?: onClick, song, playing, player, p1, p2)
+        val design by custom.widgetStyle.collectAsState()
+        if (design == 0) {
+            YearWidgetCard(data, onClick, onOpenPlayer ?: onClick, song, playing, player, p1, p2)
+        } else {
+            StyledWidgetCard(design, data, onClick, onOpenPlayer ?: onClick, song, playing, player)
+        }
         return
     }
     if (cardStyle >= 7) {
-        YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface)
+        YearExtraCard(cardStyle, data, onClick, p1, p2, titleColor, subColor, surface, shape, sizeFrac, sizeMin)
         return
     }
     if (cardStyle == 5) {
@@ -1418,7 +1442,8 @@ private fun YearInMusicCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-                .fillMaxWidth()
+                .fillMaxWidth(sizeFrac)
+                .heightIn(min = sizeMin * 0.5f)
                 .clip(shape)
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1.copy(alpha = 0.30f), p2.copy(alpha = 0.12f))))
                 .clickable(onClick = onClick)
@@ -1446,9 +1471,11 @@ private fun YearInMusicCard(
         return
     }
     Column(
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-            .fillMaxWidth()
+            .fillMaxWidth(sizeFrac)
+            .heightIn(min = sizeMin)
             .clip(shape)
             .background(fill)
             .then(
@@ -1590,8 +1617,17 @@ private fun YearWidgetCard(
     val wWidth by custom.widgetWidth.collectAsState()
     val wCorner by custom.widgetCorner.collectAsState()
     val shape = RoundedCornerShape(wCorner.dp)
-    val ink = MaterialTheme.colorScheme.onBackground
-    val sub = MaterialTheme.colorScheme.onSurfaceVariant
+    // Nothing playing: the last song stays, cover and all, instead of going dark.
+    if (song != null) lastWidgetSong = song
+    val shownSong = song ?: lastWidgetSong
+    val coverUrl = shownSong?.thumbnailUrl
+    PrefetchPlayerCover(coverUrl)
+    val mesh = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl).colors
+    val tint = mesh.firstOrNull() ?: accent
+    // A bright, glassy base from the cover's own colour; the words follow how light it is.
+    val fadeBase = androidx.compose.ui.graphics.lerp(Color.White, tint.copy(alpha = 1f), 0.55f)
+    val ink = if (fadeBase.luminance() > 0.5f) Color(0xFF14161A) else Color.White
+    val sub = ink.copy(alpha = 0.72f)
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "widget-fade")
     val drift by transition.animateFloat(
         initialValue = 0f,
@@ -1618,7 +1654,7 @@ private fun YearWidgetCard(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = columnAlign) {
                 if (showSong == 1) {
                     Text(
-                        song?.title ?: "Nothing playing",
+                        shownSong?.title ?: "Nothing playing",
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = textAlign,
                         style = MaterialTheme.typography.headlineMedium,
@@ -1631,7 +1667,7 @@ private fun YearWidgetCard(
                 if (showSong == 1 && showArtist == 1) Spacer(Modifier.height(10.dp))
                 if (showArtist == 1) {
                     Text(
-                        song?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
+                        shownSong?.artist ?: (data.topArtist?.let { "Most played: $it" } ?: "Tap to see your year"),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = textAlign,
                         style = MaterialTheme.typography.titleMedium,
@@ -1647,7 +1683,13 @@ private fun YearWidgetCard(
     val bar: @Composable () -> Unit = {
         if (progressStyle != 4) {
             Spacer(Modifier.height(16.dp))
-            YearProgressBar(progressStyle, player?.progress, accent)
+            val seek = remember { SeekState() }
+            YearProgressBar(
+                progressStyle,
+                { seek.drag ?: player?.progress?.invoke() ?: 0f },
+                if (ink == Color.White) accent else ink,
+                Modifier.seekable(seek) { player?.onSeek?.invoke(it) },
+            )
             if (player != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(player.elapsedLabel(), style = MaterialTheme.typography.labelMedium, color = sub)
@@ -1659,8 +1701,8 @@ private fun YearWidgetCard(
     val controls: @Composable () -> Unit = {
         if (showControls == 1) {
             Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
+            Box(
+                Modifier
                     .fillMaxWidth()
                     .then(
                         if (gradientBehind == 1) {
@@ -1676,58 +1718,22 @@ private fun YearWidgetCard(
                             Modifier
                         },
                     ),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(52.dp).clip(CircleShape).clickable { player?.onPrevious?.invoke() },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(34.dp)) }
-                Spacer(Modifier.width(22.dp))
-                Box(
-                    Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.95f))
-                        .clickable { player?.onPlayPause?.invoke() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        null, tint = Color.Black, modifier = Modifier.size(38.dp),
-                    )
-                }
-                Spacer(Modifier.width(22.dp))
-                Box(
-                    Modifier.size(52.dp).clip(CircleShape).clickable { player?.onNext?.invoke() },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(34.dp)) }
-                if (player != null && song != null) {
-                    Spacer(Modifier.width(14.dp))
-                    val liked = player.liked()
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable { player.onLike() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            null,
-                            tint = if (liked) Color(0xFFE5365A) else ink,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                }
+                WidgetControls(
+                    ink = ink,
+                    accent = if (ink == Color.White) accent else ink,
+                    playBg = ink,
+                    playIcon = fadeBase,
+                    playRing = null,
+                    song = shownSong,
+                    playing = playing,
+                    player = player,
+                )
             }
         }
     }
 
-    val base = MaterialTheme.colorScheme.background
-    val coverUrl = song?.thumbnailUrl
-    // As Dial's player does: the cover's own colours carry on below it, deep and
-    // soft, instead of the cover ending in a flat page colour.
-    val mesh = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl).colors
-    val tint = mesh.firstOrNull() ?: accent
-    val fadeBase = androidx.compose.ui.graphics.lerp(base, tint.copy(alpha = 1f), 0.42f)
+    val base = fadeBase
     val zoom by transition.animateFloat(
         initialValue = 1.25f,
         targetValue = 1.45f,
@@ -1970,8 +1976,10 @@ private fun YearExtraCard(
     titleColor: Color,
     subColor: Color,
     surface: Color,
+    shape: androidx.compose.ui.graphics.Shape,
+    sizeFrac: Float,
+    sizeMin: androidx.compose.ui.unit.Dp,
 ) {
-    val shape = RoundedCornerShape(28.dp)
     val bold = style == 8
     val ink = if (bold) Color.White else MaterialTheme.colorScheme.onBackground
     val inkSub = if (bold) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1983,7 +1991,8 @@ private fun YearExtraCard(
     Column(
         Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-            .fillMaxWidth()
+            .fillMaxWidth(sizeFrac)
+            .heightIn(min = sizeMin)
             .clip(shape)
             .background(fill)
             .border(1.dp, ink.copy(alpha = 0.14f), shape)

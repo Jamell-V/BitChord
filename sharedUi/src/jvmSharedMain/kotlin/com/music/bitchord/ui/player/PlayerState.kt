@@ -105,6 +105,12 @@ internal fun playerCoverRequest(context: PlatformContext, artworkUrl: String?): 
     ImageRequest.Builder(context).data(artworkUrl).size(ART_PX)
         .memoryCacheKeyExtra(PLAYER_ART_MEMORY_CACHE_KEY_EXTRA, ART_PX.toString())
 
+/** Starts loading the player's full-size cover now, so it is there when the player opens. */
+fun prefetchPlayerCover(context: PlatformContext, artworkUrl: String?) {
+    if (artworkUrl == null) return
+    coil3.SingletonImageLoader.get(context).enqueue(playerCoverRequest(context, artworkUrl).build())
+}
+
 /**
  * The player's cover: the one request every surface draws it from, whether it
  * has loaded, and the bounded retries after a failure.

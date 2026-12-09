@@ -185,7 +185,9 @@ fun FloatingBottomBar(
     onActiveTabTap: () -> Unit = {},
 ) {
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
-    if (style == 2) {
+    if (style >= 3) {
+        DesignBottomBar(style - 3, tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
+    } else if (style == 2) {
         TileBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
     } else {
         PillBottomBar(tabs, selectedIndex, onTabSelected, hazeState, modifier, onActiveTabTap, glassLook = style == 1)

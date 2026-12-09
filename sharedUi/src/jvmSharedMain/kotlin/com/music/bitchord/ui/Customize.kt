@@ -116,6 +116,15 @@ object Customize {
     val widgetWidth = MutableStateFlow(100)
     val widgetCorner = MutableStateFlow(36)
 
+    /** Widget look: 0 cover fade, 1..12 the template designs. */
+    val widgetStyle = MutableStateFlow(0)
+
+    /** 1: swiping the year card brings the next card style instead of putting it away. */
+    val widgetSwipe = MutableStateFlow(0)
+
+    /** The widget's mode button: 0 shuffle, 1 repeat, 2 infinity (repeat one). Hold to change. */
+    val widgetModeKind = MutableStateFlow(0)
+
     /** 1 keeps the bottom mini player on Home while the Widget card is shown. */
     val widgetKeepMini = MutableStateFlow(0)
 
@@ -156,6 +165,9 @@ object Customize {
         "dj_fade" to djFade,
         "home_layout" to homeLayout,
         "nav_style" to navStyle,
+        "widget_style" to widgetStyle,
+        "widget_swipe" to widgetSwipe,
+        "widget_mode_kind" to widgetModeKind,
         "soft_background" to softBackground,
         "falling_dots" to fallingDots,
         "widget_height" to widgetHeight,
@@ -214,4 +226,9 @@ class YearPlayerControls(
     val onPlayPause: () -> Unit,
     val onNext: () -> Unit,
     val onPrevious: () -> Unit,
+    /** Drag on the widget's bar: the fraction (0..1) to jump to. */
+    val onSeek: (Float) -> Unit = {},
+    /** Whether shuffle (0), repeat (1) or infinity (2) is on, and the tap that toggles it. */
+    val modeActive: (Int) -> Boolean = { false },
+    val onMode: (Int) -> Unit = {},
 )
