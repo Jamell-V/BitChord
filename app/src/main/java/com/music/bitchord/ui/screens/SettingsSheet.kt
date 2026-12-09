@@ -1219,9 +1219,19 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.GridView,
                         title = "Replay card design",
-                        subtitle = "21 designs for your year card on Home. They all follow the Widget size.",
+                        subtitle = "21 designs for your year card on Home, with pictures from your own music. They all follow the Widget size.",
                     )
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
+                }
+                row("Dynamic card colours", "dynamic", "colour", "color", "cover", "replay", "cards", "theme") {
+                    val on = pick("replay_dynamic") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Dynamic colours",
+                        subtitle = "Replay card colours follow the artist, song or album cover they show. Off keeps each design's own colours.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_dynamic", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("replay_dynamic", if (on) 0 else 1) },
+                    )
                 }
             }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {

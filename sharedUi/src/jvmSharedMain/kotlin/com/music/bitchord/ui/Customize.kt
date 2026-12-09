@@ -142,6 +142,9 @@ object Customize {
     /** 1 keeps the bottom mini player on Home while the Widget card is shown. */
     val widgetKeepMini = MutableStateFlow(0)
 
+    /** 1: the Replay cards take their colours from the cover they show; 0 keeps each design's own colours. */
+    val replayDynamic = MutableStateFlow(1)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "accent" to accent,
@@ -194,6 +197,7 @@ object Customize {
         "widget_width" to widgetWidth,
         "widget_corner" to widgetCorner,
         "widget_keep_mini" to widgetKeepMini,
+        "replay_dynamic" to replayDynamic,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }
