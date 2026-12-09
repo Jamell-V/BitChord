@@ -191,8 +191,22 @@ fun BitChordTheme(
         }
     }
     val accentColor = AUDIOMIX_ACCENTS.getOrNull(accent)
+    // Audiomix: the Spotify, Apple Music and Tidal looks recolour the whole app, every screen and menu.
+    val appLook by com.music.bitchord.ui.Customize.appLook.collectAsState()
+    val tinted = when (appLook) {
+        1 -> base.copy(
+            background = Color(0xFF121212), surface = Color(0xFF1A1A1A), surfaceVariant = Color(0xFF2A2A2A),
+            primary = Color(0xFF1ED760), onPrimary = Color.Black,
+        )
+        3 -> base.copy(
+            background = Color(0xFF000000), surface = Color(0xFF0D0D0D), surfaceVariant = Color(0xFF1C1C1E),
+            primary = Color(0xFF00FFFF), onPrimary = Color.Black,
+        )
+        2 -> base.copy(primary = Color(0xFFFA2D48))
+        else -> null
+    }
     MaterialTheme(
-        colorScheme = if (accentColor == null) base else base.copy(primary = accentColor),
+        colorScheme = tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
         typography = (when (font) {
             AppFont.ALLO -> LegacyTypography.withFamily(AlloFamily)
             AppFont.DEFAULT -> BitChordTypography
