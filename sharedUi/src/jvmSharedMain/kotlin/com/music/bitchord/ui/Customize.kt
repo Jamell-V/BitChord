@@ -73,6 +73,9 @@ object Customize {
     /** Glass look: 0 liquid, 1 frosted, 2 dark glass, 3 clear. */
     val glassStyle = MutableStateFlow(0)
 
+    /** The mini player at the bottom: 1 shown. */
+    val showMiniPlayer = MutableStateFlow(1)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "accent" to accent,
@@ -98,6 +101,7 @@ object Customize {
         "year_colors" to yearColors,
         "year_card" to yearCard,
         "glass_style" to glassStyle,
+        "show_mini_player" to showMiniPlayer,
     )
 
     fun songMixLength(): Int = when (songMixSize.value) { 0 -> 20; 2 -> 50; else -> 35 }

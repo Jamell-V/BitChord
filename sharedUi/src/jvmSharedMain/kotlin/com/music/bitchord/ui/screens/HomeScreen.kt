@@ -52,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -1323,6 +1324,80 @@ private fun YearInMusicCard(data: com.music.bitchord.ui.YearInMusic, onClick: ()
         else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface, p1.copy(alpha = 0.22f)))
     }
     val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
+    if (cardStyle == 6) {
+        // Widget: a glass capsule like the mini player — a little chart, the
+        // minutes, and a play button — with a soft glow in the palette's colour.
+        val capsule = RoundedCornerShape(44.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+                .fillMaxWidth()
+                .androidx_shadow(capsule, p1)
+                .clip(capsule)
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0.62f), p1.copy(alpha = 0.20f), Color.White.copy(alpha = 0.42f)),
+                    ),
+                )
+                .border(
+                    1.5.dp,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.98f), p1.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)),
+                    ),
+                    capsule,
+                )
+                .clickable(onClick = onClick)
+                .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        ) {
+            val tileMax = (data.months.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
+            androidx.compose.foundation.Canvas(
+                Modifier
+                    .size(62.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p1, p2)))
+                    .padding(11.dp),
+            ) {
+                val n = data.months.size.coerceAtLeast(1)
+                val slot = size.width / n
+                data.months.forEachIndexed { i, m ->
+                    val h = (m / tileMax) * size.height
+                    drawRoundRect(
+                        Color.White.copy(alpha = 0.95f),
+                        androidx.compose.ui.geometry.Offset(slot * i + slot * 0.18f, size.height - h.coerceAtLeast(3f)),
+                        androidx.compose.ui.geometry.Size(slot * 0.64f, h.coerceAtLeast(3f)),
+                        androidx.compose.ui.geometry.CornerRadius(slot * 0.32f, slot * 0.32f),
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "REWIND ${data.year}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "%,d minutes".format(data.minutes),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                )
+                data.topArtist?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)),
+            ) {
+                Icon(Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(28.dp))
+            }
+        }
+        return
+    }
     if (cardStyle == 5) {
         // Compact: one row, the minutes big, a play button at the end.
         Row(
@@ -1455,3 +1530,15 @@ private fun YearPlayButton(tint: Color) {
         )
     }
 }
+
+
+/** Audiomix: a soft glow under the year widget, in the palette's colour. */
+private fun Modifier.androidx_shadow(shape: androidx.compose.ui.graphics.Shape, tint: Color): Modifier =
+    this.then(
+        Modifier.shadow(
+            elevation = 16.dp,
+            shape = shape,
+            ambientColor = tint.copy(alpha = 0.45f),
+            spotColor = tint.copy(alpha = 0.45f),
+        ),
+    )

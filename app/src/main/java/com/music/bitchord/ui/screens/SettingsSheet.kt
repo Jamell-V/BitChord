@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Inventory2
@@ -1159,16 +1161,41 @@ fun SettingsScreen(
         }
 
         // ---- Audiomix: Customize ----
-        if (shows(SettingsCategory.CUSTOMIZE)) {
+        run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
-            SearchableSettingsGroup(search, header = "Theme") {
+            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
                     ThemePresets()
                 }
             }
-            SearchableSettingsGroup(search, header = "Glass") {
+            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Bottom player") {
+                row("Mini player", "mini", "player", "bottom", "hide", "remove", "now playing") {
+                    val on = pick("show_mini_player") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.MusicNote,
+                        title = "Mini player",
+                        subtitle = "The now-playing bar above the tabs. Turn it off to hide it",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_mini_player", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("show_mini_player", if (on) 0 else 1) },
+                    )
+                }
+                row("Glass bar size", "glass", "tab bar", "mini player") {
+                    val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
+                    SliderRow(
+                        icon = Icons.Rounded.CropFree,
+                        title = "Glass bar size",
+                        subtitle = "The tab bar and mini player at the bottom",
+                        value = "${(glassBarScale * 100).roundToInt()}%",
+                        sliderValue = glassBarScale,
+                        onSliderValue = { AppSettings.setGlassBarScale((it * 20).roundToInt() / 20f) },
+                        valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
+                        steps = 9,
+                    )
+                }
+            }
+            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Glass") {
                 row("Glass style", "glass", "liquid", "frost", "frosted", "dark", "clear", "blur", "bar", "nav") {
                     SettingsRow(
                         icon = Icons.Rounded.Contrast,
@@ -1178,7 +1205,7 @@ fun SettingsScreen(
                     GlassStylePicker(selected = pick("glass_style"), onSelect = { AppSettings.setCustom("glass_style", it) })
                 }
             }
-            SearchableSettingsGroup(search, header = "Colour") {
+            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Colour") {
                 row("Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
@@ -1213,7 +1240,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = "Home screen") {
+            if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home screen") {
                 listOf(
                     Triple("show_greeting", "Greeting", "Good morning and your name at the top"),
                     Triple("show_picks", "Morning picks", "Big album covers picked for you"),
@@ -1221,7 +1248,6 @@ fun SettingsScreen(
                     Triple("show_moods", "Find your mood", "Mood and activity tiles"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
                     Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
-                    Triple("show_year", "Your year in music", "Minutes, top artist and a chart of your year"),
                 ).forEach { (name, title, sub) ->
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1
@@ -1253,7 +1279,17 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = "Your year in music") {
+            if (shows(SettingsCategory.YEAR_CARD)) SearchableSettingsGroup(search, header = "Your year in music") {
+                row("Show year card", "year", "show", "hide", "rewind") {
+                    val on = pick("show_year") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.History,
+                        title = "Show on Home",
+                        subtitle = "Minutes, top artist and a chart of your year",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_year", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("show_year", if (on) 0 else 1) },
+                    )
+                }
                 row("Year card", "year", "card", "style", "prism", "rewind") {
                     SettingsRow(icon = Icons.Rounded.GridView, title = "Card style", subtitle = "How your year looks on Home")
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
@@ -1272,7 +1308,7 @@ fun SettingsScreen(
                     YearColourDots(selected = pick("year_colors"), onSelect = { AppSettings.setCustom("year_colors", it) })
                 }
             }
-            SearchableSettingsGroup(search, header = "AI mixes") {
+            if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI mixes") {
                 row("Song Mix length", "mix", "songs", "length", "ai") {
                     SettingsRow(icon = Icons.Rounded.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
                     SegmentedControl(
@@ -1292,7 +1328,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = "Album covers") {
+            if (shows(SettingsCategory.COVERS_LYRICS)) SearchableSettingsGroup(search, header = "Album covers") {
                 row("Cover corners", "corners", "round", "square", "covers") {
                     SettingsRow(icon = Icons.Rounded.RoundedCorner, title = "Cover corners", subtitle = "The shape of album art on Home")
                     SegmentedControl(
@@ -1303,7 +1339,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = "Lyrics") {
+            if (shows(SettingsCategory.COVERS_LYRICS)) SearchableSettingsGroup(search, header = "Lyrics") {
                 row("Lyrics size", "lyrics", "text", "size", "big") {
                     SettingsRow(icon = Icons.Rounded.FormatSize, title = "Lyrics size")
                     SegmentedControl(
@@ -1352,7 +1388,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = "Size & text") {
+            if (shows(SettingsCategory.SIZE_TEXT)) SearchableSettingsGroup(search, header = "Size & text") {
                 row("Screen size", "resize", "zoom", "scale") {
                     val uiScale by AppSettings.uiScale.collectAsStateWithLifecycle()
                     SliderRow(
@@ -1362,19 +1398,6 @@ fun SettingsScreen(
                         value = "${(uiScale * 100).roundToInt()}%",
                         sliderValue = uiScale,
                         onSliderValue = { AppSettings.setUiScale((it * 20).roundToInt() / 20f) },
-                        valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
-                        steps = 9,
-                    )
-                }
-                row("Glass bar size", "glass", "tab bar", "mini player") {
-                    val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
-                    SliderRow(
-                        icon = Icons.Rounded.CropFree,
-                        title = "Glass bar size",
-                        subtitle = "The tab bar and mini player at the bottom",
-                        value = "${(glassBarScale * 100).roundToInt()}%",
-                        sliderValue = glassBarScale,
-                        onSliderValue = { AppSettings.setGlassBarScale((it * 20).roundToInt() / 20f) },
                         valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
                         steps = 9,
                     )
@@ -3182,11 +3205,16 @@ internal fun SettingsRow(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(ICON_SIZE + 12.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(ICON_SIZE + 14.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(settingsTileColor(title)),
             ) {
-                HeavyIcon(icon, Modifier.size(ICON_SIZE - 2.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(ICON_SIZE),
+                )
             }
         }
         Spacer(Modifier.width(ICON_GAP - 4.dp))
@@ -3445,7 +3473,13 @@ internal fun SegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
-    CUSTOMIZE(R.string.customize),
+    THEMES(R.string.customize),
+    GLASS(R.string.customize),
+    HOME_SCREEN(R.string.customize),
+    YEAR_CARD(R.string.customize),
+    SONG_MIX(R.string.customize),
+    COVERS_LYRICS(R.string.customize),
+    SIZE_TEXT(R.string.customize),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
@@ -3461,7 +3495,13 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     // Audiomix: bold, filled icons of its own.
     val icon: ImageVector
         get() = when (this) {
-            CUSTOMIZE -> androidx.compose.material.icons.Icons.Rounded.AutoAwesome
+            THEMES -> androidx.compose.material.icons.Icons.Rounded.Palette
+            GLASS -> androidx.compose.material.icons.Icons.Rounded.Waves
+            HOME_SCREEN -> androidx.compose.material.icons.Icons.Rounded.Home
+            YEAR_CARD -> androidx.compose.material.icons.Icons.Rounded.History
+            SONG_MIX -> androidx.compose.material.icons.Icons.Rounded.AutoAwesome
+            COVERS_LYRICS -> androidx.compose.material.icons.Icons.Rounded.Album
+            SIZE_TEXT -> androidx.compose.material.icons.Icons.Rounded.ZoomIn
             DOWNLOADS -> androidx.compose.material.icons.Icons.Rounded.DownloadForOffline
             PLAYBACK -> androidx.compose.material.icons.Icons.Rounded.GraphicEq
             CONTENT_PREFERENCES -> androidx.compose.material.icons.Icons.Rounded.VideoLibrary
@@ -3477,7 +3517,13 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     /** Audiomix: the name shown for this menu. */
     val label: String
         get() = when (this) {
-            CUSTOMIZE -> "Make It Yours"
+            THEMES -> "Themes & Colour"
+            GLASS -> "Glass & Player"
+            HOME_SCREEN -> "Home Screen"
+            YEAR_CARD -> "Year in Music"
+            SONG_MIX -> "Song Mix"
+            COVERS_LYRICS -> "Covers & Lyrics"
+            SIZE_TEXT -> "Size & Font"
             DOWNLOADS -> "Offline"
             PLAYBACK -> "Sound & Playback"
             CONTENT_PREFERENCES -> "Music & Videos"
@@ -3510,9 +3556,10 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     AudiomixSettingsHeader()
     val groups = listOf(
         "Listen" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.DOWNLOADS),
-        "Style" to listOf(SettingsCategory.CUSTOMIZE, SettingsCategory.APPEARANCE, SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE),
+        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.GLASS, SettingsCategory.SIZE_TEXT, SettingsCategory.APPEARANCE),
+        "Home & Mixes" to listOf(SettingsCategory.HOME_SCREEN, SettingsCategory.YEAR_CARD, SettingsCategory.SONG_MIX, SettingsCategory.COVERS_LYRICS),
         "Library" to listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.YOUR_DATA),
-        "More" to listOf(SettingsCategory.MISCELLANEOUS),
+        "More" to listOf(SettingsCategory.PERFORMANCE, SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
     )
     groups.forEach { (title, categories) ->
         SettingsGroup(header = title) {
@@ -3556,7 +3603,13 @@ private fun AudiomixSettingsHeader() {
 
 private val SettingsCategory.tint: Color
     get() = when (this) {
-        SettingsCategory.CUSTOMIZE -> Color(0xFFFF4F79)
+        SettingsCategory.THEMES -> Color(0xFFFF4F79)
+        SettingsCategory.GLASS -> Color(0xFF32ADE6)
+        SettingsCategory.HOME_SCREEN -> Color(0xFFFF9500)
+        SettingsCategory.YEAR_CARD -> Color(0xFF2EAF6A)
+        SettingsCategory.SONG_MIX -> Color(0xFF8B5CF6)
+        SettingsCategory.COVERS_LYRICS -> Color(0xFFFF6B4A)
+        SettingsCategory.SIZE_TEXT -> Color(0xFF64748B)
         SettingsCategory.PLAYBACK -> Color(0xFFFF2D6F)
         SettingsCategory.CONTENT_PREFERENCES -> Color(0xFFFF7A3D)
         SettingsCategory.DOWNLOADS -> Color(0xFF34C759)
@@ -3571,7 +3624,13 @@ private val SettingsCategory.tint: Color
 
 private val SettingsCategory.blurb: String
     get() = when (this) {
-        SettingsCategory.CUSTOMIZE -> "Themes, Home, AI mixes, covers and lyrics"
+        SettingsCategory.THEMES -> "One-tap themes, accent colour and backgrounds"
+        SettingsCategory.GLASS -> "Glass style, mini player and bar size"
+        SettingsCategory.HOME_SCREEN -> "Sections, picks size and song lists"
+        SettingsCategory.YEAR_CARD -> "Your year card: style, chart and colours"
+        SettingsCategory.SONG_MIX -> "AI mix length and discovery"
+        SettingsCategory.COVERS_LYRICS -> "Cover corners and lyrics look"
+        SettingsCategory.SIZE_TEXT -> "Screen size and font"
         SettingsCategory.PLAYBACK -> "Automix, crossfade, sound and quality"
         SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
         SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
@@ -3596,11 +3655,16 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(category.tint),
         ) {
-            HeavyIcon(category.icon, Modifier.size(22.dp))
+            Icon(
+                imageVector = category.icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -3624,22 +3688,6 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp),
         )
-    }
-}
-
-/** Audiomix: a white glyph drawn a touch thicker — the same icon stacked a hair apart. */
-@Composable
-private fun HeavyIcon(icon: ImageVector, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        val d = 0.55.dp
-        listOf(-d to 0.dp, d to 0.dp, 0.dp to -d, 0.dp to d, 0.dp to 0.dp).forEach { (x, y) ->
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.matchParentSize().offset(x = x, y = y),
-            )
-        }
     }
 }
 
@@ -3945,7 +3993,7 @@ private fun settingsTileColor(title: String): Color =
 /** Audiomix: the year card's looks, as little previews to tap. */
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact")
+    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget")
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val fills = listOf(
         listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
@@ -3954,6 +4002,7 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(Color(0xFF101014), Color(0xFF2A2A34)),
         listOf(surface.copy(alpha = 0.5f), Color.White.copy(alpha = 0.3f)),
         listOf(Color(0xFFFF7A5C).copy(alpha = 0.3f), Color(0xFFFF2A86).copy(alpha = 0.12f)),
+        listOf(Color.White.copy(alpha = 0.85f), Color(0xFFFF7A5C).copy(alpha = 0.35f)),
     )
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -3964,7 +4013,7 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
-                        .size(width = 78.dp, height = if (i == 5) 36.dp else 54.dp)
+                        .size(width = 78.dp, height = if (i >= 5) 36.dp else 54.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
                         .border(

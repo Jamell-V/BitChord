@@ -4544,6 +4544,9 @@ private fun BitChordApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                // Audiomix: Settings → Glass & Player → Mini player can hide the bottom player.
+                val showMiniPlayer by com.music.bitchord.ui.Customize.showMiniPlayer.collectAsStateWithLifecycle()
+                val miniSong = player.song.takeIf { showMiniPlayer == 1 }
                 // Audiomix: Settings → Glass bar size scales the tab bar and mini player.
                 val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
                 val barBaseDensity = LocalDensity.current
@@ -4567,7 +4570,7 @@ private fun BitChordApp(
                         selectedIndex = navSelected,
                         onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
                         scrollConnection = navBarScroll,
-                        song = player.song,
+                        song = miniSong,
                         isPlaying = player.isPlaying,
                         isLoading = playPauseBusy,
                         animationsActive = !showNowPlaying,
@@ -4604,7 +4607,7 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    player.song?.let { song ->
+                    miniSong?.let { song ->
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
