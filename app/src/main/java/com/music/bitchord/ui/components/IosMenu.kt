@@ -194,9 +194,25 @@ fun Modifier.iosMenuPanel(
     } else {
         shadowed.clip(IosMenuShape).background(fill)
     }
+    // Audiomix: a soft wash of the accent down from the top and a glassy rim
+    // that is bright on the top edge, so the panel reads as a lit pane of glass.
+    val accent = MaterialTheme.colorScheme.primary
+    val lit = if (colors.dark) 0.30f else 0.95f
     return surface
         .clip(IosMenuShape)
-        .border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape)
+        .background(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(accent.copy(alpha = if (colors.dark) 0.16f else 0.12f), Color.Transparent),
+            ),
+        )
+        .border(
+            if (rimOverride != null) 0.5.dp else 1.dp,
+            rimOverride?.let { androidx.compose.ui.graphics.SolidColor(it) }
+                ?: androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = lit), accent.copy(alpha = 0.28f), Color.White.copy(alpha = lit * 0.45f)),
+                ),
+            IosMenuShape,
+        )
 }
 
 /** The shadow the menu panel casts. */
@@ -359,25 +375,33 @@ fun IosMenuRow(
             .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+        val chip = MaterialTheme.colorScheme.primary
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(if (icon != null) chip.copy(alpha = 0.14f * alpha) else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = (iconTint ?: foreground).let { it.copy(alpha = it.alpha * alpha) },
-                    modifier = Modifier.size(21.dp),
+                    tint = (iconTint ?: chip).let { it.copy(alpha = it.alpha * alpha) },
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = label,
                 color = foreground.copy(alpha = foreground.alpha * alpha),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     lineHeight = 21.sp,
-                    letterSpacing = (-0.3).sp,
+                    letterSpacing = (-0.2).sp,
+                    fontWeight = FontWeight.SemiBold,
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

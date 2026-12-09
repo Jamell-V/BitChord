@@ -170,6 +170,9 @@ fun SongActionsMenu(
      * except the player, where "this track" means something.
      */
     onCopyLog: (() -> Unit)? = null,
+    /** Audiomix AI DJ: start or stop; null hides the row. */
+    onAiDj: (() -> Unit)? = null,
+    aiDjOn: Boolean = false,
     /** Opens the timing control offered only by the main player's menu. */
     onLyricsOffset: (() -> Unit)? = null,
     /**
@@ -386,7 +389,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onAiDj != null) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -398,6 +401,15 @@ fun SongActionsMenu(
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
+            onAiDj?.let {
+                ActionRow(
+                    icon = SfIcons.AutoAwesome,
+                    label = if (aiDjOn) "Stop AI DJ" else "AI DJ",
+                    description = if (aiDjOn) "Playing the best 40 seconds of new songs" else "Best 40 seconds of new songs, picked for you",
+                    accent = palette.accent,
+                    onClick = it,
+                )
+            }
             onAutomixOverview?.let {
                 ActionRow(
                     icon = SfIcons.GraphicEq,
@@ -416,10 +428,6 @@ fun SongActionsMenu(
                     accent = palette.accent,
                     onClick = it,
                 )
-            }
-            // Last: the one row here nobody reaches for by accident.
-            onCopyLog?.let {
-                ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
             }
         }
     }

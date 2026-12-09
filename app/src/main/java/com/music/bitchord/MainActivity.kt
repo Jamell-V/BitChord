@@ -1915,6 +1915,88 @@ private fun BitChordApp(
         }
     }
 
+    // ---- Audiomix AI DJ: 40 seconds of the best part of each new song, then the next ----
+    var djOn by remember { mutableStateOf(false) }
+    var djBuilding by remember { mutableStateOf(false) }
+    var djIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val djPlayed = remember { mutableSetOf<String>() }
+    val stopDj: () -> Unit = { djOn = false }
+    val startDj: () -> Unit = startDj@{
+        if (djBuilding) return@startDj
+        djBuilding = true
+        Toast.makeText(context, "AI DJ is finding the best new songs for you\u2026", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val shelves = (visibleHomeState as? UiState.Success)?.data.orEmpty()
+            val accountSongs = shelves.flatMap { shelf ->
+                shelf.items.mapNotNull { item ->
+                    item.videoId?.let { id ->
+                        Song(
+                            videoId = id,
+                            title = item.title,
+                            artist = InnertubeParser.artistFromSubtitle(item.subtitle),
+                            thumbnailUrl = item.thumbnailUrl,
+                            isVideo = item.isVideo,
+                        )
+                    }
+                }
+            }
+            val accountHeard = shelves
+                .filter { it.title.contains("listen again", true) || it.title.contains("recent", true) }
+                .flatMap { sh -> sh.items.mapNotNull { it.videoId } }
+                .toSet()
+            val likedNow = (libraryState as? UiState.Success)?.data?.likedSongs.orEmpty()
+            com.music.bitchord.data.stats.SmartMix.buildDj(accountSongs, accountHeard + djPlayed, likedNow)
+                .onSuccess { songs ->
+                    if (songs.isEmpty()) {
+                        Toast.makeText(context, "No new songs found right now. Try again in a moment.", Toast.LENGTH_LONG).show()
+                    } else {
+                        djIds = songs.map { it.videoId }.toSet()
+                        playAiQueue(songs, 0)
+                        djOn = true
+                    }
+                }
+                .onFailure { e ->
+                    val msg = if (e is com.music.bitchord.data.stats.SmartMix.NoHistory) {
+                        "Play a few songs first. AI DJ learns your taste from what you listen to."
+                    } else {
+                        "AI DJ couldn't start. Check your internet and try again."
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }
+            djBuilding = false
+        }
+    }
+    LaunchedEffect(djOn, player.song?.videoId) {
+        if (!djOn) return@LaunchedEffect
+        val song = player.song ?: return@LaunchedEffect
+        val c = controller ?: return@LaunchedEffect
+        if (song.videoId !in djIds) {
+            // The queue may still be loading; if something else is really playing, the DJ steps aside.
+            delay(3000)
+            if (player.song?.videoId !in djIds) djOn = false
+            return@LaunchedEffect
+        }
+        djPlayed += song.videoId
+        val start = kotlinx.coroutines.withTimeoutOrNull(4000) {
+            com.music.bitchord.ui.replay.year.BestParts.startFor(context, song).startMs
+        } ?: 0L
+        val dur = player.durationMs.takeIf { it > 0 } ?: c.duration.takeIf { it > 0 }
+        var from = start
+        if (dur != null && from + 40_000 > dur) from = (dur - 40_000).coerceAtLeast(0L)
+        if (from > 3000L) c.seekTo(from)
+        val end = from + 40_000
+        while (true) {
+            delay(400)
+            if (c.currentPosition >= end) break
+        }
+        if (c.hasNextMediaItem()) {
+            c.seekToNextMediaItem()
+        } else {
+            djOn = false
+            startDj()
+        }
+    }
+
     /**
      * A Top Picks card: opens the release, or starts the station behind it.
      *
@@ -3742,6 +3824,9 @@ private fun BitChordApp(
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 yearInMusic = yearInMusic,
                                 onYearClick = { navigator.push(AppRoute.Replay) },
+                                onAiDj = { if (djOn) stopDj() else startDj() },
+                                aiDjOn = djOn,
+                                aiDjBusy = djBuilding,
                                 yearPlayer = com.music.bitchord.ui.YearPlayerControls(
                                     progress = {
                                         val d = player.durationMs
@@ -5025,6 +5110,12 @@ private fun BitChordApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
+                onAiDj = if (fromPlayer && !fromQueue) {
+                    { songActions = null; if (djOn) stopDj() else startDj() }
+                } else {
+                    null
+                },
+                aiDjOn = djOn,
                 onCopyLog = if (fromPlayer && !fromQueue) {
                     {
                         songActions = null

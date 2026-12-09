@@ -181,6 +181,9 @@ fun HomeScreen(
     yearInMusic: com.music.bitchord.ui.YearInMusic? = null,
     onYearClick: (() -> Unit)? = null,
     yearPlayer: com.music.bitchord.ui.YearPlayerControls? = null,
+    onAiDj: (() -> Unit)? = null,
+    aiDjOn: Boolean = false,
+    aiDjBusy: Boolean = false,
 ) {
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
@@ -229,6 +232,9 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
+            if (onAiDj != null) {
+                item(key = "ai-dj") { AiDjCard(aiDjOn, aiDjBusy, onAiDj) }
+            }
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer) }
             }
@@ -1665,6 +1671,52 @@ private fun YearProgressBar(style: Int, progress: (() -> Float)?, p1: Color, p2:
                 drawCircle(Color.White, 9f, androidx.compose.ui.geometry.Offset((w * f).coerceIn(9f, w - 9f), cy))
                 drawCircle(p1, 9f, androidx.compose.ui.geometry.Offset((w * f).coerceIn(9f, w - 9f), cy), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
             }
+        }
+    }
+}
+
+
+/** Audiomix: the AI DJ card on Home — start or stop the 40-second best-parts mix. */
+@Composable
+private fun AiDjCard(on: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent.copy(alpha = 0.30f), accent.copy(alpha = 0.10f))))
+            .border(1.dp, accent.copy(alpha = 0.35f), shape)
+            .clickable(enabled = !busy, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                "AI DJ",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                if (on) "Playing the best 40 seconds of new songs" else "The best 40 seconds of new songs, one per artist, picked from your taste",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.clip(CircleShape).background(accent).padding(horizontal = 18.dp, vertical = 10.dp),
+        ) {
+            Text(
+                if (busy) "\u2026" else if (on) "Stop" else "Start",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = Color.White,
+            )
         }
     }
 }

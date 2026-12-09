@@ -86,6 +86,36 @@ object SmartMix {
 
     const val PICKS_NAME = "Picks"
 
+    const val DJ_NAME = "AI DJ"
+
+    /**
+     * Audiomix AI DJ: the single best new song of each artist the listener's
+     * taste points to, best artist first. "New" means never played on this
+     * phone or the account and not in the liked songs — [liked] are used to
+     * learn taste and then left out, like everything already heard.
+     */
+    suspend fun buildDj(
+        account: List<Song>,
+        accountHeard: Set<String>,
+        liked: List<Song>,
+        limit: Int = 30,
+    ): Result<List<Song>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val likedIds = liked.map { it.videoId }.toSet()
+            val (_, ranked) = compute(
+                limit = limit * 4,
+                account = (account + liked).distinctBy { it.videoId },
+                accountHeard = accountHeard + likedIds,
+            )
+            val likedKeys = liked.map(::songKey).toHashSet()
+            ranked
+                .filter { it.videoId !in likedIds && songKey(it) !in likedKeys }
+                .distinctBy { TasteMemory.artistKey(it) ?: it.videoId }
+                .take(limit)
+                .map { it.copy(radioName = DJ_NAME, playbackSource = DJ_NAME) }
+        }
+    }
+
     suspend fun build(limit: Int = 50): Result<List<Song>> = withContext(Dispatchers.IO) {
         runCatching {
             spreadArtists(compute(limit).second).map { it.copy(radioName = NAME, playbackSource = NAME) }
