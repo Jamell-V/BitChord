@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.screens
 
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -102,8 +103,9 @@ private fun WavePreviewLine(text: String, style: Int, on: Boolean) {
     val step = when (style) { 8 -> 0.8f; 9 -> 0.5f; 10 -> 0.55f; else -> 0.7f }
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
     val phase by transition.animateFloat(
-        0f, (2.0 * Math.PI).toFloat(),
-        androidx.compose.animation.core.infiniteRepeatable(
+        initialValue = 0f,
+        targetValue = (2.0 * Math.PI).toFloat(),
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(
             androidx.compose.animation.core.tween(period, easing = androidx.compose.animation.core.LinearEasing),
         ),
         label = "wp",
