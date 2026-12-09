@@ -229,7 +229,17 @@ internal fun PlayerScrubber(
     onScrubFinished: () -> Unit,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shown = shown()
+    val fullShown = shown()
+    // Audiomix AI DJ: the bar and times follow the 40-second window being played.
+    val djStart by com.music.bitchord.ui.AiDjSegment.startMs.collectAsStateWithLifecycle()
+    val seg = djStart?.takeIf { durationMs > 0L }
+    val segElapsed = if (seg != null) ((fullShown * durationMs) - seg).toLong().coerceIn(0L, com.music.bitchord.ui.AiDjSegment.LENGTH_MS) else 0L
+    val shown = if (seg != null) segElapsed.toFloat() / com.music.bitchord.ui.AiDjSegment.LENGTH_MS else fullShown
+    val onScrub: (Float) -> Unit = if (seg != null) {
+        { f -> onScrub(((seg + f * com.music.bitchord.ui.AiDjSegment.LENGTH_MS) / durationMs).coerceIn(0f, 1f)) }
+    } else {
+        onScrub
+    }
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
     val totalDuration = durationMs.takeIf { it > 0L }
     // Held as a State and read only inside the bar's draw: the blend republishes
@@ -273,12 +283,14 @@ internal fun PlayerScrubber(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatTime((shown * durationMs).toLong()),
+                    text = if (seg != null) formatTime(segElapsed) else formatTime((shown * durationMs).toLong()),
                     style = MaterialTheme.typography.labelMedium,
                     color = timeColor,
                 )
                 Text(
-                    text = if (showTotalDuration && totalDuration != null) {
+                    text = if (seg != null) {
+                        formatTime(com.music.bitchord.ui.AiDjSegment.LENGTH_MS)
+                    } else if (showTotalDuration && totalDuration != null) {
                         formatTime(totalDuration)
                     } else {
                         "-" + formatTime(durationMs - (shown * durationMs).toLong())

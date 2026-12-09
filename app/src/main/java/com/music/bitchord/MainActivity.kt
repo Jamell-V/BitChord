@@ -1956,6 +1956,17 @@ private fun BitChordApp(
                         Toast.makeText(context, "No new songs found right now. Try again in a moment.", Toast.LENGTH_LONG).show()
                     } else {
                         djIds = songs.map { it.videoId }.toSet()
+                        // Find the first song's best part before it starts, so it opens right on it.
+                        kotlinx.coroutines.withTimeoutOrNull(4000) {
+                            com.music.bitchord.ui.replay.year.BestParts.startFor(context, songs.first())
+                        }
+                        scope.launch(Dispatchers.IO) {
+                            songs.drop(1).forEach { s ->
+                                kotlinx.coroutines.withTimeoutOrNull(6000) {
+                                    com.music.bitchord.ui.replay.year.BestParts.startFor(context, s)
+                                }
+                            }
+                        }
                         playAiQueue(songs, 0)
                         djOn = true
                     }
@@ -1970,6 +1981,9 @@ private fun BitChordApp(
                 }
             djBuilding = false
         }
+    }
+    LaunchedEffect(djOn) {
+        if (!djOn) com.music.bitchord.ui.AiDjSegment.startMs.value = null
     }
     LaunchedEffect(djOn, player.song?.videoId) {
         if (!djOn) return@LaunchedEffect
@@ -1988,8 +2002,10 @@ private fun BitChordApp(
         val dur = player.durationMs.takeIf { it > 0 } ?: c.duration.takeIf { it > 0 }
         var from = start
         if (dur != null && from + 40_000 > dur) from = (dur - 40_000).coerceAtLeast(0L)
-        if (from > 3000L) c.seekTo(from)
-        val end = from + 40_000
+        val segStart = if (from > 3000L) from else 0L
+        com.music.bitchord.ui.AiDjSegment.startMs.value = segStart
+        if (segStart > 0L) c.seekTo(segStart)
+        val end = segStart + 40_000
         while (true) {
             delay(400)
             if (c.currentPosition >= end) break
@@ -1998,6 +2014,7 @@ private fun BitChordApp(
             c.seekToNextMediaItem()
         } else {
             djOn = false
+            com.music.bitchord.ui.AiDjSegment.startMs.value = null
             startDj()
         }
     }
@@ -3840,7 +3857,20 @@ private fun BitChordApp(
                                 yearPlayer = com.music.bitchord.ui.YearPlayerControls(
                                     progress = {
                                         val d = player.durationMs
-                                        if (d > 0) (player.position.positionMs.toFloat() / d) else 0f
+                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
+                                        if (d <= 0) 0f
+                                        else if (seg != null) ((player.position.positionMs - seg).toFloat() / com.music.bitchord.ui.AiDjSegment.LENGTH_MS).coerceIn(0f, 1f)
+                                        else player.position.positionMs.toFloat() / d
+                                    },
+                                    elapsedLabel = {
+                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
+                                        val ms = if (seg != null) (player.position.positionMs - seg).coerceIn(0L, com.music.bitchord.ui.AiDjSegment.LENGTH_MS) else player.position.positionMs
+                                        "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
+                                    },
+                                    endLabel = {
+                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
+                                        val ms = if (seg != null) com.music.bitchord.ui.AiDjSegment.LENGTH_MS else player.durationMs
+                                        "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
                                     },
                                     onPlayPause = { togglePlayPause() },
                                     onNext = { controller?.seekToNextMediaItem() },

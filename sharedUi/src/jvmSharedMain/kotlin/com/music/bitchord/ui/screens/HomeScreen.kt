@@ -1579,6 +1579,12 @@ private fun YearWidgetCard(
         if (progressStyle != 4) {
             Spacer(Modifier.height(16.dp))
             YearProgressBar(progressStyle, player?.progress, accent)
+            if (player != null) {
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(player.elapsedLabel(), style = MaterialTheme.typography.labelMedium, color = sub)
+                    Text(player.endLabel(), style = MaterialTheme.typography.labelMedium, color = sub)
+                }
+            }
         }
     }
     val controls: @Composable () -> Unit = {
@@ -1656,27 +1662,24 @@ private fun YearWidgetCard(
             )
             .clickable { if (song != null) onOpenPlayer() else onReplay() },
     ) {
-        // The fade: the cover, enlarged, blurred and slowly drifting, melting
-        // into the page colour from the left and the bottom — no square, no edge.
+        // The cover at the top exactly as the player shows it, melting into the
+        // page colour as it comes down — no square edge, no box.
         Box(Modifier.matchParentSize().background(base)) {
             if (coverUrl != null) {
                 AsyncImage(
                     model = coverUrl,
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                        androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.45f) },
-                    ),
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f),
                     modifier = Modifier
                         .matchParentSize()
                         .graphicsLayer {
-                            scaleX = zoom; scaleY = zoom
-                            translationX = (drift - 0.5f) * 40f
-                        }
-                        .blur(26.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+                            val z = 1f + 0.05f * drift
+                            scaleX = z; scaleY = z
+                        },
                 )
             }
-            // The colours drifting over it.
+            // The colours drifting over it, faintly.
             Box(
                 Modifier.matchParentSize().drawBehind {
                     val f = if (fade == 0) drift else 0f
@@ -1686,45 +1689,29 @@ private fun YearWidgetCard(
                     val c2 = androidx.compose.ui.graphics.lerp(a2, p1, f)
                     drawRect(
                         androidx.compose.ui.graphics.Brush.linearGradient(
-                            colors = listOf(c1.copy(alpha = if (coverUrl != null) 0.30f else 0.70f), c2.copy(alpha = if (coverUrl != null) 0.12f else 0.40f)),
+                            colors = listOf(c1.copy(alpha = if (coverUrl != null) 0.16f else 0.70f), c2.copy(alpha = if (coverUrl != null) 0.06f else 0.40f)),
                             start = androidx.compose.ui.geometry.Offset(size.width * f, 0f),
                             end = androidx.compose.ui.geometry.Offset(size.width * (1f - f), size.height),
                         ),
                     )
                 },
             )
-            // Left to right: page colour (for the words) melting into the cover.
-            Box(
-                Modifier.matchParentSize().background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        0f to base.copy(alpha = 0.90f),
-                        0.45f to base.copy(alpha = 0.55f),
-                        1f to base.copy(alpha = 0.04f),
-                    ),
-                ),
-            )
-            // Top and bottom melt into the page too.
+            // Top to bottom: the cover clear, then melting into the page colour.
             Box(
                 Modifier.matchParentSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to base.copy(alpha = 0.55f),
-                        0.28f to Color.Transparent,
-                        0.62f to Color.Transparent,
-                        1f to base.copy(alpha = 0.92f),
+                        0f to Color.Transparent,
+                        0.30f to Color.Transparent,
+                        0.52f to base.copy(alpha = 0.38f),
+                        0.72f to base.copy(alpha = 0.80f),
+                        0.90f to base.copy(alpha = 0.96f),
+                        1f to base,
                     ),
                 ),
             )
         }
         Column(Modifier.padding(22.dp)) {
-            Text(
-                "REWIND ${data.year} \u00B7 %,d minutes  \u203A".format(data.minutes),
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReplay),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                color = sub,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(120.dp))
             if (pos == 0) {
                 info(); bar(); controls()
             } else {

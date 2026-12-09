@@ -165,10 +165,23 @@ data class YearInMusic(
     val months: List<Long>,
 )
 
+/**
+ * Audiomix AI DJ: while it is on, [startMs] is where the 40-second window of the
+ * current song begins, and the player's progress bar and times follow that
+ * window instead of the whole song. Null when the DJ is off.
+ */
+object AiDjSegment {
+    const val LENGTH_MS = 40_000L
+    val startMs = MutableStateFlow<Long?>(null)
+}
+
 /** Audiomix: what the Widget year card needs to act as a mini player. */
 class YearPlayerControls(
     /** 0..1 along the current song, read while drawing so it never recomposes Home. */
     val progress: () -> Float,
+    /** Seconds played shown under the bar, and the end label ("0:40" for the DJ). */
+    val elapsedLabel: () -> String = { "" },
+    val endLabel: () -> String = { "" },
     val onPlayPause: () -> Unit,
     val onNext: () -> Unit,
     val onPrevious: () -> Unit,
