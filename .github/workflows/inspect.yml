@@ -1,0 +1,22 @@
+name: Inspect libs
+on:
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    - name: Download and list libv2ray
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p w && cd w
+        gh release view --repo 2dust/AndroidLibXrayLite --json tagName,assets --jq '.tagName, (.assets[]|[.name,.size]|@tsv)'
+        gh release download --repo 2dust/AndroidLibXrayLite --pattern '*.aar' || true
+        ls -la
+        for f in *.aar; do unzip -o -q "$f" -d x; done
+        ls x x/jni 2>/dev/null
+        javap -public -cp x/classes.jar $(unzip -Z1 x/classes.jar | grep '\.class$' | grep -v '\$' | sed 's/\.class$//;s#/#.#g' | grep -E 'libv2ray|go/Seq' | head -30)
