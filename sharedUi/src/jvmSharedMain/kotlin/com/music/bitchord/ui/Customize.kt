@@ -98,6 +98,13 @@ object Customize {
     /** Widget card fade: 0 changing colours, 1 accent, 2 still. */
     val widgetFade = MutableStateFlow(0)
 
+    /** AI DJ mixing: fade length in tenths of a second (8 = 0.8s). */
+    val djFade = MutableStateFlow(8)
+
+    /** Soft drifting peach background (1) and a light fall of soft dots (1). */
+    val softBackground = MutableStateFlow(1)
+    val fallingDots = MutableStateFlow(1)
+
     /** Widget card size: height in dp, width as a percent of the page, corner radius in dp. */
     val widgetHeight = MutableStateFlow(430)
     val widgetWidth = MutableStateFlow(100)
@@ -140,6 +147,9 @@ object Customize {
         "widget_pos" to widgetPos,
         "widget_align" to widgetAlign,
         "widget_fade" to widgetFade,
+        "dj_fade" to djFade,
+        "soft_background" to softBackground,
+        "falling_dots" to fallingDots,
         "widget_height" to widgetHeight,
         "widget_width" to widgetWidth,
         "widget_corner" to widgetCorner,
@@ -189,6 +199,9 @@ class YearPlayerControls(
     val progress: () -> Float,
     /** Seconds played shown under the bar, and the end label ("0:40" for the DJ). */
     val elapsedLabel: () -> String = { "" },
+    /** The heart: whether the playing song is liked, and the tap that likes the full song. */
+    val liked: () -> Boolean = { false },
+    val onLike: () -> Unit = {},
     val endLabel: () -> String = { "" },
     val onPlayPause: () -> Unit,
     val onNext: () -> Unit,

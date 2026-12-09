@@ -310,6 +310,7 @@ import com.music.bitchord.ui.components.TranslationLanguageDialog
 import com.music.bitchord.ui.components.LyricsSourcesDialog
 import com.music.bitchord.ui.components.ServerEditorHost
 import com.music.bitchord.ui.components.UpdateAvailableDialog
+import com.music.bitchord.ui.components.ambientWash
 import com.music.bitchord.ui.components.WebDavConflictAlert
 import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -2020,16 +2021,18 @@ private fun BitChordApp(
         c.volume = 0f
         if (segStart > 0L) c.seekTo(segStart)
         val end = segStart + 40_000
-        val fadeMs = 2500L
+        val fadeOutMs = (com.music.bitchord.ui.Customize.djFade.value * 100L).coerceIn(200L, 4000L)
+        // The next song comes in fast — half the fade, and never slower than 0.4s.
+        val fadeInMs = (fadeOutMs / 2).coerceIn(150L, 600L)
         try {
             while (true) {
-                delay(100)
+                delay(40)
                 val p = c.currentPosition
                 if (p >= end) break
-                val inF = ((p - segStart).coerceAtLeast(0L).toFloat() / fadeMs).coerceIn(0f, 1f)
-                val outF = ((end - p).toFloat() / fadeMs).coerceIn(0f, 1f)
+                val inF = ((p - segStart).coerceAtLeast(0L).toFloat() / fadeInMs).coerceIn(0f, 1f)
+                val outF = ((end - p).toFloat() / fadeOutMs).coerceIn(0f, 1f)
                 val v = minOf(inF, outF)
-                c.volume = v * v * (3f - 2f * v)
+                c.volume = kotlin.math.sin(v * Math.PI.toFloat() / 2f)
             }
         } finally {
             if (!djOn) c.volume = 1f
@@ -3210,10 +3213,25 @@ private fun BitChordApp(
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
+    // The year card can be swiped away on Home; keep that choice.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { com.music.bitchord.ui.Customize.showYear.value }
+            .collect { v -> AppSettings.setCustom("show_year", v) }
+    }
+    val washSoft by com.music.bitchord.ui.Customize.softBackground.collectAsStateWithLifecycle()
+    val washFall by com.music.bitchord.ui.Customize.fallingDots.collectAsStateWithLifecycle()
+    val washAccent = MaterialTheme.colorScheme.primary
+    val washPeach = androidx.compose.ui.graphics.lerp(Color(0xFFFFB08F), washAccent, 0.18f)
+    val washRose = androidx.compose.ui.graphics.lerp(Color(0xFFF08AA0), washAccent, 0.25f)
     Box(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .ambientWash(
+                primary = washPeach, secondary = washRose,
+                blobs = washSoft == 1, falling = washFall == 1,
+                animate = !showNowPlaying,
+            )
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -3886,6 +3904,8 @@ private fun BitChordApp(
                                         else if (seg != null) ((player.position.positionMs - seg).toFloat() / com.music.bitchord.ui.AiDjSegment.LENGTH_MS).coerceIn(0f, 1f)
                                         else player.position.positionMs.toFloat() / d
                                     },
+                                    liked = { player.song?.let { likeStatusOf(it) == LikeStatus.LIKE } ?: false },
+                                    onLike = { player.song?.let { toggleLikeOf(it) } },
                                     elapsedLabel = {
                                         val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
                                         val ms = if (seg != null) (player.position.positionMs - seg).coerceIn(0L, com.music.bitchord.ui.AiDjSegment.LENGTH_MS) else player.position.positionMs
@@ -5154,24 +5174,7 @@ private fun BitChordApp(
                 // due to look at it again — [QualityUpgrade.refuseUpgrades]
                 // takes a broken track off the automatic path for the rest
                 // of the session, and `askByHand` is what clears that.
-                onUpgradeQuality = if (fromPlayer &&
-                    (
-                        song.videoId in pinnedToOriginal ||
-                            playingYouTubesOwn(song.videoId, controller)
-                        ) &&
-                    // A track playing off a file the listener saved is not
-                    // playing a stream anything could upgrade — the pin on
-                    // it is only waiting for the day it is streamed again.
-                    song.localUri == null &&
-                    controller?.currentMediaItem?.mediaId == song.videoId
-                ) {
-                    {
-                        controller.upgradeQuality()
-                        songActions = null
-                    }
-                } else {
-                    null
-                },
+                onUpgradeQuality = null,
                 upgradeQualityInProgress = fromPlayer && song.videoId in qualityUpgradesInFlight,
                 onToggleAudioVersion = onToggleVersion,
                 isAudioVersion = menuIsAudioVersion,

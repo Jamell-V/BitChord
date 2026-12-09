@@ -49,6 +49,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -68,6 +74,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -239,7 +246,37 @@ fun HomeScreen(
             }
             val custom = com.music.bitchord.ui.Customize
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
-                item(key = "year-in-music") { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer) }
+                item(key = "year-in-music") {
+                    // Swipe it sideways to put it away; it comes back from Settings.
+                    val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
+                    val swipeScope = rememberCoroutineScope()
+                    var cardWidth by remember { mutableStateOf(1f) }
+                    Box(
+                        Modifier
+                            .onSizeChanged { cardWidth = it.width.toFloat().coerceAtLeast(1f) }
+                            .graphicsLayer {
+                                translationX = swipe.value
+                                alpha = (1f - kotlin.math.abs(swipe.value) / cardWidth).coerceIn(0f, 1f)
+                            }
+                            .pointerInput(Unit) {
+                                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        swipeScope.launch {
+                                            if (kotlin.math.abs(swipe.value) > cardWidth * 0.35f) {
+                                                swipe.animateTo(if (swipe.value > 0) cardWidth else -cardWidth)
+                                                custom.showYear.value = 0
+                                            } else {
+                                                swipe.animateTo(0f)
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = { swipeScope.launch { swipe.animateTo(0f) } },
+                                ) { _, delta -> swipeScope.launch { swipe.snapTo(swipe.value + delta) } }
+                            },
+                    ) {
+                        YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer)
+                    }
+                }
             }
             if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
@@ -1639,6 +1676,21 @@ private fun YearWidgetCard(
                     Modifier.size(52.dp).clip(CircleShape).clickable { player?.onNext?.invoke() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(34.dp)) }
+                if (player != null && song != null) {
+                    Spacer(Modifier.width(14.dp))
+                    val liked = player.liked()
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).clickable { player.onLike() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            null,
+                            tint = if (liked) Color(0xFFE5365A) else ink,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1659,13 +1711,11 @@ private fun YearWidgetCard(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
             .fillMaxWidth(wWidth.coerceIn(60, 100) / 100f)
-            .heightIn(min = wHeight.dp)
+            .height(wHeight.dp)
             .clip(shape)
             .border(
                 1.5.dp,
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.95f), accent.copy(alpha = 0.30f), Color.White.copy(alpha = 0.60f)),
-                ),
+                ink.copy(alpha = 0.22f),
                 shape,
             )
             .clickable { if (song != null) onOpenPlayer() else onReplay() },
@@ -1718,8 +1768,7 @@ private fun YearWidgetCard(
                 ),
             )
         }
-        Column(Modifier.padding(22.dp)) {
-            Spacer(Modifier.height((wHeight * 0.28f).dp))
+        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.Bottom) {
             if (pos == 0) {
                 info(); bar(); controls()
             } else {

@@ -1386,7 +1386,7 @@ fun SettingsScreen(
                         value = "${pick("widget_height")}dp",
                         sliderValue = pick("widget_height").toFloat(),
                         onSliderValue = { AppSettings.setCustom("widget_height", ((it / 10f).roundToInt() * 10)) },
-                        valueRange = 300f..620f,
+                        valueRange = 140f..620f,
                         steps = 0,
                     )
                     SliderRow(
@@ -1405,6 +1405,18 @@ fun SettingsScreen(
                         sliderValue = pick("widget_corner").toFloat(),
                         onSliderValue = { AppSettings.setCustom("widget_corner", it.roundToInt()) },
                         valueRange = 0f..60f,
+                        steps = 0,
+                    )
+                }
+                row("AI DJ mixing", "dj", "mix", "mixing", "fade", "crossfade", "ai") {
+                    SliderRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "AI DJ fade",
+                        subtitle = "How long a snippet fades out. The next one starts quickly.",
+                        value = "%.1fs".format(pick("dj_fade") / 10f),
+                        sliderValue = pick("dj_fade").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("dj_fade", it.roundToInt()) },
+                        valueRange = 2f..40f,
                         steps = 0,
                     )
                 }
@@ -1520,6 +1532,24 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            row("Soft background", "background", "peach", "glow", "drifting", "dial") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Soft drifting background",
+                    subtitle = "Slow peach colours moving behind every page, like Dial",
+                    trailing = { IosSwitch(checked = pick("soft_background") == 1, onCheckedChange = { AppSettings.setCustom("soft_background", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("soft_background", if (pick("soft_background") == 1) 0 else 1) },
+                )
+            }
+            row("Falling dots", "rain", "dots", "particles", "effects", "snow") {
+                SettingsRow(
+                    icon = Icons.Rounded.Palette,
+                    title = "Falling dots",
+                    subtitle = "A light fall of soft dots over the background",
+                    trailing = { IosSwitch(checked = pick("falling_dots") == 1, onCheckedChange = { AppSettings.setCustom("falling_dots", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("falling_dots", if (pick("falling_dots") == 1) 0 else 1) },
+                )
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -3050,8 +3080,8 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 internal val GroupShape = RoundedCornerShape(14.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
-internal val ICON_SIZE = 22.dp
-internal val ICON_GAP = 14.dp
+internal val ICON_SIZE = 28.dp
+internal val ICON_GAP = 16.dp
 
 /** Where a row's text starts — dividers are inset to match, as on iOS. */
 internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
