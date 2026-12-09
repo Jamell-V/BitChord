@@ -185,8 +185,8 @@ fun FloatingBottomBar(
     onActiveTabTap: () -> Unit = {},
 ) {
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
-    if (style == 15) {
-        SpotifyBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
+    if (style == 15 || style == 16) {
+        SpotifyBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap, tidal = style == 16)
     } else if (style >= 3) {
         DesignBottomBar(style - 3, tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
     } else if (style == 2) {

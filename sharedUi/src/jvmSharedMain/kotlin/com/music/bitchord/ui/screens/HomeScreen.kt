@@ -257,7 +257,7 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
-            val homeLayoutMode = if (custom.appLook.value == 1) 4 else homeLayoutState
+            val homeLayoutMode = if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
             if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
@@ -418,7 +418,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
             if (layoutMode == 4) {
-                if (index == 0) {
+                if (index == 0 && com.music.bitchord.ui.Customize.appLook.value == 1) {
                     SpotifyQuickGrid(shelf.items, openItem, onItemLongPress)
                 } else {
                     SpotifyShelf(shelf, openItem, onItemLongPress)

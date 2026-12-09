@@ -132,13 +132,14 @@ internal fun SpotifyShelf(
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)?,
 ) {
+    val tidal = com.music.bitchord.ui.Customize.appLook.value == 3
     Column(Modifier.padding(top = 18.dp)) {
         Text(
-            localizeShelfTitle(shelf.title),
+            localizeShelfTitle(shelf.title) + if (tidal) "  \u203A" else "",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            color = Color.White,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
+            color = if (tidal) Color(0xFF00FFFF) else Color.White,
+            fontSize = if (tidal) 20.sp else 22.sp,
+            fontWeight = if (tidal) FontWeight.Bold else FontWeight.ExtraBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -150,11 +151,11 @@ internal fun SpotifyShelf(
                 val round = item.browseId?.startsWith("UC") == true
                 Column(
                     Modifier
-                        .width(150.dp)
+                        .width(if (tidal) 130.dp else 150.dp)
                         .longPressMenuClickable(onClick = { onItemClick(item) }, onLongClick = onItemLongPress?.let { lp -> { lp(item) } })
                         .contextClick(onItemLongPress?.let { lp -> { lp(item) } }),
                 ) {
-                    SpotCover(item, Modifier.fillMaxWidth(), if (round) CircleShape else RoundedCornerShape(6.dp))
+                    SpotCover(item, Modifier.fillMaxWidth(), if (round) CircleShape else RoundedCornerShape(if (tidal) 2.dp else 6.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(
                         item.title,

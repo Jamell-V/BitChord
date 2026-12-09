@@ -305,17 +305,19 @@ internal fun SpotifyBottomBar(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier,
     onActiveTabTap: () -> Unit,
+    /** Tidal: a flat black bar with a cyan chosen tab. */
+    tidal: Boolean = false,
 ) {
     Row(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000))))
+            .background(if (tidal) Brush.verticalGradient(listOf(Color.Black, Color.Black)) else Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000))))
             .windowInsetsPadding(floatingBarInsets)
             .padding(top = 14.dp, bottom = 6.dp),
     ) {
         tabs.forEachIndexed { i, tab ->
             val on = i == selectedIndex
-            val color = if (on) Color.White else Color(0xFFB3B3B3)
+            val color = if (on) (if (tidal) Color(0xFF00FFFF) else Color.White) else Color(0xFFB3B3B3)
             Column(
                 Modifier
                     .weight(1f)

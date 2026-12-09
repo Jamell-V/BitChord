@@ -386,7 +386,7 @@ fun MiniPlayer(
     // directly below it, so the two shapes are the same family.
     // Audiomix: the Spotify look turns the pill into a rounded card tinted with the cover's colour.
     val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
-    val spotify = spotifyLook == 1
+    val spotify = spotifyLook == 1 || spotifyLook == 3
     val coverTint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
     val shape = if (spotify) RoundedCornerShape(8.dp) else RoundedCornerShape(percent = 50)
     Box(
@@ -409,7 +409,7 @@ fun MiniPlayer(
             .clip(shape)
             .then(
                 if (spotify) {
-                    Modifier.background(androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
+                    Modifier.background(if (spotifyLook == 3) Color(0xFF1C1C1E) else androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
                 } else if (reduceDynamicBlur) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
                 } else {

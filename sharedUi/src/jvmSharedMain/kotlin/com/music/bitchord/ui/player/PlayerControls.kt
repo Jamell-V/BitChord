@@ -77,6 +77,10 @@ import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.CircularProgressIndicator
@@ -673,6 +677,44 @@ internal fun TransportRow(
         active = animationsActive && !isLoading && playVector.root.size > 0 && pauseVector.root.size > 0,
         reduceMotion = reduceAnimation,
     )
+    // Audiomix: the Spotify look draws plain skip glyphs around a white disc.
+    val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+    if (spotifyLook == 1) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Rounded.SkipPrevious,
+                contentDescription = stringResource(Res.string.widget_previous),
+                tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.4f),
+                modifier = Modifier.size(44.dp).clip(CircleShape).clickable(enabled = previousEnabled, onClick = onPrevious),
+            )
+            Box(
+                Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable(onClick = onPlayPause),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(color = Color.Black, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+                } else {
+                    androidx.compose.material3.Icon(
+                        if (isPlaying) androidx.compose.material.icons.Icons.Rounded.Pause else androidx.compose.material.icons.Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                        tint = Color.Black,
+                        modifier = Modifier.size(42.dp),
+                    )
+                }
+            }
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Rounded.SkipNext,
+                contentDescription = stringResource(Res.string.widget_next),
+                tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
+                modifier = Modifier.size(44.dp).clip(CircleShape).clickable(enabled = nextEnabled, onClick = onNext),
+            )
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
