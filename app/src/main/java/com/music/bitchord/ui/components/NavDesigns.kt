@@ -354,14 +354,33 @@ internal class MiniNavLook(
     val light: Boolean,
 )
 
-/** Null for the looks the mini player already has of its own (tray, glass, Spotify, Tidal). */
-internal fun miniNavLook(style: Int): MiniNavLook? = when (style) {
+/** Null for the looks the mini player already has of its own (tray and glass). */
+internal fun miniNavLook(style: Int, surface: Color = Color.White): MiniNavLook? = when (style) {
+    // Tiles: the lifted surface tile, white edge and soft shadow.
     2 -> MiniNavLook(
-        bg = solid(Color(0xFF26262C)),
-        border = solid(Color.White.copy(alpha = 0.10f)),
+        bg = solid(surface),
+        border = solid(Color.White.copy(alpha = 0.9f)),
         borderW = 1f,
         radius = 22,
         shadow = true,
+        light = false,
+    )
+    // Spotify: flat near-black, small corners.
+    15 -> MiniNavLook(
+        bg = solid(Color(0xFF121212)),
+        border = solid(Color.White.copy(alpha = 0.06f)),
+        borderW = 0.5f,
+        radius = 8,
+        shadow = false,
+        light = false,
+    )
+    // Tidal: pure black, with a cyan hairline.
+    16 -> MiniNavLook(
+        bg = solid(Color.Black),
+        border = solid(Color(0xFF00FFFF).copy(alpha = 0.35f)),
+        borderW = 1f,
+        radius = 8,
+        shadow = false,
         light = false,
     )
     in 3..14 -> look(style - 3).let {

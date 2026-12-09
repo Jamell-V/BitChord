@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -1568,16 +1569,19 @@ private fun spiral(path: Path, f: Frame) {
  */
 @Composable
 internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll: () -> Unit) {
-    val rowState = rememberLazyListState()
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.find_your_mood), onShowAll = onShowAll)
-        ShelfRow(
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            state = rowState,
-        ) {
-            items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
-                MoodTile(mood, onClick, Modifier.width(com.music.bitchord.ui.components.fittedWidth(SHELF_CARD_WIDTH)))
+        // Four square tiles, then three wider ones: all of them fit the screen, nothing scrolls off.
+        Column(Modifier.padding(horizontal = PAGE_GUTTER), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(TopPickMood.FOCUS, TopPickMood.HEARTBREAK, TopPickMood.LOVE, TopPickMood.FEELING_BLUE).forEach { mood ->
+                    MoodTile(mood, onClick, Modifier.weight(1f), 1f)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(TopPickMood.FEEL_GOOD, TopPickMood.ENERGY, TopPickMood.RELAX).forEach { mood ->
+                    MoodTile(mood, onClick, Modifier.weight(1f), 1.4f)
+                }
             }
         }
     }
@@ -1613,15 +1617,15 @@ fun MoodGridPage(
 
 /** A mood's square tile and its name under it, sized like a [ShelfCard]. */
 @Composable
-private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier) {
+private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier, aspect: Float = 1f) {
     val title = stringResource(mood.titleRes())
     Column(modifier.clickable { onClick(mood, title) }) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp)),
+                .aspectRatio(aspect)
+                .clip(RoundedCornerShape(if (mood.isCoreMood) 22.dp else 12.dp))
+                .thumbnailBorder(RoundedCornerShape(if (mood.isCoreMood) 22.dp else 12.dp)),
         ) {
             // Still. A shelf of tiles each breathing on its own loop kept the
             // page under the glass bars redrawing — and the bars' blur with
@@ -1642,7 +1646,8 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
         Spacer(Modifier.height(10.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = if (mood.isCoreMood) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            fontWeight = if (mood.isCoreMood) androidx.compose.ui.text.font.FontWeight.ExtraBold else null,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1746,92 +1751,94 @@ private fun heartPath(path: Path, cx: Float, cy: Float, s: Float) {
 private fun DrawScope.drawCoreTile(mood: TopPickMood) {
     val w = size.width
     val h = size.height
-    val u = w / 100f
-    fun bg(a: Long, b: Long) = drawRect(
-        androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(a), Color(b)), start = Offset(0f, 0f), end = Offset(w, h)),
-    )
-    fun at(x: Float, y: Float) = Offset(x * u, y * u)
-    val round = StrokeCap.Round
+    val u = minOf(w, h) / 100f
+    val ox = (w - 100f * u) / 2f
+    val oy = (h - 100f * u) / 2f
+    fun at(x: Float, y: Float) = Offset(ox + x * u, oy + y * u)
+    // Soft pastel: a gentle diagonal blend with two blurred colour pools, never a hard gradient.
+    fun bg(a: Long, b: Long, pool: Long, pool2: Long) {
+        drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(a), Color(b)), start = Offset(0f, 0f), end = Offset(w, h)))
+        drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(pool).copy(alpha = 0.75f), Color.Transparent), center = Offset(w * 0.78f, h * 0.30f), radius = maxOf(w, h) * 0.65f))
+        drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(pool2).copy(alpha = 0.65f), Color.Transparent), center = Offset(w * 0.22f, h * 0.85f), radius = maxOf(w, h) * 0.6f))
+    }
+    val ink = Color.White.copy(alpha = 0.96f)
+    val sw = 2.3f * u
+    val line = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    fun seg(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(ink, at(x1, y1), at(x2, y2), strokeWidth = sw, cap = StrokeCap.Round)
+    fun heart(cx: Float, cy: Float, s: Float): Path = Path().also { heartPath(it, ox + cx * u, oy + cy * u, s * u) }
     when (mood) {
-        TopPickMood.ENERGY -> {
-            bg(0xFF00D26A, 0xFF0B7F6B)
-            for (i in 0 until 14) {
-                val a = i * (2f * PI.toFloat() / 14f)
-                drawLine(Color.White.copy(alpha = 0.30f), at(50f + 33f * cos(a), 52f + 33f * sin(a)), at(50f + 45f * cos(a), 52f + 45f * sin(a)), strokeWidth = 2.4f * u, cap = round)
-            }
-            val bolt = Path().apply {
-                moveTo(58f * u, 10f * u); lineTo(30f * u, 56f * u); lineTo(48f * u, 56f * u)
-                lineTo(42f * u, 92f * u); lineTo(72f * u, 42f * u); lineTo(54f * u, 42f * u); close()
-            }
-            drawPath(bolt, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF8B0), Color(0xFFFFD500)), startY = 10f * u, endY = 92f * u))
-            drawPath(bolt, Color.White.copy(alpha = 0.9f), style = Stroke(1.6f * u, join = StrokeJoin.Round))
-        }
-        TopPickMood.RELAX -> {
-            bg(0xFF56CCF2, 0xFF7B6CF6)
-            drawCircle(Color(0xFFFFE8A8), 17f * u, at(50f, 36f))
-            drawCircle(Color(0xFFFFE8A8).copy(alpha = 0.25f), 25f * u, at(50f, 36f))
-            listOf(58f to 0.22f, 70f to 0.32f, 82f to 0.5f).forEachIndexed { k, (y, a) ->
-                val wave = Path()
-                wave.moveTo(0f, y * u)
-                var x = 0f
-                while (x <= 100f) {
-                    wave.lineTo(x * u, (y + 4f * sin((x / 100f) * 2f * PI.toFloat() * 1.5f + k)) * u)
-                    x += 2f
-                }
-                wave.lineTo(w, h); wave.lineTo(0f, h); wave.close()
-                drawPath(wave, Color.White.copy(alpha = a))
-            }
-        }
-        TopPickMood.FEELING_BLUE -> {
-            bg(0xFF1A237E, 0xFF3F51B5)
-            val cloud = Color(0xFFC9D6FF)
-            drawCircle(cloud, 14f * u, at(36f, 40f))
-            drawCircle(cloud, 18f * u, at(54f, 33f))
-            drawCircle(cloud, 13f * u, at(69f, 42f))
-            drawRoundRect(cloud, at(23f, 40f), Size(58f * u, 14f * u), androidx.compose.ui.geometry.CornerRadius(7f * u, 7f * u))
-            listOf(34f to 62f, 46f to 70f, 58f to 62f, 70f to 70f, 52f to 82f, 40f to 86f).forEach { (x, y) ->
-                drawLine(Color(0xFF8FB8FF), at(x, y), at(x - 2f, y + 9f), strokeWidth = 3f * u, cap = round)
-            }
-        }
-        TopPickMood.FEEL_GOOD -> {
-            bg(0xFFFFB300, 0xFFFF6F00)
-            for (i in 0 until 12) {
-                val a = i * (2f * PI.toFloat() / 12f)
-                drawLine(Color(0xFFFFF3B0), at(50f + 31f * cos(a), 50f + 31f * sin(a)), at(50f + 40f * cos(a), 50f + 40f * sin(a)), strokeWidth = 3f * u, cap = round)
-            }
-            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFFFF59D), Color(0xFFFFD54F)), center = at(46f, 44f), radius = 28f * u), 25f * u, at(50f, 50f))
-            drawCircle(Color(0xFF8A4B00), 2.8f * u, at(41f, 45f))
-            drawCircle(Color(0xFF8A4B00), 2.8f * u, at(59f, 45f))
-            drawArc(Color(0xFF8A4B00), 25f, 130f, false, at(38f, 38f), Size(24f * u, 24f * u), style = Stroke(3f * u, cap = round))
-        }
         TopPickMood.FOCUS -> {
-            bg(0xFFFF9800, 0xFFE8344C)
-            listOf(37f to 0.85f, 26f to 0.65f, 15f to 0.5f).forEach { (r, a) ->
-                drawCircle(Color.White.copy(alpha = a), r * u, at(50f, 50f), style = Stroke(3f * u))
-            }
-            drawCircle(Color.White, 6f * u, at(50f, 50f))
-            listOf(0f to -1f, 1f to 0f, 0f to 1f, -1f to 0f).forEach { (dx, dy) ->
-                drawLine(Color.White.copy(alpha = 0.9f), at(50f + dx * 40f, 50f + dy * 40f), at(50f + dx * 47f, 50f + dy * 47f), strokeWidth = 3f * u, cap = round)
-            }
+            bg(0xFFF5CBB0, 0xFFD6A184, 0xFFE9AE90, 0xFFF8DCC8)
+            drawCircle(ink, 30f * u, at(50f, 50f), style = line)
+            drawCircle(ink, 17f * u, at(50f, 50f), style = line)
+            drawCircle(ink, 5f * u, at(50f, 50f))
+            seg(50f, 8f, 50f, 20f); seg(50f, 80f, 50f, 92f); seg(8f, 50f, 20f, 50f); seg(80f, 50f, 92f, 50f)
         }
         TopPickMood.HEARTBREAK -> {
-            bg(0xFFEF5350, 0xFF8E1B4F)
-            val p = Path().also { heartPath(it, 50f * u, 50f * u, 29f * u) }
-            clipRect(0f, 0f, 50f * u, h) { translate(left = -3.5f * u, top = 1.5f * u) { drawPath(p, Color.White.copy(alpha = 0.93f)) } }
-            clipRect(50f * u, 0f, w, h) { translate(left = 3.5f * u, top = -1.5f * u) { drawPath(p, Color.White.copy(alpha = 0.93f)) } }
-            val crack = Path().apply {
-                moveTo(50f * u, 22f * u); lineTo(45f * u, 38f * u); lineTo(54f * u, 50f * u); lineTo(46f * u, 64f * u); lineTo(51f * u, 78f * u)
+            bg(0xFFD98084, 0xFFC96468, 0xFFC25A60, 0xFFEBA4AA)
+            val p = heart(50f, 50f, 27f)
+            clipRect(0f, 0f, ox + 52f * u, h) { translate(left = -2.5f * u, top = 1.5f * u) { drawPath(p, ink, style = line) } }
+            clipRect(ox + 50f * u, 0f, w, h) { translate(left = 3f * u, top = -1.5f * u) { drawPath(p, ink, style = line) } }
+        }
+        TopPickMood.LOVE -> {
+            bg(0xFFF9B8AB, 0xFFEE9A8E, 0xFFF4A094, 0xFFFBC9BF)
+            drawPath(heart(40f, 46f, 22f), ink, style = line)
+            val small = heart(63f, 62f, 18f)
+            drawPath(small, Color(0xFFF2A396))
+            drawPath(small, ink, style = line)
+        }
+        TopPickMood.FEELING_BLUE -> {
+            bg(0xFFB4B4D8, 0xFF8890C2, 0xFF7C84BC, 0xFFC4C4E2)
+            val cloud = Path().apply {
+                moveTo(at(32f, 62f).x, at(32f, 62f).y)
+                lineTo(at(70f, 62f).x, at(70f, 62f).y)
+                arcTo(androidx.compose.ui.geometry.Rect(at(62f, 46f), at(78f, 62f)), 90f, -180f, false)
+                lineTo(at(67.4f, 46f).x, at(67.4f, 46f).y)
+                arcTo(androidx.compose.ui.geometry.Rect(at(40f, 24f), at(68f, 52f)), 16.6f, -181.6f, false)
+                arcTo(androidx.compose.ui.geometry.Rect(at(22f, 38f), at(46f, 62f)), -100f, -170f, false)
+                close()
             }
-            drawPath(crack, Color(0xFFB02A4E), style = Stroke(2.4f * u, cap = round, join = StrokeJoin.Round))
+            drawPath(cloud, ink, style = line)
+            seg(40f, 72f, 36f, 84f); seg(54f, 72f, 50f, 84f); seg(68f, 72f, 64f, 84f)
+        }
+        TopPickMood.FEEL_GOOD -> {
+            bg(0xFFFFD6AA, 0xFFEBA978, 0xFFF0A878, 0xFFFFE2C0)
+            drawArc(ink, 180f, 180f, false, at(34f, 44f), Size(32f * u, 32f * u), style = line)
+            listOf(-150f, -120f, -90f, -60f, -30f).forEach { deg ->
+                val a = deg * PI.toFloat() / 180f
+                seg(50f + 25f * cos(a), 60f + 25f * sin(a), 50f + 33f * cos(a), 60f + 33f * sin(a))
+            }
+            seg(12f, 60f, 22f, 60f); seg(78f, 60f, 88f, 60f)
+            val hill = Path().apply {
+                moveTo(at(8f, 88f).x, at(8f, 88f).y)
+                cubicTo(at(30f, 66f).x, at(30f, 66f).y, at(70f, 66f).x, at(70f, 66f).y, at(94f, 84f).x, at(94f, 84f).y)
+            }
+            drawPath(hill, ink, style = line)
+            seg(34f, 60f, 34f, 71f); seg(66f, 60f, 66f, 70f)
+        }
+        TopPickMood.ENERGY -> {
+            bg(0xFFA3B59A, 0xFFC8D4BA, 0xFF9AAE90, 0xFFD4DEC8)
+            val bolt = Path().apply {
+                moveTo(at(56f, 14f).x, at(56f, 14f).y); lineTo(at(32f, 54f).x, at(32f, 54f).y); lineTo(at(49f, 54f).x, at(49f, 54f).y)
+                lineTo(at(44f, 88f).x, at(44f, 88f).y); lineTo(at(74f, 46f).x, at(74f, 46f).y); lineTo(at(55f, 46f).x, at(55f, 46f).y); close()
+            }
+            drawPath(bolt, ink, style = line)
+            drawArc(ink.copy(alpha = 0.8f), 135f, 95f, false, at(18f, 22f), Size(64f * u, 64f * u), style = line)
+            drawArc(ink.copy(alpha = 0.8f), -45f, 95f, false, at(18f, 22f), Size(64f * u, 64f * u), style = line)
         }
         else -> {
-            bg(0xFFFF5DA2, 0xFFC2185B)
-            fun heart(cx: Float, cy: Float, s: Float, a: Float) {
-                val p = Path().also { heartPath(it, cx * u, cy * u, s * u) }
-                drawPath(p, Color.White.copy(alpha = a))
+            bg(0xFFDCC4D6, 0xFFB890AA, 0xFFB088A2, 0xFFE8D4E2)
+            listOf(36f, 52f, 68f).forEach { y ->
+                val wave = Path()
+                var x = 16f
+                var first = true
+                while (x <= 84f) {
+                    val py = y + 5f * sin((x - 16f) / 68f * 2f * PI.toFloat() * 1.25f)
+                    if (first) { wave.moveTo(at(x, py).x, at(x, py).y); first = false } else wave.lineTo(at(x, py).x, at(x, py).y)
+                    x += 2f
+                }
+                drawPath(wave, ink, style = line)
             }
-            heart(26f, 26f, 8f, 0.5f); heart(78f, 30f, 10f, 0.6f); heart(74f, 80f, 7f, 0.45f); heart(24f, 76f, 9f, 0.4f)
-            heart(50f, 52f, 27f, 0.96f)
         }
     }
 }

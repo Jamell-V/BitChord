@@ -393,7 +393,7 @@ fun MiniPlayer(
     val coverTint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
     val navStyle by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     // Audiomix: the mini player wears the same look as the navigation bar.
-    val navLook = if (spotify) null else miniNavLook(navStyle)
+    val navLook = miniNavLook(navStyle, MaterialTheme.colorScheme.surface)
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
     val miniPad by com.music.bitchord.ui.Customize.miniHeight.collectAsStateWithLifecycle()
     val miniProgress by com.music.bitchord.ui.Customize.miniProgress.collectAsStateWithLifecycle()
@@ -402,16 +402,22 @@ fun MiniPlayer(
         onDispose { DockState.miniShown.value = false }
     }
     androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
+    val inkScheme = if (navLook?.light == true) {
+        val dark = Color(0xFF14161A)
+        MaterialTheme.colorScheme.copy(onBackground = dark, onSurface = dark, onSurfaceVariant = dark.copy(alpha = 0.6f))
+    } else {
+        MaterialTheme.colorScheme
+    }
     val shape = when {
         merged == 1 -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-        spotify -> RoundedCornerShape(8.dp)
         navLook != null -> RoundedCornerShape(navLook.radius.dp)
+        spotify -> RoundedCornerShape(8.dp)
         else -> RoundedCornerShape(percent = 50)
     }
     Box(
         modifier = modifier
             .dockTint()
-            .padding(horizontal = if (navLook != null || merged == 1) NAV_BAR_GUTTER else BAR_GUTTER)
+            .padding(horizontal = if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -437,22 +443,27 @@ fun MiniPlayer(
             .then(
                 if (merged == 1) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
-                } else if (navLook != null && !navLook.light) {
+                } else if (navLook != null) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
                     Modifier.background(if (spotifyLook == 3) Color(0xFF1C1C1E) else androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
                 } else if (reduceDynamicBlur) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
+                } else if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
+                    // The same glass the bar is made of.
+                    Modifier.liquidGlass(shape = shape)
                 } else {
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
-                        style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+                        style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
                     )
                 },
             )
             .then(
-                if (navLook != null && !navLook.light) {
+                if (navLook != null) {
                     Modifier.border(navLook.borderW.dp, navLook.border, shape)
+                } else if (navStyle == 1) {
+                    Modifier.border(1.5.dp, Color.White.copy(alpha = 0.95f), shape)
                 } else {
                     Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
                 },
@@ -462,6 +473,7 @@ fun MiniPlayer(
             // its own confirmation. The glyphs on it still buzz.
             .clickable(onClick = onExpand),
     ) {
+        MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -570,6 +582,7 @@ fun MiniPlayer(
             progress = progress,
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
         )
+        }
     }
 }
 

@@ -700,6 +700,7 @@ fun SettingsScreen(
                         },
                     )
                 }
+                BuyMeCoffeeGroup(context)
             }
         }
 
