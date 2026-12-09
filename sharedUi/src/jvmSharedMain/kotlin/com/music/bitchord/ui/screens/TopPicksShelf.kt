@@ -146,7 +146,7 @@ private val TopPickShape = RoundedCornerShape(12.dp)
 
 // Audiomix: two whole cards across a phone (more on a tablet), with the same margin on both sides.
 private fun topPickWidth(available: Dp): Dp =
-    com.music.bitchord.ui.components.fitWidth(available - PAGE_GUTTER * 2, TOP_PICK_TARGET_WIDTH, 14.dp)
+    com.music.bitchord.ui.components.fitWidth(available - PAGE_GUTTER * 2, TOP_PICK_TARGET_WIDTH, PAGE_GUTTER)
 
 private val TOP_PICK_TARGET_WIDTH = 180.dp
 

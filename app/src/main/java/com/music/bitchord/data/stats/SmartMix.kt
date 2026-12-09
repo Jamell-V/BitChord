@@ -46,9 +46,18 @@ object SmartMix {
      */
     data class HomeMix(val picks: List<Song>, val mix: List<Song>)
 
-    suspend fun buildHome(): Result<HomeMix> = withContext(Dispatchers.IO) {
+    /**
+     * [account] is what the listener's YouTube Music account already shows them —
+     * Home feed songs — and [accountHeard] the ones it says they have played
+     * (Listen again, Recents). Used alongside this phone's own history, and on
+     * their own on a fresh install, so the mix is never empty for lack of plays.
+     */
+    suspend fun buildHome(
+        account: List<Song> = emptyList(),
+        accountHeard: Set<String> = emptySet(),
+    ): Result<HomeMix> = withContext(Dispatchers.IO) {
         runCatching {
-            val (liked, discoveries) = compute(70)
+            val (liked, discoveries) = compute(70, account, accountHeard)
             val pickNew = discoveries.take(9)
             val favourites = pickSeeds(liked, 3)
             val picks = ArrayList<Song>()
@@ -77,7 +86,11 @@ object SmartMix {
     }
 
     /** The listener's weighted favourites and the ranked new finds. */
-    private suspend fun compute(limit: Int): Pair<List<Pair<Song, Double>>, List<Song>> {
+    private suspend fun compute(
+        limit: Int,
+        account: List<Song> = emptyList(),
+        accountHeard: Set<String> = emptySet(),
+    ): Pair<List<Pair<Song, Double>>, List<Song>> {
         run {
             val month = ListeningStats.summary(ReplayPeriod.THIS_MONTH)
             val all = ListeningStats.summary(ReplayPeriod.ALL_TIME)
@@ -98,19 +111,27 @@ object SmartMix {
                 if (skips >= 3) return@mapNotNull null
                 val bonus = 1.0 + 0.2 * TasteMemory.finishes(id).coerceAtMost(10)
                 song to w * bonus / (1.0 + skips + 0.3 * TasteMemory.artistSkips(song))
-            }.filter { it.second > 0.0 }
+            }.filter { it.second > 0.0 }.toMutableList()
+            // The account's own songs count too: played ones strongly, the rest
+            // (what YouTube already recommends) lightly.
+            account.distinctBy { it.videoId }.forEach { song ->
+                if (song.videoId in weight || TasteMemory.skips(song.videoId) >= 3) return@forEach
+                liked += song to if (song.videoId in accountHeard) 1.5 else 0.6
+            }
             if (liked.isEmpty()) throw NoHistory()
 
             // Everything already heard, by id and by "title|artist" so another
             // upload of the same song does not sneak back in.
-            val heardIds = history.keys + TasteMemory.knownIds()
-            val heardKeys = history.values.map(::songKey).toHashSet()
+            val heardIds = history.keys + TasteMemory.knownIds() + accountHeard
+            val heardKeys = (history.values + account.filter { it.videoId in accountHeard }).map(::songKey).toHashSet()
 
             val favouriteArtists = (month.artists.take(20) + all.artists.take(20))
                 .map { it.title.lowercase() }
                 .toSet()
 
             val seeds = pickSeeds(liked, 8)
+            // Songs YouTube already put in front of the listener are not new finds either.
+            val shownIds = account.map { it.videoId }.toSet()
             val stations = coroutineScope {
                 seeds.map { seed -> async { YtMusicRepository.radio(seed.videoId).getOrNull().orEmpty() } }.awaitAll()
             }
@@ -121,7 +142,7 @@ object SmartMix {
             stations.forEach { station ->
                 val size = station.size.coerceAtLeast(1)
                 station.forEachIndexed { i, s ->
-                    if (s.videoId in heardIds || songKey(s) in heardKeys) return@forEachIndexed
+                    if (s.videoId in heardIds || s.videoId in shownIds || songKey(s) in heardKeys) return@forEachIndexed
                     found.putIfAbsent(s.videoId, s)
                     agreement.merge(s.videoId, 1, Int::plus)
                     score.merge(s.videoId, 0.6 * (1.0 - i.toDouble() / size), Double::plus)

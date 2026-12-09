@@ -258,7 +258,12 @@ fun HomeScreen(
                         recentlyPlayedSkeleton()
                     }
                     itemsIndexedShelves(
-                        shelves = state.data,
+                        // Audiomix: our own AI Song Mix stands in for YouTube's "Song mixes".
+                        shelves = if (onAiMixPlay != null) {
+                            state.data.filterNot { it.title.trim().equals("Song mixes", ignoreCase = true) }
+                        } else {
+                            state.data
+                        },
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
@@ -1110,37 +1115,21 @@ private fun AiMixShelf(
                     )
                 }
                 Text(
-                    text = if (loading) "Learning your taste and finding new songs…" else "New songs for you, blended by Automix",
+                    text = if (loading && songs.isNullOrEmpty()) "Learning your taste and finding new songs…" else "New songs for you, mixed by AI",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(enabled = !loading, onClick = onRefresh),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (loading) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "New Song Mix",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+            if (loading && songs.isNullOrEmpty()) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                )
             }
             if (!songs.isNullOrEmpty()) {
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(0.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
@@ -1259,4 +1248,4 @@ private fun AiPicksShelf(
 }
 
 /** Two whole cards across a phone, each bigger than a normal shelf card. */
-private val PICK_CARD_TARGET = 210.dp
+private val PICK_CARD_TARGET = 200.dp

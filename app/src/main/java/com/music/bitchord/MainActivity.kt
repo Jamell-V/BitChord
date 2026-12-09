@@ -1806,7 +1806,26 @@ private fun BitChordApp(
         if (aiMixLoading) return@buildAiMix
         aiMixLoading = true
         scope.launch {
-            com.music.bitchord.data.stats.SmartMix.buildHome()
+            // The account's Home feed songs, and which of them it says were played.
+            val shelves = (visibleHomeState as? UiState.Success)?.data.orEmpty()
+            val accountSongs = shelves.flatMap { shelf ->
+                shelf.items.mapNotNull { item ->
+                    item.videoId?.let { id ->
+                        Song(
+                            videoId = id,
+                            title = item.title,
+                            artist = InnertubeParser.artistFromSubtitle(item.subtitle),
+                            thumbnailUrl = item.thumbnailUrl,
+                            isVideo = item.isVideo,
+                        )
+                    }
+                }
+            }
+            val accountHeard = shelves
+                .filter { it.title.contains("listen again", true) || it.title.contains("recent", true) }
+                .flatMap { s -> s.items.mapNotNull { it.videoId } }
+                .toSet()
+            com.music.bitchord.data.stats.SmartMix.buildHome(accountSongs, accountHeard)
                 .onSuccess {
                     aiPicks = it.picks
                     aiMixSongs = it.mix
@@ -1822,9 +1841,12 @@ private fun BitChordApp(
             aiMixLoading = false
         }
     }
-    LaunchedEffect(Unit) {
-        delay(1_500)
-        if (aiMixSongs == null) buildAiMix()
+    // Built once the Home feed is in (the account's taste comes from it), and
+    // again if the first try found nothing to go on.
+    val homeFeedReady = visibleHomeState is UiState.Success
+    LaunchedEffect(homeFeedReady) {
+        delay(800)
+        if (aiMixSongs.isNullOrEmpty() || aiPicks.isNullOrEmpty()) buildAiMix()
     }
     val playAiQueue: (List<Song>?, Int) -> Unit = playAiQueue@{ list, index ->
         val songs = list?.takeIf { it.isNotEmpty() } ?: return@playAiQueue

@@ -62,9 +62,14 @@ fun ShelfRow(
     // ever left cut off at the right edge. See [fittedWidth].
     androidx.compose.foundation.layout.BoxWithConstraints {
         val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val endPad = contentPadding.calculateEndPadding(dir)
+        // A gap narrower than the right margin leaves a sliver of the next card
+        // showing at the edge; as wide as the margin, it sits fully off screen.
+        val gap = if (horizontalArrangement.spacing < endPad) endPad else horizontalArrangement.spacing
+        val arrangement = if (gap == horizontalArrangement.spacing) horizontalArrangement else Arrangement.spacedBy(gap)
         val fit = if (maxWidth == Dp.Infinity) null else ShelfFit(
-            inner = maxWidth - contentPadding.calculateStartPadding(dir) - contentPadding.calculateEndPadding(dir),
-            spacing = horizontalArrangement.spacing,
+            inner = maxWidth - contentPadding.calculateStartPadding(dir) - endPad,
+            spacing = gap,
         )
         CompositionLocalProvider(LocalShelfFit provides fit) {
             LocalShelfRowChrome.current.Wrap(state) {
@@ -72,7 +77,7 @@ fun ShelfRow(
                     modifier = modifier,
                     state = state,
                     contentPadding = contentPadding,
-                    horizontalArrangement = horizontalArrangement,
+                    horizontalArrangement = arrangement,
                     flingBehavior = flingBehavior,
                     content = content,
                 )

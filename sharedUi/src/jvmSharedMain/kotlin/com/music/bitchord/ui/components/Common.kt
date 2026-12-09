@@ -207,7 +207,7 @@ private val TRACK_COLUMN_MAX_WIDTH = 400.dp
  */
 fun trackColumnWidth(available: Dp): Dp =
     // Audiomix: whole columns between the side margins, never one peeking in cut off.
-    fitWidth(available - PAGE_GUTTER * 2, TRACK_COLUMN_MAX_WIDTH, 12.dp)
+    fitWidth(available - PAGE_GUTTER * 2, TRACK_COLUMN_MAX_WIDTH, PAGE_GUTTER)
 
 /** How many cards sit across a library grid row, and how wide each lands. */
 data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
@@ -662,6 +662,8 @@ fun RowMoreButton(
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconSize: Dp = 20.dp,
 ) {
+    // Audiomix: no ⋮ on rows — holding the row opens the same menu.
+    if (AUDIOMIX_HIDE_ROW_MORE) return
     Box(
         modifier = modifier
             .leftOutOfHeldPicture()
@@ -1009,3 +1011,6 @@ fun PillTextField(
         )
     }
 }
+
+/** Audiomix: rows show no ⋮ button; a long press opens their menu instead. */
+const val AUDIOMIX_HIDE_ROW_MORE = true
