@@ -56,7 +56,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cached
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
@@ -155,6 +157,9 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /** Audiomix: starts the AI Mix built from this device's listening. The card is drawn only when set. */
+    onAiMix: (() -> Unit)? = null,
+    aiMixLoading: Boolean = false,
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
@@ -199,6 +204,9 @@ fun HomeScreen(
                         motion = LocalArtworkMotion.current && !listState.isScrollInProgress,
                     )
                 }
+            }
+            if (onAiMix != null) {
+                item(key = "ai-mix") { AiMixCard(loading = aiMixLoading, onClick = onAiMix) }
             }
             if (onTopPickClick != null) {
                 when {
@@ -1034,6 +1042,76 @@ internal fun ShelfCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+
+/**
+ * Audiomix: the AI Mix card at the top of Home. One tap builds a queue from the
+ * listener's own history (see SmartMix in the app module) and Automix blends it.
+ */
+@Composable
+private fun AiMixCard(loading: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(shape)
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFF6D28D9), Color(0xFFDB2777), Color(0xFFF59E0B)),
+                ),
+            )
+            .clickable(enabled = !loading, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.5.dp,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "AI Mix",
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+            )
+            Text(
+                text = if (loading) "Learning your taste and mixing…" else "Mixed from your listening, blended by Automix",
+                color = Color.White.copy(alpha = 0.88f),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = "Play AI Mix",
+            tint = Color.White,
+            modifier = Modifier.size(30.dp),
         )
     }
 }

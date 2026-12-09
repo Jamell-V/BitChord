@@ -44,6 +44,7 @@ import kotlin.math.min
 object ListeningRecorder {
 
     private var currentId: String? = null
+    private var currentSong: Song? = null
     private var lastSampleAt: Long = 0L
     private var playedThisTrack: Long = 0L
     private var playCounted = false
@@ -60,6 +61,14 @@ object ListeningRecorder {
     fun onSample(song: Song, durationMs: Long) {
         val now = System.currentTimeMillis()
         if (song.videoId != currentId) {
+            // Audiomix: the track before moved on while playing. Gone inside its
+            // first half minute without counting as a play is a skip.
+            currentSong?.let { prev ->
+                if (currentId == prev.videoId && !playCounted && playedThisTrack in 1_000L until 30_000L) {
+                    TasteMemory.skipped(prev)
+                }
+            }
+            currentSong = song
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
             currentId = song.videoId
@@ -80,7 +89,7 @@ object ListeningRecorder {
             PLAY_FLOOR_MS
         }
         val counts = !playCounted && playedThisTrack >= threshold
-        if (counts) playCounted = true
+        if (counts) { playCounted = true; TasteMemory.finished(song) }
 
         ListeningStats.record(enriched(song), step, counts)
 
@@ -100,6 +109,7 @@ object ListeningRecorder {
     @Synchronized
     fun onStopped() {
         currentId = null
+        currentSong = null
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0

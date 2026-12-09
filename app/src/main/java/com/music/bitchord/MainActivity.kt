@@ -1784,6 +1784,50 @@ private fun BitChordApp(
         }
     }
     /**
+     * Audiomix AI Mix: a queue built from this phone's own listening, see
+     * [com.music.bitchord.data.stats.SmartMix]. Loaded before the player is
+     * touched, then swapped in the way [startRadio] swaps a station in, so
+     * Automix and AutoPlay carry on from it.
+     */
+    var aiMixLoading by remember { mutableStateOf(false) }
+    val startAiMix: () -> Unit = startAiMix@{
+        if (aiMixLoading) return@startAiMix
+        val originalController = controller
+        if (originalController != null && !refusedByHost()) {
+            val request = ++playRequestGeneration
+            aiMixLoading = true
+            scope.launch {
+                val result = com.music.bitchord.data.stats.SmartMix.build()
+                aiMixLoading = false
+                val songs = result.getOrElse { e ->
+                    if (request == playRequestGeneration) {
+                        Toast.makeText(
+                            context,
+                            if (e is com.music.bitchord.data.stats.SmartMix.NoHistory) {
+                                "Play a few songs first, then AI Mix will learn your taste."
+                            } else {
+                                context.getString(R.string.couldnt_load_tracks)
+                            },
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    return@launch
+                }
+                if (songs.isEmpty() || request != playRequestGeneration) return@launch
+                val activeController = originalController
+                activeController.beginRadioQueue()
+                activeRadioSeed = null
+                activeController.playSongs(
+                    songs.map { it.copy(playbackSourceType = PlaybackSourceType.HOME) },
+                    0,
+                )
+                activeController.commitRadioQueue()
+                Toast.makeText(context, "AI Mix: ${songs.size} songs picked for you", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /**
      * A Top Picks card: opens the release, or starts the station behind it.
      *
      * A station is YouTube Music's own queue for it — the Supermix, the
@@ -3598,6 +3642,8 @@ private fun BitChordApp(
                                 listenerName = account?.name,
                                 // Neither shelf is drawn without its callback.
                                 onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                onAiMix = startAiMix,
+                                aiMixLoading = aiMixLoading,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
