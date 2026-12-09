@@ -1148,6 +1148,23 @@ object AppSettings {
         com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
             flow.value = prefs.getInt("custom_$name", flow.value)
         }
+        // Audiomix 1.0.20: one-time move to the Dial look (heavy tight font, warm
+        // light theme, brown accent). Later changes in Settings are kept.
+        if (!prefs.getBoolean("look_dial_v1", false)) {
+            prefs.edit()
+                .putInt("custom_accent", 9)
+                .putInt("custom_light_style", 1)
+                .putInt("custom_bold_text", 0)
+                .putString(KEY_THEME, "LIGHT")
+                .putString(KEY_APP_FONT, AppFont.LEGACY.name)
+                .putBoolean("look_dial_v1", true)
+                .apply()
+            com.music.bitchord.ui.Customize.accent.value = 9
+            com.music.bitchord.ui.Customize.lightStyle.value = 1
+            com.music.bitchord.ui.Customize.boldText.value = 0
+            themeMode.value = ThemeMode.LIGHT
+            appFont.value = AppFont.LEGACY
+        }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)

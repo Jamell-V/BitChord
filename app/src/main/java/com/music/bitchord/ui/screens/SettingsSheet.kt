@@ -39,6 +39,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.filled.Download as FilledDownload
+import androidx.compose.material.icons.filled.Palette as FilledPalette
+import androidx.compose.material.icons.filled.Brush as FilledBrush
+import androidx.compose.material.icons.filled.Dashboard as FilledDashboard
+import androidx.compose.material.icons.filled.Storage as FilledStorage
+import androidx.compose.material.icons.filled.Cloud as FilledCloud
+import androidx.compose.material.icons.filled.Person as FilledPerson
+import androidx.compose.material.icons.filled.Groups as FilledGroups
+import androidx.compose.material.icons.filled.Extension as FilledExtension
+import androidx.compose.material.icons.filled.Wifi as FilledWifi
+import androidx.compose.material.icons.filled.SignalCellularAlt as FilledSignalCellularAlt
+import androidx.compose.material.icons.outlined.PlayCircleOutline as OutlinedPlayCircle
+import androidx.compose.material.icons.outlined.Speed as OutlinedSpeed
+import androidx.compose.material.icons.outlined.LibraryMusic as OutlinedLibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Shield
@@ -522,7 +536,7 @@ fun SettingsScreen(
                 row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
                     val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
                     SettingsRow(
-                        icon = SfIcons.Person,
+                        icon = androidx.compose.material.icons.Icons.Filled.FilledPerson,
                         iconContent = avatarUrl?.let { url ->
                             {
                                 AsyncImage(
@@ -545,7 +559,7 @@ fun SettingsScreen(
                 val listenTogetherTitle = stringResource(R.string.listen_together)
                 row(listenTogetherTitle, "jam", "party", "sync", "friends") {
                     SettingsRow(
-                        icon = SfIcons.Groups,
+                        icon = androidx.compose.material.icons.Icons.Filled.FilledGroups,
                         title = listenTogetherTitle,
                         subtitle = party.code?.let {
                             stringResource(R.string.listen_together_in_party, it)
@@ -567,7 +581,7 @@ fun SettingsScreen(
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
                 row(sourceTitle, sourceSubtitle, "addon", "lossless") {
                     SettingsRow(
-                        icon = SfIcons.Extension,
+                        icon = androidx.compose.material.icons.Icons.Filled.FilledExtension,
                         title = sourceTitle,
                         subtitle = sourceSubtitle,
                         onClick = onSources,
@@ -592,7 +606,7 @@ fun SettingsScreen(
                 val onWifiTitle = stringResource(R.string.on_wifi)
                 row(onWifiTitle, "wi-fi", "streaming quality") {
                     SettingsRow(
-                        icon = SfIcons.Wifi,
+                        icon = androidx.compose.material.icons.Icons.Filled.FilledWifi,
                         title = onWifiTitle,
                         badge = stringResource(R.string.in_use).takeIf { metered == false },
                         value = wifiQuality.localizedLabel(),
@@ -602,7 +616,7 @@ fun SettingsScreen(
                 val onMobileDataTitle = stringResource(R.string.on_mobile_data)
                 row(onMobileDataTitle, "cellular", "streaming quality") {
                     SettingsRow(
-                        icon = SfIcons.SignalCellularAlt,
+                        icon = androidx.compose.material.icons.Icons.Filled.FilledSignalCellularAlt,
                         title = onMobileDataTitle,
                         badge = stringResource(R.string.in_use).takeIf { metered == true },
                         value = cellularQuality.localizedLabel(),
@@ -3201,23 +3215,14 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
-            // Audiomix: each setting's glyph sits on a coloured rounded tile.
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(ICON_SIZE + 14.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(settingsTileColor(title)),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(ICON_SIZE),
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(ICON_SIZE + 2.dp),
+            )
         }
-        Spacer(Modifier.width(ICON_GAP - 4.dp))
+        Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -3495,21 +3500,21 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     // Audiomix: bold, filled icons of its own.
     val icon: ImageVector
         get() = when (this) {
-            THEMES -> androidx.compose.material.icons.Icons.Rounded.Palette
+            THEMES -> androidx.compose.material.icons.Icons.Filled.FilledBrush
             GLASS -> androidx.compose.material.icons.Icons.Rounded.Waves
-            HOME_SCREEN -> androidx.compose.material.icons.Icons.Rounded.Home
+            HOME_SCREEN -> androidx.compose.material.icons.Icons.Filled.FilledDashboard
             YEAR_CARD -> androidx.compose.material.icons.Icons.Rounded.History
             SONG_MIX -> androidx.compose.material.icons.Icons.Rounded.AutoAwesome
             COVERS_LYRICS -> androidx.compose.material.icons.Icons.Rounded.Album
             SIZE_TEXT -> androidx.compose.material.icons.Icons.Rounded.ZoomIn
-            DOWNLOADS -> androidx.compose.material.icons.Icons.Rounded.DownloadForOffline
-            PLAYBACK -> androidx.compose.material.icons.Icons.Rounded.GraphicEq
+            DOWNLOADS -> androidx.compose.material.icons.Icons.Filled.FilledDownload
+            PLAYBACK -> androidx.compose.material.icons.Icons.Outlined.OutlinedPlayCircle
             CONTENT_PREFERENCES -> androidx.compose.material.icons.Icons.Rounded.VideoLibrary
-            APPEARANCE -> androidx.compose.material.icons.Icons.Rounded.Contrast
-            PERFORMANCE -> androidx.compose.material.icons.Icons.Rounded.Bolt
-            LOCAL_MUSIC -> androidx.compose.material.icons.Icons.Rounded.PhoneAndroid
-            STORAGE -> androidx.compose.material.icons.Icons.Rounded.Inventory2
-            YOUR_DATA -> androidx.compose.material.icons.Icons.Rounded.Shield
+            APPEARANCE -> androidx.compose.material.icons.Icons.Filled.FilledPalette
+            PERFORMANCE -> androidx.compose.material.icons.Icons.Outlined.OutlinedSpeed
+            LOCAL_MUSIC -> androidx.compose.material.icons.Icons.Outlined.OutlinedLibraryMusic
+            STORAGE -> androidx.compose.material.icons.Icons.Filled.FilledStorage
+            YOUR_DATA -> androidx.compose.material.icons.Icons.Filled.FilledCloud
             MISCELLANEOUS -> androidx.compose.material.icons.Icons.Rounded.Widgets
             LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
         }
@@ -3652,34 +3657,19 @@ private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 11.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(category.tint),
-        ) {
-            Icon(
-                imageVector = category.icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        Icon(
+            imageVector = category.icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(24.dp),
+        )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = category.label,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = category.blurb,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
         Icon(
@@ -3947,7 +3937,7 @@ private const val AUDIOMIX_DOWNLOAD = "https://github.com/Jamell-V/BitChord/acti
 /** Audiomix: the accent colour choices as a row of dots. */
 @Composable
 private fun AccentDots(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Classic", "Pink", "Coral", "Purple", "Blue", "Green", "Gold", "Red", "Mint")
+    val names = listOf("Classic", "Pink", "Coral", "Purple", "Blue", "Green", "Gold", "Red", "Mint", "Brown")
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 object Customize {
     /** 0 Classic, 1 Pink, 2 Coral, 3 Purple, 4 Blue, 5 Green, 6 Gold, 7 Red. */
-    val accent = MutableStateFlow(0)
+    val accent = MutableStateFlow(9)
 
     /** Home: which sections show (1 shown, 0 hidden). */
     val showPicks = MutableStateFlow(1)
@@ -50,7 +50,7 @@ object Customize {
     val darkStyle = MutableStateFlow(0)
 
     /** Light mode look: 0 white, 1 warm, 2 cool. */
-    val lightStyle = MutableStateFlow(0)
+    val lightStyle = MutableStateFlow(1)
 
     /** 1 makes every piece of text a step bolder. */
     val boldText = MutableStateFlow(0)

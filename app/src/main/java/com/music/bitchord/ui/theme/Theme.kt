@@ -223,6 +223,7 @@ val AUDIOMIX_ACCENTS: List<androidx.compose.ui.graphics.Color?> = listOf(
     androidx.compose.ui.graphics.Color(0xFFE5A50A),
     androidx.compose.ui.graphics.Color(0xFFEF4444),
     androidx.compose.ui.graphics.Color(0xFF2EAF6A),
+    androidx.compose.ui.graphics.Color(0xFFB5651D),
 )
 
 /** Audiomix "Bold text": every style one weight step heavier. */
