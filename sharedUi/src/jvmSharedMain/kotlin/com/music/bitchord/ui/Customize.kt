@@ -406,3 +406,9 @@ class YearPlayerControls(
     val modeActive: (Int) -> Boolean = { false },
     val onMode: (Int) -> Unit = {},
 )
+
+
+/** Audiomix: what Home's lyric cards show — the lines of the song playing, with their start times. */
+object HomeLive {
+    val lyrics = MutableStateFlow<List<Pair<Long, String>>>(emptyList())
+}

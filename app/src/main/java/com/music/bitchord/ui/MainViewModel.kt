@@ -1582,6 +1582,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Audiomix: the lyrics card on Home shows the lines of what is playing.
+        viewModelScope.launch {
+            lyrics.collect { lines -> com.music.bitchord.ui.HomeLive.lyrics.value = lines?.filter { !it.isGap }?.map { it.timeMs to it.text }.orEmpty() }
+        }
+    }
+
+    init {
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()

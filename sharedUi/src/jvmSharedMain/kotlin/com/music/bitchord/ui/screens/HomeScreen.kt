@@ -218,6 +218,8 @@ fun HomeScreen(
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
     val homeLayoutState = com.music.bitchord.ui.Customize.homeLayout.value
+    // Audiomix: a chosen Home design draws the top of Home in its own layout.
+    val homeDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -248,7 +250,26 @@ fun HomeScreen(
                 contentPadding
             },
         ) {
-            if (com.music.bitchord.ui.Customize.appLook.value == 1) {
+            if (homeDesign != null) {
+                item(key = "design-top") {
+                    val picks = aiPicks?.takeIf { it.isNotEmpty() } ?: aiMixSongs?.takeIf { it.isNotEmpty() }
+                        ?: yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()
+                    val playPicks: ((Int) -> Unit)? = when {
+                        !aiPicks.isNullOrEmpty() && onAiPickPlay != null -> onAiPickPlay
+                        !aiMixSongs.isNullOrEmpty() && onAiMixPlay != null -> onAiMixPlay
+                        onPlaySongs != null && picks.isNotEmpty() -> { i: Int -> onPlaySongs(picks, i) }
+                        else -> null
+                    }
+                    DesignHomeTop(
+                        homeDesign,
+                        DesignHomeData(
+                            year = yearInMusic, current = currentSong, isPlaying = isPlaying, player = yearPlayer,
+                            picks = picks, onPlayPicks = playPicks, onOpenPlayer = onOpenPlayer, onOpenYear = onYearClick,
+                            onPlaySongs = onPlaySongs, onOpenArtist = onOpenArtist, name = listenerName,
+                        ),
+                    )
+                }
+            } else if (com.music.bitchord.ui.Customize.appLook.value == 1) {
                 item(key = "spotify-chips") { SpotifyChips() }
             } else if (title != null && com.music.bitchord.ui.Customize.showGreeting.value == 1) {
                 item { HomeTitle(title, replayYear) }
@@ -266,7 +287,7 @@ fun HomeScreen(
             }
             val custom = com.music.bitchord.ui.Customize
             val homeLayoutMode = if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
-            if (yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
+            if (homeDesign == null && yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
                     val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
