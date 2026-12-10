@@ -182,8 +182,17 @@ object Customize {
     /** 1: the Replay cards take their colours from the cover they show; 0 keeps each design's own colours. */
     val replayDynamic = MutableStateFlow(1)
 
+    /** How Settings looks: 0 liquid glass, 1 guided steps, 2 magazine. */
+    val settingsStyle = MutableStateFlow(0)
+    /** Settings pages already visited, one bit per page, for the guided steps. */
+    val settingsSeen = MutableStateFlow(0)
+    /** The cover of the song playing now, for the glass Settings background. Set by the app. */
+    val nowCover = MutableStateFlow<String?>(null)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
+        "settings_style" to settingsStyle,
+        "settings_seen" to settingsSeen,
         "accent" to accent,
         "show_picks" to showPicks,
         "show_song_mix" to showSongMix,

@@ -66,8 +66,8 @@ private val Terracotta = Color(0xFFA85632)
 /** Little animals drifting slowly in the background, when the festival setting is on. */
 @Composable
 internal fun FestivalAnimals(modifier: Modifier = Modifier) {
-    val on by Customize.festivalAnimals.collectAsState()
-    if (on != 1) return
+    // Audiomix: the festival animals were removed from the app.
+    if (Customize.festivalAnimals.value != 42) return
     val t = rememberInfiniteTransition(label = "festival")
     val ph by t.animateFloat(
         0f, 1f,

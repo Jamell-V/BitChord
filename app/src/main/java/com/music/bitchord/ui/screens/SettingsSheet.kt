@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
@@ -521,13 +522,17 @@ fun SettingsScreen(
         }
     }
 
+    val settingsStyle = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value
+    LaunchedEffect(section) { if (section != null) markSettingsSeen(section) }
+    Box(modifier.fillMaxSize()) {
+    if (settingsStyle == 0) SettingsGlassBackdrop(Modifier.matchParentSize())
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+        SettingsTopHeader(style = settingsStyle, section = section)
         if (section == null) {
             SearchField(
                 query = searchQuery,
@@ -536,8 +541,11 @@ fun SettingsScreen(
                 placeholder = stringResource(R.string.settings_search_hint),
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
+            if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
+        }
+        if (section != null && !searching) SettingsPagePreview(style = settingsStyle, section = section)
 
-            SearchableSettingsGroup(search) {
+            if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Account") {
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -585,7 +593,7 @@ fun SettingsScreen(
             // above lists that as the module's own row now. Lossless itself is no
             // longer a setting at all — see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
-            SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
+            if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
                 val sourceTitle = stringResource(R.string.source)
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
                 row(sourceTitle, sourceSubtitle, "addon", "lossless") {
@@ -671,13 +679,10 @@ fun SettingsScreen(
 
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
-            if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
-                if (watchAvailable) {
-                    SettingsGroup {
-                        WearOsSettingsRow(onClick = onWearOs)
-                    }
-                }
+            if (section == null && !searching) {
+                SettingsMainList(style = settingsStyle, onOpen = onOpenSection)
+            }
+            if (shows(SettingsCategory.MISCELLANEOUS) && !searching) {
                 val updateScope = rememberCoroutineScope()
                 var checkingUpdate by remember { mutableStateOf(false) }
                 SettingsGroup(header = "App updates") {
@@ -701,9 +706,7 @@ fun SettingsScreen(
                         },
                     )
                 }
-                BuyMeCoffeeGroup(context)
             }
-        }
 
         // Its own group rather than rows bolted onto the two above, because a
         // download is not a third kind of connection. The ceilings answer "what
@@ -1133,6 +1136,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setPreferMusicOnly(!preferMusicOnly) },
                 )
             }
+        }
+        if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home feed") {
             val hideRecentsTitle = stringResource(R.string.hide_recents)
             row(hideRecentsTitle, "recents", "recent", "history", "feed", "home") {
                 SettingsRow(
@@ -1190,6 +1195,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideHomeMoods(!hideHomeMoods) },
                 )
             }
+        }
+        if (shows(SettingsCategory.CONTENT_PREFERENCES)) SearchableSettingsGroup(search, header = "Videos") {
             val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
             row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
                 SettingsRow(
@@ -1211,14 +1218,14 @@ fun SettingsScreen(
         run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
-            if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Preview") { LiveLookPreview() }
+            if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Settings style") { SettingsStyleSwitcher(Modifier.padding(vertical = 12.dp)) }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
                     ThemePresets()
                 }
             }
-            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Replay cards") {
+            if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Replay cards") {
                 row("Replay card design", "year", "card", "style", "replay", "rewind", "design", "themes", "swipe") {
                     SettingsRow(
                         icon = Icons.Rounded.GridView,
@@ -1285,16 +1292,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-                row("Festival animals", "festival", "animals", "background", "replay", "cards", "widget") {
-                    val on = pick("festival_animals") == 1
-                    SettingsRow(
-                        icon = Icons.Rounded.Palette,
-                        title = "Festival animals",
-                        subtitle = "Little animals drifting in the background of the Replay cards and the widget",
-                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("festival_animals", if (it) 1 else 0) }) },
-                        onClick = { AppSettings.setCustom("festival_animals", if (on) 0 else 1) },
-                    )
-                }
                 row("Glass effect", "glass", "replay", "cards", "widget", "opacity", "transparent") {
                     val on = pick("replay_glass") == 1
                     SettingsRow(
@@ -1315,8 +1312,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.GLASS) && !searching) SettingsGroup(header = "Preview") { LiveLookPreview() }
-            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Navigation bar") {
+            if (shows(SettingsCategory.NAVIGATION)) SearchableSettingsGroup(search, header = "Navigation bar") {
                 row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {
                     SettingsRow(
                         icon = Icons.Rounded.Widgets,
@@ -1358,7 +1354,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Explore cards") {
+            if (shows(SettingsCategory.EXPLORE)) SearchableSettingsGroup(search, header = "Explore cards") {
                 row("Explore card style", "explore", "cards", "moods", "genres", "posters", "neon", "aurora", "pastel", "outline", "rings", "style", "look") {
                     SettingsRow(
                         icon = Icons.Rounded.Widgets,
@@ -1375,7 +1371,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Player card") {
+            if (shows(SettingsCategory.NAVIGATION)) SearchableSettingsGroup(search, header = "Player card") {
                 row("One card", "merge", "one card", "join", "mini player", "bar", "navigation", "combine") {
                     val on = pick("nav_merge") == 1
                     SettingsRow(
@@ -1409,7 +1405,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Bottom player") {
+            if (shows(SettingsCategory.NAVIGATION)) SearchableSettingsGroup(search, header = "Bottom player") {
                 row("Mini player", "mini", "player", "bottom", "hide", "remove", "now playing") {
                     val on = pick("show_mini_player") == 1
                     SettingsRow(
@@ -1434,7 +1430,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Glass") {
+            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Glass") {
                 row("Glass style", "glass", "liquid", "frost", "frosted", "dark", "clear", "blur", "bar", "nav") {
                     SettingsRow(
                         icon = Icons.Rounded.Contrast,
@@ -1659,55 +1655,11 @@ fun SettingsScreen(
                         steps = 0,
                     )
                 }
-                row("AI DJ mixing", "dj", "mix", "mixing", "fade", "crossfade", "ai") {
-                    SliderRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "AI DJ fade",
-                        subtitle = "How long a snippet fades out. The next one starts quickly.",
-                        value = "%.1fs".format(pick("dj_fade") / 10f),
-                        sliderValue = pick("dj_fade").toFloat(),
-                        onSliderValue = { AppSettings.setCustom("dj_fade", it.roundToInt()) },
-                        valueRange = 2f..40f,
-                        steps = 0,
-                    )
-                }
                 row("Keep mini player", "widget", "mini", "player", "bottom", "keep") {
                     toggle("widget_keep_mini", "Keep the mini player too", "The widget turns the bottom mini player off on Home. Switch on to show both.", Icons.Rounded.MusicNote)
                 }
             }
-            if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI DJ") {
-                row("AI DJ on Home", "dj", "ai", "host", "voice", "home", "show") {
-                    val on = pick("dj_host_show") == 1
-                    SettingsRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "AI DJ on Home",
-                        subtitle = "A blue card on Home. Tap it and the DJ talks, then plays your favourites with a few new songs.",
-                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_host_show", if (it) 1 else 0) }) },
-                        onClick = { AppSettings.setCustom("dj_host_show", if (on) 0 else 1) },
-                    )
-                }
-                row("DJ talks", "dj", "voice", "speak", "talk") {
-                    val on = pick("dj_voice") == 1
-                    SettingsRow(
-                        icon = Icons.Rounded.MusicNote,
-                        title = "DJ talks",
-                        subtitle = "Introduces songs between tracks in the phone\u2019s own voice.",
-                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_voice", if (it) 1 else 0) }) },
-                        onClick = { AppSettings.setCustom("dj_voice", if (on) 0 else 1) },
-                    )
-                }
-                row("DJ listens", "dj", "listen", "microphone", "mic", "speech") {
-                    val on = pick("dj_listen") == 1
-                    SettingsRow(
-                        icon = Icons.Rounded.Mic,
-                        title = "DJ listens",
-                        subtitle = "Tap the mic on the card and say skip, like, more like this, something different or stop. Needs the microphone.",
-                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("dj_listen", if (it) 1 else 0) }) },
-                        onClick = { AppSettings.setCustom("dj_listen", if (on) 0 else 1) },
-                    )
-                }
-            }
-            if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "AI mixes") {
+            if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "Song Mix") {
                 row("Song Mix length", "mix", "songs", "length", "ai") {
                     SettingsRow(icon = Icons.Rounded.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
                     SegmentedControl(
@@ -1843,42 +1795,8 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            row("Screen size", "resize", "zoom", "scale", "bigger", "smaller") {
-                val uiScale by AppSettings.uiScale.collectAsStateWithLifecycle()
-                SliderRow(
-                    icon = Icons.Rounded.ZoomIn,
-                    title = "Screen size",
-                    subtitle = "Makes everything on screen bigger or smaller",
-                    value = "${(uiScale * 100).roundToInt()}%",
-                    sliderValue = uiScale,
-                    onSliderValue = { AppSettings.setUiScale((it * 20).roundToInt() / 20f) },
-                    valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
-                    steps = 9,
-                )
-            }
-            row("Glass bar size", "glass", "tab bar", "navigation", "mini player", "resize") {
-                val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
-                SliderRow(
-                    icon = Icons.Rounded.CropFree,
-                    title = "Glass bar size",
-                    subtitle = "Resizes the glass tab bar and mini player at the bottom",
-                    value = "${(glassBarScale * 100).roundToInt()}%",
-                    sliderValue = glassBarScale,
-                    onSliderValue = { AppSettings.setGlassBarScale((it * 20).roundToInt() / 20f) },
-                    valueRange = AppSettings.UI_SCALE_MIN..AppSettings.UI_SCALE_MAX,
-                    steps = 9,
-                )
-            }
-            val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
-                )
-            }
+        }
+        if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = "Animations & effects") {
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
@@ -1924,6 +1842,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
                 )
             }
+        }
+        if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Liquid glass") {
             val liquidGlassTitle = stringResource(R.string.liquid_glass)
             row(liquidGlassTitle, "glass", "blur") {
                 SettingsRow(
@@ -1969,6 +1889,8 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -2381,7 +2303,7 @@ fun SettingsScreen(
         // Only in a build that carries the watch app — see app/build.gradle.kts.
         // On the main page it is listed with the categories; here it answers
         // a search.
-        if (searching && watchAvailable) {
+        if ((searching || section == SettingsCategory.YOUR_DATA) && watchAvailable) {
             SearchableSettingsGroup(search) {
                 row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
                     WearOsSettingsRow(onClick = onWearOs)
@@ -2481,7 +2403,7 @@ fun SettingsScreen(
 
         // No footer: it only restated the stop-on-close row's own subtitle,
         // which sits four rows above it and says the same thing in fewer words.
-        if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.miscellaneous)) {
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(search, header = "Queue") {
             val playNextOnSwipeTitle = stringResource(R.string.play_next_on_swipe)
             row(playNextOnSwipeTitle, "swipe", "queue") {
                 SettingsRow(
@@ -2531,6 +2453,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
                 )
             }
+        }
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player controls") {
             val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
             row(hideVolumeBarTitle, "volume", "player") {
                 SettingsRow(
@@ -2651,6 +2575,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
                 )
             }
+        }
+        if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "App icon") {
             val appIconTitle = stringResource(R.string.app_icon)
             row(appIconTitle, "icon", "launcher", "logo") {
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
@@ -2750,6 +2676,8 @@ fun SettingsScreen(
             MessageState(stringResource(R.string.settings_search_empty, searchQuery))
         }
 
+        if (section != null && settingsStyle == 1 && !searching) SettingsStepsFooter(section, onOpenSection)
+
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
@@ -2795,6 +2723,7 @@ fun SettingsScreen(
             )
         }
         }
+    }
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.
@@ -3449,7 +3378,7 @@ private inline fun SearchableSettingsGroup(
     // A category's page is titled by its large heading; the header over its
     // first card would only say the same word again. The card takes the
     // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
+    val inPageHeader = false
     SettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
@@ -3497,10 +3426,12 @@ internal fun SettingsGroup(
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
+        val magazine = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_MAGAZINE
         Text(
             text = header.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (magazine) FontWeight.Black else null,
+            color = if (magazine) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
@@ -3511,12 +3442,22 @@ internal fun SettingsGroup(
     } else {
         Spacer(Modifier.height(topSpacing))
     }
+    // Audiomix: the card follows the chosen Settings look.
+    val look = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value
+    val lineColor = MaterialTheme.colorScheme.onBackground
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(
+                when (look) {
+                    SETTINGS_STYLE_GLASS -> Modifier.settingsGlassCard(RoundedCornerShape(22.dp))
+                    SETTINGS_STYLE_MAGAZINE -> Modifier.drawBehind {
+                        drawLine(lineColor, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.5.dp.toPx())
+                    }
+                    else -> Modifier.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                },
+            ),
     ) {
         content()
     }
@@ -3897,6 +3838,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language),
     VPN(R.string.miscellaneous),
+    EXPLORE(R.string.customize),
     ;
 
     // Audiomix: bold, filled icons of its own.
@@ -3923,18 +3865,18 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             MISCELLANEOUS -> androidx.compose.material.icons.Icons.Rounded.Widgets
             LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
             VPN -> androidx.compose.material.icons.Icons.Rounded.Public
+            EXPLORE -> androidx.compose.material.icons.Icons.Rounded.Explore
         }
 
     companion object {
         /** The menus whose settings are shown on [host]'s page too. */
         fun absorbedBy(host: SettingsCategory): Set<SettingsCategory> = when (host) {
-            THEMES -> setOf(APPEARANCE, SIZE_TEXT)
-            NAVIGATION -> setOf(GLASS)
-            HOME_SCREEN -> setOf(YEAR_CARD, WIDGET)
-            PLAYER -> setOf(SONG_MIX, COVERS_LYRICS)
-            PLAYBACK -> setOf(CONTENT_PREFERENCES)
-            DOWNLOADS -> setOf(STORAGE, LOCAL_MUSIC)
-            MISCELLANEOUS -> setOf(PERFORMANCE, LANGUAGE)
+            THEMES -> setOf(APPEARANCE, SIZE_TEXT, GLASS)
+            HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS)
+            DOWNLOADS -> setOf(STORAGE)
+            YOUR_DATA -> setOf(LOCAL_MUSIC)
+            CONTENT_PREFERENCES -> setOf(LANGUAGE)
+            MISCELLANEOUS -> setOf(VPN)
             else -> emptySet()
         }
     }
@@ -3942,25 +3884,26 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     /** Audiomix: the name shown for this menu. */
     val label: String
         get() = when (this) {
-            THEMES -> "Themes"
-            GLASS -> "Glass & Player"
-            NAVIGATION -> "Navigation"
-            PLAYER -> "Player & Lyrics"
-            HOME_SCREEN -> "Home"
-            YEAR_CARD -> "Year in Music"
+            THEMES -> "Look & theme"
+            HOME_SCREEN -> "Home screen"
             WIDGET -> "Widget"
+            NAVIGATION -> "Bottom bar & mini player"
+            PLAYER -> "Now playing"
+            EXPLORE -> "Explore"
+            PLAYBACK -> "Sound & playback"
+            DOWNLOADS -> "Downloads & storage"
+            YOUR_DATA -> "Library & accounts"
+            CONTENT_PREFERENCES -> "Content & language"
+            PERFORMANCE -> "Speed & battery"
+            MISCELLANEOUS -> "About & updates"
+            GLASS -> "Glass"
+            YEAR_CARD -> "Year in Music"
             SONG_MIX -> "Song Mix"
-            COVERS_LYRICS -> "Covers & Lyrics"
+            COVERS_LYRICS -> "Covers"
             SIZE_TEXT -> "Size & Font"
-            DOWNLOADS -> "Offline & Storage"
-            PLAYBACK -> "Playback"
-            CONTENT_PREFERENCES -> "Music & Videos"
             APPEARANCE -> "Display"
-            PERFORMANCE -> "Speed & Battery"
             LOCAL_MUSIC -> "On This Phone"
             STORAGE -> "Space & Cache"
-            YOUR_DATA -> "Sync & Backup"
-            MISCELLANEOUS -> "More & About"
             LANGUAGE -> "Language"
             VPN -> "VPN"
         }
@@ -3974,141 +3917,6 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
-}
-
-/**
- * Audiomix: the main settings page — the app's own header, then the categories
- * in four groups, each with a coloured tile and a line saying what is inside.
- */
-@Composable
-private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    AudiomixSettingsHeader()
-    val groups = listOf(
-        "Look" to listOf(SettingsCategory.THEMES, SettingsCategory.NAVIGATION, SettingsCategory.HOME_SCREEN),
-        "Music" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.PLAYER, SettingsCategory.DOWNLOADS),
-        "Account" to listOf(SettingsCategory.YOUR_DATA, SettingsCategory.VPN, SettingsCategory.MISCELLANEOUS),
-    )
-    groups.forEach { (title, categories) ->
-        SettingsGroup(header = title) {
-            categories.forEachIndexed { index, category ->
-                if (index > 0) RowDivider()
-                CategoryTileRow(category, onClick = { onOpen(category) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudiomixSettingsHeader() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp),
-    ) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_audiomix_logo),
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-        )
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                text = "Audiomix",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = "Your music, mixed for you",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private val SettingsCategory.tint: Color
-    get() = when (this) {
-        SettingsCategory.THEMES -> Color(0xFFFF4F79)
-        SettingsCategory.GLASS -> Color(0xFF32ADE6)
-        SettingsCategory.NAVIGATION -> Color(0xFF32ADE6)
-        SettingsCategory.PLAYER -> Color(0xFFFF6B4A)
-        SettingsCategory.HOME_SCREEN -> Color(0xFFFF9500)
-        SettingsCategory.YEAR_CARD -> Color(0xFF2EAF6A)
-        SettingsCategory.WIDGET -> Color(0xFF2EAF6A)
-        SettingsCategory.SONG_MIX -> Color(0xFF8B5CF6)
-        SettingsCategory.COVERS_LYRICS -> Color(0xFFFF6B4A)
-        SettingsCategory.SIZE_TEXT -> Color(0xFF64748B)
-        SettingsCategory.PLAYBACK -> Color(0xFFFF2D6F)
-        SettingsCategory.CONTENT_PREFERENCES -> Color(0xFFFF7A3D)
-        SettingsCategory.DOWNLOADS -> Color(0xFF34C759)
-        SettingsCategory.APPEARANCE -> Color(0xFFAF52DE)
-        SettingsCategory.PERFORMANCE -> Color(0xFFFF9F0A)
-        SettingsCategory.LANGUAGE -> Color(0xFF0A84FF)
-        SettingsCategory.VPN -> Color(0xFF16A34A)
-        SettingsCategory.LOCAL_MUSIC -> Color(0xFFFF375F)
-        SettingsCategory.STORAGE -> Color(0xFF8E8E93)
-        SettingsCategory.YOUR_DATA -> Color(0xFF30B0C7)
-        SettingsCategory.MISCELLANEOUS -> Color(0xFF5E5CE6)
-    }
-
-private val SettingsCategory.blurb: String
-    get() = when (this) {
-        SettingsCategory.THEMES -> "Looks, colours, Replay cards, size and font"
-        SettingsCategory.GLASS -> "Glass style, mini player and bar size"
-        SettingsCategory.NAVIGATION -> "Bottom bar, mini player, height and progress bar"
-        SettingsCategory.PLAYER -> "Lyrics, animations, covers and song mix"
-        SettingsCategory.HOME_SCREEN -> "Sections, widget and your year card"
-        SettingsCategory.YEAR_CARD -> "Your year card: style, chart and colours"
-        SettingsCategory.WIDGET -> "The mini player widget on Home"
-        SettingsCategory.SONG_MIX -> "AI mix length and discovery"
-        SettingsCategory.COVERS_LYRICS -> "Cover corners and lyrics look"
-        SettingsCategory.SIZE_TEXT -> "Screen size and font"
-        SettingsCategory.PLAYBACK -> "Automix, crossfade, sound, quality and content"
-        SettingsCategory.CONTENT_PREFERENCES -> "Music videos, lyrics and what you see"
-        SettingsCategory.DOWNLOADS -> "Offline songs and download quality"
-        SettingsCategory.APPEARANCE -> "Fonts, theme, screen size and glass"
-        SettingsCategory.PERFORMANCE -> "Smoothness, battery and animations"
-        SettingsCategory.LANGUAGE -> "The app\u2019s language"
-        SettingsCategory.VPN -> "Use Audiomix where YouTube Music is blocked, with live speed"
-        SettingsCategory.LOCAL_MUSIC -> "Songs saved on this phone"
-        SettingsCategory.STORAGE -> "Cache and space used"
-        SettingsCategory.YOUR_DATA -> "Spotify, other apps, backup and restore"
-        SettingsCategory.MISCELLANEOUS -> "Everything else"
-    }
-
-@Composable
-private fun CategoryTileRow(category: SettingsCategory, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-    ) {
-        Icon(
-            imageVector = category.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = category.label,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        Icon(
-            imageVector = SfIcons.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
-    }
 }
 
 /** Audiomix theme presets: accent, dark look, light look and mode in one tap. */

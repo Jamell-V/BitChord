@@ -3920,7 +3920,7 @@ private fun BitChordApp(
                                 aiDjBusy = djBuilding,
                                 djHostOn = hostOn,
                                 djHostPhase = djHostPhase,
-                                onDjHost = { if (hostOn) stopHost() else startHost() },
+                                onDjHost = null,
                                 onDjHostMic = hostMic,
                                 yearPlayer = com.music.bitchord.ui.YearPlayerControls(
                                     progress = {
@@ -5264,11 +5264,7 @@ private fun BitChordApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
-                onAiDj = if (fromPlayer && !fromQueue) {
-                    { songActions = null; if (djOn) stopDj() else startDj() }
-                } else {
-                    null
-                },
+                onAiDj = null,
                 aiDjOn = djOn,
                 onCopyLog = if (fromPlayer && !fromQueue) {
                     {

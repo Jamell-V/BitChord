@@ -1678,6 +1678,7 @@ private fun YearWidgetCard(
     val shownSong = song ?: lastWidgetSong
     val coverUrl = shownSong?.thumbnailUrl
     PrefetchPlayerCover(coverUrl)
+    androidx.compose.runtime.SideEffect { com.music.bitchord.ui.Customize.nowCover.value = coverUrl }
     val mesh = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl).colors
     val tint = mesh.firstOrNull() ?: accent
     // A bright, glassy base from the cover's own colour; the words follow how light it is.
