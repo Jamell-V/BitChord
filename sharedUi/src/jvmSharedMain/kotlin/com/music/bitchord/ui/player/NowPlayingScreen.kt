@@ -1906,6 +1906,7 @@ fun NowPlayingScreen(
             onOpenOutput = openAudioOutput,
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
+            onOpenMenu = onOpenMenu,
         )
       }
     }

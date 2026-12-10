@@ -84,6 +84,91 @@ object BitChordIcons {
         }.build()
     }
 
+    /** A round speech bubble with the two quote marks inside, tail at the bottom left. */
+    val ChatQuote: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_chat_quote", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                curveTo(6.9f, 3f, 3f, 6.5f, 3f, 11f)
+                curveTo(3f, 13.4f, 4.1f, 15.4f, 5.9f, 16.9f)
+                lineTo(5f, 21f)
+                lineTo(9.3f, 18.7f)
+                curveTo(10.1f, 18.9f, 11f, 19f, 12f, 19f)
+                curveTo(17.1f, 19f, 21f, 15.5f, 21f, 11f)
+                curveTo(21f, 6.5f, 17.1f, 3f, 12f, 3f)
+                close()
+            }
+            path(fill = stroke) {
+                for (x in listOf(8.3f, 12.7f)) {
+                    moveTo(x, 8.2f)
+                    lineTo(x + 2.9f, 8.2f)
+                    lineTo(x + 2.9f, 11f)
+                    quadTo(x + 2.9f, 13f, x + 0.6f, 13.6f)
+                    lineTo(x + 0.2f, 12.6f)
+                    quadTo(x + 1.4f, 12.2f, x + 1.5f, 11.2f)
+                    lineTo(x, 11.2f)
+                    close()
+                }
+            }
+        }.build()
+    }
+
+    /** A video camera outline: a rounded body and the lens wedge. */
+    val VideoCamera: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_video_camera", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(5.5f, 6.5f)
+                lineTo(13f, 6.5f)
+                quadTo(15.5f, 6.5f, 15.5f, 9f)
+                lineTo(15.5f, 15f)
+                quadTo(15.5f, 17.5f, 13f, 17.5f)
+                lineTo(5.5f, 17.5f)
+                quadTo(3f, 17.5f, 3f, 15f)
+                lineTo(3f, 9f)
+                quadTo(3f, 6.5f, 5.5f, 6.5f)
+                close()
+                moveTo(15.5f, 10.2f)
+                lineTo(19.6f, 7.7f)
+                quadTo(21f, 7f, 21f, 8.4f)
+                lineTo(21f, 15.6f)
+                quadTo(21f, 17f, 19.6f, 16.3f)
+                lineTo(15.5f, 13.8f)
+            }
+        }.build()
+    }
+
+    /** The queue: three lines with a small play triangle leading the first. */
+    val QueuePlay: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_queue_play", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(stroke = stroke, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
+                moveTo(9f, 6f); lineTo(21f, 6f)
+                moveTo(3f, 12f); lineTo(21f, 12f)
+                moveTo(3f, 18f); lineTo(21f, 18f)
+            }
+            path(fill = stroke, stroke = stroke, strokeLineWidth = 1f, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(3f, 3.6f)
+                lineTo(6.6f, 6f)
+                lineTo(3f, 8.4f)
+                close()
+            }
+        }.build()
+    }
+
     val Play: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_play",

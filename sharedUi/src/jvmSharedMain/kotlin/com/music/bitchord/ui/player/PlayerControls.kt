@@ -666,7 +666,7 @@ internal fun TransportRow(
 ) {
     val playSize = if (compact) 58.dp else 74.dp
     val playTouch = if (compact) 76.dp else 92.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val skipSize = if (compact) 30.dp else 30.dp
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
@@ -854,6 +854,7 @@ internal fun PlayerActionRow(
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
+    onOpenMenu: () -> Unit = {},
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
@@ -894,7 +895,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = BitChordIcons.LyricsQuote,
+                    icon = BitChordIcons.ChatQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
                     // Lyrics and the queue are two things to show in one place, so
                     // opening either closes the other; lit to say which is up.
@@ -961,11 +962,20 @@ internal fun PlayerActionRow(
                             tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
                         )
                     }
-                } else {
+                } else if (showPartyButton || inParty) {
                     OutputPartyPill(
                         onOutput = onOpenOutput,
                         onParty = onListenTogether,
                         onOpenMembers = onOpenListenTogetherMembers,
+                    )
+                } else {
+                    // The video camera. Its choice (video or audio only) lives in the
+                    // ⋯ menu, so it opens that; a long press is not needed.
+                    BottomGlyph(
+                        icon = BitChordIcons.VideoCamera,
+                        contentDescription = stringResource(Res.string.more),
+                        onClick = onOpenMenu,
+                        vibrant = true,
                     )
                 }
             }
@@ -975,7 +985,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = BitChordIcons.Queue,
+                    icon = BitChordIcons.QueuePlay,
                     contentDescription = stringResource(Res.string.up_next),
                     onClick = onToggleQueue,
                     highlighted = queueOpen,
