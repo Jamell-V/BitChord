@@ -1432,6 +1432,7 @@ fun SettingsScreen(
                     Triple("show_moods", "Find your mood", "Mood and activity tiles"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
                     Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
+                    Triple("hide_adult", "Hide adult content", "Keeps explicit and adult songs off Home. Search still finds them."),
                 ).forEach { (name, title, sub) ->
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1

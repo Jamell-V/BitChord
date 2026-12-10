@@ -141,6 +141,7 @@ object Customize {
     /** Which Replay page the card shows: -1 widget, 0 year, 1 artist, 2 song, 3 album, 4 genres. */
     val yearPage = MutableStateFlow(0)
     val festivalAnimals = MutableStateFlow(0)
+    val hideAdult = MutableStateFlow(1)
     /** Mini player and bar as one card. */
     val navMerge = MutableStateFlow(1)
     /** Vertical padding of the mini player, in dp. */
@@ -214,6 +215,7 @@ object Customize {
         "widget_buttons" to widgetButtons,
         "year_page" to yearPage,
         "festival_animals" to festivalAnimals,
+        "hide_adult" to hideAdult,
         "nav_merge" to navMerge,
         "mini_height" to miniHeight,
         "mini_progress" to miniProgress,

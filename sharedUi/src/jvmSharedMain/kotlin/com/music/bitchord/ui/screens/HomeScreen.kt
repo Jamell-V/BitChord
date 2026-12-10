@@ -355,7 +355,7 @@ fun HomeScreen(
                     }
                     itemsIndexedShelves(
                         // Audiomix: our own AI Song Mix stands in for YouTube's "Song mixes".
-                        shelves = state.data.filterNot { shelf ->
+                        shelves = state.data.withoutAdult(custom.hideAdult.value == 1).filterNot { shelf ->
                             val t = shelf.title.trim().lowercase()
                             (onAiMixPlay != null && t == "song mixes") ||
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
@@ -2232,5 +2232,21 @@ internal fun HomeTilesBody(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+
+private val AdultWords = Regex(
+    "\\b(porn\\w*|xxx|nsfw|explicit|18\\+|onlyfans|nude\\w*|naked|erotic\\w*|hentai|strip ?club|striptease|sex tape)\\b",
+    RegexOption.IGNORE_CASE,
+)
+
+/** Home only: the shelves without items that look adult. Search is not touched. */
+private fun List<com.music.bitchord.data.model.HomeShelf>.withoutAdult(on: Boolean): List<com.music.bitchord.data.model.HomeShelf> {
+    if (!on) return this
+    return mapNotNull { shelf ->
+        if (AdultWords.containsMatchIn(shelf.title)) return@mapNotNull null
+        val items = shelf.items.filterNot { AdultWords.containsMatchIn(it.title) || AdultWords.containsMatchIn(it.subtitle) }
+        if (items.isEmpty()) null else shelf.copy(items = items)
     }
 }
