@@ -175,7 +175,7 @@ internal fun StatDetail(kind: Int, data: YearInMusic, onClose: () -> Unit) {
 }
 
 @Composable
-private fun RowShell(content: @Composable () -> Unit) {
+private fun RowShell(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.75f)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
