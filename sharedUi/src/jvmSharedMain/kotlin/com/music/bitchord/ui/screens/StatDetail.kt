@@ -136,10 +136,10 @@ internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
             at = (at + 1) % facts.size
         }
     }
-    StatShell("Did you know?", accent, null, k) {
+    StatShell(null, accent, null, k) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Box(
-                Modifier.clip(CircleShape).background(accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.clip(CircleShape).background(accent.copy(alpha = 0.18f)).padding(horizontal = 18.dp, vertical = 9.dp),
             ) { Text("✨  Fact ${at % facts.size + 1} of ${facts.size}", color = accent, fontWeight = FontWeight.Black, fontSize = (13f * k).coerceAtLeast(11f).sp, maxLines = 1) }
             Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
                 AnimatedContent(
