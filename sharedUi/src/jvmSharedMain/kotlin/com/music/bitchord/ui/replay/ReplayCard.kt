@@ -102,17 +102,17 @@ fun ReplayCreditCard(
     memberSince: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
- ) {
+) {
     val palette = rememberArtworkColors(artworkUrl)
     val glassEnabled by Customize.replayGlass.collectAsStateWithLifecycle()
     val glassOpacity by Customize.glassOpacity.collectAsStateWithLifecycle()
     Box(
         modifier = modifier
             .aspectRatio(CARD_RATIO)
-            .replayShine(enabled = glassEnabled == 1)
-            .glassSheen(enabled = glassEnabled == 1, opacity = glassOpacity)
             .shadow(16.dp, CardShape, clip = false)
             .clip(CardShape)
+            .replayShine(enabled = glassEnabled == 1)
+            .glassSheen(enabled = glassEnabled == 1, opacity = glassOpacity)
             .clickable(onClick = onClick),
     ) {
         MeshGradientBackground(
