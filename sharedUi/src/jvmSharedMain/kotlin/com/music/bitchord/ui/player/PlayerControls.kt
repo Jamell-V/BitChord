@@ -737,7 +737,7 @@ internal fun TransportRow(
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
             // would shunt everything below it on every load.
-            Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (compact) 60.dp else 76.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     color = Color.White,
                     strokeWidth = 3.dp,
@@ -748,7 +748,7 @@ internal fun TransportRow(
             // A ring in two greens round the button, over a faint disc.
             Box(
                 Modifier
-                    .size(playTouch + 14.dp)
+                    .size(if (compact) 60.dp else 76.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.10f))
                     .border(
@@ -761,8 +761,8 @@ internal fun TransportRow(
                 TransportGlyph(
                     icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
                     contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                    size = playSize,
-                    touchSize = playTouch,
+                    size = if (compact) 30.dp else 40.dp,
+                    touchSize = if (compact) 60.dp else 76.dp,
                     onClick = onPlayPause,
                     haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
                     playPauseMotion = playPauseMotion,
@@ -861,7 +861,7 @@ internal fun PlayerActionRow(
     val compact = !queueOpen && !showPartyButton && !inParty
     BoxWithConstraints(
         Modifier
-            .fillMaxWidth(0.84f)
+            .fillMaxWidth(if (queueOpen) 0.84f else 0.62f)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.12f))
             .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
