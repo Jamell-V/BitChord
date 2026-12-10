@@ -807,6 +807,7 @@ object AppSettings {
     val lastfmUsername = MutableStateFlow("")
     val lastfmSessionKey = MutableStateFlow("")
     val lastfmApiKey = MutableStateFlow("")
+    val geminiApiKey = MutableStateFlow("")
     val lastfmSecret = MutableStateFlow("")
     val lastfmEndpoint = MutableStateFlow("")
     val lastfmScrobbleEnabled = MutableStateFlow(false)
@@ -1214,6 +1215,7 @@ object AppSettings {
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
         lastfmSessionKey.value = secret(KEY_LASTFM_SESSION_KEY)
         lastfmApiKey.value = secret(KEY_LASTFM_API_KEY).ifBlank { BuildConfig.LASTFM_API_KEY }
+        geminiApiKey.value = secret(KEY_GEMINI_API_KEY)
         lastfmSecret.value = secret(KEY_LASTFM_SECRET).ifBlank { BuildConfig.LASTFM_SECRET }
         lastfmEndpoint.value = prefs.getString(KEY_LASTFM_ENDPOINT, "").orEmpty()
         lastfmScrobbleEnabled.value = prefs.getBoolean(KEY_LASTFM_SCROBBLE_ENABLED, false)
@@ -1980,6 +1982,13 @@ object AppSettings {
         if (value.isBlank()) ScrobbleRetry.clearLastFm()
     }
 
+    fun setGeminiApiKey(value: String) {
+        geminiApiKey.value = value
+        putSecret(KEY_GEMINI_API_KEY, value)
+        // A new key: ask again for fresh facts.
+        com.music.bitchord.ui.OnlineFacts.day = -1L
+    }
+
     fun setLastfmApiKey(value: String) {
         lastfmApiKey.value = value
         putSecret(KEY_LASTFM_API_KEY, value)
@@ -2430,6 +2439,7 @@ object AppSettings {
     private val SECRETS = setOf(
         KEY_LASTFM_SESSION_KEY,
         KEY_LASTFM_API_KEY,
+        KEY_GEMINI_API_KEY,
         KEY_LASTFM_SECRET,
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
@@ -2592,6 +2602,7 @@ object AppSettings {
     private const val KEY_LASTFM_USERNAME = "lastfm_username"
     private const val KEY_LASTFM_SESSION_KEY = "lastfm_session_key"
     private const val KEY_LASTFM_API_KEY = "lastfm_api_key"
+    private const val KEY_GEMINI_API_KEY = "gemini_api_key"
     private const val KEY_LASTFM_SECRET = "lastfm_secret"
     private const val KEY_LASTFM_ENDPOINT = "lastfm_endpoint"
     private const val KEY_LASTFM_SCROBBLE_ENABLED = "lastfm_scrobble_enabled"

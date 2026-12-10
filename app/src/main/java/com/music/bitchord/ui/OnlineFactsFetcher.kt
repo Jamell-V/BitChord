@@ -4,6 +4,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,6 +48,46 @@ private fun billboardLeaders(): List<String> {
  * it picks different artists and songs from your top ten, so the card has
  * something new. Quiet if the network is not there.
  */
+private fun post(url: String, body: String): String? = runCatching {
+    val c = URL(url).openConnection() as HttpURLConnection
+    c.requestMethod = "POST"
+    c.connectTimeout = 10000
+    c.readTimeout = 30000
+    c.doOutput = true
+    c.setRequestProperty("Content-Type", "application/json")
+    c.outputStream.use { it.write(body.toByteArray()) }
+    c.inputStream.bufferedReader().use { it.readText() }
+}.getOrNull()
+
+/** Asks Gemini for surprising facts about what the listener plays. Empty without a key or a network. */
+private fun geminiFacts(key: String, artists: List<String>, songs: List<Pair<String, String>>, today: Long): List<String> {
+    if (key.isBlank()) return emptyList()
+    val a = artists.size
+    val pick = if (a == 0) emptyList() else (0 until minOf(5, a)).map { artists[((today % a).toInt() + it) % a] }
+    val subject = pick.joinToString(", ").ifBlank { "country music" }
+    val tracks = songs.take(6).joinToString("; ") { "\u201C${it.first}\u201D by ${it.second}" }
+    val prompt = "You write the \u201CDid you know?\u201D card of a music app. Give 10 surprising, little-known, TRUE facts. " +
+        "Cover these artists: $subject. Also cover some of these songs: $tracks. " +
+        "Mix: a story behind a song, a chart record or Billboard milestone, a quirky detail about the artist's life, a collaboration or a songwriting story. " +
+        "Never write a biography or a summary of who they are, never repeat the obvious (birthplace, genre). Each fact must be a complete sentence, under 230 characters, name the artist or song, " +
+        "and be something a fan would be delighted not to have known. Only include facts you are sure are accurate. Date seed: $today. " +
+        "Answer ONLY with a JSON array of 10 strings."
+    val body = JSONObject()
+        .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+        .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("temperature", 0.9))
+        .toString()
+    for (model in listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash")) {
+        val r = post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key", body) ?: continue
+        val text = runCatching {
+            JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+        }.getOrNull() ?: continue
+        val arr = runCatching { JSONArray(text.trim().removePrefix("```json").removeSuffix("```").trim()) }.getOrNull() ?: continue
+        val out = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.length in 30..320 } }
+        if (out.isNotEmpty()) return out
+    }
+    return emptyList()
+}
+
 @OptIn(DelicateCoroutinesApi::class)
 fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
     val today = java.time.LocalDate.now().toEpochDay()
@@ -55,6 +96,7 @@ fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
     GlobalScope.launch(Dispatchers.IO) {
         val out = ArrayList<String>()
         runCatching { out.addAll(billboardLeaders()) }
+        runCatching { out.addAll(geminiFacts(com.music.bitchord.data.settings.AppSettings.geminiApiKey.value, artists, songs, today)) }
         if (out.isNotEmpty()) OnlineFacts.facts.value = out
         else OnlineFacts.day = -1L
     }

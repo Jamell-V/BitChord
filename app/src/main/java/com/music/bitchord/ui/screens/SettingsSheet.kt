@@ -1256,6 +1256,34 @@ fun SettingsScreen(
                         steps = 26,
                     )
                 }
+                row("Gemini AI", "gemini", "ai", "api key", "facts", "did you know", "google") {
+                    var open by remember { mutableStateOf(false) }
+                    val saved by AppSettings.geminiApiKey.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Gemini AI facts",
+                        subtitle = if (saved.isBlank()) "Add your Gemini key so the Did you know card brings fresh facts every day" else "On. Fresh facts are made in the background; the built-in ones show when none arrive.",
+                        onClick = { open = true },
+                    )
+                    if (open) {
+                        var input by remember { mutableStateOf(saved) }
+                        AlertDialog(
+                            onDismissRequest = { open = false },
+                            title = { Text("Gemini API key") },
+                            text = {
+                                OutlinedTextField(
+                                    value = input,
+                                    onValueChange = { input = it },
+                                    label = { Text("API key") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            },
+                            confirmButton = { TextButton(onClick = { AppSettings.setGeminiApiKey(input.trim()); open = false }) { Text("Save") } },
+                            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+                        )
+                    }
+                }
                 row("Festival animals", "festival", "animals", "background", "replay", "cards", "widget") {
                     val on = pick("festival_animals") == 1
                     SettingsRow(
