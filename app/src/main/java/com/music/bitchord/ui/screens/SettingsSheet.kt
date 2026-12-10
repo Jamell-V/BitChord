@@ -524,7 +524,21 @@ fun SettingsScreen(
 
     val settingsStyle = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value
     LaunchedEffect(section) { if (section != null) markSettingsSeen(section) }
-    Box(modifier.fillMaxSize()) {
+    // Steps look: swipe left for the next step, right for the one before.
+    val swipeSteps = if (settingsStyle == SETTINGS_STYLE_STEPS && section != null) Modifier.pointerInput(section) {
+        var total = 0f
+        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragEnd = {
+                val i = SETTINGS_PAGES.indexOfFirst { it.category == section }
+                if (i >= 0) {
+                    if (total < -160f) SETTINGS_PAGES.getOrNull(i + 1)?.let { onOpenSection(it.category) }
+                    else if (total > 160f) SETTINGS_PAGES.getOrNull(i - 1)?.let { onOpenSection(it.category) }
+                }
+            },
+        ) { _, dx -> total += dx }
+    } else Modifier
+    Box(modifier.fillMaxSize().then(swipeSteps)) {
     if (settingsStyle == 0) SettingsGlassBackdrop(Modifier.matchParentSize())
     Column(
         modifier = Modifier
@@ -542,6 +556,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
             if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
+            if (!searching) HomeDesignSettings(showAdjust = false)
         }
         if (section != null && !searching) SettingsPagePreview(style = settingsStyle, section = section)
 
@@ -1218,6 +1233,7 @@ fun SettingsScreen(
         run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
+            if (shows(SettingsCategory.THEMES) && !searching) HomeDesignSettings()
             if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Settings style") { SettingsStyleSwitcher(Modifier.padding(vertical = 12.dp)) }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {

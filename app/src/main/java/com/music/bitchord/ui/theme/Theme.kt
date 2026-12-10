@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
@@ -205,8 +206,25 @@ fun BitChordTheme(
         2 -> base.copy(primary = Color(0xFFFA2D48))
         else -> null
     }
+    // Audiomix: a chosen Home design dresses every screen in its palette.
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    val designed = design?.palette?.let { p ->
+        val b = if (p.dark) DarkColors else LightColors
+        val onAc = com.music.bitchord.ui.HomeDesigns.onAccent(p.accent)
+        b.copy(
+            primary = p.accent, onPrimary = onAc, secondary = p.accent, onSecondary = onAc, tertiary = p.accent,
+            primaryContainer = p.accent.copy(alpha = 0.18f).compositeOver(p.page), onPrimaryContainer = p.fg,
+            background = p.page, onBackground = p.fg,
+            surface = p.page, onSurface = p.fg,
+            surfaceVariant = p.card, onSurfaceVariant = p.mute,
+            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
+            surfaceContainerLow = p.card, surfaceContainerLowest = p.card,
+            outline = p.fg.copy(alpha = 0.12f), outlineVariant = p.fg.copy(alpha = 0.08f),
+            inverseSurface = p.fg, inverseOnSurface = p.page,
+        )
+    }
     MaterialTheme(
-        colorScheme = tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
+        colorScheme = designed ?: tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
         typography = (when (font) {
             AppFont.ALLO -> LegacyTypography.withFamily(AlloFamily)
             AppFont.DEFAULT -> BitChordTypography

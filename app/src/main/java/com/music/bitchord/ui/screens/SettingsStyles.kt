@@ -195,10 +195,11 @@ internal fun SettingsTopHeader(style: Int, section: SettingsCategory?) {
         style == SETTINGS_STYLE_STEPS -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 SETTINGS_PAGES.forEachIndexed { k, _ ->
-                    Box(
-                        Modifier.weight(1f).height(5.dp).clip(CircleShape)
-                            .background(if (k <= i) cs.onBackground else cs.onBackground.copy(alpha = 0.15f)),
+                    val fill by androidx.compose.animation.animateColorAsState(
+                        if (k <= i) cs.onBackground else cs.onBackground.copy(alpha = 0.15f),
+                        androidx.compose.animation.core.tween(500, delayMillis = k * 25), label = "step",
                     )
+                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(fill))
                 }
             }
             Text(
@@ -209,6 +210,7 @@ internal fun SettingsTopHeader(style: Int, section: SettingsCategory?) {
                 modifier = Modifier.padding(top = 14.dp),
             )
             Text(section.label, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = cs.onBackground)
+            Text("Swipe left for the next step, right to go back", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         style == SETTINGS_STYLE_MAGAZINE -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 10.dp)) {
             Text(

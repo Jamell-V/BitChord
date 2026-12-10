@@ -186,6 +186,12 @@ fun FloatingBottomBar(
 ) {
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
+    // Audiomix: a chosen Home design brings its own bar (its "joined with the player" bar is the merged one below).
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (design != null && !(design.nav == 10 && merged == 1)) {
+        DesignerBottomBar(design, tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
+        return
+    }
     @Suppress("NAME_SHADOWING")
     val modifier = if (style == 17) modifier else modifier.dockTint()
     if (merged == 1) {

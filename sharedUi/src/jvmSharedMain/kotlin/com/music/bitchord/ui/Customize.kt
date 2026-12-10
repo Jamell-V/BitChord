@@ -189,8 +189,34 @@ object Customize {
     /** The cover of the song playing now, for the glass Settings background. Set by the app. */
     val nowCover = MutableStateFlow<String?>(null)
 
+    /** The Home design (1..200) that dresses the whole app; 0 keeps the classic look. */
+    val homeDesign = MutableStateFlow(0)
+    /** Changes to the chosen design; -1 keeps what the design itself says. */
+    val hdPalette = MutableStateFlow(-1)
+    val hdNav = MutableStateFlow(-1)
+    val hdIcons = MutableStateFlow(-1)
+    val hdShape = MutableStateFlow(-1)
+    val hdMini = MutableStateFlow(-1)
+    val hdBackground = MutableStateFlow(-1)
+    val hdGrain = MutableStateFlow(-1)
+    val hdAccent = MutableStateFlow(-1)
+    val hdLayout = MutableStateFlow(-1)
+    /** How strong the design's colours are, 0..100. */
+    val hdStrength = MutableStateFlow(100)
+
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
+        "home_design" to homeDesign,
+        "hd_palette" to hdPalette,
+        "hd_nav" to hdNav,
+        "hd_icons" to hdIcons,
+        "hd_shape" to hdShape,
+        "hd_mini" to hdMini,
+        "hd_background" to hdBackground,
+        "hd_grain" to hdGrain,
+        "hd_accent" to hdAccent,
+        "hd_layout" to hdLayout,
+        "hd_strength" to hdStrength,
         "settings_style" to settingsStyle,
         "settings_seen" to settingsSeen,
         "accent" to accent,
@@ -265,10 +291,19 @@ object Customize {
     fun unsungAlpha(): Float = when (lyricsDim.value) { 0 -> 0.28f; 2 -> 0.62f; else -> 0.45f }
 }
 
-/** Album art corners as chosen in Customize, scaled from [base]. */
+/** Album art corners as chosen in Customize, scaled from [base]; a Home design brings its own shape. */
 @Composable
-fun coverShape(base: Dp): RoundedCornerShape {
+fun coverShape(base: Dp): androidx.compose.ui.graphics.Shape {
     val corners by Customize.coverCorners.collectAsState()
+    val design = HomeDesigns.rememberActive()
+    if (design != null) return when (design.shape) {
+        1 -> androidx.compose.foundation.shape.CircleShape
+        2 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 12, bottomStartPercent = 12)
+        3 -> RoundedCornerShape(base * 0.45f)
+        4 -> RoundedCornerShape(topStartPercent = 42, topEndPercent = 50, bottomEndPercent = 45, bottomStartPercent = 38)
+        5 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 8, bottomEndPercent = 50, bottomStartPercent = 8)
+        else -> RoundedCornerShape(base * 1.3f)
+    }
     return RoundedCornerShape(
         when (corners) {
             0 -> 2.dp
