@@ -140,7 +140,7 @@ internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Box(
                 Modifier.clip(CircleShape).background(accent.copy(alpha = 0.18f)).padding(horizontal = 18.dp, vertical = 9.dp),
-            ) { Text("✨  Fact ${at % facts.size + 1} of ${facts.size}", color = accent, fontWeight = FontWeight.Black, fontSize = (13f * k).coerceAtLeast(11f).sp, maxLines = 1) }
+            ) { Text("Did you know", color = accent, fontWeight = FontWeight.Black, fontSize = (15f * k).coerceAtLeast(13f).sp, maxLines = 1) }
             Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
                 AnimatedContent(
                     targetState = at % facts.size,
