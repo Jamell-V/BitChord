@@ -1987,8 +1987,8 @@ object AppSettings {
     fun setGeminiApiKey(value: String) {
         geminiApiKey.value = value
         putSecret(KEY_GEMINI_API_KEY, value)
-        // A new key: ask again for fresh facts.
-        com.music.bitchord.ui.OnlineFacts.day = -1L
+        // A new key: ask again for fresh facts, right away.
+        com.music.bitchord.ui.refetchOnlineFacts()
     }
 
     fun setLastfmApiKey(value: String) {

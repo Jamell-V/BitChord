@@ -328,6 +328,8 @@ object StatActions {
 /** Interesting facts fetched online (artists, songs, charts) for the Did you know card. */
 object OnlineFacts {
     val facts = MutableStateFlow<List<String>>(emptyList())
+    /** What the Gemini fetch is doing, shown in Settings. */
+    val status = MutableStateFlow("")
     @Volatile var day: Long = -1L
 }
 

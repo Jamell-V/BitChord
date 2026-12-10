@@ -48,16 +48,21 @@ private fun billboardLeaders(): List<String> {
  * it picks different artists and songs from your top ten, so the card has
  * something new. Quiet if the network is not there.
  */
-private fun post(url: String, body: String): String? = runCatching {
+/** Returns (http code, body); code -1 when the network failed. */
+private fun post(url: String, body: String): Pair<Int, String> = runCatching {
     val c = URL(url).openConnection() as HttpURLConnection
     c.requestMethod = "POST"
-    c.connectTimeout = 10000
-    c.readTimeout = 30000
+    c.connectTimeout = 15000
+    c.readTimeout = 120000
     c.doOutput = true
     c.setRequestProperty("Content-Type", "application/json")
     c.outputStream.use { it.write(body.toByteArray()) }
-    c.inputStream.bufferedReader().use { it.readText() }
-}.getOrNull()
+    val code = c.responseCode
+    val stream = if (code in 200..299) c.inputStream else c.errorStream
+    code to (stream?.bufferedReader()?.use { it.readText() } ?: "")
+}.getOrElse { -1 to (it.message ?: "network error") }
+
+@Volatile private var lastError = ""
 
 private val Themes = listOf(
     "the stories behind specific songs: who wrote them, how and where they were recorded, what inspired them",
@@ -73,18 +78,39 @@ private val Themes = listOf(
 )
 
 private fun askGemini(key: String, prompt: String): List<String> {
-    val body = JSONObject()
-        .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-        .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("temperature", 1.0).put("maxOutputTokens", 8192))
-        .toString()
-    for (model in listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash")) {
-        val r = post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key", body) ?: continue
-        val text = runCatching {
-            JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-        }.getOrNull() ?: continue
-        val arr = runCatching { JSONArray(text.trim().removePrefix("```json").removeSuffix("```").trim()) }.getOrNull() ?: continue
-        val out = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.length in 30..320 } }
-        if (out.isNotEmpty()) return out
+    fun body(thinking: Boolean): String {
+        val gen = JSONObject().put("responseMimeType", "application/json").put("temperature", 1.0).put("maxOutputTokens", 8192)
+        // Thinking would use up the answer's room and time; switch it off where the model allows.
+        if (!thinking) gen.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+        return JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+            .put("generationConfig", gen)
+            .toString()
+    }
+    for (model in listOf("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-lite")) {
+        for (thinking in listOf(false, true)) {
+            val (code, r) = post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=${key.trim()}", body(thinking))
+            if (code !in 200..299) {
+                val msg = runCatching { JSONObject(r).getJSONObject("error").getString("message") }.getOrNull() ?: r.take(120)
+                lastError = if (code == -1) "No connection to Gemini ($msg)" else "Gemini said ($code): ${msg.take(140)}"
+                if (code == 400 && !thinking) continue // maybe the thinking setting; try without it
+                if (code == 400 || code == 401 || code == 403) return emptyList() // bad key: no other model will help
+                break // 404, 429, 5xx: try the next model
+            }
+            val text = runCatching {
+                val parts = JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
+                (0 until parts.length()).joinToString("") { parts.getJSONObject(it).optString("text") }
+            }.getOrNull()
+            if (text.isNullOrBlank()) { lastError = "Gemini sent an empty answer"; break }
+            val clean = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+            // A cut-off answer is still useful: take every complete quoted fact in it.
+            val list = runCatching { JSONArray(clean).let { a -> (0 until a.length()).map { a.optString(it) } } }.getOrNull()
+                ?: Regex("\"((?:[^\"\\\\]|\\\\.)+)\"").findAll(clean).map { runCatching { JSONArray("[" + it.value + "]").getString(0) }.getOrDefault("") }.toList()
+            val out = list.map { it.trim() }.filter { it.length in 30..320 }
+            if (out.isNotEmpty()) { lastError = ""; return out }
+            lastError = "Gemini's answer had no facts in it"
+            break
+        }
     }
     return emptyList()
 }
@@ -106,21 +132,35 @@ private fun geminiFacts(key: String, artists: List<String>, songs: List<Pair<Str
             val subject = pick.distinct().joinToString(", ").ifBlank { "country music" }
             val s = songs.size
             val tracks = if (s == 0) "" else (0 until minOf(3, s)).map { songs[(i * 2 + it + round) % s] }.distinct().joinToString("; ") { "\u201C${it.first}\u201D by ${it.second}" }
-            val prompt = "You write the \u201CDid you know?\u201D card of a music app. Write 50 different, surprising, little-known and TRUE facts about: $subject. " +
+            val prompt = "You write the \u201CDid you know?\u201D card of a music app. Write 30 different, surprising, little-known and TRUE facts about: $subject. " +
                 (if (tracks.isNotBlank()) "You may also use these songs: $tracks. " else "") +
                 "Focus of this batch: $theme. " +
                 "Never write a biography or a summary of who they are, never state the obvious (birthplace, genre, that they are famous). Every fact must be a complete sentence under 230 characters, " +
                 "name the artist or song, and be something a fan would be delighted not to have known. Every fact must be different from the others. Only include facts you are sure are accurate; fewer is better than wrong. " +
                 "Variation seed: $today-$round-$i. Answer ONLY with a JSON array of strings."
             val got = askGemini(key, prompt)
-            if (got.isNotEmpty()) { onBatch(got); misses = 0 } else if (++misses >= 3) break@outer
+            if (got.isNotEmpty()) { onBatch(got); misses = 0 } else {
+                if (lastError.contains("(400)") || lastError.contains("(401)") || lastError.contains("(403)")) break@outer
+                if (++misses >= 3) break@outer
+            }
             Thread.sleep(4500)
         }
     }
 }
 
 @OptIn(DelicateCoroutinesApi::class)
+@Volatile private var lastArgs: Pair<List<String>, List<Pair<String, String>>>? = null
+
+/** Starts again with the last artists and songs, e.g. right after a new key is saved. */
+fun refetchOnlineFacts() {
+    OnlineFacts.day = -1L
+    runCatching { java.io.File(System.getProperty("java.io.tmpdir") ?: ".", "audiomix_facts.json").delete() }
+    val (a, s) = lastArgs ?: return
+    fetchOnlineFacts(a, s)
+}
+
 fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
+    lastArgs = artists to songs
     val today = java.time.LocalDate.now().toEpochDay()
     if (OnlineFacts.day == today) return
     OnlineFacts.day = today
@@ -141,8 +181,21 @@ fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
             list.forEach { if (seen.add(it.lowercase().take(60))) out.add(it) }
             if (out.isNotEmpty()) OnlineFacts.facts.value = out.toList()
         }
-        runCatching {
-            geminiFacts(com.music.bitchord.data.settings.AppSettings.geminiApiKey.value, artists, songs, today) { add(it) }
+        val key = com.music.bitchord.data.settings.AppSettings.geminiApiKey.value
+        if (key.isBlank()) OnlineFacts.status.value = "" else {
+            OnlineFacts.status.value = "Asking Gemini for facts\u2026"
+            runCatching {
+                geminiFacts(key, artists, songs, today) { got ->
+                    add(got)
+                    OnlineFacts.status.value = "Working. ${out.size} facts from Gemini today, more coming\u2026"
+                }
+            }.onFailure { lastError = it.message ?: "error" }
+            val n = out.size
+            OnlineFacts.status.value = when {
+                n > 0 && lastError.isBlank() -> "Working. $n facts from Gemini today."
+                n > 0 -> "Working. $n facts from Gemini today (stopped: ${lastError.take(90)})"
+                else -> "Not working: ${lastError.ifBlank { "no facts came back" }}"
+            }
         }
         runCatching {
             file.writeText(JSONObject().put("day", today).put("done", out.size >= 100).put("facts", JSONArray(out)).toString())

@@ -1259,10 +1259,11 @@ fun SettingsScreen(
                 row("Gemini AI", "gemini", "ai", "api key", "facts", "did you know", "google") {
                     var open by remember { mutableStateOf(false) }
                     val saved by AppSettings.geminiApiKey.collectAsStateWithLifecycle()
+                    val geminiStatus by com.music.bitchord.ui.OnlineFacts.status.collectAsStateWithLifecycle()
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         title = "Gemini AI facts",
-                        subtitle = if (saved.isBlank()) "Add your Gemini key so the Did you know card brings fresh facts every day" else "On. Fresh facts are made in the background; the built-in ones show when none arrive.",
+                        subtitle = if (saved.isBlank()) "Add your Gemini key so the Did you know card brings fresh facts every day" else geminiStatus.ifBlank { "Key saved. Facts are fetched when Home opens." },
                         onClick = { open = true },
                     )
                     if (open) {
