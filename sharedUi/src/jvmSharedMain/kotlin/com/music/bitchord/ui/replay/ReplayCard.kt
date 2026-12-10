@@ -35,6 +35,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.ui.Customize
+import com.music.bitchord.ui.screens.glassSheen
+import com.music.bitchord.ui.screens.replayShine
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -98,11 +102,15 @@ fun ReplayCreditCard(
     memberSince: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) {
+ ) {
     val palette = rememberArtworkColors(artworkUrl)
+    val glassEnabled by Customize.replayGlass.collectAsStateWithLifecycle()
+    val glassOpacity by Customize.glassOpacity.collectAsStateWithLifecycle()
     Box(
         modifier = modifier
             .aspectRatio(CARD_RATIO)
+            .replayShine(enabled = glassEnabled == 1)
+            .glassSheen(enabled = glassEnabled == 1, opacity = glassOpacity)
             .shadow(16.dp, CardShape, clip = false)
             .clip(CardShape)
             .clickable(onClick = onClick),
