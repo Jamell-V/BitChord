@@ -177,7 +177,7 @@ object AudiomixVpn {
     }
 
     private suspend fun connectBest(ctx: Context): Boolean {
-        _state.value = VpnState(VpnStatus.SEARCHING, "Looking for the fastest server…")
+        _state.value = VpnState(VpnStatus.SEARCHING, "Looking for a working server…")
         val candidates = ArrayList<VpnServer>()
         prefs(ctx).getString("last", null)?.let { VpnLinks.parse(it) }?.let { candidates += it }
         val fetched = fetchServers()
@@ -220,19 +220,17 @@ object AudiomixVpn {
                 }
             }
         }
-        // Wait for everything, but stop early once a few servers have answered.
+        // Check the full fetched server batch before choosing candidates. A fast ping alone does not guarantee that traffic will pass.
         val began = System.currentTimeMillis()
         while (jobs.any { it.isActive }) {
             val waited = System.currentTimeMillis() - began
             if (waited > 70_000) break
-            // Any server that works will do: go as soon as one has answered.
-            if (results.size >= 1 && waited > 2_500) break
             delay(300)
         }
         jobs.forEach { it.cancel() }
-        var ranked = results.sortedBy { it.second }.take(5)
-        // Nothing answered the quick test: try a few that at least loaded, by really connecting.
-        if (ranked.isEmpty() && loadable.isNotEmpty()) ranked = loadable.take(8).map { it to 0L }
+        var ranked = results.sortedBy { it.second }
+        // If delay probes failed but configurations loaded, try every loadable candidate directly.
+        if (ranked.isEmpty() && loadable.isNotEmpty()) ranked = loadable.map { it to 0L }
         var startError: String? = null
         for ((server, ms) in ranked) {
             _state.value = VpnState(VpnStatus.CONNECTING, "Connecting…", server.name.ifEmpty { server.host }, ms.toInt())
