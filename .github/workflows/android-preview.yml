@@ -1,0 +1,64 @@
+name: Audiomix Preview APK
+
+on:
+  push:
+    branches: [feature/audiomix-ui-and-player-polish]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'shared/**'
+      - 'sharedUi/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+
+      - name: Prepare local properties
+        run: |
+          touch local.properties
+          echo "LASTFM_API_KEY=" >> local.properties
+          echo "LASTFM_SECRET=" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=" >> local.properties
+          echo "ADDON_AUTH_SERVER=" >> local.properties
+
+      - name: Download Xray core for the in-app VPN
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/libs
+          gh release download --repo 2dust/AndroidLibXrayLite --pattern 'libv2ray.aar' --dir app/libs
+
+      - name: Build production release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleProdRelease
+
+      - name: Upload preview APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Audiomix-Preview-APK
+          path: |
+            app/build/outputs/apk/prod/release/*.apk
+            wearos/build/outputs/apk/prod/release/*.apk
+            tv/build/outputs/apk/prod/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
