@@ -866,12 +866,26 @@ internal fun PlayerActionRow(
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
     val compact = !queueOpen && !showPartyButton && !inParty
+    // Audiomix: with a Home design on, the capsule is dressed like that design's nav bar.
+    val capDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    val capShape: androidx.compose.ui.graphics.Shape = when (capDesign?.nav?.rem(4)) {
+        1 -> RoundedCornerShape(20.dp)
+        2 -> RoundedCornerShape(12.dp)
+        else -> CircleShape
+    }
+    val capFill = when {
+        capDesign == null -> Color.White.copy(alpha = 0.12f)
+        capDesign.nav % 4 == 3 -> capDesign.palette.accent.copy(alpha = 0.30f)
+        else -> androidx.compose.ui.graphics.lerp(capDesign.palette.card, Color.Black, 0.35f).copy(alpha = 0.42f)
+    }
+    val capEdge = if (capDesign == null) Color.White.copy(alpha = 0.16f) else capDesign.palette.accent.copy(alpha = 0.45f)
+    val capIcons = capDesign?.icons
     BoxWithConstraints(
         Modifier
             .fillMaxWidth(if (queueOpen) 0.84f else 0.62f)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+            .clip(capShape)
+            .background(capFill)
+            .border(1.dp, capEdge, capShape)
             .padding(vertical = 4.dp),
     ) {
         // Sized for the wider of the two capsules — the three-up one — whether
@@ -904,7 +918,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset(((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = BitChordIcons.ChatQuote,
+                    icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.lyrics(it) } ?: BitChordIcons.ChatQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
                     // Lyrics and the queue are two things to show in one place, so
                     // opening either closes the other; lit to say which is up.
@@ -981,7 +995,7 @@ internal fun PlayerActionRow(
                     // The video camera. Its choice (video or audio only) lives in the
                     // ⋯ menu, so it opens that; a long press is not needed.
                     BottomGlyph(
-                        icon = BitChordIcons.VideoCamera,
+                        icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.video(it) } ?: BitChordIcons.VideoCamera,
                         contentDescription = stringResource(Res.string.more),
                         onClick = onOpenMenu,
                         vibrant = true,
@@ -994,7 +1008,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset(-((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = BitChordIcons.QueuePlay,
+                    icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.queue(it) } ?: BitChordIcons.QueuePlay,
                     contentDescription = stringResource(Res.string.up_next),
                     onClick = onToggleQueue,
                     highlighted = queueOpen,

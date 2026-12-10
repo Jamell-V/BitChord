@@ -162,7 +162,7 @@ object Customize {
     val liquidAll = MutableStateFlow(1)
 
     /** The mini player's progress look that matches the widget's [yearProgress] choice, so the bars look the same everywhere. */
-    fun miniFromYear(y: Int): Int = when (y) {
+    fun miniFromYear(y: Int): Int = if (miniBar.value in 0..3) miniBar.value else when (y) {
         0, 3, 9, 11 -> 2
         4 -> 0
         7, 8, 10 -> 3
@@ -189,6 +189,15 @@ object Customize {
     /** The cover of the song playing now, for the glass Settings background. Set by the app. */
     val nowCover = MutableStateFlow<String?>(null)
 
+    /** The line under the mini player: -1 same as the widget, 0 off, 1 line, 2 glow, 3 dots. */
+    val miniBar = MutableStateFlow(-1)
+    /** The player's background: 0 from the song's cover, 1 from the design's colours, 2 a blend of both. */
+    val playerFadeSource = MutableStateFlow(0)
+    /** How soft the player's colours are, 0..100 (higher is paler and creamier). */
+    val playerSoftness = MutableStateFlow(55)
+    /** 1 lets the player's colours drift slowly. */
+    val playerMoving = MutableStateFlow(1)
+
     /** The Home design (1..200) that dresses the whole app; 0 keeps the classic look. */
     val homeDesign = MutableStateFlow(0)
     /** Changes to the chosen design; -1 keeps what the design itself says. */
@@ -201,11 +210,17 @@ object Customize {
     val hdGrain = MutableStateFlow(-1)
     val hdAccent = MutableStateFlow(-1)
     val hdLayout = MutableStateFlow(-1)
+    val hdExplore = MutableStateFlow(-1)
+    val hdSections = MutableStateFlow(-1)
     /** How strong the design's colours are, 0..100. */
     val hdStrength = MutableStateFlow(100)
 
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
+        "mini_bar" to miniBar,
+        "player_fade_source" to playerFadeSource,
+        "player_softness" to playerSoftness,
+        "player_moving" to playerMoving,
         "home_design" to homeDesign,
         "hd_palette" to hdPalette,
         "hd_nav" to hdNav,
@@ -216,6 +231,8 @@ object Customize {
         "hd_grain" to hdGrain,
         "hd_accent" to hdAccent,
         "hd_layout" to hdLayout,
+        "hd_explore" to hdExplore,
+        "hd_sections" to hdSections,
         "hd_strength" to hdStrength,
         "settings_style" to settingsStyle,
         "settings_seen" to settingsSeen,

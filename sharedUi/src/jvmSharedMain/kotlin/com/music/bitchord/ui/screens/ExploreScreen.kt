@@ -78,7 +78,8 @@ fun ExploreScreen(
         modifier = modifier,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val exploreStyle by com.music.bitchord.ui.Customize.exploreStyle.collectAsState()
+            com.music.bitchord.ui.HomeDesigns.rememberActive()
+            val exploreStyle = com.music.bitchord.ui.HomeDesigns.exploreStyle()
             val columns = exploreColumnsFor(exploreStyle, moodColumns(maxWidth))
             LazyColumn(
                 state = listState,
@@ -153,7 +154,8 @@ private fun MoodGenreCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val style by com.music.bitchord.ui.Customize.exploreStyle.collectAsState()
+    com.music.bitchord.ui.HomeDesigns.rememberActive()
+    val style = com.music.bitchord.ui.HomeDesigns.exploreStyle()
     ExploreCard(item, style, modifier.clickable(onClick = onClick))
 }
 

@@ -2796,6 +2796,8 @@ fun NowPlayingScreen(
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
+                    // Audiomix: with a Home design on, a soft moving wash in the chosen colours.
+                    DesignPlayerWash(imageUrl = remoteArt, modifier = Modifier.fillMaxSize())
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
@@ -4194,9 +4196,15 @@ fun NowPlayingScreen(
                                     val scrolling = scrolls()
                                     val artistColor = chromeWhite(0.55f)
                                     Column {
+                                        // Audiomix: a Home design sets the title in its serif, as Home's now-playing card does.
+                                        val titleDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
                                         MarqueeText(
                                             text = song.title,
-                                            style = MaterialTheme.typography.titleLarge.copy(
+                                            style = if (titleDesign != null) MaterialTheme.typography.titleLarge.copy(
+                                                fontSize = 22.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                            ) else MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ),
                                             color = Color.White,

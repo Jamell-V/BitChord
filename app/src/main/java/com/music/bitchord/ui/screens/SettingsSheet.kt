@@ -1197,20 +1197,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideTopPicks(!hideTopPicks) },
                 )
             }
-            val hideHomeMoodsTitle = stringResource(R.string.hide_home_moods)
-            row(hideHomeMoodsTitle, "mood", "moods", "find your mood", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.Star,
-                    title = hideHomeMoodsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeMoods,
-                            onCheckedChange = AppSettings::setHideHomeMoods,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeMoods(!hideHomeMoods) },
-                )
-            }
         }
         if (shows(SettingsCategory.CONTENT_PREFERENCES)) SearchableSettingsGroup(search, header = "Videos") {
             val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
@@ -1378,13 +1364,17 @@ fun SettingsScreen(
                         title = "Card style",
                         subtitle = "How the mood and genre cards look on Explore. Tall posters is the default.",
                     )
+                    // With a Home design on, this changes the design's own Explore cards.
+                    val designOn = pick("home_design") in 1..200
+                    pick("hd_explore")
+                    val current = com.music.bitchord.ui.HomeDesigns.exploreStyle()
                     DesignChips(
                         options = com.music.bitchord.ui.screens.ExploreStyleNames,
-                        selected = pick("explore_style"),
-                        onSelect = { AppSettings.setCustom("explore_style", it) },
+                        selected = current,
+                        onSelect = { AppSettings.setCustom(if (designOn) "hd_explore" else "explore_style", it) },
                     )
                     Box(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)) {
-                        com.music.bitchord.ui.screens.ExploreStylePreview(pick("explore_style"))
+                        com.music.bitchord.ui.screens.ExploreStylePreview(current)
                     }
                 }
             }
@@ -1431,6 +1421,16 @@ fun SettingsScreen(
                         subtitle = "The now-playing bar above the tabs. Turn it off to hide it",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_mini_player", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("show_mini_player", if (on) 0 else 1) },
+                    )
+                }
+                row("Progress under the mini player", "dots", "line", "progress", "mini player", "glow", "off") {
+                    SettingsRow(icon = Icons.Rounded.MusicNote, title = "Progress under the mini player", subtitle = "The dots or line that show how far the song is. Same as the widget, or your own choice")
+                    val pickBar = pick("mini_bar")
+                    SegmentedControl(
+                        options = listOf("Widget", "Off", "Line", "Glow", "Dots"),
+                        selectedIndex = (pickBar + 1).coerceIn(0, 4),
+                        onSelect = { AppSettings.setCustom("mini_bar", it - 1) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
                 row("Glass bar size", "glass", "tab bar", "mini player") {
@@ -1497,7 +1497,6 @@ fun SettingsScreen(
                     Triple("show_greeting", "Greeting", "Good morning and your name at the top"),
                     Triple("show_picks", "Morning picks", "Big album covers picked for you"),
                     Triple("show_song_mix", "Song Mix", "Your AI mix of new songs"),
-                    Triple("show_moods", "Find your mood", "Mood and activity tiles"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
                     Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
                     Triple("hide_adult", "Hide adult content", "Keeps explicit and adult songs off Home. Search still finds them."),
@@ -1528,10 +1527,13 @@ fun SettingsScreen(
                         title = "Section layout",
                         subtitle = "Every Home section as it comes, as lists, as cards you swipe, or as two-across tiles like Spotify",
                     )
+                    // With a Home design on, this changes the design's own section layout.
+                    val designOn = pick("home_design") in 1..200
+                    pick("hd_sections")
                     SegmentedControl(
                         options = listOf("As is", "Lists", "Cards", "Tiles"),
-                        selectedIndex = pick("home_layout"),
-                        onSelect = { AppSettings.setCustom("home_layout", it) },
+                        selectedIndex = if (designOn) com.music.bitchord.ui.HomeDesigns.sectionsFor(com.music.bitchord.ui.HomeDesigns.all[pick("home_design") - 1]) else pick("home_layout"),
+                        onSelect = { AppSettings.setCustom(if (designOn) "hd_sections" else "home_layout", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
@@ -1908,6 +1910,37 @@ fun SettingsScreen(
             }
         }
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
+            // Audiomix: the design player's soft moving background.
+            row("Player background colours", "player", "background", "fade", "colour", "cover", "album", "design", "soft", "moving") {
+                val custom = com.music.bitchord.ui.Customize
+                val fadeSource by custom.playerFadeSource.collectAsStateWithLifecycle()
+                val softness by custom.playerSoftness.collectAsStateWithLifecycle()
+                val moving by custom.playerMoving.collectAsStateWithLifecycle()
+                SettingsRow(icon = Icons.Rounded.Palette, title = "Player background colours", subtitle = "Where the soft fade behind the player takes its colours from. Used while a Home design is on")
+                SegmentedControl(
+                    options = listOf("Song cover", "Design", "Both"),
+                    selectedIndex = fadeSource.coerceIn(0, 2),
+                    onSelect = { AppSettings.setCustom("player_fade_source", it) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+                SliderRow(
+                    icon = Icons.Rounded.Gradient,
+                    title = "Softness",
+                    subtitle = "Left keeps the colours rich, right makes them dusty and soft",
+                    value = "$softness%",
+                    sliderValue = softness.toFloat(),
+                    onSliderValue = { AppSettings.setCustom("player_softness", it.toInt()) },
+                    valueRange = 0f..100f,
+                    steps = 0,
+                )
+                SettingsRow(
+                    icon = Icons.Rounded.Animation,
+                    title = "Moving colours",
+                    subtitle = "The colours drift slowly behind the player",
+                    trailing = { IosSwitch(checked = moving != 0, onCheckedChange = { AppSettings.setCustom("player_moving", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("player_moving", if (moving != 0) 0 else 1) },
+                )
+            }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -3749,12 +3782,7 @@ internal fun SliderRow(
     )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+            SettingsGlyph(icon, ICON_SIZE)
             Spacer(Modifier.width(ICON_GAP))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -4536,5 +4564,21 @@ private fun WidgetProgressGrid(selected: Int, onSelect: (Int) -> Unit) {
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+
+/** Audiomix: a Settings glyph — in a soft tile of the design's accent when a Home design is on, plain otherwise. */
+@Composable
+internal fun SettingsGlyph(icon: ImageVector, size: Dp = ICON_SIZE + 2.dp) {
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (design != null) {
+        val ac = design.palette.accent
+        val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
+        Box(Modifier.size(size).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(imageVector = icon, contentDescription = null, tint = ac, modifier = Modifier.size(size * 0.62f))
+        }
+    } else {
+        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(size))
     }
 }

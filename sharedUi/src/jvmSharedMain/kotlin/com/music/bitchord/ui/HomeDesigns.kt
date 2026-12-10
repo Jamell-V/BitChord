@@ -159,10 +159,27 @@ object HomeDesigns {
     fun rememberActive(): ActiveDesign? {
         val c = Customize
         // Read every input so a change to any of them redraws.
-        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout)
+        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout, c.hdExplore, c.exploreStyle, c.hdSections)
             .map { it.collectAsState().value }
         @Suppress("UNUSED_VARIABLE") val unused = k
         return active()
+    }
+
+    /** How Home's sections are laid out with a design on: 0 as they come, 1 lists, 2 cards you swipe, 3 tiles. */
+    fun sectionsFor(d: HomeDesign): Int {
+        val o = Customize.hdSections.value
+        return if (o in 0..3) o else listOf(2, 1, 3, 0)[d.layout % 4]
+    }
+
+    /** The Explore card style a design comes with: glowing styles for the darks, soft ones for the lights. */
+    fun exploreStyleFor(d: HomeDesign): Int = if (palettes[d.palette].dark) listOf(1, 6, 2)[d.no % 3] else listOf(3, 0, 2, 4, 5)[d.no % 5]
+
+    /** The Explore card style in force: the design's (or its change) when one is on, otherwise the chosen one. */
+    fun exploreStyle(): Int {
+        val no = Customize.homeDesign.value
+        if (no !in 1..200) return Customize.exploreStyle.value
+        val o = Customize.hdExplore.value
+        return if (o >= 0) o else exploreStyleFor(all[no - 1])
     }
 
     fun onAccent(accent: Color): Color = if (accent.luminance() > 0.55f) Color(0xFF1E1A16) else Color.White

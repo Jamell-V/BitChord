@@ -815,10 +815,17 @@ fun DesignTransport(
 ) {
     val p = d.palette
     // How the middle button is dressed follows the design's icon set.
-    val style = d.icons % 4
+    val style = (d.icons + d.design.no) % 4
+    val glyphs = d.icons % 4
+    fun tv(k: String): androidx.compose.ui.graphics.vector.ImageVector = when (glyphs) {
+        1 -> com.music.bitchord.ui.DesignIcons.transport(k, 1)
+        2 -> com.music.bitchord.ui.DesignIcons.transport(k, 2)
+        3 -> com.music.bitchord.ui.DesignIcons.transport(k, 3)
+        else -> transportVector(k)
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.material3.Icon(
-            transportVector("prev"), null, tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.4f),
+            tv("prev"), null, tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.4f),
             modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = previousEnabled, onClick = onPrevious).padding(10.dp),
         )
         val (bg, fg, shape) = when (style) {
@@ -836,11 +843,11 @@ fun DesignTransport(
             if (isLoading) {
                 androidx.compose.material3.CircularProgressIndicator(color = fg, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
             } else {
-                androidx.compose.material3.Icon(transportVector(if (isPlaying) "pause" else "play"), null, tint = fg, modifier = Modifier.size(if (style == 3) 56.dp else 36.dp))
+                androidx.compose.material3.Icon(tv(if (isPlaying) "pause" else "play"), null, tint = fg, modifier = Modifier.size(if (style == 3) 56.dp else 36.dp))
             }
         }
         androidx.compose.material3.Icon(
-            transportVector("next"), null, tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
+            tv("next"), null, tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
             modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = nextEnabled, onClick = onNext).padding(10.dp),
         )
     }

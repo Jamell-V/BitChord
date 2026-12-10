@@ -4,6 +4,9 @@ import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -45,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.HomeShelf
@@ -242,6 +247,11 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
  */
 @Composable
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (design != null) {
+        DesignLibraryLinks(design, links, onClick)
+        return
+    }
     Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
         links.forEachIndexed { index, link ->
             Row(
@@ -503,3 +513,75 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 
 /** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
+
+
+/**
+ * Audiomix: the folder rows in the active design. The arrangement changes with
+ * the design (a list with soft icon tiles, one rounded card holding the rows, or
+ * a two-column grid of tiles) and the icons come from the design's icon set.
+ */
+@Composable
+private fun DesignLibraryLinks(design: com.music.bitchord.ui.ActiveDesign, links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
+    val p = design.palette
+    val arrangement = (design.design.no + design.design.layout) % 3
+    val shape = com.music.bitchord.ui.coverShape(12.dp)
+    @Composable
+    fun glyph(link: LibraryLink, box: androidx.compose.ui.unit.Dp) {
+        Box(
+            Modifier.size(box).clip(shape).background(p.accent.copy(alpha = if (p.dark) 0.28f else 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (link.logo != null) {
+                Icon(painterResource(link.logo), null, tint = p.fg, modifier = Modifier.size(box * 0.5f))
+            } else {
+                val icon = com.music.bitchord.ui.DesignIcons.forBrowseId(link.item.browseId.orEmpty(), design.icons) ?: link.icon
+                Icon(icon, null, tint = p.accent, modifier = Modifier.size(box * 0.52f))
+            }
+        }
+    }
+    @Composable
+    fun label(text: String, modifier: Modifier = Modifier) {
+        FitText(text = text, startSize = 16.sp, color = p.fg, weight = FontWeight.Medium, maxLines = 1, modifier = modifier)
+    }
+    when (arrangement) {
+        2 -> Column(
+            Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 4.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            links.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { link ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(p.card)
+                                .clickable { onClick(link.item) }.padding(14.dp),
+                        ) {
+                            glyph(link, 40.dp)
+                            Spacer(Modifier.height(10.dp))
+                            label(link.item.title)
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        else -> Column(
+            Modifier.padding(top = 4.dp, bottom = 22.dp).then(
+                if (arrangement == 1) Modifier.padding(horizontal = PAGE_GUTTER).clip(RoundedCornerShape(22.dp)).background(p.card).padding(vertical = 6.dp)
+                else Modifier,
+            ),
+        ) {
+            links.forEach { link ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable { onClick(link.item) }
+                        .padding(horizontal = if (arrangement == 1) 14.dp else PAGE_GUTTER, vertical = 6.dp),
+                ) {
+                    glyph(link, 40.dp)
+                    Spacer(Modifier.width(14.dp))
+                    label(link.item.title, Modifier.weight(1f))
+                    Icon(com.music.bitchord.ui.DesignIcons.chevron(design.icons), null, tint = p.mute, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}

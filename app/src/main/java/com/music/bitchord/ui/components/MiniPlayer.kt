@@ -404,6 +404,7 @@ fun MiniPlayer(
     val dm = if (design != null && merged != 1) (if (design.mini == 5) 3 else design.mini) else -1
     val dpal = design?.palette
     val miniPad by com.music.bitchord.ui.Customize.miniHeight.collectAsStateWithLifecycle()
+    val miniBarPick = com.music.bitchord.ui.Customize.miniBar.collectAsStateWithLifecycle().value
     val miniProgress = com.music.bitchord.ui.Customize.miniFromYear(com.music.bitchord.ui.Customize.yearProgress.collectAsStateWithLifecycle().value)
     androidx.compose.runtime.DisposableEffect(Unit) {
         DockState.miniShown.value = true

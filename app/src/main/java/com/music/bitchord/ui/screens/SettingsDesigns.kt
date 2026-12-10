@@ -64,7 +64,7 @@ import kotlin.math.roundToInt
 
 private fun thumb(no: Int) = "file:///android_asset/home_designs/d%03d.webp".format(no)
 
-private val OVERRIDES = listOf("hd_palette", "hd_nav", "hd_icons", "hd_shape", "hd_mini", "hd_background", "hd_grain", "hd_accent", "hd_layout")
+private val OVERRIDES = listOf("hd_palette", "hd_nav", "hd_icons", "hd_shape", "hd_mini", "hd_background", "hd_grain", "hd_accent", "hd_layout", "hd_explore", "hd_sections")
 
 /** Puts design [no] on the whole app, clearing any earlier changes to a design. */
 internal fun applyHomeDesign(no: Int) {

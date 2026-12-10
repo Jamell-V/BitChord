@@ -288,7 +288,7 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
-            val homeLayoutMode = if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
+            val homeLayoutMode = if (homeDesign != null) com.music.bitchord.ui.HomeDesigns.sectionsFor(homeDesign.design) else if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
             if (homeDesign == null && yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
@@ -416,7 +416,7 @@ fun HomeScreen(
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
                                 (custom.showListenAgain.value == 0 && t.contains("listen again"))
                         },
-                        onMoodClick = onMoodClick.takeIf { custom.showMoods.value == 1 },
+                        onMoodClick = null /* Audiomix: Find Your Mood was removed from the app */,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
@@ -1129,6 +1129,11 @@ internal fun NewShelfCard(
  */
 @Composable
 private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector) {
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (design != null) {
+        DesignServiceCard(design, trackKey, icon)
+        return
+    }
     val palette = remember { MeshPalette(colors) }
     Box(
         modifier = Modifier
@@ -1170,29 +1175,11 @@ internal fun ShelfCard(
             .contextClick(onLongPress),
     ) {
         when (item.browseId) {
-            "local:downloads" -> {
-                val palette = remember { MeshPalette(listOf(Color(0xFF1E3C72), Color(0xFF2A5298))) }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(com.music.bitchord.ui.coverShape(12.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MeshGradientBackground(
-                        palette = palette,
-                        trackKey = "local:downloads",
-                        continuous = true,
-                        blurRadius = 24.dp,
-                    )
-                    Icon(
-                        imageVector = BitChordIcons.Download,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-            }
+            "local:downloads" -> ServiceCard(
+                colors = listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
+                trackKey = "local:downloads",
+                icon = BitChordIcons.Download,
+            )
             "LM", "VLLM" -> ServiceCard(
                 colors = listOf(Color(0xFFFF4F79), Color(0xFF8B5CF6)),
                 trackKey = "liked",
@@ -2283,12 +2270,15 @@ internal fun HomeTilesBody(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { col, (name, thumb) ->
                     val index = row * 2 + col
+                    // Audiomix: with a design on, the tiles are soft cards with the design's cover shape.
+                    val tileDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
+                            .height(if (tileDesign != null) 66.dp else 56.dp)
+                            .then(if (tileDesign != null) Modifier.shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f)) else Modifier)
+                            .clip(RoundedCornerShape(if (tileDesign != null) 20.dp else 8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (tileDesign != null) 1f else 0.85f))
                             .combinedClickable(onClick = { onClick(index) }, onLongClick = onLongPress?.let { { it(index) } }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -2296,7 +2286,11 @@ internal fun HomeTilesBody(
                             model = thumb,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(56.dp).background(MaterialTheme.colorScheme.surface),
+                            modifier = if (tileDesign != null) {
+                                Modifier.padding(start = 8.dp).size(50.dp).clip(com.music.bitchord.ui.coverShape(12.dp)).background(MaterialTheme.colorScheme.surface)
+                            } else {
+                                Modifier.size(56.dp).background(MaterialTheme.colorScheme.surface)
+                            },
                         )
                         Text(
                             name,
@@ -2328,5 +2322,46 @@ private fun List<com.music.bitchord.data.model.HomeShelf>.withoutAdult(on: Boole
         if (AdultWords.containsMatchIn(shelf.title)) return@mapNotNull null
         val items = shelf.items.filterNot { AdultWords.containsMatchIn(it.title) || AdultWords.containsMatchIn(it.subtitle) }
         if (items.isEmpty()) null else shelf.copy(items = items)
+    }
+}
+
+
+/**
+ * Audiomix: Liked, Downloads and the device folders drawn in the active design —
+ * the design's own soft cover colours, its cover shape, and the icon set's glyph,
+ * with the glyph sitting differently (plain, in a badge, or in a corner) per design.
+ */
+@Composable
+private fun DesignServiceCard(design: com.music.bitchord.ui.ActiveDesign, trackKey: String, fallback: ImageVector) {
+    val p = design.palette
+    val idx = (trackKey.hashCode().let { if (it < 0) -it else it } + design.design.no) % p.covers.size
+    val (c1, c2) = p.covers[idx]
+    val icon = com.music.bitchord.ui.DesignIcons.forBrowseId(trackKey.let { if (it == "liked") "LM" else it }, design.icons) ?: fallback
+    val light = (c1.red * 0.3f + c1.green * 0.59f + c1.blue * 0.11f) > 0.62f
+    val tint = if (light) p.fg else Color.White
+    val placement = design.design.no % 3
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(com.music.bitchord.ui.coverShape(12.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c1, c2))),
+        contentAlignment = when (placement) { 2 -> Alignment.BottomStart; else -> Alignment.Center },
+    ) {
+        MeshGradientBackground(
+            palette = remember(c1, c2) { MeshPalette(listOf(c1, c2, p.glow1)) },
+            trackKey = trackKey,
+            continuous = true,
+            blurRadius = 30.dp,
+        )
+        when (placement) {
+            1 -> Box(
+                Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(tint.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = tint, modifier = Modifier.size(32.dp)) }
+            2 -> Icon(icon, null, tint = tint, modifier = Modifier.padding(14.dp).size(34.dp))
+            else -> Icon(icon, null, tint = tint, modifier = Modifier.size(44.dp))
+        }
     }
 }
