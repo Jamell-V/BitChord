@@ -187,9 +187,11 @@ fun FloatingBottomBar(
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
     @Suppress("NAME_SHADOWING")
-    val modifier = modifier.dockTint()
+    val modifier = if (style == 17) modifier else modifier.dockTint()
     if (merged == 1) {
         MergedBottomBar(tabs, selectedIndex, onTabSelected, onActiveTabTap, modifier)
+    } else if (style == 17) {
+        SoftPillBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
     } else if (style == 15 || style == 16) {
         SpotifyBottomBar(tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap, tidal = style == 16)
     } else if (style >= 3) {

@@ -169,6 +169,77 @@ object BitChordIcons {
         }.build()
     }
 
+    private fun navIcon(name: String, build: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit): ImageVector =
+        ImageVector.Builder(
+            name = name, defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke, strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+                pathBuilder = build,
+            )
+        }.build()
+
+    private fun androidx.compose.ui.graphics.vector.PathBuilder.ring(cx: Float, cy: Float, r: Float) {
+        moveTo(cx + r, cy)
+        arcTo(r, r, 0f, true, true, cx - r, cy)
+        arcTo(r, r, 0f, true, true, cx + r, cy)
+        close()
+    }
+
+    /** The soft pill bar's own four icons, drawn as outlines. */
+    val NavHome: ImageVector by lazy {
+        navIcon("bc_nav_home") {
+            moveTo(3.4f, 11.2f)
+            lineTo(11.2f, 4.2f)
+            quadTo(12f, 3.6f, 12.8f, 4.2f)
+            lineTo(20.6f, 11.2f)
+            lineTo(20.6f, 18.6f)
+            quadTo(20.6f, 20.4f, 18.8f, 20.4f)
+            lineTo(15.4f, 20.4f)
+            lineTo(15.4f, 15f)
+            quadTo(15.4f, 13.4f, 13.8f, 13.4f)
+            lineTo(10.2f, 13.4f)
+            quadTo(8.6f, 13.4f, 8.6f, 15f)
+            lineTo(8.6f, 20.4f)
+            lineTo(5.2f, 20.4f)
+            quadTo(3.4f, 20.4f, 3.4f, 18.6f)
+            close()
+        }
+    }
+
+    val NavExplore: ImageVector by lazy {
+        navIcon("bc_nav_explore") {
+            ring(7.3f, 7.3f, 3.5f); ring(16.7f, 7.3f, 3.5f)
+            ring(7.3f, 16.7f, 3.5f); ring(16.7f, 16.7f, 3.5f)
+        }
+    }
+
+    val NavLibrary: ImageVector by lazy {
+        navIcon("bc_nav_library") {
+            moveTo(7.5f, 3.6f); lineTo(16.5f, 3.6f)
+            moveTo(5.4f, 7.1f); lineTo(18.6f, 7.1f)
+            moveTo(6.6f, 10.4f)
+            lineTo(17.4f, 10.4f)
+            quadTo(20.4f, 10.4f, 20.4f, 13.4f)
+            lineTo(20.4f, 17.4f)
+            quadTo(20.4f, 20.4f, 17.4f, 20.4f)
+            lineTo(6.6f, 20.4f)
+            quadTo(3.6f, 20.4f, 3.6f, 17.4f)
+            lineTo(3.6f, 13.4f)
+            quadTo(3.6f, 10.4f, 6.6f, 10.4f)
+            close()
+        }
+    }
+
+    val NavSearch: ImageVector by lazy {
+        navIcon("bc_nav_search") {
+            ring(10.6f, 10.6f, 6.9f)
+            moveTo(15.8f, 15.8f); lineTo(20.4f, 20.4f)
+        }
+    }
+
     val Play: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_play",

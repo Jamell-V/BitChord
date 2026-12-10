@@ -1273,15 +1273,17 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.Widgets,
                         title = "Bar style",
-                        subtitle = "Tray: one bar with a soft pill. Glass: a lifted white pill. Tiles: four separate buttons.",
+                        subtitle = "Soft pill is the default. Tray: one bar with a soft pill. Glass: a lifted white pill. Tiles: four separate buttons.",
                     )
+                    // Soft pill first, as the default; the rest follow with the value each one stores.
+                    val navOrder = listOf(17, 0, 1, 2) + (3..14).toList()
                     DesignChips(
-                        options = listOf("Tray", "Glass", "Tiles") + com.music.bitchord.ui.components.NavDesignNames,
-                        selected = pick("nav_style"),
-                        onSelect = { AppSettings.setCustom("nav_style", it) },
+                        options = listOf("Soft pill", "Tray", "Glass", "Tiles") + com.music.bitchord.ui.components.NavDesignNames,
+                        selected = navOrder.indexOf(pick("nav_style2")).coerceAtLeast(0),
+                        onSelect = { AppSettings.setCustom("nav_style2", navOrder[it]) },
                     )
-                    val navPick = pick("nav_style")
-                    if (navPick >= 3) {
+                    val navPick = pick("nav_style2")
+                    if (navPick in 3..14) {
                         Box(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)) {
                             com.music.bitchord.ui.components.NavDesignPreview(navPick - 3)
                         }
@@ -4093,7 +4095,7 @@ private val THEME_PRESETS = listOf(
         AppSettings.setCustom("glass_style", 0)
         AppSettings.setCustom("home_layout", 3)
         AppSettings.setCustom("app_look", 1)
-        AppSettings.setCustom("nav_style", 15)
+        AppSettings.setCustom("nav_style2", 15)
         AppSettings.setCustom("year_progress", 5)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
@@ -4103,7 +4105,7 @@ private val THEME_PRESETS = listOf(
         AppSettings.setCustom("glass_style", 0)
         AppSettings.setCustom("home_layout", 2)
         AppSettings.setCustom("app_look", 3)
-        AppSettings.setCustom("nav_style", 16)
+        AppSettings.setCustom("nav_style2", 16)
         AppSettings.setCustom("year_progress", 9)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
@@ -4113,7 +4115,7 @@ private val THEME_PRESETS = listOf(
         AppSettings.setCustom("glass_style", 1)
         AppSettings.setCustom("home_layout", 2)
         AppSettings.setCustom("app_look", 2)
-        AppSettings.setCustom("nav_style", 1)
+        AppSettings.setCustom("nav_style2", 1)
         AppSettings.setCustom("year_progress", 5)
         AppSettings.setCustom("soft_background", 0)
         AppSettings.setCustom("falling_dots", 0)
@@ -4155,7 +4157,7 @@ private fun ThemePresets() {
                         )
                         .clickable {
                             AppSettings.setCustom("app_look", 0)
-                            if (com.music.bitchord.ui.Customize.navStyle.value >= 15) AppSettings.setCustom("nav_style", 0)
+                            if (com.music.bitchord.ui.Customize.navStyle.value in 15..16) AppSettings.setCustom("nav_style2", 17)
                             AppSettings.setCustom("accent", p.accent)
                             AppSettings.setCustom("dark_style", p.dark)
                             AppSettings.setCustom("light_style", p.light)

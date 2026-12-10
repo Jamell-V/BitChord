@@ -383,6 +383,15 @@ internal fun miniNavLook(style: Int, surface: Color = Color.White): MiniNavLook?
         shadow = true,
         light = false,
     )
+    // Soft pill: the white pill.
+    17 -> MiniNavLook(
+        bg = solid(Color(0xFFFAFAFA)),
+        border = solid(Color.Black.copy(alpha = 0.05f)),
+        borderW = 1f,
+        radius = 26,
+        shadow = true,
+        light = false,
+    )
     // Spotify: flat near-black, small corners.
     15 -> MiniNavLook(
         bg = solid(Color(0xFF121212)),

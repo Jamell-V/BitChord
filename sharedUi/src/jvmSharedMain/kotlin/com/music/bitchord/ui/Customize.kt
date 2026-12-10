@@ -56,7 +56,7 @@ object Customize {
     val boldText = MutableStateFlow(0)
 
     /** The bottom navigation bar: 0 tray, 1 glass, 2 tiles. */
-    val navStyle = MutableStateFlow(0)
+    val navStyle = MutableStateFlow(17)
 
     /** How every Home section looks: 0 as each is, 1 lists, 2 cards, 3 tiles (two across, like Spotify). */
     val homeLayout = MutableStateFlow(0)
@@ -200,7 +200,7 @@ object Customize {
         "widget_fade" to widgetFade,
         "dj_fade" to djFade,
         "home_layout" to homeLayout,
-        "nav_style" to navStyle,
+        "nav_style2" to navStyle,
         "widget_style" to widgetStyle,
         "lyrics_anim" to lyricsAnim,
         "app_look" to appLook,

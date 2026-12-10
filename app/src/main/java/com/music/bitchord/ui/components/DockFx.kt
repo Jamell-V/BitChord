@@ -122,6 +122,7 @@ internal fun MergedBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val miniShown by DockState.miniShown.collectAsStateWithLifecycle()
+    val navStyle by Customize.navStyle.collectAsStateWithLifecycle()
     val r = 26.dp
     val shape = if (miniShown) RoundedCornerShape(bottomStart = r, bottomEnd = r) else RoundedCornerShape(r)
     Row(
@@ -135,7 +136,9 @@ internal fun MergedBottomBar(
             .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape),
     ) {
         tabs.forEachIndexed { index, tab ->
-            BottomBarItem(
+            if (navStyle == 17) {
+                SoftNavItem(index, tabs.size, tab, index == selectedIndex, { onTabSelected(index) }, onActiveTabTap, Modifier.weight(1f).padding(horizontal = 3.dp, vertical = 4.dp))
+            } else BottomBarItem(
                 tab = tab,
                 selected = index == selectedIndex,
                 glassSpec = spring(),
