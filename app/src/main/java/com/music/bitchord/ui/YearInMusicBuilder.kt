@@ -14,6 +14,8 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         runCatching { LocalDate.parse(date).dayOfWeek.value }.getOrNull()?.let { weekdays[it - 1] += ms }
     }
     val sum = data.summary
+    // Ask for the genres of the top artists, so they are ready next time.
+    sum.artists.take(20).forEach { com.music.bitchord.data.stats.ArtistFacts.noticed(it.title) }
     val artist = sum.artists.firstOrNull()
     val song = sum.songs.firstOrNull()?.song
     val album = sum.albums.firstOrNull()
@@ -47,12 +49,18 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         genres = sum.genres.take(4).map { it.title to (it.ms * 100 / genreTotal).toInt() },
         weekdays = weekdays.map { it / 60_000L },
         nightPercent = (night * 100 / hourTotal).toInt(),
-        songList = sum.songs.take(8).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays) },
-        artistList = sum.artists.take(5).map { StatArtist(it.title, it.artworkUrl, it.ms / 60_000L) },
+        songList = sum.songs.take(10).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays) },
+        artistList = sum.artists.take(10).map { StatArtist(it.title, it.artworkUrl, it.ms / 60_000L) },
         last7 = last7,
         hours = hours.map { it / 60_000L },
-        genreList = sum.genres.take(6).map { it.title to (it.ms * 100 / gTotal).toInt() },
-        topGenreMinutes = (sum.genres.firstOrNull()?.ms ?: 0L) / 60_000L,
+        genreList = if (sum.genres.isNotEmpty()) sum.genres.take(6).map { it.title to (it.ms * 100 / gTotal).toInt() } else {
+            val at = sum.artists.take(6)
+            val tot = at.sumOf { it.ms }.coerceAtLeast(1L)
+            at.map { it.title to (it.ms * 100 / tot).toInt() }
+        },
+        genresFromArtists = sum.genres.isEmpty() && sum.artists.isNotEmpty(),
+        bestMonth = (months.indices.maxByOrNull { months[it] } ?: 0) + 1,
+        topGenreMinutes = ((sum.genres.firstOrNull() ?: sum.artists.firstOrNull())?.ms ?: 0L) / 60_000L,
         topGenrePlays = sum.genres.firstOrNull()?.plays ?: 0,
     )
 }

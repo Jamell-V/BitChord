@@ -95,7 +95,7 @@ internal fun FestivalAnimals(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun accentFor(cover: String?): Color {
+internal fun accentFor(cover: String?): Color {
     val dynamic by Customize.replayDynamic.collectAsState()
     val cols = com.music.bitchord.ui.player.rememberArtworkColors(if (dynamic == 1) cover else null).colors
     val c = if (dynamic == 1 && cover != null && cols.isNotEmpty()) cols[0] else Terracotta
@@ -104,7 +104,7 @@ private fun accentFor(cover: String?): Color {
 
 /** The frame all five cards share: a heading with its "See all" pill over a glass panel. */
 @Composable
-private fun StatShell(
+internal fun StatShell(
     title: String?,
     accent: Color,
     onClick: () -> Unit,
@@ -143,7 +143,7 @@ private fun StatShell(
                 .clickable(onClick = onClick),
         ) {
             FestivalAnimals(Modifier.matchParentSize())
-            Box(Modifier.fillMaxSize().padding((16f * k).coerceAtLeast(10f).dp)) { content(k) }
+            Box(Modifier.fillMaxSize().padding(maxOf((20f * k).coerceAtLeast(16f), sizeC * 0.42f).dp)) { content(k) }
         }
     }
 }
@@ -154,25 +154,17 @@ private fun mins(m: Long): String = if (m >= 60) "${m / 60}h ${m % 60}m" else "$
 internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
     val sizeH by Customize.widgetHeight.collectAsState()
     val k = (sizeH / 430f).coerceIn(0.5f, 1.5f)
-    val target = when (kind) {
-        1 -> "TOP_SONGS"
-        2 -> "TOP_ARTISTS"
-        3 -> "MINUTES"
-        4 -> "GENRES"
-        5 -> "CLOCK"
-        else -> null
-    }
-    // Each card opens the story on its own page.
-    val open: () -> Unit = {
-        com.music.bitchord.ui.YearStoryStart.slide = target
-        onClick()
-    }
+    // Each card opens its own page; the year card opens the Replay.
+    var page by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val open: () -> Unit = { if (kind == 0) onClick() else page = true }
+    if (page) StatDetail(kind, data) { page = false }
     when (kind) {
         1 -> SongsCard(data, open, k)
         2 -> ArtistsCard(data, open, k)
         3 -> WeekCard(data, open, k)
         4 -> GenresCard(data, open, k)
         5 -> HoursCard(data, open, k)
+        7 -> FactsCard(data, open, k)
         else -> YearMainCard(data, open, k)
     }
 }
@@ -390,7 +382,8 @@ private fun GenresCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
                 }
             }
             FitText(
-                "${g.firstOrNull()?.first ?: ""} · ${mins(data.topGenreMinutes)} · ${data.topGenrePlays} Plays",
+                if (data.genresFromArtists) "Genres are still being looked up \u00B7 showing your top artists"
+                else "${g.firstOrNull()?.first ?: ""} \u00B7 ${mins(data.topGenreMinutes)} \u00B7 ${data.topGenrePlays} Plays",
                 (16f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth(),
             )
         }
@@ -416,7 +409,7 @@ private fun HoursCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
         in 17..20 -> "Evening vibes"
         else -> "Late night"
     }
-    StatShell("When you listen", accent, onClick, k) {
+    StatShell("Listening time", accent, onClick, k) {
         Column(Modifier.fillMaxSize()) {
             FitText("Peak hour · ${hourLabel(peakH)}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))

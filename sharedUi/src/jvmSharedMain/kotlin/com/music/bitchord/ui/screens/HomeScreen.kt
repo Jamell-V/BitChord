@@ -265,6 +265,22 @@ fun HomeScreen(
                     val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
                     val swipeScope = rememberCoroutineScope()
                     var cardWidth by remember { mutableStateOf(1f) }
+                    val autoOn by custom.cardAuto.collectAsState()
+                    val autoSecs by custom.cardAutoSecs.collectAsState()
+                    androidx.compose.runtime.LaunchedEffect(autoOn, autoSecs) {
+                        if (autoOn != 1) return@LaunchedEffect
+                        while (true) {
+                            kotlinx.coroutines.delay(autoSecs.coerceIn(3, 30) * 1000L)
+                            if (swipe.isRunning) continue
+                            // Slide this card out to the left, the next one in from the right.
+                            swipe.animateTo(-cardWidth, androidx.compose.animation.core.tween(380))
+                            val order = listOf(0, 1, 2, 3, 4, 5, 7, 6)
+                            val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
+                            custom.yearCard.value = order[(at + 1) % order.size]
+                            swipe.snapTo(cardWidth * 0.5f)
+                            swipe.animateTo(0f, androidx.compose.animation.core.tween(380))
+                        }
+                    }
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -282,7 +298,7 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(0, 1, 2, 3, 4, 5, 6)
+                                                    val order = listOf(0, 1, 2, 3, 4, 5, 7, 6)
                                                     val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
                                                     val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
                                                     custom.yearCard.value = order[to]
@@ -1413,7 +1429,7 @@ private fun YearInMusicCard(
     val palette by custom.yearColors.collectAsState()
     val cardStyle by custom.yearCard.collectAsState()
     if (cardStyle != 6) {
-        StatCard(if (cardStyle in 1..5) cardStyle else 0, data, onClick)
+        StatCard(if (cardStyle in 1..5 || cardStyle == 7) cardStyle else 0, data, onClick)
         return
     }
     val dynamic by custom.replayDynamic.collectAsState()

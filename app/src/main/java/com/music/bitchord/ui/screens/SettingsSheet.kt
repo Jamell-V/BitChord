@@ -1237,6 +1237,25 @@ fun SettingsScreen(
                         onClick = { AppSettings.setCustom("replay_dynamic", if (on) 0 else 1) },
                     )
                 }
+                row("Slide the cards", "slide", "auto", "cards", "carousel", "seconds", "replay", "widget") {
+                    val on = pick("card_auto") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Slide the cards",
+                        subtitle = "The Home cards change on their own, with a smooth slide",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("card_auto", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("card_auto", if (on) 0 else 1) },
+                    )
+                    if (on) SliderRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Slide every",
+                        value = "${pick("card_auto_secs")} s",
+                        sliderValue = pick("card_auto_secs").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("card_auto_secs", it.roundToInt()) },
+                        valueRange = 3f..30f,
+                        steps = 26,
+                    )
+                }
                 row("Festival animals", "festival", "animals", "background", "replay", "cards", "widget") {
                     val on = pick("festival_animals") == 1
                     SettingsRow(
@@ -4456,7 +4475,7 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
 
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Your year", "Top songs", "Top artists", "Past 7 days", "Top genres", "When you listen", "Widget")
+    val names = listOf("Your year", "Top songs", "Top artists", "Past 7 days", "Top genres", "Listening time", "Widget", "Did you know")
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val peach = Color(0xFFD9A0A0)
     val fills = listOf(
@@ -4467,6 +4486,7 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         listOf(Color(0xFFD9A0A0), Color(0xFFC026D3).copy(alpha = 0.45f)),
         listOf(Color(0xFFE8D6D0), Color(0xFFD59A92)),
         listOf(Color.White.copy(alpha = 0.85f), Color(0xFFFF7A5C).copy(alpha = 0.35f)),
+        listOf(Color(0xFFEBD9C9), Color(0xFFC9A27A)),
     )
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(

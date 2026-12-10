@@ -155,6 +155,10 @@ object Customize {
     /** 1: swiping the year card brings the next card style instead of putting it away. */
     val widgetSwipe = MutableStateFlow(1)
 
+    /** 1: the Home cards slide on their own, every [cardAutoSecs] seconds. */
+    val cardAuto = MutableStateFlow(0)
+    val cardAutoSecs = MutableStateFlow(6)
+
     /** The widget's mode button: 0 shuffle, 1 repeat, 2 infinity (repeat one). Hold to change. */
     val widgetModeKind = MutableStateFlow(0)
 
@@ -192,6 +196,8 @@ object Customize {
         "show_mini_player" to showMiniPlayer,
         "year_progress" to yearProgress,
         "widget_controls" to widgetControls,
+        "card_auto" to cardAuto,
+        "card_auto_secs" to cardAutoSecs,
         "widget_gradient" to widgetGradient,
         "widget_song" to widgetSong,
         "widget_artist" to widgetArtist,
@@ -283,6 +289,10 @@ data class YearInMusic(
     val genreList: List<Pair<String, Int>> = emptyList(),
     val topGenreMinutes: Long = 0,
     val topGenrePlays: Int = 0,
+    /** True when no genres are known yet and [genreList] shows each top artist's share instead. */
+    val genresFromArtists: Boolean = false,
+    /** The month (1..12) with the most listening. */
+    val bestMonth: Int = 0,
 )
 
 /** The year story card to open on, set by the Home card that was tapped; read once. */
