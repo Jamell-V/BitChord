@@ -885,6 +885,9 @@ internal fun PlayerActionRow(
             animationSpec = tween(220),
             label = "actionRowCompact",
         )
+        // Lyrics and queue glyphs sit a little closer to the middle one; they part
+        // again as the queue opens and the capsule widens.
+        val pull = animateFloatAsState(if (queueOpen) 0f else 1f, tween(220), label = "actionRowPull")
         Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
             contentAlignment = Alignment.Center,
@@ -892,7 +895,7 @@ internal fun PlayerActionRow(
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
-                    .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
+                    .offset { IntOffset(((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
                     icon = BitChordIcons.ChatQuote,
@@ -982,7 +985,7 @@ internal fun PlayerActionRow(
             Box(
                 Modifier
                     .align(Alignment.CenterEnd)
-                    .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
+                    .offset { IntOffset(-((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
                     icon = BitChordIcons.QueuePlay,

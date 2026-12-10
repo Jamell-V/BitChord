@@ -157,6 +157,9 @@ object Customize {
 
     /** 1: the Home cards slide on their own, every [cardAutoSecs] seconds. */
     val cardAuto = MutableStateFlow(0)
+
+    /** Explore card look: 0 posters, 1 neon night, 2 aurora glass, 3 soft pastel, 4 outline, 5 story rings, 6 neon photo. */
+    val exploreStyle = MutableStateFlow(0)
     val cardAutoSecs = MutableStateFlow(6)
 
     /** The widget's mode button: 0 shuffle, 1 repeat, 2 infinity (repeat one). Hold to change. */
@@ -197,6 +200,7 @@ object Customize {
         "year_progress" to yearProgress,
         "widget_controls" to widgetControls,
         "card_auto" to cardAuto,
+        "explore_style" to exploreStyle,
         "card_auto_secs" to cardAutoSecs,
         "widget_gradient" to widgetGradient,
         "widget_song" to widgetSong,
@@ -301,8 +305,20 @@ object YearStoryStart {
 }
 
 data class YearArtist(val name: String, val cover: String?)
-data class StatSong(val title: String, val artist: String, val cover: String?, val minutes: Long, val plays: Int)
-data class StatArtist(val name: String, val cover: String?, val minutes: Long)
+data class StatSong(val title: String, val artist: String, val cover: String?, val minutes: Long, val plays: Int, val song: com.music.bitchord.data.model.Song? = null)
+data class StatArtist(val name: String, val cover: String?, val minutes: Long, val browseId: String? = null)
+
+/** What the Home card pages can do: play songs and open an artist, set by the app. */
+object StatActions {
+    @Volatile var play: ((List<com.music.bitchord.data.model.Song>, Int) -> Unit)? = null
+    @Volatile var openArtist: ((String, String) -> Unit)? = null
+}
+
+/** Interesting facts fetched online (artists, songs, charts) for the Did you know card. */
+object OnlineFacts {
+    val facts = MutableStateFlow<List<String>>(emptyList())
+    @Volatile var day: Long = -1L
+}
 
 /**
  * Audiomix AI DJ: while it is on, [startMs] is where the 40-second window of the

@@ -30,6 +30,10 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         val ms = data.dayMs[d.toString()] ?: 0L
         d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) to ms / 60_000L
     }
+    com.music.bitchord.ui.fetchOnlineFacts(
+        sum.artists.take(10).map { it.title },
+        sum.songs.take(10).map { it.song.title to it.song.artist },
+    )
     return YearInMusic(
         year = y,
         minutes = months.sum() / 60_000L,
@@ -49,8 +53,8 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         genres = sum.genres.take(4).map { it.title to (it.ms * 100 / genreTotal).toInt() },
         weekdays = weekdays.map { it / 60_000L },
         nightPercent = (night * 100 / hourTotal).toInt(),
-        songList = sum.songs.take(10).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays) },
-        artistList = sum.artists.take(10).map { StatArtist(it.title, it.artworkUrl, it.ms / 60_000L) },
+        songList = sum.songs.take(10).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays, it.song) },
+        artistList = sum.artists.take(10).map { StatArtist(it.title, it.artworkUrl, it.ms / 60_000L, com.music.bitchord.data.stats.ArtistFacts.browseIdFor(it.title)) },
         last7 = last7,
         hours = hours.map { it / 60_000L },
         genreList = if (sum.genres.isNotEmpty()) sum.genres.take(6).map { it.title to (it.ms * 100 / gTotal).toInt() } else {

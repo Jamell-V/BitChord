@@ -1329,6 +1329,23 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Explore cards") {
+                row("Explore card style", "explore", "cards", "moods", "genres", "posters", "neon", "aurora", "pastel", "outline", "rings", "style", "look") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Card style",
+                        subtitle = "How the mood and genre cards look on Explore. Tall posters is the default.",
+                    )
+                    DesignChips(
+                        options = com.music.bitchord.ui.screens.ExploreStyleNames,
+                        selected = pick("explore_style"),
+                        onSelect = { AppSettings.setCustom("explore_style", it) },
+                    )
+                    Box(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)) {
+                        com.music.bitchord.ui.screens.ExploreStylePreview(pick("explore_style"))
+                    }
+                }
+            }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Player card") {
                 row("One card", "merge", "one card", "join", "mini player", "bar", "navigation", "combine") {
                     val on = pick("nav_merge") == 1

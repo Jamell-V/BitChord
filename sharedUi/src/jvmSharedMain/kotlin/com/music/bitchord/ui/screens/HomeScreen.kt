@@ -197,6 +197,9 @@ fun HomeScreen(
     /** Audiomix: the "Your year in music" card, and what tapping it opens. */
     yearInMusic: com.music.bitchord.ui.YearInMusic? = null,
     onYearClick: (() -> Unit)? = null,
+    /** The card pages: play a list of songs from an index, and open an artist's page. */
+    onPlaySongs: ((List<Song>, Int) -> Unit)? = null,
+    onOpenArtist: ((String, String) -> Unit)? = null,
     yearPlayer: com.music.bitchord.ui.YearPlayerControls? = null,
     onOpenPlayer: (() -> Unit)? = null,
     onAiDj: (() -> Unit)? = null,
@@ -208,6 +211,10 @@ fun HomeScreen(
     onDjHost: (() -> Unit)? = null,
     onDjHostMic: () -> Unit = {},
 ) {
+    androidx.compose.runtime.SideEffect {
+        com.music.bitchord.ui.StatActions.play = onPlaySongs
+        com.music.bitchord.ui.StatActions.openArtist = onOpenArtist
+    }
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
     val homeLayoutState = com.music.bitchord.ui.Customize.homeLayout.value

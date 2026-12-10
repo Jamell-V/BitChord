@@ -1,0 +1,210 @@
+package com.music.bitchord.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.MoodGenre
+
+/** Names of the Explore card looks, in the order Settings lists them. */
+val ExploreStyleNames = listOf("Tall posters", "Neon night", "Aurora glass", "Soft pastel", "Outline and dot", "Story rings", "Neon photo")
+
+private val Ink = Color(0xFF15100E)
+
+private fun emojiFor(title: String): String {
+    val t = title.lowercase()
+    return when {
+        "chill" in t -> "☕"
+        "christmas" in t -> "🎄"
+        "commute" in t -> "🚌"
+        "energ" in t -> "⚡"
+        "feel" in t -> "☀️"
+        "focus" in t -> "🎧"
+        "gaming" in t -> "🎮"
+        "hanukkah" in t -> "🕎"
+        "party" in t -> "🎉"
+        "romance" in t -> "💕"
+        "sad" in t -> "🌧️"
+        "sleep" in t -> "🌙"
+        "workout" in t -> "💪"
+        "african" in t -> "🌍"
+        else -> "🎵"
+    }
+}
+
+/** How many cards go across for [style]. */
+fun exploreColumnsFor(style: Int, base: Int): Int = if (style == 0 || style == 5) maxOf(3, base) else base
+
+@Composable
+private fun Cover(url: String?, modifier: Modifier = Modifier) {
+    if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+}
+
+/** One Explore card in [style]. The caller makes it clickable. */
+@Composable
+fun ExploreCard(item: MoodGenre, style: Int, modifier: Modifier = Modifier) {
+    val a = remember(item.stripeColor, item.title) { item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title) }
+    val b = remember(a) { lerp(a, Color.Black, 0.45f) }
+    when (style) {
+        1 -> NeonNight(item, a, modifier)
+        2 -> AuroraGlass(item, a, modifier)
+        3 -> SoftPastel(item, a, modifier)
+        4 -> OutlineDot(item, a, modifier)
+        5 -> StoryRing(item, a, b, modifier)
+        6 -> NeonPhoto(item, a, modifier)
+        else -> Poster(item, a, b, modifier)
+    }
+}
+
+@Composable
+private fun Poster(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
+    Column(
+        modifier.aspectRatio(0.84f).clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(a, b))).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(b)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.25f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+            FitText(item.title, 14.sp, Color.White, FontWeight.Black, 1)
+        }
+    }
+}
+
+@Composable
+private fun NeonNight(item: MoodGenre, a: Color, modifier: Modifier) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier.aspectRatio(1.45f)
+            .shadow(10.dp, shape, ambientColor = a, spotColor = a)
+            .clip(shape).background(Color(0xFF171722)).border(1.5.dp, a, shape),
+    ) {
+        Cover(item.thumbnailUrl, Modifier.align(Alignment.TopEnd).padding(14.dp).size(62.dp).clip(CircleShape).border(3.dp, a, CircleShape))
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 12.dp, bottom = 14.dp)) {
+            FitText(item.title, 21.sp, Color.White, FontWeight.Black, 1, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun AuroraGlass(item: MoodGenre, a: Color, modifier: Modifier) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(modifier.aspectRatio(1.4f).clip(shape).background(a)) {
+        Cover(item.thumbnailUrl, Modifier.fillMaxSize().blur(14.dp))
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(a.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.25f)))))
+        Text("PLAYLISTS", color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.Black, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 16.dp, top = 14.dp))
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(58.dp)
+                .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.22f))
+                .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(22.dp)).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(13.dp))) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+            Spacer(Modifier.width(10.dp))
+            FitText(item.title, 17.sp, Color.White, FontWeight.Black, 1, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SoftPastel(item: MoodGenre, a: Color, modifier: Modifier) {
+    Box(modifier.aspectRatio(1.4f).clip(RoundedCornerShape(28.dp)).background(lerp(a, Color.White, 0.72f))) {
+        Cover(item.thumbnailUrl, Modifier.padding(14.dp).size(54.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape))
+        Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(CircleShape).background(Ink).padding(horizontal = 11.dp, vertical = 5.dp)) {
+            Text("▶ Play", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1)
+        }
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 12.dp, bottom = 14.dp)) {
+            FitText(item.title, 21.sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun OutlineDot(item: MoodGenre, a: Color, modifier: Modifier) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(modifier.aspectRatio(1.7f).clip(shape).background(Color.White).border(3.dp, a, shape)) {
+        Box(Modifier.align(Alignment.TopEnd).padding(16.dp).size(18.dp).clip(CircleShape).background(a))
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            FitText(item.title, 19.sp, Ink, FontWeight.Black, 1, Modifier.weight(1f))
+            Text(emojiFor(item.title), fontSize = 26.sp)
+        }
+    }
+}
+
+@Composable
+private fun StoryRing(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
+    Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth(0.86f).aspectRatio(1f)
+                .drawBehind { drawCircle(Brush.sweepGradient(listOf(a, b, a), center = Offset(size.width / 2f, size.height / 2f))) }
+                .padding(5.dp),
+        ) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(b).border(3.dp, Color.White, CircleShape)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+        }
+        Spacer(Modifier.height(6.dp))
+        FitText(item.title, 14.sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth(0.9f))
+    }
+}
+
+@Composable
+private fun NeonPhoto(item: MoodGenre, a: Color, modifier: Modifier) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier.aspectRatio(1.5f)
+            .shadow(10.dp, shape, ambientColor = a, spotColor = a)
+            .clip(shape).background(Color(0xFF222222)).border(3.dp, a, shape),
+    ) {
+        Cover(item.thumbnailUrl, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 12.dp, bottom = 14.dp)) {
+            FitText(item.title, 20.sp, Color.White, FontWeight.Black, 1, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** A small sample of [style] for Settings. */
+@Composable
+fun ExploreStylePreview(style: Int, modifier: Modifier = Modifier) {
+    val samples = remember {
+        listOf(
+            MoodGenre("Chill", "a", null, null, 0xFF8FA9E0),
+            MoodGenre("Party", "b", null, null, 0xFFB57AE6),
+            MoodGenre("Focus", "c", null, null, 0xFFB5B5B5),
+        )
+    }
+    val cols = if (style == 0 || style == 5) 3 else 2
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        samples.take(cols).forEach { ExploreCard(it, style, Modifier.weight(1f)) }
+    }
+}

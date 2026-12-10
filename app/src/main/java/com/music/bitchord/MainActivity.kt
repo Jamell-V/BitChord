@@ -3905,6 +3905,8 @@ private fun BitChordApp(
                                 aiMixNote = aiMixNote,
                                 onAiMixPlay = { playAiQueue(aiMixSongs, it) },
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
+                                onPlaySongs = { list, i -> playAiQueue(list, i) },
+                                onOpenArtist = { id, name -> viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST) },
                                 yearInMusic = yearInMusic,
                                 // Straight into the story of your year, as Replay opens it.
                                 onYearClick = { if (replayYear != null) yearStoryOpen = true else navigator.push(AppRoute.Replay) },

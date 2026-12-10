@@ -4,6 +4,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +78,7 @@ private fun hourName(h: Int): String = when {
  * Facts about this phone's own listening. The order is shuffled by the day, so
  * each day starts on a different one, and they change as the listening does.
  */
-internal fun didYouKnow(d: YearInMusic): List<String> {
+internal fun didYouKnow(d: YearInMusic, online: List<String> = emptyList()): List<String> {
     val out = ArrayList<String>()
     val s1 = d.songList.getOrNull(0)
     if (s1 != null) out.add("“${s1.title}” by ${s1.artist} is your number one song of ${d.year}. You have played it ${s1.plays} times.")
@@ -103,13 +108,24 @@ internal fun didYouKnow(d: YearInMusic): List<String> {
     d.topAlbum?.let { out.add("The album you play most is $it${d.topAlbumArtist?.let { a -> " by $a" } ?: ""}.") }
     if (out.isEmpty()) out.add("Play some music and your facts will show up here.")
     val day = java.time.LocalDate.now().toEpochDay()
-    return out.shuffled(java.util.Random(day))
+    val mine = out.shuffled(java.util.Random(day))
+    // Online facts and your own take turns, so the card never runs dry or repeats one kind.
+    val net = online.shuffled(java.util.Random(day + 1))
+    val merged = ArrayList<String>()
+    var i = 0
+    while (i < maxOf(mine.size, net.size)) {
+        net.getOrNull(i)?.let { merged.add(it) }
+        mine.getOrNull(i)?.let { merged.add(it) }
+        i++
+    }
+    return merged
 }
 
 @Composable
 internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     val accent = accentFor(data.topArtistCover ?: data.topSongCover)
-    val facts = remember(data) { didYouKnow(data) }
+    val online by com.music.bitchord.ui.OnlineFacts.facts.collectAsState()
+    val facts = remember(data, online) { didYouKnow(data, online) }
     var at by remember { mutableIntStateOf(0) }
     LaunchedEffect(facts) {
         while (facts.size > 1) {
@@ -125,10 +141,14 @@ internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
                 AnimatedContent(
                     targetState = at % facts.size,
-                    transitionSpec = { fadeIn(tween(650)) togetherWith fadeOut(tween(650)) },
+                    transitionSpec = {
+                        // The new fact rises in, soft and slightly growing; the old one lifts away and fades.
+                        (fadeIn(tween(800, delayMillis = 250)) + slideInVertically(tween(900)) { it / 3 } + scaleIn(tween(900), initialScale = 0.94f)) togetherWith
+                            (fadeOut(tween(550)) + slideOutVertically(tween(700)) { -it / 4 } + scaleOut(tween(700), targetScale = 0.97f))
+                    },
                     label = "fact",
                 ) { i ->
-                    FitText(facts[i], (24f * k).coerceAtLeast(16f).sp, Ink, FontWeight.Black, 6, Modifier.fillMaxWidth())
+                    FitText(facts[i], (22f * k).coerceAtLeast(14f).sp, Ink, FontWeight.ExtraBold, 8, Modifier.fillMaxWidth())
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +184,7 @@ internal fun StatDetail(kind: Int, data: YearInMusic, onClose: () -> Unit) {
             }
             when (kind) {
                 1 -> SongsPage(data)
-                2 -> ArtistsPage(data)
+                2 -> ArtistsPage(data, onClose)
                 3 -> WeekPage(data)
                 4 -> GenresPage(data)
                 5 -> HoursPage(data)
@@ -175,9 +195,10 @@ internal fun StatDetail(kind: Int, data: YearInMusic, onClose: () -> Unit) {
 }
 
 @Composable
-private fun RowShell(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun RowShell(onClick: (() -> Unit)? = null, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.75f)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.75f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
@@ -201,9 +222,16 @@ private fun Empty(text: String) {
 private fun SongsPage(d: YearInMusic) {
     if (d.songList.isEmpty()) return Empty("No songs yet. Play some music.")
     val top = d.songList.maxOf { it.minutes }.coerceAtLeast(1L)
+    val songs = d.songList.mapNotNull { it.song }
+    val play = com.music.bitchord.ui.StatActions.play
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (play != null && songs.isNotEmpty()) item {
+            Box(
+                Modifier.clip(CircleShape).background(Ink).clickable { play(songs, 0) }.padding(horizontal = 22.dp, vertical = 11.dp),
+            ) { Text("\u25B6  Play all", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp) }
+        }
         itemsIndexed(d.songList) { i, s ->
-            RowShell {
+            RowShell(onClick = if (play != null && s.song != null) ({ play(songs, songs.indexOf(s.song).coerceAtLeast(0)) }) else null) {
                 Text("${i + 1}", color = if (i == 0) Accent else InkSoft, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.width(34.dp))
                 AsyncImage(model = s.cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)))
                 Spacer(Modifier.width(12.dp))
@@ -221,12 +249,13 @@ private fun SongsPage(d: YearInMusic) {
 }
 
 @Composable
-private fun ArtistsPage(d: YearInMusic) {
+private fun ArtistsPage(d: YearInMusic, onClose: () -> Unit) {
     if (d.artistList.isEmpty()) return Empty("No artists yet. Play some music.")
     val top = d.artistList.maxOf { it.minutes }.coerceAtLeast(1L)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(d.artistList) { i, a ->
-            RowShell {
+            val open = com.music.bitchord.ui.StatActions.openArtist
+            RowShell(onClick = if (open != null && a.browseId != null) ({ onClose(); open(a.browseId, a.name) }) else null) {
                 Text("${i + 1}", color = if (i == 0) Accent else InkSoft, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.width(34.dp))
                 AsyncImage(model = a.cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(58.dp).clip(CircleShape))
                 Spacer(Modifier.width(12.dp))
@@ -318,7 +347,8 @@ private fun HoursPage(d: YearInMusic) {
 
 @Composable
 private fun FactsPage(d: YearInMusic) {
-    val facts = remember(d) { didYouKnow(d) }
+    val online by com.music.bitchord.ui.OnlineFacts.facts.collectAsState()
+    val facts = remember(d, online) { didYouKnow(d, online) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PAGE_GUTTER, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(facts) { _, f ->
             RowShell { Text(f, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }

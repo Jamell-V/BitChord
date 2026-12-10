@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,7 +78,8 @@ fun ExploreScreen(
         modifier = modifier,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val columns = moodColumns(maxWidth)
+            val exploreStyle by com.music.bitchord.ui.Customize.exploreStyle.collectAsState()
+            val columns = exploreColumnsFor(exploreStyle, moodColumns(maxWidth))
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,
@@ -150,13 +153,8 @@ private fun MoodGenreCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    MoodGenreSleeve(
-        item = item,
-        modifier = modifier
-            .aspectRatio(MOOD_CARD_ASPECT)
-            .clip(MOOD_CARD_SHAPE)
-            .clickable(onClick = onClick),
-    )
+    val style by com.music.bitchord.ui.Customize.exploreStyle.collectAsState()
+    ExploreCard(item, style, modifier.clickable(onClick = onClick))
 }
 
 /**
@@ -251,7 +249,7 @@ private fun duotone(shadow: Color, highlight: Color): ColorFilter {
 }
 
 /** For a button that came without YouTube's colour: muted, never neon. */
-private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
+internal fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
     0 -> Color(0xFFCC6A55)
     1 -> Color(0xFFC07A92)
     2 -> Color(0xFF9C8AC0)
