@@ -47,7 +47,7 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         genres = sum.genres.take(4).map { it.title to (it.ms * 100 / genreTotal).toInt() },
         weekdays = weekdays.map { it / 60_000L },
         nightPercent = (night * 100 / hourTotal).toInt(),
-        songList = sum.songs.take(5).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays) },
+        songList = sum.songs.take(8).map { StatSong(it.song.title, it.song.artist, it.song.thumbnailUrl, it.ms / 60_000L, it.plays) },
         artistList = sum.artists.take(5).map { StatArtist(it.title, it.artworkUrl, it.ms / 60_000L) },
         last7 = last7,
         hours = hours.map { it / 60_000L },

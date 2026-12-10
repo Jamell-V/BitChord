@@ -118,7 +118,11 @@ fun ReplayYearStories(
     val slides = year.slides
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
-    var index by remember { mutableIntStateOf(0) }
+    var index by remember {
+        val want = com.music.bitchord.ui.YearStoryStart.slide
+        com.music.bitchord.ui.YearStoryStart.slide = null
+        mutableIntStateOf(if (want == null) 0 else year.slides.indexOfFirst { it.name == want }.coerceAtLeast(0))
+    }
     var forward by remember { mutableStateOf(true) }
     var held by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }

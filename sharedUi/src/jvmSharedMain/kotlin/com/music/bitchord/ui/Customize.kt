@@ -285,6 +285,11 @@ data class YearInMusic(
     val topGenrePlays: Int = 0,
 )
 
+/** The year story card to open on, set by the Home card that was tapped; read once. */
+object YearStoryStart {
+    @Volatile var slide: String? = null
+}
+
 data class YearArtist(val name: String, val cover: String?)
 data class StatSong(val title: String, val artist: String, val cover: String?, val minutes: Long, val plays: Int)
 data class StatArtist(val name: String, val cover: String?, val minutes: Long)

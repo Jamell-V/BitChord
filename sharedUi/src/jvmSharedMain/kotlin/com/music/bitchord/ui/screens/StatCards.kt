@@ -144,7 +144,7 @@ private fun StatShell(
                 .clickable(onClick = onClick),
         ) {
             FestivalAnimals(Modifier.matchParentSize())
-            Box(Modifier.fillMaxSize().padding((14f * k).dp)) { content(k) }
+            Box(Modifier.fillMaxSize().padding((16f * k).coerceAtLeast(10f).dp)) { content(k) }
         }
     }
 }
@@ -155,13 +155,26 @@ private fun mins(m: Long): String = if (m >= 60) "${m / 60}h ${m % 60}m" else "$
 internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
     val sizeH by Customize.widgetHeight.collectAsState()
     val k = (sizeH / 430f).coerceIn(0.5f, 1.5f)
+    val target = when (kind) {
+        1 -> "TOP_SONGS"
+        2 -> "TOP_ARTISTS"
+        3 -> "MINUTES"
+        4 -> "GENRES"
+        5 -> "CLOCK"
+        else -> null
+    }
+    // Each card opens the story on its own page.
+    val open: () -> Unit = {
+        com.music.bitchord.ui.YearStoryStart.slide = target
+        onClick()
+    }
     when (kind) {
-        1 -> SongsCard(data, onClick, k)
-        2 -> ArtistsCard(data, onClick, k)
-        3 -> WeekCard(data, onClick, k)
-        4 -> GenresCard(data, onClick, k)
-        5 -> HoursCard(data, onClick, k)
-        else -> YearMainCard(data, onClick, k)
+        1 -> SongsCard(data, open, k)
+        2 -> ArtistsCard(data, open, k)
+        3 -> WeekCard(data, open, k)
+        4 -> GenresCard(data, open, k)
+        5 -> HoursCard(data, open, k)
+        else -> YearMainCard(data, open, k)
     }
 }
 
@@ -169,48 +182,57 @@ internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
 private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     val accent = accentFor(data.songList.firstOrNull()?.cover)
     StatShell("Top songs", accent, onClick, k) {
-        val top = data.songList.maxOfOrNull { it.minutes }?.coerceAtLeast(1L) ?: 1L
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            data.songList.forEachIndexed { i, s ->
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color.White.copy(alpha = 0.26f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "${i + 1}", color = if (i == 0) accent else InkSoft.copy(alpha = 0.7f),
-                        fontWeight = FontWeight.Black, fontSize = (20f * k).sp,
-                        modifier = Modifier.width((26f * k).dp),
-                    )
-                    AsyncImage(
-                        model = s.cover, contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxHeight(0.86f).aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        FitText(s.title, (17f * k).sp, Ink, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
-                        FitText("${s.artist} · ${mins(s.minutes)}", (13f * k).sp, InkSoft, FontWeight.SemiBold, 1, Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(3.dp))
-                        Canvas(Modifier.fillMaxWidth().height(5.dp)) {
-                            drawRoundRect(Color.Black.copy(alpha = 0.12f), size = size, cornerRadius = CornerRadius(size.height))
-                            drawRoundRect(
-                                Brush.horizontalGradient(listOf(accent, lerp(accent, Color.White, 0.35f))),
-                                size = Size(size.width * (s.minutes / top.toFloat()).coerceIn(0.05f, 1f), size.height),
-                                cornerRadius = CornerRadius(size.height),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        Modifier.clip(CircleShape)
-                            .background(if (i == 0) accent.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // As many rows as fit at a comfortable height: a taller card shows more
+            // songs, a shorter one fewer, and the words grow with the row.
+            val gap = 8.dp
+            val n = ((maxHeight + gap) / (84.dp + gap)).toInt().coerceIn(1, data.songList.size.coerceAtLeast(1))
+            val rowH = (maxHeight - gap * (n - 1)) / n
+            val titleSp = (rowH.value * 0.25f).coerceIn(14f, 26f)
+            val subSp = (rowH.value * 0.18f).coerceIn(11f, 18f)
+            val top = data.songList.take(n).maxOfOrNull { it.minutes }?.coerceAtLeast(1L) ?: 1L
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                data.songList.take(n).forEachIndexed { i, s ->
+                    Row(
+                        Modifier
+                            .height(rowH)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White.copy(alpha = 0.26f))
+                            .padding(start = 14.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("${s.plays}×", color = if (i == 0) accent else InkSoft, fontWeight = FontWeight.Black, fontSize = (15f * k).sp)
+                        Text(
+                            "${i + 1}", color = if (i == 0) accent else InkSoft.copy(alpha = 0.7f),
+                            fontWeight = FontWeight.Black, fontSize = (titleSp * 1.05f).sp,
+                            modifier = Modifier.width((titleSp * 1.4f).dp),
+                        )
+                        AsyncImage(
+                            model = s.cover, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                            FitText(s.title, titleSp.sp, Ink, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
+                            FitText("${s.artist} \u00B7 ${mins(s.minutes)}", subSp.sp, InkSoft, FontWeight.SemiBold, 1, Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(4.dp))
+                            Canvas(Modifier.fillMaxWidth().height(5.dp)) {
+                                drawRoundRect(Color.Black.copy(alpha = 0.12f), size = size, cornerRadius = CornerRadius(size.height))
+                                drawRoundRect(
+                                    Brush.horizontalGradient(listOf(accent, lerp(accent, Color.White, 0.35f))),
+                                    size = Size(size.width * (s.minutes / top.toFloat()).coerceIn(0.05f, 1f), size.height),
+                                    cornerRadius = CornerRadius(size.height),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier.clip(CircleShape)
+                                .background(if (i == 0) accent.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text("${s.plays}\u00D7", color = if (i == 0) accent else InkSoft, fontWeight = FontWeight.Black, fontSize = (subSp * 1.15f).sp, maxLines = 1)
+                        }
                     }
                 }
             }
