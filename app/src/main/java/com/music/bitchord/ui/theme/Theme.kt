@@ -208,7 +208,7 @@ fun BitChordTheme(
     MaterialTheme(
         colorScheme = tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
         typography = (when (font) {
-            AppFont.ALLO -> LegacyTypography.withFamily(AlloFamily)
+            AppFont.ALLO -> BitChordTypography.withFamily(AlloFamily)
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
             // Audiomix: the phone's own fonts, set at the same sizes and weights.
