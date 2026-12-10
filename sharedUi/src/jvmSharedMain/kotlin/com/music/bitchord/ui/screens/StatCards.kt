@@ -138,7 +138,6 @@ private fun StatShell(
                 .fillMaxWidth()
                 .clip(panel)
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = a), accent.copy(alpha = a * 0.35f))))
-                .replayDecor(accent, Color.White)
                 .glassSheen(glass == 1, opacity)
                 .border(1.dp, Color.Black.copy(alpha = 0.09f), panel)
                 .clickable(onClick = onClick),
@@ -456,28 +455,65 @@ private fun HoursCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
 private fun YearMainCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     val accent = accentFor(data.topArtistCover ?: data.topSongCover)
     StatShell("Your year in music", accent, onClick, k) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The big number, with room round it.
             Column {
-                FitText("%,d".format(data.minutes), (48f * k).sp, accent, FontWeight.Black, 1, Modifier.fillMaxWidth())
-                FitText("minutes of music in ${data.year}", (16f * k).sp, InkSoft, FontWeight.ExtraBold, 2, Modifier.fillMaxWidth())
+                FitText("%,d".format(data.minutes), (46f * k).sp, accent, FontWeight.Black, 1, Modifier.fillMaxWidth())
+                FitText("minutes of music in ${data.year}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
             }
-            Canvas(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
-                val mx = data.months.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-                val slot = size.width / 12f
-                val bw = slot * 0.6f
-                data.months.forEachIndexed { i, m ->
-                    val hgt = (size.height * m / mx).coerceAtLeast(7.dp.toPx())
-                    val x = slot * i + slot / 2f
-                    drawRoundRect(
-                        if (m == mx && m > 0) accent else Color.Black.copy(alpha = 0.20f),
-                        Offset(x - bw / 2, size.height - hgt), Size(bw, hgt), CornerRadius(bw / 2),
-                    )
+            // The twelve months, in the card's own colour with a soft glow on the best one.
+            Column(Modifier.weight(1f).fillMaxWidth()) {
+                Canvas(Modifier.weight(1f).fillMaxWidth()) {
+                    val mx = data.months.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+                    val slot = size.width / 12f
+                    val bw = slot * 0.58f
+                    data.months.forEachIndexed { i, m ->
+                        val hgt = (size.height * 0.94f * m / mx).coerceAtLeast(8.dp.toPx())
+                        val x = slot * i + slot / 2f
+                        val best = m == mx && m > 0
+                        if (best) drawCircle(accent.copy(alpha = 0.22f), bw * 1.3f, Offset(x, size.height - hgt))
+                        drawRoundRect(
+                            if (m > 0) Brush.verticalGradient(
+                                listOf(if (best) accent else accent.copy(alpha = 0.55f), accent.copy(alpha = if (best) 0.75f else 0.30f)),
+                                startY = size.height - hgt, endY = size.height,
+                            ) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.10f))),
+                            Offset(x - bw / 2, size.height - hgt), Size(bw, hgt), CornerRadius(bw / 2),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    for (l in listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Text(l, color = InkSoft, fontWeight = FontWeight.ExtraBold, fontSize = (11f * k).coerceAtLeast(9f).sp, maxLines = 1)
+                        }
+                    }
                 }
             }
-            FitText(
-                listOfNotNull(data.topArtist?.let { "Top artist: $it" }, data.topSong?.let { "Top song: $it" }).joinToString("  ·  "),
-                (14f * k).sp, Ink, FontWeight.ExtraBold, 2, Modifier.fillMaxWidth(),
-            )
+            // Top artist and top song, each in a pill that shrinks its words to fit.
+            Row(Modifier.fillMaxWidth().height((52f * k).coerceAtLeast(40f).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, value, cover) in listOf(
+                    Triple("Top artist", data.topArtist, data.topArtistCover),
+                    Triple("Top song", data.topSong, data.topSongCover),
+                )) {
+                    if (value == null) continue
+                    Row(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
+                            .background(Color.White.copy(alpha = 0.28f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AsyncImage(
+                            model = cover, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(CircleShape),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                            FitText(label, (11f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
+                            FitText(value, (14f * k).sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
         }
     }
 }
