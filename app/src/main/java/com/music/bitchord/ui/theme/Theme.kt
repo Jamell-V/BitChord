@@ -208,21 +208,7 @@ fun BitChordTheme(
     }
     // Audiomix: a chosen Home design dresses every screen in its palette.
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
-    val designed = design?.palette?.let { p ->
-        val b = if (p.dark) DarkColors else LightColors
-        val onAc = com.music.bitchord.ui.HomeDesigns.onAccent(p.accent)
-        b.copy(
-            primary = p.accent, onPrimary = onAc, secondary = p.accent, onSecondary = onAc, tertiary = p.accent,
-            primaryContainer = p.accent.copy(alpha = 0.18f).compositeOver(p.page), onPrimaryContainer = p.fg,
-            background = p.page, onBackground = p.fg,
-            surface = p.page, onSurface = p.fg,
-            surfaceVariant = p.card, onSurfaceVariant = p.mute,
-            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
-            surfaceContainerLow = p.card, surfaceContainerLowest = p.card,
-            outline = p.fg.copy(alpha = 0.12f), outlineVariant = p.fg.copy(alpha = 0.08f),
-            inverseSurface = p.fg, inverseOnSurface = p.page,
-        )
-    }
+    val designed = design?.palette?.let { designColorScheme(it) }
     MaterialTheme(
         colorScheme = designed ?: tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
         typography = (when (font) {
@@ -290,3 +276,20 @@ private fun Typography.bolder(): Typography {
         labelLarge = labelLarge.up(), labelMedium = labelMedium.up(), labelSmall = labelSmall.up(),
     )
 }
+
+/** Audiomix: the whole app's colours for a Home design's palette. */
+fun designColorScheme(p: com.music.bitchord.ui.DesignPalette): androidx.compose.material3.ColorScheme {
+        val b = if (p.dark) DarkColors else LightColors
+        val onAc = com.music.bitchord.ui.HomeDesigns.onAccent(p.accent)
+        return b.copy(
+            primary = p.accent, onPrimary = onAc, secondary = p.accent, onSecondary = onAc, tertiary = p.accent,
+            primaryContainer = p.accent.copy(alpha = 0.18f).compositeOver(p.page), onPrimaryContainer = p.fg,
+            background = p.page, onBackground = p.fg,
+            surface = p.page, onSurface = p.fg,
+            surfaceVariant = p.card, onSurfaceVariant = p.mute,
+            surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
+            surfaceContainerLow = p.card, surfaceContainerLowest = p.card,
+            outline = p.fg.copy(alpha = 0.12f), outlineVariant = p.fg.copy(alpha = 0.08f),
+            inverseSurface = p.fg, inverseOnSurface = p.page,
+        )
+    }

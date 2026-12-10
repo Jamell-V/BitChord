@@ -72,6 +72,12 @@ fun PlayerMenuSheet(
     val open = song != null
     BackHandler(enabled = open, onBack = onDismiss)
 
+    // Audiomix: with a Home design on, the menu wears the design's colours rather than the player's.
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = design?.let { com.music.bitchord.ui.theme.designColorScheme(it.palette) } ?: androidx.compose.material3.MaterialTheme.colorScheme,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+    ) {
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible = open, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
             Box(
@@ -98,7 +104,7 @@ fun PlayerMenuSheet(
                         .heightIn(max = maxHeight)
                         .clip(shape)
                         .background(MaterialTheme.colorScheme.background)
-                        .softMovingLight(com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors)
+                        .softMovingLight(design?.palette?.let { dp -> listOf(dp.glow1, dp.covers[0].first, dp.covers[4].first) } ?: com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { drag = 0f },
@@ -166,5 +172,6 @@ fun PlayerMenuSheet(
                 }
             }
         }
+    }
     }
 }

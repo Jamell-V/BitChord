@@ -74,6 +74,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cached
@@ -354,10 +356,14 @@ fun HomeScreen(
                     DjHostCard(on = djHostOn, phase = djHostPhase, onClick = onDjHost, onMic = onDjHostMic)
                 }
             }
-            if (onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
+            // With a design on, its sections show the AI picks (or the Song Mix when there are none),
+            // so the shelf they came from is not shown a second time.
+            val designUsesPicks = homeDesign != null && !aiPicks.isNullOrEmpty()
+            val designUsesMix = homeDesign != null && aiPicks.isNullOrEmpty() && !aiMixSongs.isNullOrEmpty()
+            if (!designUsesPicks && onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
-            if (onAiMixPlay != null && custom.showSongMix.value == 1) {
+            if (!designUsesMix && onAiMixPlay != null && custom.showSongMix.value == 1) {
                 item(key = "ai-mix") {
                     AiMixShelf(
                         songs = aiMixSongs,
@@ -401,6 +407,11 @@ fun HomeScreen(
                         // Audiomix: our own AI Song Mix stands in for YouTube's "Song mixes".
                         shelves = state.data.withoutAdult(custom.hideAdult.value == 1).filterNot { shelf ->
                             val t = shelf.title.trim().lowercase()
+                            // A shelf that is mostly the songs the design already shows at the top is left out.
+                            val designIds = if (homeDesign == null) emptySet() else
+                                (aiPicks.orEmpty() + aiMixSongs.orEmpty() + yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()).map { it.videoId }.toSet()
+                            val ids = shelf.items.mapNotNull { it.videoId }
+                            if (designIds.isNotEmpty() && ids.isNotEmpty() && ids.count { it in designIds } * 2 >= ids.size) return@filterNot true
                             (onAiMixPlay != null && t == "song mixes") ||
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
                                 (custom.showListenAgain.value == 0 && t.contains("listen again"))
@@ -732,10 +743,15 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
+            val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+            val serifTitle = design != null && design.layout in setOf(0, 5, 9, 10, 14, 18)
+            val capsTitle = design != null && design.layout in setOf(4, 7, 16)
             Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                text = if (capsTitle) displayTitle.uppercase() else displayTitle,
+                style = if (capsTitle) MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.6.sp) else MaterialTheme.typography.titleMedium,
+                fontFamily = if (serifTitle) androidx.compose.ui.text.font.FontFamily.Serif else null,
+                fontWeight = if (design != null && !capsTitle) FontWeight.Bold else null,
+                color = if (capsTitle) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1203,9 +1219,18 @@ internal fun ShelfCard(
                 icon = Icons.Rounded.Storage,
             )
             else -> {
+                val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+                // Audiomix: with a design on, the covers sit in a soft card for designs that use cards.
+                val framed = design != null && design.layout % 3 == 1
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(
+                            if (framed) {
+                                Modifier.shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                                    .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(7.dp)
+                            } else Modifier,
+                        )
                         .aspectRatio(1f)
                         .clip(com.music.bitchord.ui.coverShape(12.dp))
                         .thumbnailBorder(RoundedCornerShape(12.dp))
@@ -1235,12 +1260,16 @@ internal fun ShelfCard(
                 )
                 Spacer(Modifier.width(4.dp))
             }
+            var titleFit by remember(item.title) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+            val titleStyle = MaterialTheme.typography.titleMedium
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = titleStyle.copy(fontSize = titleStyle.fontSize * titleFit),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.didOverflowWidth && titleFit > 0.74f) titleFit -= 0.06f },
                 modifier = Modifier.weight(1f, fill = false),
             )
         }

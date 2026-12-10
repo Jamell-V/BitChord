@@ -132,6 +132,15 @@ private val LightMenu = IosMenuColors(
 @Composable
 fun iosMenuColors(): IosMenuColors {
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
+    // Audiomix: menus wear the chosen Home design's colours.
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (design != null) {
+        val p = design.palette
+        return IosMenuColors(
+            dark = p.dark, fill = p.card, rim = p.fg.copy(alpha = 0.08f), label = p.fg, secondaryLabel = p.mute,
+            separator = p.fg.copy(alpha = 0.09f), pressed = p.fg.copy(alpha = 0.07f),
+        )
+    }
     return when {
         MaterialTheme.colorScheme.background.luminance() >= 0.5f -> LightMenu
         plain -> PlainDarkMenu
@@ -376,10 +385,13 @@ fun IosMenuRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val chip = MaterialTheme.colorScheme.primary
+        // Audiomix: the icon tile takes the design's shape.
+        val tileDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
+        val tileShape = when (tileDesign?.icons?.rem(4)) { 1 -> androidx.compose.foundation.shape.CircleShape; 3 -> RoundedCornerShape(8.dp); 2 -> RoundedCornerShape(16.dp); else -> RoundedCornerShape(11.dp) }
         Box(
             Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .clip(tileShape)
                 .background(if (icon != null) chip.copy(alpha = 0.14f * alpha) else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -115,6 +117,18 @@ private fun Modifier.card(p: DesignPalette, r: Dp = 26.dp): Modifier {
 
 @Composable
 private fun T(text: String, color: Color, size: TextUnit, weight: FontWeight = FontWeight.Normal, serif: Boolean = false, italic: Boolean = false, lines: Int = 1, modifier: Modifier = Modifier, align: TextAlign? = null, spacing: TextUnit = TextUnit.Unspecified) {
+    // One-line text shrinks a little until it fits, rather than being cut off.
+    var fit by remember(text, size) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    Text(
+        text, modifier, color = color, fontSize = size * fit, fontWeight = weight, fontFamily = if (serif) Serif else null,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, maxLines = lines, overflow = TextOverflow.Ellipsis,
+        textAlign = align, letterSpacing = spacing, lineHeight = size * fit * 1.25f, softWrap = lines > 1,
+        onTextLayout = { r -> if (lines == 1 && r.didOverflowWidth && fit > 0.72f) fit -= 0.06f },
+    )
+}
+
+@Composable
+private fun TOld(text: String, color: Color, size: TextUnit, weight: FontWeight = FontWeight.Normal, serif: Boolean = false, italic: Boolean = false, lines: Int = 1, modifier: Modifier = Modifier, align: TextAlign? = null, spacing: TextUnit = TextUnit.Unspecified) {
     Text(
         text, modifier, color = color, fontSize = size, fontWeight = weight, fontFamily = if (serif) Serif else null,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, maxLines = lines, overflow = TextOverflow.Ellipsis,
@@ -497,12 +511,14 @@ private fun Shelf(d: ActiveDesign, data: DesignHomeData, size: Dp = 128.dp, viny
     val p = d.palette
     val songs = data.picks
     if (songs.isEmpty()) return
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        songs.take(10).forEachIndexed { i, s ->
-            Column(Modifier.width(size).clickable { data.onPlayPicks?.invoke(i) }, horizontalAlignment = if (d.shape == 1 || vinyl) Alignment.CenterHorizontally else Alignment.Start) {
-                if (vinyl) Vinyl(s.thumbnailUrl, p, size, false) else Cover(s.thumbnailUrl, p, i, size, designShape(d.shape, 18.dp))
-                T(s.title, p.fg, 13.5.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 9.dp))
-                T(s.artist, p.mute, 12.sp)
+    // Sized so a whole number of covers fits the width and snaps to the margin: nothing is cut at the edge.
+    com.music.bitchord.ui.components.ShelfRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        itemsIndexed(songs.take(12)) { i, s ->
+            val w = com.music.bitchord.ui.components.fittedWidth(size)
+            Column(Modifier.width(w).clickable { data.onPlayPicks?.invoke(i) }, horizontalAlignment = if (d.shape == 1 || vinyl) Alignment.CenterHorizontally else Alignment.Start) {
+                if (vinyl) Vinyl(s.thumbnailUrl, p, w, false) else Cover(s.thumbnailUrl, p, i, w, designShape(d.shape, 18.dp))
+                T(s.title, p.fg, 13.5.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 9.dp), align = if (d.shape == 1 || vinyl) TextAlign.Center else null)
+                T(s.artist, p.mute, 12.sp, align = if (d.shape == 1 || vinyl) TextAlign.Center else null)
             }
         }
     }
@@ -513,19 +529,20 @@ private fun Artists(d: ActiveDesign, data: DesignHomeData, size: Dp = 74.dp, rin
     val p = d.palette
     val list = data.year?.artistList.orEmpty()
     if (list.isEmpty()) return
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(if (arch) 12.dp else 16.dp)) {
-        list.forEachIndexed { i, a ->
+    com.music.bitchord.ui.components.ShelfRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(if (arch) 12.dp else 16.dp)) {
+        itemsIndexed(list) { i, a ->
+            val w = com.music.bitchord.ui.components.fittedWidth(if (arch) 110.dp else size)
             val open = Modifier.clickable { a.browseId?.let { id -> data.onOpenArtist?.invoke(id, a.name) } }
             if (arch) {
-                Box(Modifier.width(110.dp).height(150.dp).clip(RoundedCornerShape(topStart = 55.dp, topEnd = 55.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(art(p, i + 1)).then(open)) {
+                Box(Modifier.width(w).height(w * 1.36f).clip(RoundedCornerShape(topStart = w / 2, topEnd = w / 2, bottomStart = 18.dp, bottomEnd = 18.dp)).background(art(p, i + 1)).then(open)) {
                     if (a.cover != null) AsyncImage(a.cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f))))
                     T(a.name, Color.White, 12.5.sp, FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
                 }
-            } else Column(Modifier.width(size).then(open), horizontalAlignment = Alignment.CenterHorizontally) {
+            } else Column(Modifier.width(w).then(open), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(size).then(if (ring) Modifier.border(2.5.dp, Brush.sweepGradient(listOf(p.accent, p.covers[1].second, p.accent)), CircleShape).padding(5.dp) else Modifier),
-                ) { Cover(a.cover, p, i + 2, if (ring) size - 10.dp else size, if (ring) CircleShape else designShape(if (d.shape == 0) 1 else d.shape, size / 4)) }
+                    Modifier.size(w).then(if (ring) Modifier.border(2.5.dp, Brush.sweepGradient(listOf(p.accent, p.covers[1].second, p.accent)), CircleShape).padding(5.dp) else Modifier),
+                ) { Cover(a.cover, p, i + 2, if (ring) w - 10.dp else w, if (ring) CircleShape else designShape(if (d.shape == 0) 1 else d.shape, w / 4)) }
                 T(if (ring) a.name.substringBefore(' ') else a.name, p.fg, 12.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 7.dp), align = TextAlign.Center)
             }
         }
@@ -575,6 +592,7 @@ private fun QuickGrid(d: ActiveDesign, data: DesignHomeData) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false) {
     val p = d.palette
@@ -585,7 +603,7 @@ private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEachIndexed { c, name ->
                         Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(22.dp)).background(art(p, r * 2 + c)).padding(14.dp), contentAlignment = Alignment.BottomStart) {
-                            T(name, Color.White, 15.sp, FontWeight.Bold, lines = 2)
+                            T(name, Color.White, 15.sp, FontWeight.Bold)
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -593,12 +611,17 @@ private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false)
             }
         }
     } else {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        // Wrapped onto as many lines as they need, so no chip is cut at the edge.
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
             g.forEachIndexed { i, name ->
                 Row(Modifier.card(p, 99.dp).padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(art(p, i)))
                     Spacer(Modifier.width(8.dp))
-                    T(name, p.fg, 13.5.sp, FontWeight.SemiBold)
+                    Text(name, color = p.fg, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
