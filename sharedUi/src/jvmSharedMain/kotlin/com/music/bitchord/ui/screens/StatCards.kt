@@ -129,15 +129,6 @@ private fun StatShell(
                 Box(Modifier.weight(1f)) {
                     FitText(title, (28f * k).sp, Ink, FontWeight.Black, 1)
                 }
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.10f))
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = (14f * k).dp, vertical = (7f * k).dp),
-                ) {
-                    Text("See all  ›", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = (14f * k).sp)
-                }
             }
             Spacer(Modifier.height((8f * k).dp))
         }
@@ -149,7 +140,7 @@ private fun StatShell(
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = a), accent.copy(alpha = a * 0.35f))))
                 .replayDecor(accent, Color.White)
                 .glassSheen(glass == 1, opacity)
-                .border(1.5.dp, Color.White.copy(alpha = 0.40f), panel)
+                .border(1.dp, Color.Black.copy(alpha = 0.09f), panel)
                 .clickable(onClick = onClick),
         ) {
             FestivalAnimals(Modifier.matchParentSize())
@@ -231,47 +222,36 @@ private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
 private fun ArtistsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     val accent = accentFor(data.artistList.firstOrNull()?.cover)
     StatShell("Top artists", accent, onClick, k) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tile = maxWidth * 0.40f
-            Row(
-                Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                data.artistList.forEachIndexed { i, a ->
-                    val first = i == 0
-                    Column(
-                        Modifier
-                            .width(tile)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(if (first) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.22f))
-                            .then(if (first) Modifier.border(1.5.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(24.dp)) else Modifier)
-                            .padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                val d = minOf(maxWidth, maxHeight)
-                                Box(Modifier.size(d)) {
-                                    AsyncImage(
-                                        model = a.cover, contentDescription = null, contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                            .then(if (first) Modifier.border(4.dp, accent, CircleShape) else Modifier),
-                                    )
-                                    Box(
-                                        Modifier.align(Alignment.BottomEnd).clip(CircleShape)
-                                            .background(if (first) accent else Color.White)
-                                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    ) {
-                                        Text("#${i + 1}", color = if (first) Color.White else Ink, fontWeight = FontWeight.Black, fontSize = (13f * k).sp)
-                                    }
-                                }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            data.artistList.take(3).forEachIndexed { i, a ->
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.22f))
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val d = minOf(maxWidth, maxHeight)
+                        Box(Modifier.size(d)) {
+                            AsyncImage(
+                                model = a.cover, contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            )
+                            Box(
+                                Modifier.align(Alignment.BottomEnd).clip(CircleShape)
+                                    .background(Color.White)
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                            ) {
+                                Text("#${i + 1}", color = Ink, fontWeight = FontWeight.Black, fontSize = (11f * k).sp)
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
-                        FitText(a.name, (17f * k).sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth())
-                        FitText(mins(a.minutes), (14f * k).sp, if (first) accent else InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
                     }
+                    Spacer(Modifier.height(6.dp))
+                    FitText(a.name, (14f * k).sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth())
+                    FitText(mins(a.minutes), (12f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
                 }
             }
         }
