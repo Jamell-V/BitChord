@@ -160,6 +160,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
@@ -527,7 +528,7 @@ fun SettingsScreen(
     // Steps look: swipe left for the next step, right for the one before.
     val swipeSteps = if (settingsStyle == SETTINGS_STYLE_STEPS && section != null) Modifier.pointerInput(section) {
         var total = 0f
-        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+        detectHorizontalDragGestures(
             onDragStart = { total = 0f },
             onDragEnd = {
                 val i = SETTINGS_PAGES.indexOfFirst { it.category == section }
@@ -536,7 +537,7 @@ fun SettingsScreen(
                     else if (total > 160f) SETTINGS_PAGES.getOrNull(i - 1)?.let { onOpenSection(it.category) }
                 }
             },
-        ) { _, dx -> total += dx }
+        ) { _, dx: Float -> total += dx }
     } else Modifier
     Box(modifier.fillMaxSize().then(swipeSteps)) {
     if (settingsStyle == 0) SettingsGlassBackdrop(Modifier.matchParentSize())
