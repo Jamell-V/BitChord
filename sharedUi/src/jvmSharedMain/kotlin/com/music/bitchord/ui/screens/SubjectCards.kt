@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.ui.Customize
 import com.music.bitchord.ui.YearInMusic
+import com.music.bitchord.ui.components.PAGE_GUTTER
 
 /** Text that shrinks until nothing is cut off, so it fits whatever size the card is. */
 @Composable
