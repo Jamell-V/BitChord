@@ -91,6 +91,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Storage
 import com.music.bitchord.ui.icons.BitChordIcons
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.drawGlowBar
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ROW_ART_PX
@@ -281,13 +282,10 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9)
-                                                    val pg = custom.yearPage.value
-                                                    val at = if (pg in 1..4) order.size + pg - 1 else order.indexOf(custom.yearCard.value).coerceAtLeast(0)
-                                                    val total = order.size + 4
-                                                    val to = (at + (if (dir < 0) 1 else total - 1)) % total
-                                                    if (to >= order.size) custom.yearPage.value = to - order.size + 1
-                                                    else { custom.yearPage.value = 0; custom.yearCard.value = order[to] }
+                                                    val order = listOf(0, 1, 2, 3, 4, 5, 6)
+                                                    val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
+                                                    val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
+                                                    custom.yearCard.value = order[to]
                                                     swipe.snapTo(-dir * cardWidth * 0.5f)
                                                     swipe.animateTo(0f, androidx.compose.animation.core.tween(240))
                                                 } else {
@@ -1414,6 +1412,10 @@ private fun YearInMusicCard(
     val chart by custom.yearChart.collectAsState()
     val palette by custom.yearColors.collectAsState()
     val cardStyle by custom.yearCard.collectAsState()
+    if (cardStyle != 6) {
+        StatCard(if (cardStyle in 1..5) cardStyle else 0, data, onClick)
+        return
+    }
     val dynamic by custom.replayDynamic.collectAsState()
     val accent = MaterialTheme.colorScheme.primary
     val cover = data.topArtistCover ?: data.topSongCover ?: data.topAlbumCover
@@ -1450,11 +1452,6 @@ private fun YearInMusicCard(
         3 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF101014), Color(0xFF1E1E26)))
         4 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface.copy(alpha = 0.55f), p1.copy(alpha = 0.10f)))
         else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface, p1.copy(alpha = 0.22f)))
-    }
-    val page by custom.yearPage.collectAsState()
-    if (page in 1..4) {
-        SubjectCard(page, data, onClick, shape, sizeFrac, sizeH.dp)
-        return
     }
     val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
     if (cardStyle == 6) {
@@ -1798,6 +1795,7 @@ private fun YearWidgetCard(
         val glassOn by com.music.bitchord.ui.Customize.replayGlass.collectAsState()
         val glassOp by com.music.bitchord.ui.Customize.glassOpacity.collectAsState()
         Box(Modifier.matchParentSize().background(if (glassOn == 1) base.copy(alpha = 0.4f + 0.6f * glassOp / 100f) else base).glassSheen(glassOn == 1, glassOp)) {
+            FestivalAnimals(Modifier.matchParentSize())
             if (coverUrl != null) {
                 AsyncImage(
                     model = coverUrl,
@@ -1918,21 +1916,7 @@ fun YearProgressBar(
             drawLine(c, androidx.compose.ui.geometry.Offset(x0, cy), androidx.compose.ui.geometry.Offset(x1, cy), strokeWidth = t, cap = round)
         fun dot(x: Float, r: Float, c: Color) = drawCircle(c, r, androidx.compose.ui.geometry.Offset(x, cy))
         when (style) {
-            0 -> {
-                val t = 8.dp.toPx()
-                line(t / 2, w - t / 2, track, t)
-                if (head > t) {
-                    drawLine(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(color.copy(alpha = 0.30f), color, Color.White),
-                            startX = 0f, endX = head,
-                        ),
-                        androidx.compose.ui.geometry.Offset(t / 2, cy), androidx.compose.ui.geometry.Offset(head, cy),
-                        strokeWidth = t, cap = round,
-                    )
-                    dot(head, t * 1.6f, color.copy(alpha = 0.28f))
-                }
-            }
+            0 -> drawGlowBar(head, w, cy, 8.dp.toPx(), color, track)
             1 -> {
                 // Tiny, soft ripples that flow along the played part.
                 val t = 3.dp.toPx()

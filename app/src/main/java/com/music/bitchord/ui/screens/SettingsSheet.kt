@@ -1223,7 +1223,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.GridView,
                         title = "Replay card design",
-                        subtitle = "Ten looks for your year card on Home. They all follow the Widget size.",
+                        subtitle = "Pick the card on Home. Swipe it to see the others. They all follow the Widget size.",
                     )
                     YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it); AppSettings.setCustom("year_page", 0) })
                 }
@@ -1235,6 +1235,16 @@ fun SettingsScreen(
                         subtitle = "Replay card colours follow the artist, song or album cover they show. Off keeps each design's own colours.",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_dynamic", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("replay_dynamic", if (on) 0 else 1) },
+                    )
+                }
+                row("Festival animals", "festival", "animals", "background", "replay", "cards", "widget") {
+                    val on = pick("festival_animals") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Festival animals",
+                        subtitle = "Little animals drifting in the background of the Replay cards and the widget",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("festival_animals", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("festival_animals", if (on) 0 else 1) },
                     )
                 }
                 row("Glass effect", "glass", "replay", "cards", "widget", "opacity", "transparent") {
@@ -4443,19 +4453,17 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
 
 @Composable
 private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
-    val names = listOf("Soft", "Bold", "Pastel", "Dark", "Glass", "Compact", "Widget", "Bars", "Poster", "Ring")
+    val names = listOf("Your year", "Top songs", "Top artists", "Past 7 days", "Top genres", "When you listen", "Widget")
     val surface = MaterialTheme.colorScheme.surfaceVariant
+    val peach = Color(0xFFD9A0A0)
     val fills = listOf(
-        listOf(surface, Color(0xFFFF7A5C).copy(alpha = 0.25f)),
-        listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86)),
-        listOf(Color(0xFF34D399).copy(alpha = 0.45f), Color(0xFF34D399).copy(alpha = 0.15f)),
-        listOf(Color(0xFF101014), Color(0xFF2A2A34)),
-        listOf(surface.copy(alpha = 0.5f), Color.White.copy(alpha = 0.3f)),
-        listOf(Color(0xFFFF7A5C).copy(alpha = 0.3f), Color(0xFFFF2A86).copy(alpha = 0.12f)),
+        listOf(peach, Color(0xFFA85632).copy(alpha = 0.55f)),
+        listOf(peach, Color(0xFFE8C9C0)),
+        listOf(Color(0xFFD79A9A), Color(0xFFB77060)),
+        listOf(Color(0xFFE3CFC6), Color(0xFFD7A9A3)),
+        listOf(Color(0xFFD9A0A0), Color(0xFFC026D3).copy(alpha = 0.45f)),
+        listOf(Color(0xFFE8D6D0), Color(0xFFD59A92)),
         listOf(Color.White.copy(alpha = 0.85f), Color(0xFFFF7A5C).copy(alpha = 0.35f)),
-        listOf(surface, Color(0xFF8B5CF6).copy(alpha = 0.30f)),
-        listOf(Color(0xFF2A1B3D), Color(0xFFFF2A86)),
-        listOf(surface, Color(0xFF06B6D4).copy(alpha = 0.30f)),
     )
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(

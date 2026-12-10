@@ -140,6 +140,7 @@ object Customize {
     val widgetButtons = MutableStateFlow(1)
     /** Which Replay page the card shows: -1 widget, 0 year, 1 artist, 2 song, 3 album, 4 genres. */
     val yearPage = MutableStateFlow(0)
+    val festivalAnimals = MutableStateFlow(0)
     /** Mini player and bar as one card. */
     val navMerge = MutableStateFlow(1)
     /** Vertical padding of the mini player, in dp. */
@@ -212,6 +213,7 @@ object Customize {
         "glass_opacity" to glassOpacity,
         "widget_buttons" to widgetButtons,
         "year_page" to yearPage,
+        "festival_animals" to festivalAnimals,
         "nav_merge" to navMerge,
         "mini_height" to miniHeight,
         "mini_progress" to miniProgress,
@@ -267,9 +269,23 @@ data class YearInMusic(
     /** Minutes for Monday..Sunday. */
     val weekdays: List<Long> = List(7) { 0L },
     val nightPercent: Int = 0,
+    /** The five most played songs. */
+    val songList: List<StatSong> = emptyList(),
+    /** The five most played artists, with minutes. */
+    val artistList: List<StatArtist> = emptyList(),
+    /** The last seven days, oldest first: a short day name and minutes. */
+    val last7: List<Pair<String, Long>> = emptyList(),
+    /** Minutes listened in each hour of the day, midnight first. */
+    val hours: List<Long> = emptyList(),
+    /** Up to six genres with their share in percent. */
+    val genreList: List<Pair<String, Int>> = emptyList(),
+    val topGenreMinutes: Long = 0,
+    val topGenrePlays: Int = 0,
 )
 
 data class YearArtist(val name: String, val cover: String?)
+data class StatSong(val title: String, val artist: String, val cover: String?, val minutes: Long, val plays: Int)
+data class StatArtist(val name: String, val cover: String?, val minutes: Long)
 
 /**
  * Audiomix AI DJ: while it is on, [startMs] is where the 40-second window of the

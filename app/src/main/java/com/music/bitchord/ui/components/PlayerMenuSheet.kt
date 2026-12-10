@@ -98,6 +98,7 @@ fun PlayerMenuSheet(
                         .heightIn(max = maxHeight)
                         .clip(shape)
                         .background(MaterialTheme.colorScheme.background)
+                        .softMovingLight(com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { drag = 0f },
@@ -155,21 +156,6 @@ fun PlayerMenuSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Box(
-                                Modifier
-                                    .size(46.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable { onToggleLike(s) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = if (liked) Color(0xFFE5365A) else MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         }

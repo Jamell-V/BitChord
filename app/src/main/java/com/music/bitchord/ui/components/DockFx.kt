@@ -89,7 +89,7 @@ internal fun MiniProgressLine(style: Int, progress: () -> Float, modifier: Modif
     val shown by animateFloatAsState(raw, tween(260, easing = LinearEasing), label = "miniProgress")
     val colour = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
-    Canvas(modifier.fillMaxWidth().height(if (style == 2) 7.dp else 5.dp)) {
+    Canvas(modifier.fillMaxWidth().height(if (style == 2) 14.dp else 5.dp)) {
         val h = size.height
         when (style) {
             1 -> {
@@ -98,18 +98,7 @@ internal fun MiniProgressLine(style: Int, progress: () -> Float, modifier: Modif
                 drawRoundRect(track, Offset(0f, y), Size(size.width, bar), CornerRadius(bar / 2f))
                 drawRoundRect(colour, Offset(0f, y), Size(size.width * shown, bar), CornerRadius(bar / 2f))
             }
-            2 -> {
-                val bar = 4.dp.toPx()
-                val y = (h - bar) / 2f
-                drawRoundRect(track, Offset(0f, y), Size(size.width, bar), CornerRadius(bar / 2f))
-                val w = size.width * shown
-                drawRoundRect(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(colour.copy(alpha = 0.55f), colour)),
-                    Offset(0f, y), Size(w, bar), CornerRadius(bar / 2f),
-                )
-                drawCircle(colour.copy(alpha = 0.35f), radius = h / 2f, center = Offset(w, h / 2f))
-                drawCircle(colour, radius = bar * 0.6f, center = Offset(w, h / 2f))
-            }
+            2 -> drawGlowBar(size.width * shown, size.width, h / 2f, 5.dp.toPx(), colour, track)
             else -> {
                 val n = 28
                 val r = 1.6.dp.toPx()
