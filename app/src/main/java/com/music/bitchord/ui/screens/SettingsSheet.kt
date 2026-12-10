@@ -1253,6 +1253,7 @@ fun SettingsScreen(
                         sliderValue = pick("glass_opacity").toFloat(),
                         onSliderValue = { AppSettings.setCustom("glass_opacity", it.roundToInt()) },
                         valueRange = 0f..100f,
+                        steps = 0,
                     )
                 }
             }
