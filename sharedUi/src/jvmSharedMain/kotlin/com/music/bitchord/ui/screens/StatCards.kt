@@ -115,7 +115,9 @@ internal fun StatShell(
     val sizeH by Customize.widgetHeight.collectAsState()
     val sizeW by Customize.widgetWidth.collectAsState()
     val sizeC by Customize.widgetCorner.collectAsState()
-    val glass by Customize.replayGlass.collectAsState()
+    val glassSetting by Customize.replayGlass.collectAsState()
+    val liquid by Customize.liquidAll.collectAsState()
+    val glass = if (liquid == 1) 1 else glassSetting
     val opacity by Customize.glassOpacity.collectAsState()
     val panel = RoundedCornerShape(sizeC.dp)
     val a = if (glass == 1) 0.14f + 0.40f * opacity / 100f else 0.55f
@@ -140,7 +142,7 @@ internal fun StatShell(
                 .clip(panel)
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = a), accent.copy(alpha = a * 0.35f))))
                 .glassSheen(glass == 1, opacity)
-                .border(1.dp, Color.Black.copy(alpha = 0.09f), panel)
+                .border(if (liquid == 1) 1.5.dp else 1.dp, if (liquid == 1) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.6f))) else Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.09f), Color.Black.copy(alpha = 0.09f))), panel)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         ) {
             FestivalAnimals(Modifier.matchParentSize())

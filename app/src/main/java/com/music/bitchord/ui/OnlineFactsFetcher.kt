@@ -97,20 +97,25 @@ private fun askGemini(key: String, prompt: String): List<String> {
 private fun geminiFacts(key: String, artists: List<String>, songs: List<Pair<String, String>>, today: Long, onBatch: (List<String>) -> Unit) {
     if (key.isBlank()) return
     val a = artists.size
-    for ((i, theme) in Themes.withIndex()) {
-        val pick = if (a == 0) emptyList() else (0 until minOf(4, a)).map { artists[((today % a).toInt() + i * 3 + it) % a] }
-        val subject = pick.distinct().joinToString(", ").ifBlank { "country music" }
-        val s = songs.size
-        val tracks = if (s == 0) "" else (0 until minOf(4, s)).map { songs[(i * 2 + it) % s] }.distinct().joinToString("; ") { "\u201C${it.first}\u201D by ${it.second}" }
-        val prompt = "You write the \u201CDid you know?\u201D card of a music app. Write 50 different, surprising, little-known and TRUE facts about: $subject. " +
-            (if (tracks.isNotBlank()) "You may also use these songs: $tracks. " else "") +
-            "Focus of this batch: $theme. " +
-            "Never write a biography or a summary of who they are, never state the obvious (birthplace, genre, that they are famous). Every fact must be a complete sentence under 230 characters, " +
-            "name the artist or song, and be something a fan would be delighted not to have known. Every fact must be different from the others. Only include facts you are sure are accurate; fewer is better than wrong. " +
-            "Variation seed: $today-$i. Answer ONLY with a JSON array of strings."
-        val got = askGemini(key, prompt)
-        if (got.isNotEmpty()) onBatch(got)
-        Thread.sleep(2500)
+    var misses = 0
+    // No fixed count: go round every artist and every theme until Gemini stops answering
+    // (its daily or per-minute limit), keeping every fact that arrives along the way.
+    outer@ for (round in 0 until 3) {
+        for ((i, theme) in Themes.withIndex()) {
+            val pick = if (a == 0) emptyList() else listOf(artists[(i + round * 3 + (today % a).toInt()) % a], artists[(i * 2 + 1 + round + (today % a).toInt()) % a])
+            val subject = pick.distinct().joinToString(", ").ifBlank { "country music" }
+            val s = songs.size
+            val tracks = if (s == 0) "" else (0 until minOf(3, s)).map { songs[(i * 2 + it + round) % s] }.distinct().joinToString("; ") { "\u201C${it.first}\u201D by ${it.second}" }
+            val prompt = "You write the \u201CDid you know?\u201D card of a music app. Write 50 different, surprising, little-known and TRUE facts about: $subject. " +
+                (if (tracks.isNotBlank()) "You may also use these songs: $tracks. " else "") +
+                "Focus of this batch: $theme. " +
+                "Never write a biography or a summary of who they are, never state the obvious (birthplace, genre, that they are famous). Every fact must be a complete sentence under 230 characters, " +
+                "name the artist or song, and be something a fan would be delighted not to have known. Every fact must be different from the others. Only include facts you are sure are accurate; fewer is better than wrong. " +
+                "Variation seed: $today-$round-$i. Answer ONLY with a JSON array of strings."
+            val got = askGemini(key, prompt)
+            if (got.isNotEmpty()) { onBatch(got); misses = 0 } else if (++misses >= 3) break@outer
+            Thread.sleep(4500)
+        }
     }
 }
 
@@ -126,7 +131,7 @@ fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
             val o = JSONObject(file.readText())
             if (o.getLong("day") == today) o.getJSONArray("facts").let { arr -> (0 until arr.length()).map { arr.getString(it) } } else emptyList()
         }.getOrDefault(emptyList())
-        if (saved.size >= 100) {
+        if (saved.size >= 100 && runCatching { JSONObject(file.readText()).optBoolean("done") }.getOrDefault(false)) {
             OnlineFacts.facts.value = saved
             return@launch
         }
@@ -136,12 +141,11 @@ fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
             list.forEach { if (seen.add(it.lowercase().take(60))) out.add(it) }
             if (out.isNotEmpty()) OnlineFacts.facts.value = out.toList()
         }
-        runCatching { add(billboardLeaders()) }
         runCatching {
             geminiFacts(com.music.bitchord.data.settings.AppSettings.geminiApiKey.value, artists, songs, today) { add(it) }
         }
         runCatching {
-            file.writeText(JSONObject().put("day", today).put("facts", JSONArray(out)).toString())
+            file.writeText(JSONObject().put("day", today).put("done", out.size >= 100).put("facts", JSONArray(out)).toString())
         }
         if (out.isEmpty()) OnlineFacts.day = -1L
     }

@@ -1143,6 +1143,7 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        com.music.bitchord.ui.Customize.liquidAll.value = if (liquidGlass.value) 1 else 0
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
@@ -1715,6 +1716,7 @@ object AppSettings {
 
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
+        com.music.bitchord.ui.Customize.liquidAll.value = if (value) 1 else 0
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
     }
 

@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -74,6 +77,19 @@ private fun Cover(url: String?, modifier: Modifier = Modifier) {
 /** One Explore card in [style]. The caller makes it clickable. */
 @Composable
 fun ExploreCard(item: MoodGenre, style: Int, modifier: Modifier = Modifier) {
+    val liquid by com.music.bitchord.ui.Customize.liquidAll.collectAsState()
+    // Liquid glass: a bright edge and a soft sheen across every card.
+    val glassy = if (liquid == 1 && style != 5) {
+        Modifier.clip(RoundedCornerShape(26.dp)).drawWithContent {
+            drawContent()
+            drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent, Color.White.copy(alpha = 0.10f))))
+        }.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.8f), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.5f))), RoundedCornerShape(26.dp))
+    } else Modifier
+    ExploreCardBody(item, style, modifier.then(glassy))
+}
+
+@Composable
+private fun ExploreCardBody(item: MoodGenre, style: Int, modifier: Modifier) {
     val a = remember(item.stripeColor, item.title) { item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title) }
     val b = remember(a) { lerp(a, Color.Black, 0.45f) }
     when (style) {

@@ -1681,7 +1681,11 @@ private fun YearWidgetCard(
     val mesh = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl).colors
     val tint = mesh.firstOrNull() ?: accent
     // A bright, glassy base from the cover's own colour; the words follow how light it is.
-    val fadeBase = androidx.compose.ui.graphics.lerp(Color.White, tint.copy(alpha = 1f), 0.55f)
+    // Always follows the playing song's colours: the two main cover colours blended, and
+    // eased into the next song's when it changes rather than jumping.
+    val blend = if (mesh.size >= 2) androidx.compose.ui.graphics.lerp(mesh[0], mesh[1], 0.35f) else tint
+    val fadeTarget = androidx.compose.ui.graphics.lerp(Color(0xFFF7F4F2), blend.copy(alpha = 1f), 0.66f)
+    val fadeBase by androidx.compose.animation.animateColorAsState(fadeTarget, androidx.compose.animation.core.tween(1100), label = "widgetFadeBase")
     val ink = if (fadeBase.luminance() > 0.5f) Color(0xFF14161A) else Color.White
     val sub = ink.copy(alpha = 0.72f)
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "widget-fade")
@@ -1815,7 +1819,9 @@ private fun YearWidgetCard(
     ) {
         // The cover at the top exactly as the player shows it, melting into the
         // page colour as it comes down — no square edge, no box.
-        val glassOn by com.music.bitchord.ui.Customize.replayGlass.collectAsState()
+        val glassSetting by com.music.bitchord.ui.Customize.replayGlass.collectAsState()
+        val liquidOn by com.music.bitchord.ui.Customize.liquidAll.collectAsState()
+        val glassOn = if (liquidOn == 1) 1 else glassSetting
         val glassOp by com.music.bitchord.ui.Customize.glassOpacity.collectAsState()
         Box(Modifier.matchParentSize().background(if (glassOn == 1) base.copy(alpha = 0.4f + 0.6f * glassOp / 100f) else base).glassSheen(glassOn == 1, glassOp)) {
             FestivalAnimals(Modifier.matchParentSize())
@@ -1873,13 +1879,13 @@ private fun YearWidgetCard(
             )
             Box(
                 Modifier.matchParentSize().background(
+                    // Many small steps along a smooth curve, so the cover melts into the colour with no visible band.
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.22f to Color.Transparent,
-                        0.42f to fadeBase.copy(alpha = 0.55f),
-                        0.60f to fadeBase.copy(alpha = 0.88f),
-                        0.80f to fadeBase.copy(alpha = 0.98f),
-                        1f to fadeBase,
+                        *Array(13) { i ->
+                            val t = i / 12f
+                            val e = t * t * (3f - 2f * t)
+                            (0.18f + 0.82f * t) to fadeBase.copy(alpha = (e * e * (3f - 2f * e)).coerceIn(0f, 1f))
+                        },
                     ),
                 ),
             )

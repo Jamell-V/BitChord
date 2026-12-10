@@ -398,7 +398,7 @@ fun MiniPlayer(
     val navLook = miniNavLook(navStyle, MaterialTheme.colorScheme.surface)
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
     val miniPad by com.music.bitchord.ui.Customize.miniHeight.collectAsStateWithLifecycle()
-    val miniProgress by com.music.bitchord.ui.Customize.miniProgress.collectAsStateWithLifecycle()
+    val miniProgress = com.music.bitchord.ui.Customize.miniFromYear(com.music.bitchord.ui.Customize.yearProgress.collectAsStateWithLifecycle().value)
     androidx.compose.runtime.DisposableEffect(Unit) {
         DockState.miniShown.value = true
         onDispose { DockState.miniShown.value = false }

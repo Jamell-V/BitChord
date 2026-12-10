@@ -158,6 +158,17 @@ object Customize {
     /** 1: the Home cards slide on their own, every [cardAutoSecs] seconds. */
     val cardAuto = MutableStateFlow(0)
 
+    /** 1 while Liquid glass is on in Settings: the Home cards, widget and Explore cards take the glass look too. Set by the app. */
+    val liquidAll = MutableStateFlow(1)
+
+    /** The mini player's progress look that matches the widget's [yearProgress] choice, so the bars look the same everywhere. */
+    fun miniFromYear(y: Int): Int = when (y) {
+        0, 3, 9, 11 -> 2
+        4 -> 0
+        7, 8, 10 -> 3
+        else -> 1
+    }
+
     /** Explore card look: 0 posters, 1 neon night, 2 aurora glass, 3 soft pastel, 4 outline, 5 story rings, 6 neon photo. */
     val exploreStyle = MutableStateFlow(0)
     val cardAutoSecs = MutableStateFlow(6)

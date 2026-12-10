@@ -46,7 +46,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
     val corner by Customize.widgetCorner.collectAsStateWithLifecycle()
     val merged by Customize.navMerge.collectAsStateWithLifecycle()
     val miniPad by Customize.miniHeight.collectAsStateWithLifecycle()
-    val miniProgress by Customize.miniProgress.collectAsStateWithLifecycle()
+    val miniProgress = com.music.bitchord.ui.Customize.miniFromYear(com.music.bitchord.ui.Customize.yearProgress.collectAsStateWithLifecycle().value)
     val dynamic by Customize.navDynamic.collectAsStateWithLifecycle()
     val colours by Customize.yearColors.collectAsStateWithLifecycle()
     val accent = cs.primary

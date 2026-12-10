@@ -1407,18 +1407,6 @@ fun SettingsScreen(
                         subtitle = "How tall the mini player part of the card is",
                     )
                 }
-                row("Progress bar", "progress", "bar", "mini player", "line", "dots", "glow", "seek") {
-                    SettingsRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "Progress bar",
-                        subtitle = "How the song's progress shows on the card",
-                    )
-                    DesignChips(
-                        options = listOf("Off", "Line", "Glow", "Dots"),
-                        selected = pick("mini_progress"),
-                        onSelect = { AppSettings.setCustom("mini_progress", it) },
-                    )
-                }
             }
             if (shows(SettingsCategory.GLASS)) SearchableSettingsGroup(search, header = "Bottom player") {
                 row("Mini player", "mini", "player", "bottom", "hide", "remove", "now playing") {
@@ -1629,7 +1617,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Progress bar", "widget", "progress", "bar", "wave", "squiggle", "glow", "plain") {
-                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar")
+                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar", subtitle = "One look for the widget and the mini player")
                     WidgetProgressGrid(selected = pick("year_progress"), onSelect = { AppSettings.setCustom("year_progress", it) })
                 }
                 row("Fade", "widget", "fade", "gradient", "colours", "changing", "animated") {
