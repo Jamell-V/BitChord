@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal object DockState {
     val miniShown = MutableStateFlow(false)
     val cover = MutableStateFlow<String?>(null)
+    @Volatile var merged: Boolean = false
 }
 
 /** The gap between the mini player and the bar: none when they are one card. */

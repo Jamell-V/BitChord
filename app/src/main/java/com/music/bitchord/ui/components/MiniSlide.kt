@@ -22,7 +22,7 @@ internal class MiniSlide(private val footPx: Float, private val gapPx: Float) {
     /** Goes on the mini player; [away] is 0 with the tab bar in place and 1 once it is gone. */
     fun mini(away: () -> Float): Modifier = Modifier.graphicsLayer {
         val face = (barHeight[0] - footPx).coerceAtLeast(0f)
-        translationY = away() * (face + gapPx)
+        translationY = away() * (face + if (DockState.merged) 0f else gapPx)
     }
 }
 

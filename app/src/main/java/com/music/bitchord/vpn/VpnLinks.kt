@@ -86,7 +86,7 @@ object VpnLinks {
         when (security) {
             "tls" -> {
                 s.put("security", "tls")
-                val tls = JSONObject().put("serverName", sni).put("allowInsecure", true)
+                val tls = JSONObject().put("serverName", sni)
                 q["fp"]?.takeIf { it.isNotEmpty() }?.let { tls.put("fingerprint", it) }
                 q["alpn"]?.takeIf { it.isNotEmpty() }?.let { a ->
                     tls.put("alpn", JSONArray().also { arr -> a.split(",").forEach { arr.put(it) } })

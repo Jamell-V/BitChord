@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -1224,7 +1225,7 @@ fun SettingsScreen(
                         title = "Replay card design",
                         subtitle = "Ten looks for your year card on Home. They all follow the Widget size.",
                     )
-                    YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it) })
+                    YearCardStyles(selected = pick("year_card"), onSelect = { AppSettings.setCustom("year_card", it); AppSettings.setCustom("year_page", 0) })
                 }
                 row("Dynamic card colours", "dynamic", "colour", "color", "cover", "replay", "cards", "theme") {
                     val on = pick("replay_dynamic") == 1
@@ -1234,6 +1235,24 @@ fun SettingsScreen(
                         subtitle = "Replay card colours follow the artist, song or album cover they show. Off keeps each design's own colours.",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_dynamic", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("replay_dynamic", if (on) 0 else 1) },
+                    )
+                }
+                row("Glass effect", "glass", "replay", "cards", "widget", "opacity", "transparent") {
+                    val on = pick("replay_glass") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Glass effect",
+                        subtitle = "A glass look on the Replay cards and the widget",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_glass", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("replay_glass", if (on) 0 else 1) },
+                    )
+                    if (on) SliderRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Glass opacity",
+                        value = "${pick("glass_opacity")}%",
+                        sliderValue = pick("glass_opacity").toFloat(),
+                        onSliderValue = { AppSettings.setCustom("glass_opacity", it.roundToInt()) },
+                        valueRange = 0f..100f,
                     )
                 }
             }
@@ -1265,6 +1284,16 @@ fun SettingsScreen(
                         subtitle = "The bar slides away as you scroll down and returns when you scroll up. Switch off to keep it always in place.",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_auto_hide", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("nav_auto_hide", if (on) 0 else 1) },
+                    )
+                }
+                row("Tab names", "navigation", "nav", "labels", "names", "text", "tab") {
+                    val on = pick("nav_labels") == 1
+                    SettingsRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = "Tab names",
+                        subtitle = "Show the name under each icon. Off leaves only the icons.",
+                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_labels", if (it) 1 else 0) }) },
+                        onClick = { AppSettings.setCustom("nav_labels", if (on) 0 else 1) },
                     )
                 }
             }
@@ -1492,7 +1521,7 @@ fun SettingsScreen(
                     toggle("widget_swipe", "Swipe changes the card", "Swiping the year card brings the next card style (Replay bars, rings, poster…) instead of putting it away.", Icons.Rounded.Palette)
                 }
                 row("Controls", "widget", "buttons", "play", "next") {
-                    toggle("widget_controls", "Controls", null, Icons.Rounded.PlayArrow)
+                    toggle("widget_controls", "Buttons", "Play, next, previous and shuffle on the widget. Off hides them.", Icons.Rounded.PlayArrow)
                 }
                 row("Accent gradient behind controls", "widget", "gradient", "accent") {
                     toggle("widget_gradient", "Accent gradient behind controls", "Tint the gradient behind the playback buttons with the accent colour", Icons.Rounded.Palette)
@@ -1686,26 +1715,6 @@ fun SettingsScreen(
                         selectedIndex = pick("lyrics_dim"),
                         onSelect = { AppSettings.setCustom("lyrics_dim", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    )
-                }
-                row("LiquidFlow lyrics", "lyrics", "flow", "glow") {
-                    val liquidFlow by com.music.bitchord.ui.player.LyricEffects.liquidFlow.collectAsStateWithLifecycle()
-                    SettingsRow(
-                        icon = Icons.Rounded.Waves,
-                        title = "LiquidFlow lyrics",
-                        subtitle = "A soft light flows through the words",
-                        trailing = { IosSwitch(checked = liquidFlow, onCheckedChange = AppSettings::setLiquidFlow) },
-                        onClick = { AppSettings.setLiquidFlow(!liquidFlow) },
-                    )
-                }
-                row("Lyric sparkle", "lyrics", "sparkle", "glitter") {
-                    val sparkle by com.music.bitchord.ui.player.LyricEffects.sparkle.collectAsStateWithLifecycle()
-                    SettingsRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "Lyric sparkle",
-                        subtitle = "Tiny glimmers off the words being sung",
-                        trailing = { IosSwitch(checked = sparkle, onCheckedChange = AppSettings::setLyricSparkle) },
-                        onClick = { AppSettings.setLyricSparkle(!sparkle) },
                     )
                 }
             }
@@ -2095,16 +2104,6 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                    )
-                }
-                row("LiquidFlow lyrics", "lyrics", "flow", "glow", "animation") {
-                    val liquidFlow by com.music.bitchord.ui.player.LyricEffects.liquidFlow.collectAsStateWithLifecycle()
-                    SettingsRow(
-                        icon = Icons.Rounded.Waves,
-                        title = "LiquidFlow lyrics",
-                        subtitle = "A soft light flows through the words as they\u2019re sung",
-                        trailing = { IosSwitch(checked = liquidFlow, onCheckedChange = AppSettings::setLiquidFlow) },
-                        onClick = { AppSettings.setLiquidFlow(!liquidFlow) },
                     )
                 }
                 row("Lyric sparkle", "lyrics", "sparkle", "glitter", "particles") {
@@ -2596,12 +2595,13 @@ fun SettingsScreen(
                         .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 3,
                 ) {
                     AppIcon.entries.forEach { option ->
                         val selected = option == selectedIcon
                         Column(
                             modifier = Modifier
-                                .width(84.dp)
+                                .weight(1f)
                                 .clip(RoundedCornerShape(16.dp))
                                 .clickable {
                                     selectedIcon = option
@@ -2645,6 +2645,7 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    repeat((3 - AppIcon.entries.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -4124,14 +4125,16 @@ private fun ThemePresets() {
         modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = 4,
     ) {
         (0 until THEME_PRESETS.size).forEach { i ->
             val p = THEME_PRESETS[i]
             val on = p.accent == accent && p.dark == dark && p.light == light
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Box(
                     Modifier
-                        .size(64.dp)
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                         .clip(RoundedCornerShape(18.dp))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(p.swatch))
                         .then(
@@ -4405,6 +4408,8 @@ private fun settingsTileColor(title: String): Color =
 @Composable
 private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
+    // Even columns: three for short names, two for long ones.
+    val cols = if (options.size <= 4) options.size.coerceAtLeast(1) else if (options.maxOf { it.length } <= 12) 3 else 2
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(
         Modifier
@@ -4412,6 +4417,7 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
             .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = cols,
     ) {
         options.forEachIndexed { i, name ->
             val on = i == selected
@@ -4419,14 +4425,18 @@ private fun DesignChips(options: List<String>, selected: Int, onSelect: (Int) ->
                 name,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
+                    .weight(1f)
                     .clip(CircleShape)
                     .background(if (on) accent else MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onSelect(i) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
             )
         }
+        repeat((cols - options.size % cols) % cols) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -4451,13 +4461,15 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
+        maxItemsInEachRow = 3,
     ) {
         names.indices.forEach { i ->
             val on = i == selected
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Box(
                     Modifier
-                        .size(width = 78.dp, height = 54.dp)
+                        .fillMaxWidth()
+                        .height(54.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
                         .border(
@@ -4476,6 +4488,7 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
                 )
             }
         }
+        repeat((3 - names.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -4532,16 +4545,18 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = 4,
     ) {
         names.indices.forEach { i ->
             val on = i == selected
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(width = 78.dp, height = 62.dp)
+                        .fillMaxWidth()
+                        .height(62.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86), Color(0xFF8B5CF6))))
                         .border(

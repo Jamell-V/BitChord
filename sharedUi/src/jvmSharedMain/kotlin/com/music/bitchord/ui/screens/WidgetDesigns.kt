@@ -269,8 +269,10 @@ internal fun WidgetControls(
 ) {
     val kind by com.music.bitchord.ui.Customize.widgetModeKind.collectAsState()
     val modeOn = player?.modeActive?.invoke(kind) ?: false
-    val side = if (compact) 36.dp else 44.dp
-    val playSize = if (compact) 46.dp else 56.dp
+    val hh by com.music.bitchord.ui.Customize.widgetHeight.collectAsState()
+    val sc = if (compact) 1f else (hh / 400f).coerceIn(1.1f, 1.7f)
+    val side = if (compact) 36.dp else (46f * sc).dp
+    val playSize = if (compact) 46.dp else (58f * sc).dp
     Box(Modifier.fillMaxWidth().height(playSize)) {
         Box(
             Modifier
@@ -291,16 +293,16 @@ internal fun WidgetControls(
                 },
                 null,
                 tint = if (modeOn) accent else ink.copy(alpha = 0.72f),
-                modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                modifier = Modifier.size(if (compact) 20.dp else (26f * sc).dp),
             )
         }
         Row(
             Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else (14f * sc).dp),
         ) {
             Box(Modifier.size(side).clip(CircleShape).clickable { player?.onPrevious?.invoke() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else 32.dp))
+                Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
             }
             Box(
                 Modifier
@@ -313,11 +315,11 @@ internal fun WidgetControls(
             ) {
                 Icon(
                     if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    null, tint = playIcon, modifier = Modifier.size(if (compact) 28.dp else 34.dp),
+                    null, tint = playIcon, modifier = Modifier.size(if (compact) 28.dp else (36f * sc).dp),
                 )
             }
             Box(Modifier.size(side).clip(CircleShape).clickable { player?.onNext?.invoke() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else 32.dp))
+                Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
             }
         }
         if (song != null && player != null) {
@@ -330,7 +332,7 @@ internal fun WidgetControls(
                     if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     null,
                     tint = if (liked) Color(0xFFE5365A) else ink,
-                    modifier = Modifier.size(if (compact) 22.dp else 26.dp),
+                    modifier = Modifier.size(if (compact) 22.dp else (28f * sc).dp),
                 )
             }
         }
@@ -425,7 +427,7 @@ internal fun StyledWidgetCard(
                     WidgetBar(spec, player)
                     WidgetTimes(spec, player)
                     Spacer(Modifier.height(4.dp))
-                    WidgetControls(spec.ink, spec.barA, spec.playBg, spec.playIcon, spec.playRing, shown, playing, player)
+                    if (com.music.bitchord.ui.Customize.widgetControls.collectAsState().value == 1) WidgetControls(spec.ink, spec.barA, spec.playBg, spec.playIcon, spec.playRing, shown, playing, player)
                 }
             }
         }

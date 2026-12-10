@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -189,7 +190,7 @@ internal fun DesignBottomBar(
                         .padding(4.dp),
                 ) {
                     range.forEach { i ->
-                        DesignItem(tabs[i], i == selectedIndex, l, { onTabSelected(i) }, onActiveTabTap, Modifier.weight(1f))
+                        DesignItem(i, tabs.size, tabs[i], i == selectedIndex, l, { onTabSelected(i) }, onActiveTabTap, Modifier.weight(1f))
                     }
                 }
             }
@@ -229,7 +230,7 @@ internal fun DesignBottomBar(
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (l.wave) 14.dp else 6.dp)) {
             tabs.forEachIndexed { i, tab ->
-                DesignItem(tab, i == selectedIndex, l, { onTabSelected(i) }, onActiveTabTap, Modifier.weight(1f))
+                DesignItem(i, tabs.size, tab, i == selectedIndex, l, { onTabSelected(i) }, onActiveTabTap, Modifier.weight(1f))
             }
         }
     }
@@ -237,6 +238,8 @@ internal fun DesignBottomBar(
 
 @Composable
 private fun DesignItem(
+    index: Int,
+    count: Int,
     tab: BottomTab,
     selected: Boolean,
     l: NavLook,
@@ -260,15 +263,27 @@ private fun DesignItem(
             }
             .padding(vertical = 7.dp),
     ) {
-        Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(tab.label, style = tabLabelStyle(), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(templateIcon(index, count) ?: tab.icon, tab.label, tint = tint, modifier = Modifier.size(26.dp))
+        val labels by com.music.bitchord.ui.Customize.navLabels.collectAsStateWithLifecycle()
+        if (labels == 1) {
+            Spacer(Modifier.height(2.dp))
+            Text(tab.label, style = tabLabelStyle(), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (l.dot) {
             Spacer(Modifier.height(3.dp))
             Box(Modifier.size(5.dp).clip(CircleShape).background(if (selected) l.accent else Color.Transparent))
         }
     }
 }
+
+/** The icons a template bar is drawn with, so the bar looks exactly like its preview. */
+internal fun templateIcon(index: Int, count: Int): androidx.compose.ui.graphics.vector.ImageVector? =
+    if (count != 4) null else when (index) {
+        0 -> Icons.Rounded.Home
+        1 -> Icons.Rounded.Explore
+        2 -> Icons.Rounded.LibraryMusic
+        else -> Icons.Rounded.Search
+    }
 
 /** A small, live picture of a template bar for Settings: the tabs light up one after another. */
 @Composable
@@ -328,15 +343,18 @@ internal fun SpotifyBottomBar(
                     ) { if (on) onActiveTabTap() else onTabSelected(i) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    tab.label,
-                    color = color,
-                    fontSize = 11.sp,
-                    fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
-                    maxLines = 1,
-                )
+                Icon(templateIcon(i, tabs.size) ?: tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(26.dp))
+                val labels by com.music.bitchord.ui.Customize.navLabels.collectAsStateWithLifecycle()
+                if (labels == 1) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        tab.label,
+                        color = color,
+                        fontSize = 11.sp,
+                        fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

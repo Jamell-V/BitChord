@@ -829,7 +829,7 @@ private fun SweptLyricLine(
     // Audiomix: LiquidFlow and sparkle, only on a page of lyrics ([rise]).
     val liquidFlowOn by LyricEffects.liquidFlow.collectAsStateWithLifecycle()
     val sparkleOn by LyricEffects.sparkle.collectAsStateWithLifecycle()
-    val liquid = rise && liquidFlowOn
+    val liquid = false // the circular glow was removed
     val sparkles = rise && sparkleOn
     val risePeak = if (liquid) WORD_RISE * 2.2f else WORD_RISE
 
@@ -1209,6 +1209,9 @@ private fun ContentDrawScope.waveWith(
         (line.endMs - positionMs) / fadeMs,
     ).coerceIn(0f, 1f)
     val text = layout.layoutInput.text.text
+    // Only the part being sung moves: letters (or words) just behind the head of the sweep lift in turn.
+    val head = line.revealedChars(positionMs)
+    val window = if (letters) 7f else 12f
     val twoPi = (2.0 * Math.PI).toFloat()
     val base = positionMs / period * twoPi
     var piece = 0
@@ -1226,8 +1229,10 @@ private fun ContentDrawScope.waveWith(
             val from = layout.xOn(start, visualLine, inset)
             val to = layout.xOn(end, visualLine, inset)
             if (to > from) {
+                val behind = head - start
+                val near = if (behind < -1f) 0f else (1f - behind / window).coerceIn(0f, 1f)
                 val hump = 0.5f + 0.5f * kotlin.math.sin(base - piece * step)
-                val dy = -amp * env * hump * hump
+                val dy = -amp * env * near * hump * hump
                 clipShiftedDown(left = from, top = top - amp, right = to, bottom = bottom, dy = dy) {
                     this@waveWith.drawContent()
                 }
@@ -3485,21 +3490,6 @@ private fun Modifier.liquidAndSparkle(
             return Offset(x, y)
         }
 
-        if (liquid) {
-            headAt(now)?.let { head ->
-                val r = em * 1.15f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.10f), Color.Transparent),
-                        center = head,
-                        radius = r,
-                    ),
-                    radius = r,
-                    center = head,
-                )
-            }
-        }
-
         if (sparkle) {
             val bucket = now / SPARKLE_EVERY_MS
             for (b in (bucket - SPARKLE_BUCKETS + 1)..bucket) {
@@ -3509,17 +3499,15 @@ private fun Modifier.liquidAndSparkle(
                 if (age < 0f || age > 1f) continue
                 val rnd = Random(line.text.hashCode() * 31 + b.toInt())
                 repeat(SPARKLES_PER_BURST) {
-                    val dx = (rnd.nextFloat() - 0.5f) * em * 1.6f
-                    val lift = (0.4f + rnd.nextFloat() * 0.9f) * em
-                    val size = (0.06f + rnd.nextFloat() * 0.07f) * em
+                    val dx = (rnd.nextFloat() - 0.5f) * em * 0.9f
+                    val lift = (0.15f + rnd.nextFloat() * 0.45f) * em
+                    val size = (0.025f + rnd.nextFloat() * 0.03f) * em
                     val ease = 1f - (1f - age) * (1f - age)
                     val center = origin + Offset(dx * ease, -lift * ease)
-                    val alpha = sin(PI * age).toFloat() * (0.55f + rnd.nextFloat() * 0.45f)
-                    // A soft dot with a four-point glint across it.
-                    drawCircle(color, size * 2.4f, center, alpha = alpha * 0.18f)
-                    drawCircle(color, size * 0.7f, center, alpha = alpha)
-                    drawLine(color, center - Offset(size * 2f, 0f), center + Offset(size * 2f, 0f), size * 0.35f, alpha = alpha * 0.8f)
-                    drawLine(color, center - Offset(0f, size * 2f), center + Offset(0f, size * 2f), size * 0.35f, alpha = alpha * 0.8f)
+                    val alpha = sin(PI * age).toFloat() * (0.25f + rnd.nextFloat() * 0.3f)
+                    // Only a tiny, faint four-point twinkle.
+                    drawLine(color, center - Offset(size * 2f, 0f), center + Offset(size * 2f, 0f), size * 0.5f, alpha = alpha)
+                    drawLine(color, center - Offset(0f, size * 2f), center + Offset(0f, size * 2f), size * 0.5f, alpha = alpha)
                 }
             }
         }
@@ -3529,4 +3517,4 @@ private fun Modifier.liquidAndSparkle(
 private const val SPARKLE_EVERY_MS = 260L
 private const val SPARKLE_LIFE_MS = 1_000f
 private const val SPARKLE_BUCKETS = 4
-private const val SPARKLES_PER_BURST = 3
+private const val SPARKLES_PER_BURST = 2

@@ -4888,6 +4888,7 @@ private fun BitChordApp(
                                 .then(miniSlide.mini { if (navAutoHide == 1) navAway else 0f }),
                             autoMixArtwork = miniArtwork,
                             progress = { if (player.durationMs <= 0) 0f else player.position.positionMs.toFloat() / player.durationMs },
+                            away = { if (navAutoHide == 1) navAway else 0f },
                         )
                         Spacer(Modifier.height(com.music.bitchord.ui.components.dockGap()))
                     }

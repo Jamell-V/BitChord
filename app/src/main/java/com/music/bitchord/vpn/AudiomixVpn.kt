@@ -225,8 +225,8 @@ object AudiomixVpn {
         while (jobs.any { it.isActive }) {
             val waited = System.currentTimeMillis() - began
             if (waited > 70_000) break
-            if (results.size >= 4 && waited > 5_000) break
-            if (results.size >= 1 && waited > 25_000) break
+            // Any server that works will do: go as soon as one has answered.
+            if (results.size >= 1 && waited > 2_500) break
             delay(300)
         }
         jobs.forEach { it.cancel() }

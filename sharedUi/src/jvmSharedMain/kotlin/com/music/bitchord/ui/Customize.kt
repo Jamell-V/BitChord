@@ -131,6 +131,15 @@ object Customize {
     val navAutoHide = MutableStateFlow(1)
     /** The bar and mini player take the colour of the cover that is playing. */
     val navDynamic = MutableStateFlow(1)
+    /** Tab labels under the icons. */
+    val navLabels = MutableStateFlow(1)
+    /** Replay cards and the widget as glass, and how opaque. */
+    val replayGlass = MutableStateFlow(1)
+    val glassOpacity = MutableStateFlow(60)
+    /** Buttons on the widget. */
+    val widgetButtons = MutableStateFlow(1)
+    /** Which Replay page the card shows: -1 widget, 0 year, 1 artist, 2 song, 3 album, 4 genres. */
+    val yearPage = MutableStateFlow(0)
     /** Mini player and bar as one card. */
     val navMerge = MutableStateFlow(1)
     /** Vertical padding of the mini player, in dp. */
@@ -198,6 +207,11 @@ object Customize {
         "dj_listen" to djListen,
         "nav_auto_hide" to navAutoHide,
         "nav_dynamic" to navDynamic,
+        "nav_labels" to navLabels,
+        "replay_glass" to replayGlass,
+        "glass_opacity" to glassOpacity,
+        "widget_buttons" to widgetButtons,
+        "year_page" to yearPage,
         "nav_merge" to navMerge,
         "mini_height" to miniHeight,
         "mini_progress" to miniProgress,

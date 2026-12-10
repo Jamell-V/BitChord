@@ -282,9 +282,12 @@ fun HomeScreen(
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
                                                     val order = listOf(6, 0, 1, 2, 3, 4, 5, 7, 8, 9)
-                                                    val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
-                                                    val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
-                                                    custom.yearCard.value = order[to]
+                                                    val pg = custom.yearPage.value
+                                                    val at = if (pg in 1..4) order.size + pg - 1 else order.indexOf(custom.yearCard.value).coerceAtLeast(0)
+                                                    val total = order.size + 4
+                                                    val to = (at + (if (dir < 0) 1 else total - 1)) % total
+                                                    if (to >= order.size) custom.yearPage.value = to - order.size + 1
+                                                    else { custom.yearPage.value = 0; custom.yearCard.value = order[to] }
                                                     swipe.snapTo(-dir * cardWidth * 0.5f)
                                                     swipe.animateTo(0f, androidx.compose.animation.core.tween(240))
                                                 } else {
@@ -1448,6 +1451,11 @@ private fun YearInMusicCard(
         4 -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface.copy(alpha = 0.55f), p1.copy(alpha = 0.10f)))
         else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(surface, p1.copy(alpha = 0.22f)))
     }
+    val page by custom.yearPage.collectAsState()
+    if (page in 1..4) {
+        SubjectCard(page, data, onClick, shape, sizeFrac, sizeH.dp)
+        return
+    }
     val minutesLine = "%,d minutes".format(data.minutes) + (data.topArtist?.let { " \u00B7 most played: $it" } ?: "")
     if (cardStyle == 6) {
         val design by custom.widgetStyle.collectAsState()
@@ -1787,7 +1795,9 @@ private fun YearWidgetCard(
     ) {
         // The cover at the top exactly as the player shows it, melting into the
         // page colour as it comes down — no square edge, no box.
-        Box(Modifier.matchParentSize().background(base)) {
+        val glassOn by com.music.bitchord.ui.Customize.replayGlass.collectAsState()
+        val glassOp by com.music.bitchord.ui.Customize.glassOpacity.collectAsState()
+        Box(Modifier.matchParentSize().background(if (glassOn == 1) base.copy(alpha = 0.4f + 0.6f * glassOp / 100f) else base).glassSheen(glassOn == 1, glassOp)) {
             if (coverUrl != null) {
                 AsyncImage(
                     model = coverUrl,

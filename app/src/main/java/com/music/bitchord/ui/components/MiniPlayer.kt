@@ -373,6 +373,8 @@ fun MiniPlayer(
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
     /** 0..1 along the song, for the progress line. */
     progress: () -> Float = { 0f },
+    /** 0 with the tab bar in place, 1 once it has slid away. */
+    away: () -> Float = { 0f },
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -402,6 +404,8 @@ fun MiniPlayer(
         onDispose { DockState.miniShown.value = false }
     }
     androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
+    val awayNow by remember { androidx.compose.runtime.derivedStateOf { away() } }
+    androidx.compose.runtime.SideEffect { DockState.merged = merged == 1 }
     val inkScheme = if (navLook?.light == true) {
         val dark = Color(0xFF14161A)
         MaterialTheme.colorScheme.copy(onBackground = dark, onSurface = dark, onSurfaceVariant = dark.copy(alpha = 0.6f))
@@ -409,7 +413,11 @@ fun MiniPlayer(
         MaterialTheme.colorScheme
     }
     val shape = when {
-        merged == 1 -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        merged == 1 -> {
+            // Joined to the bar below; as the bar slides away the lower corners round off again.
+            val a = awayNow.coerceIn(0f, 1f)
+            RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 26.dp * a, bottomEnd = 26.dp * a)
+        }
         navLook != null -> RoundedCornerShape(navLook.radius.dp)
         spotify -> RoundedCornerShape(8.dp)
         else -> RoundedCornerShape(percent = 50)
