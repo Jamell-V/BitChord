@@ -55,16 +55,6 @@ fun fetchOnlineFacts(artists: List<String>, songs: List<Pair<String, String>>) {
     GlobalScope.launch(Dispatchers.IO) {
         val out = ArrayList<String>()
         runCatching { out.addAll(billboardLeaders()) }
-        val a = artists.size
-        if (a > 0) for (k in 0 until minOf(3, a)) {
-            val name = artists[((today % a).toInt() + k) % a]
-            wikiSummary("$name singer musician", 2)?.let { (t, x) -> out.add("About $name: $x") }
-        }
-        val s = songs.size
-        if (s > 0) for (k in 0 until minOf(2, s)) {
-            val (t, ar) = songs[((today % s).toInt() + k) % s]
-            wikiSummary("$t $ar song", 2)?.let { (_, x) -> out.add("About \u201C$t\u201D: $x") }
-        }
         if (out.isNotEmpty()) OnlineFacts.facts.value = out
         else OnlineFacts.day = -1L
     }

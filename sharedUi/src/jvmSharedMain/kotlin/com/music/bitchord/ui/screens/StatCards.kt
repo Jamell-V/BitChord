@@ -108,7 +108,7 @@ internal fun accentFor(cover: String?): Color {
 internal fun StatShell(
     title: String?,
     accent: Color,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     k: Float,
     content: @Composable (Float) -> Unit,
 ) {
@@ -141,7 +141,7 @@ internal fun StatShell(
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = a), accent.copy(alpha = a * 0.35f))))
                 .glassSheen(glass == 1, opacity)
                 .border(1.dp, Color.Black.copy(alpha = 0.09f), panel)
-                .clickable(onClick = onClick),
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         ) {
             FestivalAnimals(Modifier.matchParentSize())
             Box(Modifier.fillMaxSize().padding(maxOf((20f * k).coerceAtLeast(16f), sizeC * 0.42f).dp)) { content(k) }
@@ -155,25 +155,27 @@ private fun mins(m: Long): String = if (m >= 60) "${m / 60}h ${m % 60}m" else "$
 internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
     val sizeH by Customize.widgetHeight.collectAsState()
     val k = (sizeH / 430f).coerceIn(0.5f, 1.5f)
-    // Each card opens its own page; the year card opens the Replay.
-    var page by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val open: () -> Unit = { if (kind == 0) onClick() else page = true }
-    if (page) StatDetail(kind, data) { page = false }
-    when (kind) {
-        1 -> SongsCard(data, open, k)
-        2 -> ArtistsCard(data, open, k)
-        3 -> WeekCard(data, open, k)
-        4 -> GenresCard(data, open, k)
-        5 -> HoursCard(data, open, k)
-        7 -> FactsCard(data, open, k)
-        else -> YearMainCard(data, open, k)
+    // The year card opens the Replay. The others act in place: a song plays, an artist opens.
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * 1.12f),
+    ) {
+        when (kind) {
+            1 -> SongsCard(data, k)
+            2 -> ArtistsCard(data, k)
+            3 -> WeekCard(data, k)
+            4 -> GenresCard(data, k)
+            5 -> HoursCard(data, k)
+            7 -> FactsCard(data, {}, k)
+            else -> YearMainCard(data, onClick, k)
+        }
     }
 }
 
 @Composable
-private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
+private fun SongsCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.songList.firstOrNull()?.cover)
-    StatShell("Top songs", accent, onClick, k) {
+    StatShell("Top songs", accent, null, k) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // As many rows as fit at a comfortable height: a taller card shows more
             // songs, a shorter one fewer, and the words grow with the row.
@@ -183,6 +185,8 @@ private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
             val titleSp = (rowH.value * 0.25f).coerceIn(14f, 26f)
             val subSp = (rowH.value * 0.18f).coerceIn(11f, 18f)
             val top = data.songList.take(n).maxOfOrNull { it.minutes }?.coerceAtLeast(1L) ?: 1L
+            val songs = data.songList.mapNotNull { it.song }
+            val playIt = com.music.bitchord.ui.StatActions.play
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                 data.songList.take(n).forEachIndexed { i, s ->
                     Row(
@@ -191,6 +195,9 @@ private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color.White.copy(alpha = 0.26f))
+                            .then(
+                                if (playIt != null && s.song != null) Modifier.clickable { playIt(songs, songs.indexOf(s.song).coerceAtLeast(0)) } else Modifier,
+                            )
                             .padding(start = 14.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -233,9 +240,9 @@ private fun SongsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
 }
 
 @Composable
-private fun ArtistsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
+private fun ArtistsCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.artistList.firstOrNull()?.cover)
-    StatShell("Top artists", accent, onClick, k) {
+    StatShell("Top artists", accent, null, k) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             data.artistList.take(3).forEachIndexed { i, a ->
                 Column(
@@ -244,6 +251,11 @@ private fun ArtistsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(22.dp))
                         .background(Color.White.copy(alpha = 0.22f))
+                        .then(
+                            com.music.bitchord.ui.StatActions.openArtist.let { open ->
+                                if (open != null && a.browseId != null) Modifier.clickable { open(a.browseId, a.name) } else Modifier
+                            },
+                        )
                         .padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -273,9 +285,9 @@ private fun ArtistsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
 }
 
 @Composable
-private fun WeekCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
+private fun WeekCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.topArtistCover)
-    StatShell(null, accent, onClick, k) {
+    StatShell(null, accent, null, k) {
         val days = data.last7
         val total = days.sumOf { it.second }
         val active = days.count { it.second > 0 }
@@ -348,9 +360,9 @@ private val GenreColours = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GenresCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
+private fun GenresCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.topArtistCover)
-    StatShell("Top genres", accent, onClick, k) {
+    StatShell("Top genres", accent, null, k) {
         val g = data.genreList
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Canvas(Modifier.fillMaxWidth().height((20f * k).dp)) {
@@ -370,6 +382,13 @@ private fun GenresCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
                     Row(
                         Modifier.clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.08f))
+                            .then(
+                                data.artistList.firstOrNull { it.name == e.first }?.let { ar ->
+                                    com.music.bitchord.ui.StatActions.openArtist?.let { open ->
+                                        if (data.genresFromArtists && ar.browseId != null) Modifier.clickable { open(ar.browseId, ar.name) } else null
+                                    }
+                                } ?: Modifier,
+                            )
                             .then(if (i == 0) Modifier.border(1.5.dp, GenreColours[0].copy(alpha = 0.7f), CircleShape) else Modifier)
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -399,7 +418,7 @@ private fun hourLabel(h: Int): String = when {
 }
 
 @Composable
-private fun HoursCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
+private fun HoursCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.topArtistCover)
     val hrs = if (data.hours.size >= 24) data.hours else List(24) { 0L }
     val peakH = hrs.indices.maxByOrNull { hrs[it] } ?: 0
@@ -410,7 +429,7 @@ private fun HoursCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
         in 17..20 -> "Evening vibes"
         else -> "Late night"
     }
-    StatShell("Listening time", accent, onClick, k) {
+    StatShell("Listening time", accent, null, k) {
         Column(Modifier.fillMaxSize()) {
             FitText("Peak hour · ${hourLabel(peakH)}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
