@@ -3571,12 +3571,22 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE + 2.dp),
-            )
+            // Audiomix: with a Home design on, every row's glyph sits in a soft tile in the design's accent.
+            val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+            if (design != null) {
+                val ac = design.palette.accent
+                val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
+                Box(Modifier.size(ICON_SIZE + 2.dp).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Icon(imageVector = icon, contentDescription = null, tint = ac, modifier = Modifier.size(18.dp))
+                }
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ICON_SIZE + 2.dp),
+                )
+            }
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {

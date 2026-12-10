@@ -762,3 +762,63 @@ private fun Head(d: ActiveDesign, data: DesignHomeData, v: Int) {
         else -> HeaderGreet(d, data)
     }
 }
+
+/* ---------------- the player's controls in a design's style ---------------- */
+
+private val TransportPaths = mapOf(
+    "play" to "M8,5.6v12.8a0.8,0.8 0 0 0 1.2,0.7l10.2,-6.4a0.8,0.8 0 0 0 0,-1.4L9.2,4.9A0.8,0.8 0 0 0 8,5.6z",
+    "pause" to "M7.8,5h2.4a1.3,1.3 0 0 1 1.3,1.3v11.4a1.3,1.3 0 0 1 -1.3,1.3H7.8a1.3,1.3 0 0 1 -1.3,-1.3V6.3A1.3,1.3 0 0 1 7.8,5zM13.8,5h2.4a1.3,1.3 0 0 1 1.3,1.3v11.4a1.3,1.3 0 0 1 -1.3,1.3h-2.4a1.3,1.3 0 0 1 -1.3,-1.3V6.3A1.3,1.3 0 0 1 13.8,5z",
+    "next" to "M5,6.4v11.2a0.8,0.8 0 0 0 1.2,0.7l8.4,-5.6a0.8,0.8 0 0 0 0,-1.4L6.2,5.7A0.8,0.8 0 0 0 5,6.4zM16.6,5.6h1.2a1.1,1.1 0 0 1 1.1,1.1v10.6a1.1,1.1 0 0 1 -1.1,1.1h-1.2a1.1,1.1 0 0 1 -1.1,-1.1V6.7a1.1,1.1 0 0 1 1.1,-1.1z",
+    "prev" to "M19,6.4v11.2a0.8,0.8 0 0 1 -1.2,0.7l-8.4,-5.6a0.8,0.8 0 0 1 0,-1.4l8.4,-5.6A0.8,0.8 0 0 1 19,6.4zM6.2,5.6h1.2a1.1,1.1 0 0 1 1.1,1.1v10.6a1.1,1.1 0 0 1 -1.1,1.1H6.2a1.1,1.1 0 0 1 -1.1,-1.1V6.7a1.1,1.1 0 0 1 1.1,-1.1z",
+)
+private val transportCache = HashMap<String, androidx.compose.ui.graphics.vector.ImageVector>()
+private fun transportVector(k: String) = transportCache.getOrPut(k) {
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name = k, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(androidx.compose.ui.graphics.vector.addPathNodes(TransportPaths.getValue(k)), fill = androidx.compose.ui.graphics.SolidColor(Color.Black))
+        .build()
+}
+
+/** Previous, play/pause and next, drawn in the chosen design's style over the player. */
+@Composable
+fun DesignTransport(
+    d: ActiveDesign,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    previousEnabled: Boolean,
+    nextEnabled: Boolean,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val p = d.palette
+    // How the middle button is dressed follows the design's icon set.
+    val style = d.icons % 4
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(
+            transportVector("prev"), null, tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.4f),
+            modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = previousEnabled, onClick = onPrevious).padding(10.dp),
+        )
+        val (bg, fg, shape) = when (style) {
+            0 -> Triple(Color.White, Color(0xFF1E1A16), CircleShape)
+            1 -> Triple(Color.White.copy(alpha = 0.18f), Color.White, CircleShape)
+            2 -> Triple(p.accent, com.music.bitchord.ui.HomeDesigns.onAccent(p.accent), RoundedCornerShape(26.dp))
+            else -> Triple(Color.Transparent, Color.White, CircleShape)
+        }
+        Box(
+            Modifier.size(76.dp).clip(shape).background(bg)
+                .then(if (style == 1) Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), shape) else Modifier)
+                .clickable(onClick = onPlayPause),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLoading) {
+                androidx.compose.material3.CircularProgressIndicator(color = fg, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+            } else {
+                androidx.compose.material3.Icon(transportVector(if (isPlaying) "pause" else "play"), null, tint = fg, modifier = Modifier.size(if (style == 3) 56.dp else 36.dp))
+            }
+        }
+        androidx.compose.material3.Icon(
+            transportVector("next"), null, tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
+            modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = nextEnabled, onClick = onNext).padding(10.dp),
+        )
+    }
+}

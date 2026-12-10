@@ -679,6 +679,12 @@ internal fun TransportRow(
     )
     // Audiomix: the Spotify look draws plain skip glyphs around a white disc.
     val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+    // Audiomix: a chosen Home design draws the controls in its own style.
+    val homeDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (homeDesign != null) {
+        com.music.bitchord.ui.screens.DesignTransport(homeDesign, isPlaying, isLoading, previousEnabled, nextEnabled, onPrevious, onPlayPause, onNext)
+        return
+    }
     if (spotifyLook == 1) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),

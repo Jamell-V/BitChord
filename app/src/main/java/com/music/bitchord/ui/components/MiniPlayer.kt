@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -397,6 +399,10 @@ fun MiniPlayer(
     // Audiomix: the mini player wears the same look as the navigation bar.
     val navLook = miniNavLook(navStyle, MaterialTheme.colorScheme.surface)
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
+    // Audiomix: a chosen Home design brings its own mini player: card, glass, pill, line or a floating circle.
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    val dm = if (design != null && merged != 1) (if (design.mini == 5) 3 else design.mini) else -1
+    val dpal = design?.palette
     val miniPad by com.music.bitchord.ui.Customize.miniHeight.collectAsStateWithLifecycle()
     val miniProgress = com.music.bitchord.ui.Customize.miniFromYear(com.music.bitchord.ui.Customize.yearProgress.collectAsStateWithLifecycle().value)
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -406,13 +412,21 @@ fun MiniPlayer(
     androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
     val awayNow by remember { androidx.compose.runtime.derivedStateOf { away() } }
     androidx.compose.runtime.SideEffect { DockState.merged = merged == 1 }
-    val inkScheme = if (navLook?.light == true) {
+    val inkScheme = if (dm == 2 && dpal != null) {
+        MaterialTheme.colorScheme.copy(onBackground = dpal.page, onSurface = dpal.page, onSurfaceVariant = dpal.page.copy(alpha = 0.7f))
+    } else if (dm >= 0) {
+        MaterialTheme.colorScheme
+    } else if (navLook?.light == true) {
         val dark = Color(0xFF14161A)
         MaterialTheme.colorScheme.copy(onBackground = dark, onSurface = dark, onSurfaceVariant = dark.copy(alpha = 0.6f))
     } else {
         MaterialTheme.colorScheme
     }
     val shape = when {
+        dm == 0 -> RoundedCornerShape(22.dp)
+        dm == 1 -> RoundedCornerShape(24.dp)
+        dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
+        dm == 3 -> RoundedCornerShape(0.dp)
         merged == 1 -> {
             // Joined to the bar below; as the bar slides away the lower corners round off again.
             val a = awayNow.coerceIn(0f, 1f)
@@ -425,7 +439,7 @@ fun MiniPlayer(
     Box(
         modifier = modifier
             .dockTint()
-            .padding(horizontal = if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
+            .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -441,7 +455,12 @@ fun MiniPlayer(
                 onBlocked = onBlockedControl,
             )
             .then(
-                if (navLook?.shadow == true && merged != 1) {
+                if (dm == 4) {
+                    Modifier.fillMaxWidth().wrapContentWidth(Alignment.End).size(62.dp)
+                        .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
+                } else if (dm == 0 || dm == 1 || dm == 2) {
+                    Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.14f))
+                } else if (dm < 0 && navLook?.shadow == true && merged != 1) {
                     Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.16f))
                 } else {
                     Modifier
@@ -449,7 +468,17 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (merged == 1) {
+                if (dm >= 0 && dpal != null) {
+                    Modifier.background(
+                        when (dm) {
+                            1 -> if (dpal.dark) Color.White.copy(alpha = 0.09f).compositeOver(dpal.page) else Color.White.copy(alpha = 0.72f).compositeOver(dpal.page)
+                            2 -> dpal.fg
+                            3 -> dpal.page
+                            4 -> dpal.card
+                            else -> dpal.card
+                        },
+                    )
+                } else if (merged == 1) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
                 } else if (navLook != null) {
                     Modifier.background(navLook.bg)
@@ -468,7 +497,13 @@ fun MiniPlayer(
                 },
             )
             .then(
-                if (navLook != null) {
+                if (dm == 1) {
+                    Modifier.border(1.dp, Color.White.copy(alpha = if (dpal?.dark == true) 0.12f else 0.9f), shape)
+                } else if (dm == 3 && dpal != null) {
+                    Modifier.border(0.5.dp, dpal.fg.copy(alpha = 0.08f), shape)
+                } else if (dm >= 0) {
+                    Modifier
+                } else if (navLook != null) {
                     Modifier.border(navLook.borderW.dp, navLook.border, shape)
                 } else if (navStyle == 1) {
                     Modifier.border(1.5.dp, Color.White.copy(alpha = 0.95f), shape)
@@ -481,6 +516,14 @@ fun MiniPlayer(
             // its own confirmation. The glyphs on it still buzz.
             .clickable(onClick = onExpand),
     ) {
+        if (dm == 4) {
+            // The floating circle: just the cover, with the play state on it.
+            MiniPlayerArtwork(song, autoMixArtwork)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(24.dp))
+            }
+            return@Box
+        }
         MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         Row(
             modifier = Modifier
@@ -502,8 +545,8 @@ fun MiniPlayer(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
                     .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+                    .clip(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
+                    .thumbnailBorder(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerArtwork(song, autoMixArtwork)
