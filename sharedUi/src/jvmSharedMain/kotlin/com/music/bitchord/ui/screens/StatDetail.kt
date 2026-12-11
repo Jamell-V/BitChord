@@ -129,14 +129,16 @@ internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     val accent = accentFor(data.topArtistCover ?: data.topSongCover)
     val online by com.music.bitchord.ui.OnlineFacts.facts.collectAsState()
     val facts = remember(data, online) { didYouKnow(data, online) }
-    var at by remember { mutableIntStateOf(0) }
+    // Audiomix: each time the card comes up it starts on a fact not shown yet,
+    // and a tap moves to the next one.
+    var at by remember { mutableIntStateOf(FactCursor.take()) }
     LaunchedEffect(facts) {
         while (facts.size > 1) {
             kotlinx.coroutines.delay(8000)
-            at = (at + 1) % facts.size
+            at = FactCursor.take()
         }
     }
-    StatShell(null, accent, null, k) {
+    StatShell(null, accent, { at = FactCursor.take() }, k) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Box(
                 Modifier.clip(CircleShape).background(accent.copy(alpha = 0.18f)).padding(horizontal = 18.dp, vertical = 9.dp),
@@ -158,3 +160,10 @@ internal fun FactsCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
     }
 }
 
+
+
+/** Audiomix: where the Did you know facts are up to, shared by every card that shows them. */
+internal object FactCursor {
+    private var next = kotlin.random.Random.nextInt(0, 10_000)
+    fun take(): Int = next++
+}

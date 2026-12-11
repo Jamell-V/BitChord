@@ -165,11 +165,11 @@ internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * 1.12f),
     ) {
         when (kind) {
-            1 -> SongsCard(data, k)
-            2 -> ArtistsCard(data, k)
-            3 -> WeekCard(data, k)
-            4 -> GenresCard(data, k)
-            5 -> HoursCard(data, k)
+            1 -> SongsCard(data, k, onClick)
+            2 -> ArtistsCard(data, k, onClick)
+            3 -> WeekCard(data, k, onClick)
+            4 -> GenresCard(data, k, onClick)
+            5 -> HoursCard(data, k, onClick)
             7 -> FactsCard(data, {}, k)
             else -> YearMainCard(data, onClick, k)
         }
@@ -177,9 +177,9 @@ internal fun StatCard(kind: Int, data: YearInMusic, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SongsCard(data: YearInMusic, k: Float) {
+private fun SongsCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
     val accent = accentFor(data.songList.firstOrNull()?.cover)
-    StatShell("Top songs", accent, null, k) {
+    StatShell("Top songs", accent, onOpen, k) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // As many rows as fit at a comfortable height: a taller card shows more
             // songs, a shorter one fewer, and the words grow with the row.
@@ -244,9 +244,9 @@ private fun SongsCard(data: YearInMusic, k: Float) {
 }
 
 @Composable
-private fun ArtistsCard(data: YearInMusic, k: Float) {
+private fun ArtistsCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
     val accent = accentFor(data.artistList.firstOrNull()?.cover)
-    StatShell("Top artists", accent, null, k) {
+    StatShell("Top artists", accent, onOpen, k) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             data.artistList.take(3).forEachIndexed { i, a ->
                 Column(
@@ -289,9 +289,9 @@ private fun ArtistsCard(data: YearInMusic, k: Float) {
 }
 
 @Composable
-private fun WeekCard(data: YearInMusic, k: Float) {
+private fun WeekCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
     val accent = accentFor(data.topArtistCover)
-    StatShell(null, accent, null, k) {
+    StatShell(null, accent, onOpen, k) {
         val days = data.last7
         val total = days.sumOf { it.second }
         val active = days.count { it.second > 0 }
@@ -364,10 +364,10 @@ private val GenreColours = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GenresCard(data: YearInMusic, k: Float) {
+private fun GenresCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
     val accent = accentFor(data.topArtistCover)
     // Audiomix: until real genres are known these are artists, so the card says so.
-    StatShell(if (data.genresFromArtists) "Top artists" else "Top genres", accent, null, k) {
+    StatShell(if (data.genresFromArtists) "Top artists" else "Top genres", accent, onOpen, k) {
         val g = data.genreList
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Canvas(Modifier.fillMaxWidth().height((20f * k).dp)) {
@@ -423,7 +423,7 @@ private fun hourLabel(h: Int): String = when {
 }
 
 @Composable
-private fun HoursCard(data: YearInMusic, k: Float) {
+private fun HoursCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
     val accent = accentFor(data.topArtistCover)
     val hrs = if (data.hours.size >= 24) data.hours else List(24) { 0L }
     val peakH = hrs.indices.maxByOrNull { hrs[it] } ?: 0
@@ -434,7 +434,7 @@ private fun HoursCard(data: YearInMusic, k: Float) {
         in 17..20 -> "Evening vibes"
         else -> "Late night"
     }
-    StatShell("Listening time", accent, null, k) {
+    StatShell("Listening time", accent, onOpen, k) {
         Column(Modifier.fillMaxSize()) {
             FitText("Peak hour · ${hourLabel(peakH)}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))

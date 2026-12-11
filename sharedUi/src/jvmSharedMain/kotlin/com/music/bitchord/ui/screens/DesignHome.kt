@@ -499,10 +499,9 @@ private fun Fact(d: ActiveDesign, data: DesignHomeData) {
     val online by com.music.bitchord.ui.OnlineFacts.facts.collectAsState()
     val facts = remember(y, online) { didYouKnow(y, online) }
     if (facts.isEmpty()) return
-    val day = LocalDate.now().toEpochDay().toInt()
-    var at by remember { androidx.compose.runtime.mutableIntStateOf(day) }
-    LaunchedEffect(facts.size) { while (true) { kotlinx.coroutines.delay(9000); at++ } }
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().card(p, 24.dp).padding(horizontal = 18.dp, vertical = 16.dp)) {
+    var at by remember { androidx.compose.runtime.mutableIntStateOf(FactCursor.take()) }
+    LaunchedEffect(facts.size) { while (true) { kotlinx.coroutines.delay(9000); at = FactCursor.take() } }
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().card(p, 24.dp).clickable { at = FactCursor.take() }.padding(horizontal = 18.dp, vertical = 16.dp)) {
         Box(Modifier.clip(CircleShape).background(p.accent.copy(alpha = 0.13f)).padding(horizontal = 15.dp, vertical = 7.dp)) { T("Did you know", p.accent, 13.sp, FontWeight.Bold) }
         T(facts[((at % facts.size) + facts.size) % facts.size], p.fg, 15.sp, FontWeight.Medium, lines = 6, modifier = Modifier.padding(top = 10.dp))
     }
@@ -604,7 +603,7 @@ private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false)
             g.take(4).chunked(2).forEachIndexed { r, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEachIndexed { c, name ->
-                        Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(22.dp)).background(art(p, r * 2 + c)).padding(14.dp), contentAlignment = Alignment.BottomStart) {
+                        Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(22.dp)).background(art(p, r * 2 + c)).clickable { moodTap(data, name) }.padding(14.dp), contentAlignment = Alignment.BottomStart) {
                             T(name, Color.White, 15.sp, FontWeight.Bold)
                         }
                     }
@@ -620,7 +619,7 @@ private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false)
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             g.forEachIndexed { i, name ->
-                Row(Modifier.card(p, 99.dp).padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.card(p, 99.dp).clickable { moodTap(data, name) }.padding(horizontal = 15.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(art(p, i)))
                     Spacer(Modifier.width(8.dp))
                     Text(name, color = p.fg, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -654,7 +653,7 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData) {
     Box(Modifier.fillMaxWidth().height(230.dp).clickable { data.onPlayPicks?.invoke(0) }, contentAlignment = Alignment.TopCenter) {
         listOf(Triple(-18f, (-80).dp, 1), Triple(16f, 80.dp, 2), Triple(0f, 0.dp, 0)).forEach { (r, x, i) ->
             val s = songs.getOrNull(i) ?: return@forEach
-            Box(Modifier.offset(x = x, y = if (i == 0) 6.dp else 24.dp).rotate(r)) { Cover(s.thumbnailUrl, p, i, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+            Box(Modifier.offset(x = x, y = if (i == 0) 6.dp else 24.dp).rotate(r).clickable { data.onPlayPicks?.invoke(i) }) { Cover(s.thumbnailUrl, p, i, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
         }
         Row(Modifier.align(Alignment.BottomCenter)) { T("Tonight’s three", p.fg, 17.sp, FontWeight.Bold); T("  · tap to play", p.mute, 13.sp) }
     }
@@ -667,7 +666,7 @@ private fun Stats(d: ActiveDesign, data: DesignHomeData) {
     val today = y.last7.lastOrNull()?.second ?: 0L
     Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         listOf((if (today >= 60) "${today / 60}h ${today % 60}m" else "${today}m") to "today", "${y.songs}" to "songs", "${y.artists}" to "artists").forEach { (a, b) ->
-            Column(Modifier.weight(1f).card(p, 20.dp).padding(14.dp)) { T(a, p.fg, 20.sp, FontWeight.Bold); T(b, p.mute, 12.sp) }
+            Column(Modifier.weight(1f).card(p, 20.dp).clickable { data.onOpenYear?.invoke() }.padding(14.dp)) { T(a, p.fg, 20.sp, FontWeight.Bold); T(b, p.mute, 12.sp) }
         }
     }
 }
@@ -683,7 +682,7 @@ private fun Timeline(d: ActiveDesign, data: DesignHomeData) {
     val covers = y.songList.map { it.cover }
     Column(Modifier.padding(horizontal = 22.dp)) {
         parts.forEachIndexed { n, (k, mins, i) ->
-            Row(Modifier.padding(bottom = 16.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(14.dp)).clickable { data.onOpenYear?.invoke() }.padding(bottom = 16.dp)) {
                 Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(if (n == 2) p.accent else p.page).border(2.dp, p.accent, CircleShape))
                 Spacer(Modifier.width(14.dp))
                 Column {
@@ -713,7 +712,10 @@ private fun Bento(d: ActiveDesign, data: DesignHomeData) {
                     Spacer(Modifier.width(10.dp))
                     Column { T(s?.title ?: "Nothing yet", p.fg, 13.sp, FontWeight.Bold); T(if (data.isPlaying) "Playing" else "Paused", p.mute, 11.sp) }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().card(p, 24.dp).padding(13.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().card(p, 24.dp).clickable {
+                    val top = y?.artistList?.firstOrNull()
+                    if (top?.browseId != null) data.onOpenArtist?.invoke(top.browseId, top.name) else data.onOpenYear?.invoke()
+                }.padding(13.dp)) {
                     T("Top artist", p.mute, 11.sp); T(y?.topArtist ?: "—", p.fg, 15.sp, FontWeight.Bold); T("${(y?.topArtistMinutes ?: 0)} min", p.accent, 11.sp)
                 }
             }
@@ -886,4 +888,11 @@ private fun Modifier.markable(song: com.music.bitchord.data.model.Song?, onClick
             drawPath(tick, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
         }
     }
+}
+
+
+/** Audiomix: a mood or genre chip opens that artist when it is one, otherwise your year. */
+private fun moodTap(data: DesignHomeData, name: String) {
+    val a = data.year?.artistList?.firstOrNull { it.name == name }
+    if (a?.browseId != null) data.onOpenArtist?.invoke(a.browseId, a.name) else data.onOpenYear?.invoke()
 }

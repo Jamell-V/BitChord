@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -387,6 +388,30 @@ internal fun StyledWidgetCard(
                 .border(1.5.dp, spec.borderBrush ?: SolidColor(spec.border), shape)
                 .clickable { if (song != null) onOpenPlayer() else onReplay() },
         ) {
+            // Audiomix: every widget design wears the song's cover, faded softly
+            // from the top into the card's own colour.
+            if (style != 5 && cover != null) {
+                AsyncImage(
+                    model = cover,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            alpha = if (spec.light) 0.34f else 0.42f
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(Color.Black, Color.Black.copy(alpha = 0.35f), Color.Transparent),
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                )
+            }
             if (style == 5 && cover != null) {
                 AsyncImage(
                     model = cover,

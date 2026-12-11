@@ -332,9 +332,7 @@ fun HomeScreen(
                             if (swipe.isRunning) continue
                             // Slide this card out to the left, the next one in from the right.
                             swipe.animateTo(-cardWidth, androidx.compose.animation.core.tween(380))
-                            val order = listOf(0, 1, 2, 3, 4, 5, 7, 6)
-                            val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
-                            custom.yearCard.value = order[(at + 1) % order.size]
+                            custom.yearCard.value = SlideOrder.step(custom.yearCard.value, 1)
                             swipe.snapTo(cardWidth * 0.5f)
                             swipe.animateTo(0f, androidx.compose.animation.core.tween(380))
                         }
@@ -356,10 +354,7 @@ fun HomeScreen(
                                                 swipe.animateTo(dir * cardWidth, androidx.compose.animation.core.tween(170))
                                                 if (custom.widgetSwipe.value == 1) {
                                                     // Next card in, from the side it was swiped towards.
-                                                    val order = listOf(0, 1, 2, 3, 4, 5, 7, 6)
-                                                    val at = order.indexOf(custom.yearCard.value).coerceAtLeast(0)
-                                                    val to = (at + (if (dir < 0) 1 else order.size - 1)) % order.size
-                                                    custom.yearCard.value = order[to]
+                                                    custom.yearCard.value = SlideOrder.step(custom.yearCard.value, if (dir < 0) 1 else -1)
                                                     swipe.snapTo(-dir * cardWidth * 0.5f)
                                                     swipe.animateTo(0f, androidx.compose.animation.core.tween(240))
                                                 } else {
@@ -2443,4 +2438,19 @@ private fun DesignServiceCard(design: com.music.bitchord.ui.ActiveDesign, trackK
 private fun markHold(song: Song): (() -> Unit)? {
     val on = com.music.bitchord.ui.Customize.holdToEdit.collectAsState().value
     return if (on == 1) ({ com.music.bitchord.ui.components.SongMarks.toggle(song) }) else null
+}
+
+
+/**
+ * Audiomix: the order the Home cards slide through. The music widget (6) comes
+ * back after every other card.
+ */
+private object SlideOrder {
+    private val seq = listOf(0, 6, 1, 6, 2, 6, 3, 6, 4, 6, 5, 6, 7, 6)
+    private var pos = 0
+    fun step(current: Int, dir: Int): Int {
+        if (seq[pos] != current) pos = seq.indexOf(current).coerceAtLeast(0)
+        pos = (pos + dir + seq.size) % seq.size
+        return seq[pos]
+    }
 }
