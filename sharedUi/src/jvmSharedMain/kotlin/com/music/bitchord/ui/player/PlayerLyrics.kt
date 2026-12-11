@@ -979,7 +979,7 @@ private fun SweptLyricLine(
             Text(
                 text = line.text,
                 style = style,
-                color = color,
+                color = LyricGlow.color ?: color,
                 maxLines = maxLines,
                 overflow = overflow,
                 modifier = glowAlphaLayer
@@ -3033,7 +3033,7 @@ private fun CurrentLyricLine(
         renderEffectBlurSupported
     val glow by animateFloatAsState(
         // A glow around dark words only smudges them.
-        targetValue = if (glowing && !PlayerInk.dark) GLOW_ALPHA else 0f,
+        targetValue = if (glowing && (!PlayerInk.dark || LyricGlow.color != null)) GLOW_ALPHA else 0f,
         animationSpec = tween(durationMillis = 420),
         label = "stripLyricGlow",
     )

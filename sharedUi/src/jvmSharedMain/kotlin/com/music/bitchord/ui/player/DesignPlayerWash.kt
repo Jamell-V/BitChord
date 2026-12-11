@@ -51,7 +51,7 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
     val d = PlayerDesigns.rememberActive()
     val softBg by Customize.playerSoftBg.collectAsStateWithLifecycle()
     if (d == null && softBg == 0) {
-        SideEffect { PlayerInk.color = Color.White }
+        SideEffect { PlayerInk.color = Color.White; LyricGlow.color = null }
         return
     }
     val source by Customize.playerFadeSource.collectAsStateWithLifecycle()
@@ -89,7 +89,9 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
     val ac by animateColorAsState(calm(p?.accent ?: warm), spec, label = "pwAc")
 
     val ink = if (light) (if (fromArt) tone(0f, 0.17f, 0.35f) else p!!.fg) else Color.White
-    SideEffect { PlayerInk.color = ink }
+    // The sung line glows in a warm, light version of the cover's colour.
+    val glowTone = tone(18f, if (light) 0.78f else 0.72f, (sat * 1.6f).coerceAtMost(0.75f))
+    SideEffect { PlayerInk.color = ink; LyricGlow.color = glowTone }
 
     // Read inside the drawing only, so the drift redraws without recomposing.
     val drift = rememberInfiniteTransition(label = "pwMove")

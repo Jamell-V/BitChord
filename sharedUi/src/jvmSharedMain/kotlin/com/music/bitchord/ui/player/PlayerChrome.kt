@@ -121,3 +121,8 @@ internal fun Modifier.playerHandleShown(): Modifier {
     val shown by com.music.bitchord.ui.Customize.playerHandle.collectAsState()
     return if (shown == 1) this else graphicsLayer { alpha = 0f }
 }
+
+/** Audiomix: the glow behind the line being sung, in the song's own colour (null: the ink's). Set by [DesignPlayerWash]. */
+object LyricGlow {
+    var color by mutableStateOf<Color?>(null)
+}
