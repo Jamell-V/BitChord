@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloat
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.zIndex
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -663,86 +665,125 @@ private val FAN_SLOTS = listOf(
     FanSlot(80f, 24f, 16f, 0.94f),   // back right
 )
 
+/** Audiomix: the songs Tonight's cards deal from, and how far the deck has turned. */
+private fun fanList(data: DesignHomeData) = if (data.newSongs.isNotEmpty()) data.newSongs else data.picks
+
+private fun <T> List<T>.ring(i: Int): T = this[((i % size) + size) % size]
+
+private fun playFan(data: DesignHomeData, i: Int) {
+    val list = fanList(data)
+    if (list.isEmpty()) return
+    val at = ((i % list.size) + list.size) % list.size
+    if (data.newSongs.isNotEmpty()) data.onPlayNew?.invoke(at) else data.onPlayPicks?.invoke(at)
+}
+
 /**
  * Audiomix: three fanned covers of songs you have never played. Swipe either way
  * and the deck shuffles: the front cover glides out to the side and tucks in
- * behind, while the left one comes forward and the right one moves round —
- * all in one smooth motion that follows your finger. Round and round for ever;
- * near the end of the list more new songs are fetched. Tap the front to play.
+ * behind while the left one comes forward — following your finger, then
+ * settling on a soft spring. Each cover keeps its own picture as it moves, so
+ * nothing blinks. Round and round for ever; more new songs are fetched near
+ * the end. Tap the front to play.
  */
 @Composable
-private fun Fan(d: ActiveDesign, data: DesignHomeData) {
+private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.runtime.MutableIntState) {
     val p = d.palette
     val fresh = data.newSongs.isNotEmpty()
-    val list = if (fresh) data.newSongs else data.picks
+    val list = fanList(data)
     if (list.isEmpty()) return
-    var at by remember(list) { androidx.compose.runtime.mutableIntStateOf(0) }
-    val prog = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(list) { deck.intValue = 0 }
+    var t by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var dir by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     var dragged by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var moving by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val width = with(androidx.compose.ui.platform.LocalDensity.current) { 320.dp.toPx() }
-    fun song(k: Int) = list[((at + k) % list.size + list.size) % list.size]
-    fun play() {
-        val i = ((at % list.size) + list.size) % list.size
-        if (fresh) data.onPlayNew?.invoke(i) else data.onPlayPicks?.invoke(i)
-    }
+    val width = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
+    val at = deck.intValue
     LaunchedEffect(at, list.size) {
-        if (fresh && list.size > 3 && at % list.size >= list.size - 3) data.onMoreNew?.invoke()
+        if (fresh && list.size > 3 && ((at % list.size) + list.size) % list.size >= list.size - 3) data.onMoreNew?.invoke()
     }
-    val smooth = androidx.compose.animation.core.tween<Float>(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+    val settle = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.86f, stiffness = 140f)
+    fun finish(target: Float) {
+        moving?.cancel()
+        moving = scope.launch {
+            androidx.compose.animation.core.animate(t, target, animationSpec = settle) { v, _ -> t = v }
+            if (target == 1f) { deck.intValue = deck.intValue + 1; t = 0f }
+        }
+    }
     Box(
         Modifier.fillMaxWidth().height(230.dp).pointerInput(list) {
             detectHorizontalDragGestures(
-                onDragStart = { dragged = 0f },
-                onDragEnd = {
-                    scope.launch {
-                        if (prog.value > 0.18f) {
-                            prog.animateTo(1f, smooth)
-                            at++
-                            prog.snapTo(0f)
-                        } else prog.animateTo(0f, smooth)
-                    }
-                },
-                onDragCancel = { scope.launch { prog.animateTo(0f, smooth) } },
+                onDragStart = { moving?.cancel(); dragged = t * width * dir },
+                onDragEnd = { finish(if (t > 0.22f) 1f else 0f) },
+                onDragCancel = { finish(0f) },
             ) { change, dx ->
                 change.consume()
                 dragged += dx
                 if (dragged != 0f) dir = if (dragged > 0) 1f else -1f
-                scope.launch { prog.snapTo((kotlin.math.abs(dragged) / width).coerceIn(0f, 0.55f)) }
+                t = (kotlin.math.abs(dragged) / width).coerceIn(0f, 0.95f)
             }
         },
         contentAlignment = Alignment.TopCenter,
     ) {
-        val t = prog.value
-        // Each cover moves to the next place round: front → back right,
-        // back left → front, back right → back left.
+        val wave = kotlin.math.sin(Math.PI * t).toFloat()
         listOf(2, 1, 0).forEach { k ->
-            val from = FAN_SLOTS[k]
-            val to = FAN_SLOTS[(k + 2) % 3]
-            fun mix(a: Float, b: Float) = a + (b - a) * t
-            // The front cover swings out to the side on its way round, then in behind.
-            val swing = if (k == 0) dir * kotlin.math.sin(Math.PI * t).toFloat() * 150f else 0f
-            val lift = if (k == 0) -kotlin.math.sin(Math.PI * t).toFloat() * 14f else 0f
-            val z = when (k) { 0 -> 3f - 3f * t; 1 -> 1f + 2f * t; else -> 2f - t }
-            val s = song(k)
-            Box(
-                Modifier
-                    .zIndex(z)
-                    .graphicsLayer {
-                        translationX = (mix(from.x, to.x) + swing).dp.toPx()
-                        translationY = (mix(from.y, to.y) + lift).dp.toPx()
-                        rotationZ = mix(from.rot, to.rot) + if (k == 0) dir * 10f * kotlin.math.sin(Math.PI * t).toFloat() else 0f
-                        val sc = mix(from.scale, to.scale)
-                        scaleX = sc; scaleY = sc
-                    }
-                    .clickable { if (k == 0) play() else { scope.launch { dir = if (k == 1) -1f else 1f; prog.animateTo(1f, smooth); at++; prog.snapTo(0f) } } },
-            ) { Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+            val s = list.ring(at + k)
+            androidx.compose.runtime.key(s.videoId, at + k) {
+                val from = FAN_SLOTS[k]
+                val to = FAN_SLOTS[(k + 2) % 3]
+                fun mix(a: Float, b: Float) = a + (b - a) * t
+                val z = when (k) { 0 -> 3f - 3f * t; 1 -> 1f + 2f * t; else -> 2f - t }
+                Box(
+                    Modifier
+                        .zIndex(z)
+                        .graphicsLayer {
+                            translationX = (mix(from.x, to.x) + if (k == 0) dir * wave * 150f else 0f).dp.toPx()
+                            translationY = (mix(from.y, to.y) - if (k == 0) wave * 14f else 0f).dp.toPx()
+                            rotationZ = mix(from.rot, to.rot) + if (k == 0) dir * 10f * wave else 0f
+                            val sc = mix(from.scale, to.scale) - if (k == 0) 0.06f * wave else 0f
+                            scaleX = sc; scaleY = sc
+                        }
+                        .clickable { if (k == 0) playFan(data, at) else { dir = if (k == 1) -1f else 1f; finish(1f) } },
+                ) { Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+            }
         }
-        val top = song(if (t > 0.5f) 1 else 0)
-        Column(Modifier.align(Alignment.BottomCenter).zIndex(4f), horizontalAlignment = Alignment.CenterHorizontally) {
-            T(top.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
-            T(if (fresh) "${top.artist}  · new to you · swipe to shuffle" else "${top.artist}  · swipe to shuffle", p.mute, 13.sp, lines = 1)
+        val top = list.ring(at + if (t > 0.5f) 1 else 0)
+        androidx.compose.animation.Crossfade(top, Modifier.align(Alignment.BottomCenter).zIndex(4f), label = "fanTitle") { song ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                T(song.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
+                T(if (fresh) "${song.artist}  · new to you · swipe to shuffle" else "${song.artist}  · swipe to shuffle", p.mute, 13.sp, lines = 1)
+            }
+        }
+    }
+}
+
+/** Audiomix: Up next under Tonight's cards — the songs the deck deals next, changing as you shuffle. */
+@Composable
+private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.runtime.MutableIntState) {
+    val p = d.palette
+    val list = fanList(data)
+    if (list.isEmpty()) return
+    val at = deck.intValue
+    Column(Modifier.padding(horizontal = 22.dp)) {
+        (1..2).forEach { n ->
+            val s = list.ring(at + n)
+            if (n > 1) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
+            androidx.compose.animation.AnimatedContent(
+                targetState = s,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380)) +
+                        androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(380)) { it / 3 }) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220))
+                },
+                label = "upNext$n",
+            ) { song ->
+                Row(Modifier.fillMaxWidth().markable(song) { playFan(data, at + n) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(song.thumbnailUrl, p, n, 48.dp, designShape(d.shape, 10.dp))
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) { T(song.title, p.fg, 15.sp, FontWeight.SemiBold, lines = 1); T(song.artist, p.mute, 12.5.sp, lines = 1) }
+                    if (data.newSongs.isNotEmpty()) T("new", p.mute, 12.sp)
+                }
+            }
         }
     }
 }
@@ -844,7 +885,7 @@ fun DesignHomeTop(d: ActiveDesign, data: DesignHomeData) {
             7 -> { YearCard(d, data, 3); Title(d, "Your day", caps = true); Timeline(d, data) }
             8 -> { Head(d, data, v); LiveLyrics(d, data); MiniContinue(d, data); Title(d, "Jump back in"); Shelf(d, data) }
             9 -> { HeaderBar(d, "For ${data.name?.substringBefore(' ') ?: "you"}", serif = true); Title(d, "Your artists"); Artists(d, data, arch = true); Fact(d, data); Title(d, "Quick picks"); Shelf(d, data, 110.dp) }
-            10 -> { HeaderCenter(d, dateLine(), "Tonight", italic = true); Fan(d, data); YearCard(d, data, 2); Title(d, "Up next"); TopList(d, data, 2) }
+            10 -> { val deck = remember { androidx.compose.runtime.mutableIntStateOf(0) }; HeaderCenter(d, dateLine(), "Tonight", italic = true); Fan(d, data, deck); YearCard(d, data, 2); Title(d, "Up next"); FanUpNext(d, data, deck) }
             11 -> { HeaderGreet(d, data, title = "What’s the mood?"); Moods(d, data, tiles = true); MiniContinue(d, data); Title(d, "Made for you"); Shelf(d, data) }
             12 -> { Head(d, data, v); YearCard(d, data, v); Title(d, "Quick picks"); QuickGrid(d, data); Title(d, "Your artists"); Artists(d, data) }
             13 -> { HeaderGreet(d, data, title = "Hi ${data.name?.substringBefore(' ') ?: "there"}"); Title(d, "Moods"); Moods(d, data); Title(d, "Recently played"); Shelf(d, data, 112.dp) }
