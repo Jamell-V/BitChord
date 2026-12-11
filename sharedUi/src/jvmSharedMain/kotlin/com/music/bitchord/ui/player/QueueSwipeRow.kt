@@ -198,7 +198,12 @@ internal fun QueueSwipeRow(
     }
 
     val action = actionAt(offset)
-    val tint = if (action == QueueSwipeAction.REMOVE) Color(0xFFE35B67) else MaterialTheme.colorScheme.primary
+    // Audiomix: red to remove, soft green to play next, so the colour says it first.
+    val tint = when {
+        action == QueueSwipeAction.REMOVE -> Color(0xFFE35B67)
+        swipeToPlayNext -> Color(0xFF4E9A6A)
+        else -> MaterialTheme.colorScheme.primary
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -265,12 +270,24 @@ internal fun QueueSwipeRow(
                 .padding(horizontal = 20.dp),
             contentAlignment = if (action == QueueSwipeAction.REMOVE) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Icon(
-                imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.AutoMirrored.Rounded.PlaylistAdd,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(24.dp),
-            )
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                val label = if (action == QueueSwipeAction.REMOVE) removeLabel else queueLabel
+                if (action == QueueSwipeAction.REMOVE) {
+                    androidx.compose.material3.Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
+                }
+                Icon(
+                    imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(24.dp),
+                )
+                if (action != QueueSwipeAction.REMOVE) {
+                    androidx.compose.material3.Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
         Box(Modifier.graphicsLayer {
             translationX = offset
