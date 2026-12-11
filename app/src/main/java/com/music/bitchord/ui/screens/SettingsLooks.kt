@@ -179,6 +179,14 @@ internal fun PlayerBackgroundSettings() {
     val softness by Customize.playerSoftness.collectAsStateWithLifecycle()
     val moving by Customize.playerMoving.collectAsStateWithLifecycle()
     val classic by Customize.playerSoftBg.collectAsStateWithLifecycle()
+    val handle by Customize.playerHandle.collectAsStateWithLifecycle()
+    val quality by Customize.showQualityBadge.collectAsStateWithLifecycle()
+    SettingsGroup(header = "On the player") {
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            Choices("Little bar at the top", listOf("Hide", "Show"), listOf(0, 1), handle) { AppSettings.setCustom("player_handle", it) }
+            Choices("Audio quality under the progress bar", listOf("Hide", "Show"), listOf(0, 1), quality) { AppSettings.setCustom("quality_badge", it) }
+        }
+    }
     SettingsGroup(header = "Player background", footer = "A soft, rich colour behind the main player.") {
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
             Choices("Take the colour from", listOf("Song cover", "Album cover", "Artist photo", "Design colours"), listOf(0, 3, 4, 1), if (source == 2) 0 else source) {
@@ -211,9 +219,9 @@ internal fun ColourStrengthSettings() {
 internal fun ScreenGrainSettings() {
     val grain by Customize.screenGrain.collectAsStateWithLifecycle()
     val grey by Customize.screenGrey.collectAsStateWithLifecycle()
-    SettingsGroup(header = "Grain and grey") {
+    SettingsGroup(header = "Grain and grey", footer = "The grain you pick is laid over every page: home, profiles, artists, the player and the rest.") {
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            Choices("Grain on the whole screen", listOf("Off", "Soft", "Film", "Heavy"), listOf(0, 1, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
+            Choices("Grain on every page", listOf("Off", "Like the player", "Theme's own", "Fine", "Soft", "Coarse", "Film", "Heavy"), listOf(0, 4, 7, 5, 1, 6, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
             Choices("Grey screen", listOf("Off", "Light grey", "Deep grey"), listOf(0, 1, 2), grey) { AppSettings.setCustom("screen_grey", it) }
         }
     }
@@ -226,7 +234,7 @@ internal fun BackdropSettings() {
     var browse by remember { mutableStateOf(false) }
     val current = Backdrops.all.getOrNull(pick - 1)
     val cs = MaterialTheme.colorScheme
-    SettingsGroup(header = "Backgrounds", footer = "200 soft, plain, faded and grainy backgrounds. Only the background changes.") {
+    SettingsGroup(header = "Backgrounds", footer = "200 soft, grainy backgrounds. Only the background changes.") {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Text(
                 current?.let { "No. ${it.no} · ${it.name}" } ?: "None — the app's own background",
@@ -248,8 +256,6 @@ private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
         when (filter) {
             1 -> !b.dark
             2 -> b.dark
-            3 -> b.style >= 7
-            4 -> b.style in 1..6
             else -> true
         }
     }
@@ -264,7 +270,7 @@ private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Light", "Dark", "Grainy", "Faded").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
+                    listOf("All", "Light", "Dark").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
                 }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),

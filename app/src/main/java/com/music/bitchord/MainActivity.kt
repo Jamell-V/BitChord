@@ -438,6 +438,12 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        if (BuildConfig.DEBUG) {
+            intent.getStringExtra("amx_shot")?.let {
+                com.music.bitchord.data.ShotMode.request = it
+                AppSettings.setOnboardingComplete()
+            }
+        }
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -924,6 +930,7 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    ShotModeEffect(navigator) { showUpdateDialog = true }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -6199,37 +6206,7 @@ private fun BitChordApp(
 
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
-            updateNotice?.let { update ->
-                UpdateAvailableDialog(
-                    version = update.version,
-                    notes = update.notes,
-                    hazeState = hazeState,
-                    // A download in progress keeps running behind the closed
-                    // sheet — only the sheet itself goes away. The top bar's
-                    // update icon reopens it onto whatever state it reached.
-                    onDismiss = { showUpdateDialog = false },
-                    onDownload = {
-                        if (update.apkUrl != null) {
-                            scope.launch { AppUpdateChecker.downloadApk(context) }
-                        } else {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                            showUpdateDialog = false
-                        }
-                    },
-                    onCancelDownload = {
-                        AppUpdateChecker.cancelDownload()
-                    },
-                    onInstall = {
-                        val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
-                        ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                    },
-                    onOpenReleasePage = {
-                        AppUpdateChecker.resetDownload()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                        showUpdateDialog = false
-                    },
-                )
-            }
+            updateNotice?.let { UpdatePrompt(it, hazeState, scope) { showUpdateDialog = false } }
         }
 
         if (showLyricsSources) {
@@ -7103,3 +7080,65 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+/** Audiomix: opens the screen a debug build was asked to be photographed on — see [com.music.bitchord.data.ShotMode]. */
+@Composable
+private fun ShotModeEffect(navigator: com.music.bitchord.ui.navigation.AppNavigator, onShowUpdate: () -> Unit) {
+    LaunchedEffect(Unit) {
+        val shot = com.music.bitchord.data.ShotMode.request ?: return@LaunchedEffect
+        val number = shot.substringAfter(':', "").toIntOrNull() ?: 0
+        // Each picture starts from the app's own look.
+        com.music.bitchord.ui.screens.applyHomeDesign(if (shot.startsWith("design:")) number else 0)
+        if (shot.startsWith("backdrop:")) AppSettings.setCustom("backdrop", number)
+        if (shot == "looks") {
+            navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.LOOKS))
+        }
+        if (shot == "popup") {
+            AppUpdateChecker.showSample(
+                "- New: Real pictures — screenshots of the app itself show what changed\n" +
+                    "- Changed: The whole pop-up scrolls when there is more to read\n" +
+                    "- Fixed: Changed items are no longer labelled New",
+            )
+            onShowUpdate()
+        }
+    }
+}
+
+/** The update pop-up and its buttons, apart from [BitChordApp] so that stays within the compiler's size limit. */
+@Composable
+private fun UpdatePrompt(
+    update: AppUpdateChecker.UpdateInfo,
+    hazeState: HazeState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onClose: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    UpdateAvailableDialog(
+        version = update.version,
+        notes = update.notes,
+        pictures = update.pictures,
+        hazeState = hazeState,
+        // A download in progress keeps running behind the closed sheet — only
+        // the sheet itself goes away. The top bar's update icon reopens it onto
+        // whatever state it reached.
+        onDismiss = onClose,
+        onDownload = {
+            if (update.apkUrl != null) {
+                scope.launch { AppUpdateChecker.downloadApk(context) }
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                onClose()
+            }
+        },
+        onCancelDownload = { AppUpdateChecker.cancelDownload() },
+        onInstall = {
+            val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
+            ready?.let { AppUpdateChecker.installApk(context, it.file) }
+        },
+        onOpenReleasePage = {
+            AppUpdateChecker.resetDownload()
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+            onClose()
+        },
+    )
+}

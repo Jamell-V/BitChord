@@ -6,6 +6,26 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Real screenshots for the update pop-up, taken alongside the release build and
+  # added to the release once both are done. A failure here never holds the release back.
+  shots:
+    uses: ./.github/workflows/shots.yml
+
+  attach-pictures:
+    needs: [shots, build-prod-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: update-pictures
+        path: shots
+    - name: Add the pictures to the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release upload "v1.0.${{ github.run_number }}" shots/shot-*.jpg --repo "${{ github.repository }}" --clobber
+
   build-prod-release:
     runs-on: ubuntu-latest
     # Publishing the APKs as a GitHub release needs write access to the repository.
@@ -101,7 +121,7 @@ jobs:
           echo ""
           tail -n +2 body.txt | grep '^[-•*]' | sed 's/^[•*]/-/' || true
         } > notes.md
-        gh release create "v${V}" release/*.apk \
+        gh release create "v${V}" release/* \
           --repo "${{ github.repository }}" \
           --title "Audiomix ${V}" \
           --notes-file notes.md \

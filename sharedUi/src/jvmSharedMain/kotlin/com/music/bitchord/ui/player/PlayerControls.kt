@@ -389,6 +389,9 @@ internal fun PlaybackQualityLabel(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Audiomix: nothing under the progress bar unless Settings asks for it.
+    val shown by com.music.bitchord.ui.Customize.showQualityBadge.collectAsStateWithLifecycle()
+    if (shown != 1) return
     val wifiQuality by PlayerSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by PlayerSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()

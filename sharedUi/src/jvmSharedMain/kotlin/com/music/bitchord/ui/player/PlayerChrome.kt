@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
@@ -111,4 +113,11 @@ object PlayerInk {
     var color by mutableStateOf(Color.White)
     /** True with a dark ink on a light player, where the glow blends are turned off. */
     val dark: Boolean get() = color.luminance() < 0.5f
+}
+
+/** Audiomix: hides the little bar at the top of the player unless Settings asks for it; dragging still works. */
+@Composable
+internal fun Modifier.playerHandleShown(): Modifier {
+    val shown by com.music.bitchord.ui.Customize.playerHandle.collectAsState()
+    return if (shown == 1) this else graphicsLayer { alpha = 0f }
 }

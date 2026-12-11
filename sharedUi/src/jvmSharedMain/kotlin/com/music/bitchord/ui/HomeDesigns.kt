@@ -187,7 +187,7 @@ object HomeDesigns {
             shape = o(c.hdShape.value, d.shape).coerceIn(0, SHAPES.size - 1),
             mini = o(c.hdMini.value, d.mini).coerceIn(0, MINIS.size - 1),
             background = o(c.hdBackground.value, d.background).coerceIn(0, BACKGROUNDS.size - 1),
-            grain = when (grainPick) { 0 -> 0f; 1 -> if (d.grain > 0f) d.grain else 0.4f; else -> d.grain },
+            grain = when (grainPick) { 0 -> 0f; 1 -> if (d.grain > 0f) d.grain else 0.4f; else -> maxOf(d.grain, 0.8f) },
             layout = o(c.hdLayout.value, d.layout).coerceIn(0, LAYOUTS.size - 1),
         )
     }

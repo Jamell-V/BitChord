@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
@@ -97,6 +98,9 @@ private const val FROST_RESOLUTION_SCALE = 0.25f
  * against a dark page — it is the same near-black the page is. The glass gets
  * its edge from [Highlight], and this is that edge for everything that does not.
  */
+/** Audiomix: how much of the theme's colour is mixed into the glass. */
+private const val GLASS_THEME_MIX = 0.22f
+
 internal val GLASS_EDGE_WIDTH = 0.5.dp
 internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
 
@@ -153,13 +157,19 @@ fun Modifier.lightweightLiquidGlass(
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val glassStyleLight by com.music.bitchord.ui.Customize.glassStyle.collectAsStateWithLifecycle()
-    val glassTint = if (glassStyleLight == 2) {
-        Color(0xFF08080C)
-    } else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
+    // Audiomix: the glass takes on the theme's colour.
+    val shade = themeShades().tint
+    val glassTint = lerp(
+        if (glassStyleLight == 2) {
+            Color(0xFF08080C)
+        } else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            Color(0xFFFAFAFA)
+        } else {
+            Color(0xFF121212)
+        },
+        shade,
+        GLASS_THEME_MIX,
+    )
     val shapeProvider = ShapeProvider { shape }
 
     return clip(shape)
@@ -252,14 +262,16 @@ fun Modifier.liquidGlass(
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
-    val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
+    // Audiomix: every glass style takes on the theme's colour.
+    val shade = themeShades().tint
+    val themeTint = lerp(
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFFAFAFA) else Color(0xFF121212),
+        shade,
+        GLASS_THEME_MIX,
+    )
     val surfaceTintColor = surfaceTint ?: when (glassStyle) {
         1 -> themeTint.copy(alpha = 0.58f)
-        2 -> Color(0xFF08080C).copy(alpha = 0.62f)
+        2 -> lerp(Color(0xFF08080C), shade, GLASS_THEME_MIX).copy(alpha = 0.62f)
         3 -> themeTint.copy(alpha = 0.10f)
         else -> themeTint.copy(alpha = SURFACE_OPACITY)
     }
