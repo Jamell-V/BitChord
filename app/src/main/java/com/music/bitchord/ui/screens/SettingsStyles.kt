@@ -1,6 +1,10 @@
 package com.music.bitchord.ui.screens
 
 import android.os.Build
+import com.music.bitchord.ui.components.reveal as orionReveal
+import com.music.bitchord.ui.components.springClick as orionSpringClick
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +61,20 @@ import com.music.bitchord.ui.Customize
 internal const val SETTINGS_STYLE_GLASS = 0
 internal const val SETTINGS_STYLE_STEPS = 1
 internal const val SETTINGS_STYLE_MAGAZINE = 2
+/** Audiomix: Orion Store's look — tinted page heroes, turning shapes, round icon bubbles. */
+internal const val SETTINGS_STYLE_ORION = 3
+
+/** The shape each Settings page turns in its hero, by its place in the list. */
+internal val ORION_PAGE_SHAPES = listOf(
+    com.music.bitchord.ui.components.OrionShape.Flower, com.music.bitchord.ui.components.OrionShape.Cookie9,
+    com.music.bitchord.ui.components.OrionShape.Clover, com.music.bitchord.ui.components.OrionShape.Sunny,
+    com.music.bitchord.ui.components.OrionShape.Cookie4, com.music.bitchord.ui.components.OrionShape.Blob,
+    com.music.bitchord.ui.components.OrionShape.Gem, com.music.bitchord.ui.components.OrionShape.Cookie6,
+    com.music.bitchord.ui.components.OrionShape.Burst,
+)
+
+/** The accent of the Settings page open now (Orion look), which its rows and headers take on. */
+internal object OrionPage { var accent by androidx.compose.runtime.mutableStateOf(Color(0xFF6366F1)) }
 
 /** One page of Settings as the main page lists it. */
 internal class SettingsPageInfo(
@@ -212,6 +230,7 @@ internal fun SettingsTopHeader(style: Int, section: SettingsCategory?) {
         }
         section == null -> SettingsPageTitle("Settings")
         i < 0 -> SettingsPageTitle(section.label)
+        style == SETTINGS_STYLE_ORION -> OrionPageHero(SETTINGS_PAGES[i], i)
         style == SETTINGS_STYLE_STEPS -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 SETTINGS_PAGES.forEachIndexed { k, _ ->
@@ -259,7 +278,7 @@ internal fun SettingsStyleSwitcher(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Glass", "Steps", "Magazine").forEachIndexed { k, name ->
+            listOf("Glass", "Steps", "Magazine", "Orion").forEachIndexed { k, name ->
                 val on = style == k
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
@@ -292,6 +311,7 @@ private fun StyleThumb(kind: Int, on: Boolean) {
             .background(
                 when (kind) {
                     0 -> Brush.linearGradient(listOf(Color(0xFF6A3FA0), Color(0xFF1C3D6B), Color(0xFF7A2450)))
+                    3 -> Brush.verticalGradient(listOf(Color(0xFFE7DDF7), Color(0xFFFBF8FE)))
                     1 -> SolidColor(Color(0xFFFAF8F4))
                     else -> SolidColor(Color(0xFFF2EFE8))
                 },
@@ -346,6 +366,7 @@ internal fun SettingsMainList(style: Int, onOpen: (SettingsCategory) -> Unit) {
             when (style) {
                 SETTINGS_STYLE_STEPS -> StepsList(onOpen)
                 SETTINGS_STYLE_MAGAZINE -> MagazineList(onOpen)
+                SETTINGS_STYLE_ORION -> OrionList(onOpen)
                 else -> GlassList(onOpen)
             }
         }
@@ -529,3 +550,56 @@ internal fun SettingsStepsFooter(section: SettingsCategory, onOpen: (SettingsCat
         )
     }
 }
+
+
+/** Orion look: the page opens on a tinted hero, a shape turning slowly behind a big round-lobed icon. */
+@Composable
+private fun OrionPageHero(page: SettingsPageInfo, index: Int) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.runtime.SideEffect { OrionPage.accent = page.color }
+    val (bg, fg) = com.music.bitchord.ui.components.tonal(page.color)
+    val shape = ORION_PAGE_SHAPES[index % ORION_PAGE_SHAPES.size]
+    Box(Modifier.fillMaxWidth().clipToBounds().background(Brush.verticalGradient(listOf(bg, cs.background)))) {
+        com.music.bitchord.ui.components.Spinner(shape, fg.copy(alpha = 0.08f), 260.dp, Modifier.align(Alignment.TopEnd).offset(70.dp, (-30).dp), periodMs = 40_000)
+        Column(Modifier.padding(bottom = 12.dp)) {
+            Box(Modifier.padding(start = 24.dp, top = 16.dp).size(72.dp), contentAlignment = Alignment.Center) {
+                com.music.bitchord.ui.components.Spinner(shape, fg.copy(alpha = 0.16f), 72.dp, periodMs = 18_000)
+                Icon(page.icon, null, Modifier.size(34.dp), tint = fg)
+            }
+            Text(page.category.label, Modifier.padding(start = 24.dp, top = 16.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = cs.onBackground)
+            Text(page.blurb, Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+        }
+    }
+}
+
+/** Orion look: the Settings home as tinted tiles, two across, each with its own turning shape. */
+@Composable
+private fun OrionList(onOpen: (SettingsCategory) -> Unit) {
+    androidx.compose.runtime.SideEffect { OrionPage.accent = Color(0xFF6366F1) }
+    Spacer(Modifier.height(12.dp))
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SETTINGS_PAGES.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEachIndexed { k, page ->
+                    val i = row * 2 + k
+                    val (bg, fg) = com.music.bitchord.ui.components.tonal(page.color)
+                    Column(
+                        Modifier.weight(1f).height(150.dp).orionReveal(i).clip(RoundedCornerShape(28.dp)).background(bg)
+                            .orionSpringClick { onOpen(page.category) }
+                            .padding(16.dp),
+                    ) {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            com.music.bitchord.ui.components.Spinner(ORION_PAGE_SHAPES[i % ORION_PAGE_SHAPES.size], fg.copy(alpha = 0.18f), 48.dp, periodMs = 20_000)
+                            Icon(page.icon, null, Modifier.size(24.dp), tint = fg)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(page.category.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+

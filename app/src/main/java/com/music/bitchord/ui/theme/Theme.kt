@@ -173,7 +173,7 @@ fun BitChordTheme(
     val lightStyle by com.music.bitchord.ui.Customize.lightStyle.collectAsState()
     val boldText by com.music.bitchord.ui.Customize.boldText.collectAsState()
     // Audiomix looks: the page colour behind everything, for dark and light mode.
-    val base = if (darkTheme) {
+    val ownBase = if (darkTheme) {
         when (darkStyle) {
             1 -> DarkColors.copy(background = Color(0xFF141416), surface = Color(0xFF1B1B1F), surfaceVariant = Color(0xFF26262B))
             2 -> DarkColors.copy(background = Color(0xFF0A0F1E), surface = Color(0xFF101830), surfaceVariant = Color(0xFF18223D))
@@ -191,6 +191,12 @@ fun BitChordTheme(
             else -> LightColors
         }
     }
+    // Audiomix: Orion Store's palettes colour the whole app — light, dark, dusk or OLED.
+    val orionPick by com.music.bitchord.ui.Customize.orionPalette.collectAsState()
+    val darkTone by com.music.bitchord.ui.Customize.darkTone.collectAsState()
+    val base = ORION_PALETTES.getOrNull(orionPick)?.scheme(
+        if (!darkTheme) "light" else when (darkTone) { 1 -> "dusk"; 2 -> "oled"; else -> "dark" },
+    ) ?: ownBase
     val accentColor = AUDIOMIX_ACCENTS.getOrNull(accent)
     // Audiomix: the Spotify, Apple Music and Tidal looks recolour the whole app, every screen and menu.
     val appLook by com.music.bitchord.ui.Customize.appLook.collectAsState()
