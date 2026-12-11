@@ -706,6 +706,8 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
         if (fresh && list.size > 3 && ((at % list.size) + list.size) % list.size >= list.size - 3) data.onMoreNew?.invoke()
     }
     val settle = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.86f, stiffness = 140f)
+    // The swipe handler outlives this composition; it reads the newest songs through this.
+    val latest by androidx.compose.runtime.rememberUpdatedState(data)
     fun finish(target: Float) {
         moving?.cancel()
         moving = scope.launch {
@@ -713,7 +715,7 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
             if (target == 1f) {
                 deck.intValue = deck.intValue + 1; t = 0f
                 // The cover that comes to the front starts playing.
-                playFan(data, deck.intValue)
+                playFan(latest, deck.intValue)
             }
         }
     }
