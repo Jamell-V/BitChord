@@ -1,9 +1,10 @@
-# One screen per line, shown as real pictures in the update pop-up. Keep it to what changed.
-#   popup         the update pop-up
-#   looks         Settings > Designs & saved looks
-#   design:N      Home wearing design N
-#   backdrop:N    Home on quiet background N
-popup
+# Store pictures run (this branch only).
+song:0:1:Whiskey_On_It_William_Michael_Morgan
+song:0:14:Golden_Hour_JVKE
+song:0:9:Sunday_Morning_Maroon_5
+song:0:19:Slow_Burn_Kacey_Musgraves
+song:0:16:Tennessee_Whiskey_Chris_Stapleton
+song:0:7:Die_With_A_Smile_Lady_Gaga
+artist:0:Chris_Stapleton
+album:0:Golden_Hour_Kacey_Musgraves
 looks
-design:12
-backdrop:1

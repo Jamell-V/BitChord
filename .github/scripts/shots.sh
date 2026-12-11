@@ -15,7 +15,7 @@ for shot in $(grep -vE '^[[:space:]]*(#|$)' .github/shots.txt); do
   i=$((i + 1))
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$PKG/com.music.bitchord.MainActivity" --es amx_shot "$shot"
-  sleep 25
+  sleep 38
   adb exec-out screencap -p > shots/raw.png
   if command -v convert >/dev/null; then
     convert shots/raw.png -resize 540x -quality 86 "shots/shot-$i.jpg"

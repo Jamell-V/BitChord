@@ -930,7 +930,7 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
-    ShotModeEffect(navigator) { showUpdateDialog = true }
+    ShotModeEffect(navigator, viewModel) { showUpdateDialog = true }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -7088,7 +7088,7 @@ private fun Float?.orZero(): Float = this ?: 0f
 
 /** Audiomix: opens the screen a debug build was asked to be photographed on — see [com.music.bitchord.data.ShotMode]. */
 @Composable
-private fun ShotModeEffect(navigator: com.music.bitchord.ui.navigation.AppNavigator, onShowUpdate: () -> Unit) {
+private fun ShotModeEffect(navigator: com.music.bitchord.ui.navigation.AppNavigator, viewModel: MainViewModel, onShowUpdate: () -> Unit) {
     LaunchedEffect(Unit) {
         val shot = com.music.bitchord.data.ShotMode.request ?: return@LaunchedEffect
         val number = shot.substringAfter(':', "").toIntOrNull() ?: 0
@@ -7097,6 +7097,31 @@ private fun ShotModeEffect(navigator: com.music.bitchord.ui.navigation.AppNaviga
         if (shot.startsWith("backdrop:")) AppSettings.setCustom("backdrop", number)
         if (shot == "looks") {
             navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.LOOKS))
+        }
+        // Real music for the store pictures: song:HOME:PLAYER:query, artist:HOME:query, album:HOME:query
+        // (underscores for spaces). The design is applied, then the first search match is opened.
+        val parts = shot.split(':')
+        if (parts[0] in setOf("song", "artist", "album") && parts.size >= 3) {
+            com.music.bitchord.ui.screens.applyHomeDesign(parts[1].toIntOrNull() ?: 0)
+            if (parts[0] == "song" && parts.size >= 4) AppSettings.setCustom("player_design", parts[2].toIntOrNull() ?: -1)
+            val query = parts.last().replace('_', ' ')
+            // Let Home come up first: it is what hands over the play and open-artist actions.
+            kotlinx.coroutines.delay(4000)
+            val filter = when (parts[0]) {
+                "song" -> com.music.bitchord.data.model.SearchFilter.SONGS
+                "artist" -> com.music.bitchord.data.model.SearchFilter.ARTISTS
+                else -> com.music.bitchord.data.model.SearchFilter.ALBUMS
+            }
+            val rows = YtMusicRepository.search(query, filter).getOrNull().orEmpty()
+            when (parts[0]) {
+                "song" -> rows.firstNotNullOfOrNull { (it as? com.music.bitchord.data.model.SearchResult.Track)?.song ?: (it as? com.music.bitchord.data.model.SearchResult.TopTrack)?.song }?.let { song ->
+                    com.music.bitchord.ui.StatActions.play?.invoke(listOf(song), 0)
+                    com.music.bitchord.playback.PlayerDeepLink.request()
+                }
+                else -> rows.firstNotNullOfOrNull { (it as? com.music.bitchord.data.model.SearchResult.Browse)?.item }?.let { item ->
+                    viewModel.openDetail(item.browseId, item.title, item.subtitle, item.thumbnailUrl, item.type)
+                }
+            }
         }
         if (shot == "popup") {
             AppUpdateChecker.showSample(

@@ -28,6 +28,9 @@ object PlayerDeepLink {
     /** Whether a request is outstanding. Cleared by [handled]. */
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
+    /** Audiomix: asks for the full player from inside the app (the debug screenshot runs). */
+    fun request() { _pending.value = true }
+
     /** Reads an incoming intent, and reports whether it asked for the player. */
     fun consume(intent: Intent?): Boolean {
         if (intent == null || !intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) return false
