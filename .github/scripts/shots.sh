@@ -51,7 +51,7 @@ for m in re.finditer(r'<node [^>]*>', xml):
             break
 PY
 }
-while IFS= read -r line; do
+while IFS= read -r -u 3 line; do
   case "$line" in ''|\#*) continue ;; esac
   shot="${line%%;*}"; shot="${shot%% *}"
   echo "== $line"
@@ -80,6 +80,6 @@ while IFS= read -r line; do
     esac
   done
   snap "$line (end)"
-done < "$LIST"
+done 3< "$LIST"
 rm -f shots/raw.png shots/ui.xml
 ls -la shots

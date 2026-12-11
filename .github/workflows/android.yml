@@ -9,6 +9,8 @@ jobs:
   # Real screenshots for the update pop-up, taken alongside the release build and
   # added to the release once both are done. A failure here never holds the release back.
   shots:
+    permissions:
+      contents: write
     uses: ./.github/workflows/shots.yml
 
   attach-pictures:
