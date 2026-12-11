@@ -65,10 +65,10 @@ private fun calm(c: Color, k: Float): Color {
 
 private fun pal(name: String, dark: Boolean, page: String, g1: String, g2: String, fg: String, mute: String, ac: String, card: String, vararg cov: String): DesignPalette {
     // Softer than first drawn: accents and covers a step quieter, glows a little paler.
-    val ak = if (dark) 0.22f else 0.28f
-    val ck = if (dark) 0.14f else 0.2f
+    val ak = if (dark) 0.38f else 0.44f
+    val ck = if (dark) 0.26f else 0.36f
     return DesignPalette(
-        name, dark, calm(hx(page), 0.25f), calm(hx(g1), ck), calm(hx(g2), ck), hx(fg), hx(mute), calm(hx(ac), ak), hx(card),
+        name, dark, calm(hx(page), 0.35f), calm(hx(g1), ck), calm(hx(g2), ck), hx(fg), hx(mute), calm(hx(ac), ak), hx(card),
         cov.toList().chunked(2).map { calm(hx(it[0]), ck) to calm(hx(it[1]), ck) },
     )
 }
@@ -154,7 +154,7 @@ object HomeDesigns {
         val accent = when {
             accentPick < 0 -> base.accent
             // Settings › Colour › Accent colour, put onto the design (soft versions of the same colours).
-            accentPick >= 100 -> SOFT_ACCENTS.getOrNull(accentPick - 100) ?: base.fg
+            accentPick >= 100 -> SOFT_ACCENTS.getOrNull(accentPick - 100) ?.let { calm(it, 0.25f) } ?: base.fg
             accentPick < 6 -> base.covers[accentPick].second
             else -> base.accent
         }

@@ -103,24 +103,7 @@ private fun Modifier.designBackdrop(d: com.music.bitchord.ui.ActiveDesign): Modi
         val c0 = p.covers[0].first
         val c4 = p.covers[4].first
         // The grain is one small tile, made once and repeated, so scrolling costs nothing extra.
-        val grainBrush = if (d.grain > 0f) {
-            val n = 256
-            val bmp = androidx.compose.ui.graphics.ImageBitmap(n, n)
-            val canvas = androidx.compose.ui.graphics.Canvas(bmp)
-            val paint = androidx.compose.ui.graphics.Paint()
-            val r = java.util.Random(11)
-            val a = d.grain * (if (p.dark) 0.26f else 0.2f)
-            repeat(2600) {
-                val light = r.nextBoolean()
-                paint.color = if (light) Color.White.copy(alpha = a * 1.3f) else Color.Black.copy(alpha = a)
-                val x = r.nextFloat() * n
-                val y = r.nextFloat() * n
-                canvas.drawRect(x, y, x + 1.6f, y + 1.6f, paint)
-            }
-            androidx.compose.ui.graphics.ShaderBrush(
-                androidx.compose.ui.graphics.ImageShader(bmp, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated),
-            )
-        } else null
+        val grainBrush = if (d.grain > 0f) com.music.bitchord.ui.grainBrush(d.grain * (if (p.dark) 0.24f else 0.2f)) else null
         onDrawBehind {
             val g1 = androidx.compose.ui.graphics.lerp(p.glow1, c0, 0.45f)
             val g2 = androidx.compose.ui.graphics.lerp(p.glow2, c4, 0.45f)

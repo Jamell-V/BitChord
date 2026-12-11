@@ -557,9 +557,6 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
             if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
-            if (!searching) MyDefaultCard()
-            if (!searching) HomeDesignSettings(showAdjust = false)
-            if (!searching) PlayerDesignSettings()
         }
         if (section != null && !searching) SettingsPagePreview(style = settingsStyle, section = section)
 
@@ -1222,7 +1219,14 @@ fun SettingsScreen(
         run {
             val custom = com.music.bitchord.ui.Customize
             @Composable fun pick(name: String) = custom.all.getValue(name).collectAsStateWithLifecycle().value
-            if (shows(SettingsCategory.THEMES) && !searching) HomeDesignSettings()
+            // Audiomix: saved looks and every design choice, together on one page.
+            if (shows(SettingsCategory.LOOKS) && !searching) {
+                SavedLooksCard()
+                PlayerDesignSettings()
+                PlayerBackgroundSettings()
+                HomeDesignSettings()
+                ScreenGrainSettings()
+            }
             if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Settings style") { SettingsStyleSwitcher(Modifier.padding(vertical = 12.dp)) }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
@@ -1930,39 +1934,7 @@ fun SettingsScreen(
                 }
             }
         }
-        if (shows(SettingsCategory.PLAYER) && !searching) PlayerDesignSettings()
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
-            // Audiomix: the design player's soft moving background.
-            row("Player background colours", "player", "background", "fade", "colour", "cover", "album", "design", "soft", "moving") {
-                val custom = com.music.bitchord.ui.Customize
-                val fadeSource by custom.playerFadeSource.collectAsStateWithLifecycle()
-                val softness by custom.playerSoftness.collectAsStateWithLifecycle()
-                val moving by custom.playerMoving.collectAsStateWithLifecycle()
-                SettingsRow(icon = Icons.Rounded.Palette, title = "Player background colours", subtitle = "Where the soft fade behind the player takes its colours from. Used with the designed players")
-                SegmentedControl(
-                    options = listOf("Song cover", "Design", "Both"),
-                    selectedIndex = fadeSource.coerceIn(0, 2),
-                    onSelect = { AppSettings.setCustom("player_fade_source", it) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-                SliderRow(
-                    icon = Icons.Rounded.Gradient,
-                    title = "Softness",
-                    subtitle = "Left keeps the colours rich, right makes them dusty and soft",
-                    value = "$softness%",
-                    sliderValue = softness.toFloat(),
-                    onSliderValue = { AppSettings.setCustom("player_softness", it.toInt()) },
-                    valueRange = 0f..100f,
-                    steps = 0,
-                )
-                SettingsRow(
-                    icon = Icons.Rounded.Animation,
-                    title = "Moving colours",
-                    subtitle = "The colours drift slowly behind the player",
-                    trailing = { IosSwitch(checked = moving != 0, onCheckedChange = { AppSettings.setCustom("player_moving", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("player_moving", if (moving != 0) 0 else 1) },
-                )
-            }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -3916,6 +3888,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LANGUAGE(R.string.language),
     VPN(R.string.miscellaneous),
     EXPLORE(R.string.customize),
+    LOOKS(R.string.customize),
     ;
 
     // Audiomix: bold, filled icons of its own.
@@ -3943,6 +3916,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LANGUAGE -> androidx.compose.material.icons.Icons.Rounded.Translate
             VPN -> androidx.compose.material.icons.Icons.Rounded.Public
             EXPLORE -> androidx.compose.material.icons.Icons.Rounded.Explore
+            LOOKS -> androidx.compose.material.icons.Icons.Filled.FilledPalette
         }
 
     companion object {
@@ -3967,6 +3941,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             NAVIGATION -> "Bottom bar & mini player"
             PLAYER -> "Now playing"
             EXPLORE -> "Explore"
+            LOOKS -> "Designs & saved looks"
             PLAYBACK -> "Sound & playback"
             DOWNLOADS -> "Downloads & storage"
             YOUR_DATA -> "Library & accounts"
