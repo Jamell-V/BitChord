@@ -1,0 +1,11 @@
+# Checks that holding things works, on a signed-out virtual phone. Each line ends with a picture.
+# 1 Home with no design: hold a section title -> menu with "Hide this section"
+home; holdtext Morning picks
+# 2 hold the profile picture -> menu with "Change profile picture"
+home; hold 94 6
+# 3 hold a song card, then tap another -> the bar says "2 songs marked"
+home; hold 22 86; shot; tap 70 86
+# 4 open the player and hold the cover -> the look menu
+home; tap 22 86; wait 10; shot; tap 50 84; wait 4; shot; hold 50 30
+# 5 Home design 12: hold the profile picture
+design:12; hold 94 6

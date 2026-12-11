@@ -1042,7 +1042,7 @@ fun VideoShelfCard(
 ) {
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
             .contextClick(onLongPress),
     ) {
         Box(
@@ -1198,7 +1198,7 @@ internal fun ShelfCard(
 ) {
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
             .contextClick(onLongPress),
     ) {
         when (item.browseId) {

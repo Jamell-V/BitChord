@@ -3,6 +3,11 @@ name: Update pictures
 # Real screenshots of the app for the in-app update pop-up.
 on:
   workflow_call:
+    inputs:
+      list:
+        description: Which list of screens to photograph
+        type: string
+        default: .github/shots.txt
 
 jobs:
   shots:
@@ -44,7 +49,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: bash .github/scripts/shots.sh
+          script: bash .github/scripts/shots.sh ${{ inputs.list }}
 
       - uses: actions/upload-artifact@v4
         with:

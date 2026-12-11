@@ -490,7 +490,7 @@ fun DetailScreen(
     // Audiomix: hold a song to start marking; while marking, a tap marks or unmarks.
     val marks = remember(page.browseId) { SongMarks() }
     val holdToEdit by com.music.bitchord.ui.Customize.holdToEdit.collectAsStateWithLifecycle()
-    val canMark = markActions != null && holdToEdit == 1 && folder == null
+    val canMark = false // Audiomix: marking is app-wide now, see SongMarks
     BackHandler(enabled = marks.marking) { marks.clear() }
 
     // What marks a row as already downloaded, tinted from the sleeve like the
@@ -904,16 +904,6 @@ fun DetailScreen(
             if (isArtist) aboutItem()
         }
 
-                if (markActions != null && page.songs is UiState.Success) {
-                    val everyKey = matches.map { "${it.index}_${it.value.videoId}" }
-                    val marked = matches.filter { marks.has("${it.index}_${it.value.videoId}") }.map { it.value }
-                    MarkBar(
-                        marks = marks, marked = marked, everyKey = everyKey, actions = markActions, accent = palette.accent,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(start = 10.dp, end = 10.dp, bottom = contentPadding.calculateBottomPadding() + 8.dp),
-                    )
-                }
                 if (folder != null && folderState != null && folderState.selecting) {
                     LocalFolderSelectionBar(
                         folder = folder,

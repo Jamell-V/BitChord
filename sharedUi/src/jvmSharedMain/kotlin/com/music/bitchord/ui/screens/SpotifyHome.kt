@@ -90,7 +90,7 @@ internal fun SpotifyQuickGrid(
                             .height(56.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(SpotTile)
-                            .longPressMenuClickable(onClick = { onClick(item) }, onLongClick = onLongPress?.let { lp -> { lp(item) } })
+                            .longPressMenuClickable(onClick = { onClick(item) }, onLongClick = onLongPress?.let { lp -> { lp(item) } }, markId = item.videoId)
                             .contextClick(onLongPress?.let { lp -> { lp(item) } }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -152,7 +152,7 @@ internal fun SpotifyShelf(
                 Column(
                     Modifier
                         .width(if (tidal) 130.dp else 150.dp)
-                        .longPressMenuClickable(onClick = { onItemClick(item) }, onLongClick = onItemLongPress?.let { lp -> { lp(item) } })
+                        .longPressMenuClickable(onClick = { onItemClick(item) }, onLongClick = onItemLongPress?.let { lp -> { lp(item) } }, markId = item.videoId)
                         .contextClick(onItemLongPress?.let { lp -> { lp(item) } }),
                 ) {
                     SpotCover(item, Modifier.fillMaxWidth(), if (round) CircleShape else RoundedCornerShape(if (tidal) 2.dp else 6.dp))

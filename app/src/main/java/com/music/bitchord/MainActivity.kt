@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -789,11 +790,18 @@ private fun BitChordApp(
     val pageBackdrop = rememberSnapshotBackdrop()
     /** Holding a row anywhere but the player — the menu without the player's rows. */
     val openSongMenu: (Song) -> Unit = { song ->
-        menuFromPlayer = false
-        menuFromQueue = false
-        songMenuOrigin = LongPressOrigin.consume()
-        songMenuAnchor = MenuAnchor.consume()
-        songActions = song
+        val origin = LongPressOrigin.consume()
+        if (origin != null && com.music.bitchord.ui.Customize.holdToEdit.value == 1) {
+            // Audiomix: a hold marks the song (a tap marks more); the ⋯ still opens this menu.
+            MenuAnchor.consume()
+            com.music.bitchord.ui.components.SongMarks.toggle(song)
+        } else {
+            menuFromPlayer = false
+            menuFromQueue = false
+            songMenuOrigin = origin
+            songMenuAnchor = MenuAnchor.consume()
+            songActions = song
+        }
     }
     // Whether the player's album/artist lookup (below, for the current track)
     // is still in flight — read by the long-press sheet so it can show a
@@ -832,8 +840,11 @@ private fun BitChordApp(
     var reorderEntries by remember { mutableStateOf<UiState<List<Song>>>(UiState.Loading) }
     var reorderSaving by remember { mutableStateOf(false) }
     /** An album or playlist: lifted when it was a hold, else hung off the ⋯ that was tapped. */
-    val openBrowseMenu: (BrowseTarget) -> Unit = { target ->
-        browseMenuOrigin = LongPressOrigin.consume()
+    val openBrowseMenu: (BrowseTarget) -> Unit = browseMenu@{ target ->
+        // Audiomix: while songs are being marked, tapping an album or playlist does nothing.
+        val origin = LongPressOrigin.consume()
+        if (com.music.bitchord.ui.components.SongMarks.marking && origin != null) return@browseMenu
+        browseMenuOrigin = origin
         browseMenuAnchor = MenuAnchor.consume()
         browseRenameInSheet = false
         browseActions = target
@@ -3789,7 +3800,6 @@ private fun BitChordApp(
                                 // the service, which then owns continuation loading.
                                 onSongClick = ::playDetailSongs,
                                 onSongLongPress = { openSongMenu(withAlbum(it)) },
-                                markActions = markActionsFor(page, viewModel, ::playDetailSongs, { albumPlaylistTarget = it }, startReorder) { openSongMenu(withAlbum(it)) },
                                 onSongSwipe = { onSongSwipe(withAlbum(it)) },
                                 onPlay = { songs ->
                                     if (songs.isNotEmpty()) {
@@ -6209,6 +6219,8 @@ private fun BitChordApp(
             }
         }
 
+        GlobalMarkBar(detail, viewModel, ::playDetailSongs, { albumPlaylistTarget = it }, startReorder) { songActions = it }
+
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { UpdatePrompt(it, hazeState, scope) { showUpdateDialog = false } }
@@ -7148,20 +7160,22 @@ private fun UpdatePrompt(
     )
 }
 
-/** Audiomix: what marked songs on a playlist, album or Liked songs page can do. Kept out of [BitChordApp] for size. */
+/** Audiomix: the bar that rises while songs are marked, on any page. Kept out of [BitChordApp] for size. */
 @Composable
-private fun markActionsFor(
-    page: com.music.bitchord.data.model.DetailPage,
+private fun GlobalMarkBar(
+    page: com.music.bitchord.data.model.DetailPage?,
     viewModel: MainViewModel,
     play: (List<Song>, Int) -> Unit,
     addTo: (BrowseTarget) -> Unit,
     rearrange: (UserPlaylist) -> Unit,
     more: (Song) -> Unit,
-): com.music.bitchord.ui.screens.MarkActions {
+) {
+    val marked by com.music.bitchord.ui.components.SongMarks.songs.collectAsStateWithLifecycle()
+    BackHandler(enabled = marked.isNotEmpty()) { com.music.bitchord.ui.components.SongMarks.clear() }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val liked = page.browseId == "LM" || page.browseId == "VLLM"
-    val own = viewModel.editablePlaylist(page.browseId)
-    return com.music.bitchord.ui.screens.MarkActions(
+    val liked = page?.browseId == "LM" || page?.browseId == "VLLM"
+    val own = page?.let { viewModel.editablePlaylist(it.browseId) }
+    val actions = com.music.bitchord.ui.screens.MarkActions(
         onPlay = { if (it.isNotEmpty()) play(it, 0) },
         onAddToPlaylist = { songs ->
             viewModel.loadPlaylists()
@@ -7170,10 +7184,17 @@ private fun markActionsFor(
         onDownload = { songs -> songs.forEach { Downloads.enqueue(context, it) } },
         onRemove = when {
             liked -> { songs -> songs.forEach { viewModel.toggleLike(it.videoId) } }
-            own != null -> { songs -> songs.forEach { viewModel.removeFromPlaylist(page.browseId, it) } }
+            own != null && page != null -> { songs -> songs.forEach { viewModel.removeFromPlaylist(page.browseId, it) } }
             else -> null
         },
         onRearrange = own?.let { p -> { rearrange(p) } },
         onMore = more,
     )
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        com.music.bitchord.ui.screens.GlobalMarkBarContent(
+            marked = marked,
+            actions = actions,
+            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+        )
+    }
 }
