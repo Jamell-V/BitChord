@@ -209,8 +209,17 @@ fun BitChordTheme(
     // Audiomix: a chosen Home design dresses every screen in its palette.
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
     val designed = design?.palette?.let { designColorScheme(it) }
+    var scheme = designed ?: tinted ?: if (accentColor == null) base else base.copy(primary = accentColor)
+    // Audiomix: a quiet background sets the page and the ink that reads on it.
+    val backdropPick by com.music.bitchord.ui.Customize.backdrop.collectAsState()
+    com.music.bitchord.ui.Backdrops.all.getOrNull(backdropPick - 1)?.let { b ->
+        scheme = scheme.copy(
+            background = b.page, onBackground = b.fg, surface = b.card, onSurface = b.fg,
+            surfaceVariant = b.card, onSurfaceVariant = b.mute,
+        )
+    }
     MaterialTheme(
-        colorScheme = designed ?: tinted ?: if (accentColor == null) base else base.copy(primary = accentColor),
+        colorScheme = scheme,
         typography = (when (font) {
             AppFont.ALLO -> LegacyTypography.withFamily(AlloFamily)
             AppFont.DEFAULT -> BitChordTypography

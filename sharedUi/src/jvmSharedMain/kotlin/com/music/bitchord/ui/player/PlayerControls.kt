@@ -872,19 +872,55 @@ internal fun PlayerActionRow(
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
     onOpenMenu: () -> Unit = {},
+    /** Whether this track has a picture to show; the camera is faint without one. */
+    videoAvailable: Boolean = true,
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
     val compact = !queueOpen && !showPartyButton && !inParty
     // Audiomix: the capsule in the player design's style, its icons in the Home design's set.
-    val capDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
     val capPlayer = com.music.bitchord.ui.PlayerDesigns.rememberActive()
     val capLook = capPlayer?.let { capsuleLook(it) }
     val capShape: androidx.compose.ui.graphics.Shape = capLook?.shape ?: CircleShape
     val capFill = capLook?.fill ?: PlayerInk.color.copy(alpha = 0.12f)
     val capEdge = if (capLook == null) PlayerInk.color.copy(alpha = 0.16f) else (capLook.edge ?: Color.Transparent)
-    val capIcons = capDesign?.icons
+    // The usual row, exactly as drawn: speech bubble, camera and queue in one glass pill.
+    if (!queueOpen && !showPartyButton && !inParty) {
+        Row(
+            Modifier
+                .width(190.dp)
+                .clip(capShape)
+                .background(capFill)
+                .border(1.dp, capEdge, capShape)
+                .padding(vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BottomGlyph(
+                icon = BitChordIcons.ChatQuote,
+                contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+                onClick = onToggleLyrics,
+                highlighted = lyricsOpen,
+                vibrant = true,
+            )
+            BottomGlyph(
+                icon = BitChordIcons.VideoCamera,
+                contentDescription = stringResource(Res.string.more),
+                onClick = onOpenMenu,
+                vibrant = true,
+                faded = !videoAvailable,
+            )
+            BottomGlyph(
+                icon = BitChordIcons.QueuePlay,
+                contentDescription = stringResource(Res.string.up_next),
+                onClick = onToggleQueue,
+                haptic = Haptic.Expand,
+                vibrant = true,
+            )
+        }
+        return
+    }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth(if (queueOpen) 0.84f else 0.62f)
@@ -923,7 +959,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset(((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.lyrics(it) } ?: BitChordIcons.ChatQuote,
+                    icon = BitChordIcons.ChatQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
                     // Lyrics and the queue are two things to show in one place, so
                     // opening either closes the other; lit to say which is up.
@@ -1000,7 +1036,7 @@ internal fun PlayerActionRow(
                     // The video camera. Its choice (video or audio only) lives in the
                     // ⋯ menu, so it opens that; a long press is not needed.
                     BottomGlyph(
-                        icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.video(it) } ?: BitChordIcons.VideoCamera,
+                        icon = BitChordIcons.VideoCamera,
                         contentDescription = stringResource(Res.string.more),
                         onClick = onOpenMenu,
                         vibrant = true,
@@ -1013,7 +1049,7 @@ internal fun PlayerActionRow(
                     .offset { IntOffset(-((closeIn.toPx() * compactness.value) + 22.dp.toPx() * pull.value).roundToInt(), 0) },
             ) {
                 BottomGlyph(
-                    icon = capIcons?.let { com.music.bitchord.ui.DesignIcons.queue(it) } ?: BitChordIcons.QueuePlay,
+                    icon = BitChordIcons.QueuePlay,
                     contentDescription = stringResource(Res.string.up_next),
                     onClick = onToggleQueue,
                     highlighted = queueOpen,
@@ -1809,6 +1845,8 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** Dodged rather than added, for the bottom row's glyphs — see [vibrantChrome]. */
     vibrant: Boolean = false,
+    /** Drawn faint, for a control with nothing to act on yet. */
+    faded: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1873,11 +1911,16 @@ private fun BottomGlyph(
         // layer above, which is blended as a whole.
         val chrome = LocalPlayerChrome.current && !highlighted
         val tint = when {
+            faded -> PlayerInk.color.copy(alpha = 0.28f)
             vibrant && chrome -> brightRowInk()
             highlighted -> PlayerInk.color
             else -> chromeWhite(0.75f)
         }
-        val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
+        val glyphChrome = when {
+            faded -> Modifier
+            vibrant -> Modifier.vibrantChrome(chrome)
+            else -> Modifier.additiveChrome(chrome)
+        }
         if (icon != null) {
             Icon(
                 imageVector = icon,

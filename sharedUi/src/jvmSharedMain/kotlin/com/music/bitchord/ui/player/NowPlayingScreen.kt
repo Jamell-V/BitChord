@@ -1910,6 +1910,7 @@ fun NowPlayingScreen(
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
             onOpenMenu = onOpenMenu,
+            videoAvailable = song.isVideoOrigin,
         )
       }
     }
@@ -2799,8 +2800,8 @@ fun NowPlayingScreen(
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
-                    // Audiomix: with a Home design on, a soft moving wash in the chosen colours.
-                    DesignPlayerWash(imageUrl = remoteArt, dim = lyricsOpen || queueOpen, modifier = Modifier.fillMaxSize())
+                    // Audiomix: the soft, rich, slowly moving background in the chosen colours.
+                    DesignPlayerWash(song = song, imageUrl = remoteArt, dim = lyricsOpen || queueOpen, modifier = Modifier.fillMaxSize())
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the

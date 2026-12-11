@@ -197,6 +197,14 @@ object Customize {
     val playerSoftness = MutableStateFlow(55)
     /** 1 lets the player's colours drift slowly. */
     val playerMoving = MutableStateFlow(1)
+    /** 1: the classic player also gets the soft, rich background made from the artwork. */
+    val playerSoftBg = MutableStateFlow(1)
+    /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy. */
+    val screenGrain = MutableStateFlow(0)
+    /** A grey veil that quietens every colour: 0 off, 1 light, 2 deeper. */
+    val screenGrey = MutableStateFlow(0)
+    /** One of the 200 quiet backgrounds behind the app (see Backdrops), 0 for none. */
+    val backdrop = MutableStateFlow(0)
     /** The main player design: -1 the one that goes with the Home design, 0 classic, 1..200 a chosen one. */
     val playerDesign = MutableStateFlow(-1)
 
@@ -227,6 +235,10 @@ object Customize {
         "player_fade_source" to playerFadeSource,
         "player_softness" to playerSoftness,
         "player_moving" to playerMoving,
+        "player_soft_bg" to playerSoftBg,
+        "screen_grain" to screenGrain,
+        "screen_grey" to screenGrey,
+        "backdrop" to backdrop,
         "player_design" to playerDesign,
         "home_design" to homeDesign,
         "hd_palette" to hdPalette,

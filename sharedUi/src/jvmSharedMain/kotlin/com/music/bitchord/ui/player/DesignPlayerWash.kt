@@ -9,7 +9,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,80 +21,141 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.Customize
+import com.music.bitchord.ui.grainBrush
 import com.music.bitchord.ui.PlayerDesign
 import com.music.bitchord.ui.PlayerDesigns
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.max
+import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
- * Audiomix: the player's backdrop while a player design is on — the design's own fade
- * (cover melt, mesh, halo, paper, split colour…), in its palette, with the song's cover
- * colours where Settings › Now playing asks for them, softened and slowly drifting.
+ * Audiomix: the player's backdrop — a soft, rich tone taken from the song cover, the album
+ * cover or the artist's photo (Settings picks which), or the player design's own fade, with
+ * pools of light drifting slowly behind everything.
  *
  * It also sets [PlayerInk]: dark ink on a light design so the player reads as drawn,
  * white while lyrics or the queue are open, which keep their own white text.
  */
 @Composable
-internal fun DesignPlayerWash(imageUrl: String?, dim: Boolean, modifier: Modifier = Modifier) {
+internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modifier: Modifier = Modifier) {
     val d = PlayerDesigns.rememberActive()
-    if (d == null) {
+    val softBg by Customize.playerSoftBg.collectAsStateWithLifecycle()
+    if (d == null && softBg == 0) {
         SideEffect { PlayerInk.color = Color.White }
         return
     }
     val source by Customize.playerFadeSource.collectAsStateWithLifecycle()
     val softness by Customize.playerSoftness.collectAsStateWithLifecycle()
     val moving by Customize.playerMoving.collectAsStateWithLifecycle()
-    val p = d.colours
-    val art = rememberArtworkColors(imageUrl)
-    val (dc1, dc2) = p.covers[d.coverColours % p.covers.size]
-    val coverCols = art.colors
-    // Where the colours come from: the song's cover, the design, or both mixed.
-    fun pick(designColour: Color, k: Int): Color {
-        val c = coverCols.getOrNull(k % max(1, coverCols.size)) ?: return designColour
-        return when (source) {
-            1 -> designColour
-            2 -> lerp(c, designColour, 0.5f)
-            else -> lerp(c, designColour, 0.25f)
-        }
-    }
+    val art = rememberArtworkColors(rememberBackdropArt(song, imageUrl, source))
     val soft = (softness / 100f).coerceIn(0f, 1f)
-    val darkMode = p.dark || dim
+    val light = d != null && !d.colours.dark && !dim
+    val fromArt = d == null || source != 1
+
+    // The cover's most telling colour, then the same hue at a soft, even strength.
+    val seed = art.colors.take(4).maxByOrNull { hsl(it).let { v -> v[1] * (1f - abs(v[2] - 0.5f)) } } ?: Color(0xFFE8A27C)
+    val (hue, rawSat, _) = hsl(seed)
+    val sat = min(rawSat, if (light) 0.66f else 0.46f) * (1f - soft * 0.35f)
+    val level = if (light) 0.78f + soft * 0.06f else 0.24f + soft * 0.05f
+    fun tone(shift: Float, l: Float, s: Float = sat) = Color.hsl((hue + shift + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))
+
+    // The design's own colours, quietened, for "Design colours".
+    val p = d?.colours
     fun calm(c: Color): Color {
-        // Softness pulls a colour toward the page; dim mode keeps everything deep enough for white text.
-        var out = lerp(c, p.page, soft * 0.45f)
-        if (dim && !p.dark) out = lerp(out, Color(0xFF2A2420), 0.55f)
+        var out = lerp(c, p?.page ?: c, soft * 0.45f)
+        if (dim && p != null && !p.dark) out = lerp(out, Color(0xFF2A2420), 0.55f)
         return out
     }
-    val page = if (dim && !p.dark) lerp(p.page, Color(0xFF2A2420), 0.78f) else p.page
-    val c1 by animateColorAsState(calm(pick(dc1, 0)), tween(1400), label = "pw1")
-    val c2 by animateColorAsState(calm(pick(dc2, 1)), tween(1400), label = "pw2")
-    val g1 by animateColorAsState(calm(p.glow1), tween(900), label = "pwg")
-    val ac by animateColorAsState(calm(p.accent), tween(900), label = "pwa")
-    val pg by animateColorAsState(page, tween(600), label = "pwp")
-    val ink = if (darkMode) Color.White else p.fg
+    val page = p?.let { if (dim && !it.dark) lerp(it.page, Color(0xFF2A2420), 0.78f) else it.page } ?: Color.Black
+    val cover = p?.covers?.get((d.coverColours) % p.covers.size)
+
+    val spec = tween<Color>(1400)
+    val base by animateColorAsState(if (fromArt) tone(0f, level) else page, spec, label = "pwBase")
+    val high by animateColorAsState(if (fromArt) tone(-12f, level + 0.09f) else calm(cover?.first ?: base), spec, label = "pwHigh")
+    val warm by animateColorAsState(if (fromArt) tone(22f, level + 0.03f) else calm(cover?.second ?: base), spec, label = "pwWarm")
+    val deep by animateColorAsState(if (fromArt) tone(8f, level - 0.09f) else calm(p?.glow1 ?: base), spec, label = "pwDeep")
+    val ac by animateColorAsState(calm(p?.accent ?: warm), spec, label = "pwAc")
+
+    val ink = if (light) (if (fromArt) tone(0f, 0.17f, 0.35f) else p!!.fg) else Color.White
     SideEffect { PlayerInk.color = ink }
-    val t = if (moving != 0) {
-        rememberInfiniteTransition(label = "pwMove")
-            .animateFloat(0f, 1f, infiniteRepeatable(tween(28_000, easing = LinearEasing), RepeatMode.Restart), label = "pwT").value
-    } else {
-        0f
-    }
-    val grain = remember { List(2600) { Offset(Random(it).nextFloat(), Random(it * 31 + 7).nextFloat()) } }
+
+    // Read inside the drawing only, so the drift redraws without recomposing.
+    val drift = rememberInfiniteTransition(label = "pwMove")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Restart), label = "pwT")
+    val grain = remember { grainBrush(0.12f) }
     Canvas(modifier) {
-        drawFade(d, pg, c1, c2, g1, ac, t)
-        if (d.grain || d.fade == 5) {
-            val pts = grain.map { Offset(it.x * size.width, it.y * size.height) }
-            drawPoints(pts, PointMode.Points, if (darkMode) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f), strokeWidth = 2.2f)
+        val t = if (moving != 0) drift.value else 0.12f
+        if (fromArt) {
+            drawRect(Brush.verticalGradient(0f to high, 0.52f to base, 1f to deep))
+        } else {
+            drawFade(d!!, base, high, warm, deep, ac, t)
+        }
+        // Soft light wandering slowly behind everything.
+        val a = 2f * PI.toFloat() * t
+        val w = size.width
+        val h = size.height
+        glow(high, 0.60f, w * (0.30f + 0.28f * cos(a)), h * (0.22f + 0.10f * sin(a)), w * 0.95f)
+        glow(warm, 0.52f, w * (0.70f + 0.26f * cos(a + 2.2f)), h * (0.55f + 0.14f * sin(a + 2.2f)), w * 0.90f)
+        glow(deep, 0.42f, w * (0.40f + 0.32f * cos(4.2f - a)), h * (0.84f + 0.08f * sin(4.2f - a)), w * 0.85f)
+        if (d != null && (d.grain || d.fade == 5)) drawRect(grain)
+    }
+}
+
+/** Hue (0..360), saturation and lightness (0..1). */
+private fun hsl(c: Color): FloatArray {
+    val mx = maxOf(c.red, c.green, c.blue)
+    val mn = minOf(c.red, c.green, c.blue)
+    val l = (mx + mn) / 2f
+    val delta = mx - mn
+    if (delta < 0.0001f) return floatArrayOf(0f, 0f, l)
+    val s = delta / (1f - abs(2f * l - 1f))
+    val h = when (mx) {
+        c.red -> 60f * (((c.green - c.blue) / delta) % 6f)
+        c.green -> 60f * ((c.blue - c.red) / delta + 2f)
+        else -> 60f * ((c.red - c.green) / delta + 4f)
+    }
+    return floatArrayOf((h + 360f) % 360f, s.coerceIn(0f, 1f), l)
+}
+
+private operator fun FloatArray.component1() = this[0]
+private operator fun FloatArray.component2() = this[1]
+private operator fun FloatArray.component3() = this[2]
+
+private val albumArtCache = HashMap<String, String>()
+private val artistArtCache = HashMap<String, String>()
+
+/** The picture the background takes its colours from: 3 the album cover, 4 the artist, otherwise the song's cover. */
+@Composable
+private fun rememberBackdropArt(song: Song, songArt: String?, source: Int): String? {
+    val id = when (source) {
+        3 -> song.albumId
+        4 -> song.artistId ?: song.artists.firstOrNull()?.browseId
+        else -> null
+    }
+    val cache = if (source == 4) artistArtCache else albumArtCache
+    var found by remember(id, source) { mutableStateOf(id?.let { cache[it] }) }
+    LaunchedEffect(id, source) {
+        if (id == null || found != null) return@LaunchedEffect
+        val url = if (source == 4) {
+            YtMusicRepository.artistLanding(id).getOrNull()?.thumbnailUrl
+        } else {
+            YtMusicRepository.browseSongs(id).getOrNull()?.header?.thumbnailUrl
+        }
+        if (url != null) {
+            cache[id] = url
+            found = url
         }
     }
+    // Until it is found, or when the song names no album or artist, the song's own cover.
+    return found ?: songArt
 }
 
 private fun DrawScope.glow(c: Color, alpha: Float, cx: Float, cy: Float, r: Float) {

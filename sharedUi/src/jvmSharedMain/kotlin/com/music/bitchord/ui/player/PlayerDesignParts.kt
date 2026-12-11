@@ -205,12 +205,10 @@ internal data class CapsuleLook(val shape: Shape, val fill: Color, val edge: Col
 
 internal fun capsuleLook(d: PlayerDesign): CapsuleLook {
     val ink = PlayerInk.color
-    val glass = if (PlayerInk.dark) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f)
     return when (d.capsule) {
-        0 -> CapsuleLook(CircleShape, glass, ink.copy(alpha = 0.12f))
-        1 -> CapsuleLook(RoundedCornerShape(20.dp), ink.copy(alpha = 0.07f), null)
-        5 -> CapsuleLook(RoundedCornerShape(24.dp), ink.copy(alpha = 0.06f), null)
-        4 -> CapsuleLook(CircleShape, Color.Transparent, ink.copy(alpha = 0.10f))
+        // Every ringed style is the one glass pill: a faint fill and a fine edge.
+        0, 1, 4, 5 -> CapsuleLook(CircleShape, ink.copy(alpha = 0.12f), ink.copy(alpha = 0.18f))
+        // The bare styles stay bare.
         else -> CapsuleLook(CircleShape, Color.Transparent, null)
     }
 }

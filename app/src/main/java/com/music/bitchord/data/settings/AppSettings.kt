@@ -1150,7 +1150,7 @@ object AppSettings {
         com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
             flow.value = prefs.getInt("custom_$name", flow.value)
         }
-        myDefaultSavedAt.value = prefs.getLong("my_default_at", 0L)
+        loadSavedLooks()
         // Audiomix 1.0.20: one-time move to the Dial look (heavy tight font, warm
         // light theme, brown accent). Later changes in Settings are kept.
         if (!prefs.getBoolean("look_dial_v1", false)) {
@@ -1763,40 +1763,118 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRIC_SPARKLE, value).apply()
     }
 
-    /** Audiomix: when "my default" was last saved (epoch ms), 0 for never. */
-    val myDefaultSavedAt = MutableStateFlow(0L)
+    /** Audiomix: one look the listener kept — every look and layout choice as it was. */
+    data class SavedLook(
+        val id: Long,
+        val name: String,
+        val values: Map<String, Int>,
+        val theme: String,
+        val font: String,
+        val liquidGlass: Boolean,
+        val fullCover: Boolean,
+    )
+
+    /** Audiomix: the looks kept on this phone, newest first. */
+    val savedLooks = MutableStateFlow<List<SavedLook>>(emptyList())
+    /** The id of the look marked as the default, 0 for none. */
+    val defaultLookId = MutableStateFlow(0L)
     private var restoringDefault = false
 
-    /**
-     * Audiomix "Save as my default": every look and layout choice as it is now — the
-     * Customize settings (Home design, player, themes, cards, bars…), light or dark, and the
-     * font — kept so [restoreMyDefault] can put them all back in one tap.
-     */
-    fun saveMyDefault() {
-        val values = com.music.bitchord.ui.Customize.all.entries.joinToString(";") { "${it.key}=${it.value.value}" }
-        val now = System.currentTimeMillis()
-        prefs.edit()
-            .putString("my_default_values", values)
-            .putString("my_default_theme", themeMode.value.name)
-            .putString("my_default_font", appFont.value.name)
-            .putLong("my_default_at", now)
-            .apply()
-        myDefaultSavedAt.value = now
+    /** Everything on screen now, as a [SavedLook]. */
+    private fun lookNow(id: Long, name: String) = SavedLook(
+        id = id,
+        name = name,
+        values = com.music.bitchord.ui.Customize.all.filterKeys { it != "settings_seen" }.mapValues { it.value.value },
+        theme = themeMode.value.name,
+        font = appFont.value.name,
+        liquidGlass = liquidGlass.value,
+        fullCover = fullBleedArtwork.value,
+    )
+
+    private fun loadSavedLooks() {
+        val stored = prefs.getString("saved_looks", null)
+        savedLooks.value = runCatching {
+            val array = org.json.JSONArray(stored ?: "[]")
+            (0 until array.length()).map { i ->
+                val o = array.getJSONObject(i)
+                val v = o.getJSONObject("values")
+                SavedLook(
+                    id = o.getLong("id"), name = o.getString("name"),
+                    values = v.keys().asSequence().associateWith { v.getInt(it) },
+                    theme = o.optString("theme"), font = o.optString("font"),
+                    liquidGlass = o.optBoolean("liquidGlass", true), fullCover = o.optBoolean("fullCover", true),
+                )
+            }
+        }.getOrDefault(emptyList())
+        defaultLookId.value = prefs.getLong("default_look", 0L)
+        // The single "my default" from before becomes the first saved look.
+        val old = prefs.getString("my_default_values", null)
+        if (stored == null && old != null) {
+            val values = old.split(";").mapNotNull { pair ->
+                pair.substringAfter("=").toIntOrNull()?.let { pair.substringBefore("=") to it }
+            }.toMap()
+            val id = prefs.getLong("my_default_at", 1L)
+            val look = lookNow(id, "My default").copy(
+                values = values,
+                theme = prefs.getString("my_default_theme", null) ?: themeMode.value.name,
+                font = prefs.getString("my_default_font", null) ?: appFont.value.name,
+            )
+            keepLooks(listOf(look))
+            setDefaultLook(id)
+        }
     }
 
-    /** Puts back everything [saveMyDefault] kept. False when nothing was saved yet. */
-    fun restoreMyDefault(): Boolean {
-        val values = prefs.getString("my_default_values", null) ?: return false
+    private fun keepLooks(looks: List<SavedLook>) {
+        savedLooks.value = looks
+        val array = org.json.JSONArray()
+        looks.forEach { look ->
+            val values = org.json.JSONObject()
+            look.values.forEach { values.put(it.key, it.value) }
+            array.put(
+                org.json.JSONObject().put("id", look.id).put("name", look.name).put("values", values)
+                    .put("theme", look.theme).put("font", look.font)
+                    .put("liquidGlass", look.liquidGlass).put("fullCover", look.fullCover),
+            )
+        }
+        prefs.edit().putString("saved_looks", array.toString()).apply()
+    }
+
+    /** Keeps the look on screen now as a new saved look called [name]. */
+    fun saveLook(name: String) {
+        val label = name.trim().ifEmpty { "My look ${savedLooks.value.size + 1}" }
+        keepLooks(listOf(lookNow(System.currentTimeMillis(), label)) + savedLooks.value)
+    }
+
+    /** Writes the look on screen now over saved look [id], keeping its name. */
+    fun updateLook(id: Long) = keepLooks(savedLooks.value.map { if (it.id == id) lookNow(id, it.name) else it })
+
+    fun renameLook(id: Long, name: String) {
+        if (name.isBlank()) return
+        keepLooks(savedLooks.value.map { if (it.id == id) it.copy(name = name.trim()) else it })
+    }
+
+    fun deleteLook(id: Long) {
+        keepLooks(savedLooks.value.filterNot { it.id == id })
+        if (defaultLookId.value == id) setDefaultLook(0L)
+    }
+
+    fun setDefaultLook(id: Long) {
+        defaultLookId.value = id
+        prefs.edit().putLong("default_look", id).apply()
+    }
+
+    /** Puts back everything saved look [id] kept. */
+    fun applyLook(id: Long) {
+        val look = savedLooks.value.firstOrNull { it.id == id } ?: return
         restoringDefault = true
-        values.split(";").forEach { pair ->
-            val name = pair.substringBefore("=")
-            val v = pair.substringAfter("=").toIntOrNull() ?: return@forEach
-            if (com.music.bitchord.ui.Customize.all.containsKey(name)) setCustom(name, v)
+        look.values.forEach { (name, value) ->
+            if (com.music.bitchord.ui.Customize.all.containsKey(name)) setCustom(name, value)
         }
         restoringDefault = false
-        prefs.getString("my_default_theme", null)?.let { n -> ThemeMode.entries.firstOrNull { it.name == n }?.let(::setThemeMode) }
-        prefs.getString("my_default_font", null)?.let { n -> AppFont.entries.firstOrNull { it.name == n }?.let(::setAppFont) }
-        return true
+        ThemeMode.entries.firstOrNull { it.name == look.theme }?.let(::setThemeMode)
+        AppFont.entries.firstOrNull { it.name == look.font }?.let(::setAppFont)
+        setLiquidGlass(look.liquidGlass)
+        setFullBleedArtwork(look.fullCover)
     }
 
     /** Audiomix: one of the Settings → Customize choices — see [com.music.bitchord.ui.Customize]. */

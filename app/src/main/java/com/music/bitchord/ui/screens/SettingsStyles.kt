@@ -107,17 +107,18 @@ internal object AmxIcons {
 /** Every page, in the order the main page lists them. */
 internal val SETTINGS_PAGES: List<SettingsPageInfo> by lazy {
     listOf(
-        SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, glass, font, text size", Color(0xFFFF5E7E), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, Replay cards, Did you know", Color(0xFFFF9F2E), AmxIcons.Home),
-        SettingsPageInfo(SettingsCategory.WIDGET, "Design, size, progress bar", Color(0xFFF5B800), AmxIcons.Widget),
-        SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF34C47C), AmxIcons.Bar),
-        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF22B8CF), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.EXPLORE, "Mood and genre card style", Color(0xFF3F8CFF), AmxIcons.Explore),
-        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF7B61FF), AmxIcons.Sound),
-        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFB05CFF), AmxIcons.Download),
-        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Account, Spotify, local music, backup", Color(0xFFE2508F), AmxIcons.Library),
+        SettingsPageInfo(SettingsCategory.LOOKS, "Player and home designs, saved looks, grain", Color(0xFFC48A92), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, glass, font, text size", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, Replay cards, Did you know", Color(0xFFD4A06A), AmxIcons.Home),
+        SettingsPageInfo(SettingsCategory.WIDGET, "Design, size, progress bar", Color(0xFFC7A857), AmxIcons.Widget),
+        SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF74AE8F), AmxIcons.Bar),
+        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
+        SettingsPageInfo(SettingsCategory.EXPLORE, "Mood and genre card style", Color(0xFF7D9CC9), AmxIcons.Explore),
+        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
+        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
+        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Account, Spotify, local music, backup", Color(0xFFC28099), AmxIcons.Library),
         SettingsPageInfo(SettingsCategory.CONTENT_PREFERENCES, "Music only, videos, language", Color(0xFF8A8F98), AmxIcons.Content),
-        SettingsPageInfo(SettingsCategory.PERFORMANCE, "Smoothness, animations, battery", Color(0xFF5FBF3F), AmxIcons.Speed),
+        SettingsPageInfo(SettingsCategory.PERFORMANCE, "Smoothness, animations, battery", Color(0xFF8FAE7C), AmxIcons.Speed),
         SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, VPN, licence", Color(0xFF6B7280), AmxIcons.About),
     )
 }
@@ -290,14 +291,14 @@ private fun StyleThumb(kind: Int, on: Boolean) {
             1 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 repeat(3) { k ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(if (k == 0) Color(0xFF34C47C) else Color(0xFFDDDDDD)))
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(if (k == 0) Color(0xFF74AE8F) else Color(0xFFDDDDDD)))
                         Spacer(Modifier.width(5.dp))
                         Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color(0xFF222222).copy(alpha = 0.7f)))
                     }
                 }
             }
             else -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                listOf(Color(0xFFFF5E7E), Color(0xFFFF9F2E), Color(0xFF34C47C)).forEach { c ->
+                listOf(Color(0xFFCF8793), Color(0xFFD4A06A), Color(0xFF74AE8F)).forEach { c ->
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF111111)))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(width = 9.dp, height = 7.dp).background(c))
@@ -365,7 +366,7 @@ private fun StepsList(onOpen: (SettingsCategory) -> Unit) {
             ) {
                 Box(
                     Modifier.size(36.dp).clip(CircleShape)
-                        .then(if (done) Modifier.background(Color(0xFF34C47C)) else Modifier.border(2.dp, cs.outline, CircleShape)),
+                        .then(if (done) Modifier.background(Color(0xFF74AE8F)) else Modifier.border(2.dp, cs.outline, CircleShape)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (done) Icon(AmxIcons.Check, null, tint = Color.White, modifier = Modifier.size(19.dp))
@@ -471,7 +472,7 @@ internal fun SettingsStepsFooter(section: SettingsCategory, onOpen: (SettingsCat
     val next = SETTINGS_PAGES.getOrNull(i + 1)
     Box(
         Modifier.padding(horizontal = 16.dp, vertical = 20.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(if (next != null) cs.onBackground else Color(0xFF34C47C))
+            .background(if (next != null) cs.onBackground else Color(0xFF74AE8F))
             .then(if (next != null) Modifier.clickable { onOpen(next.category) } else Modifier)
             .padding(vertical = 16.dp, horizontal = 16.dp),
         contentAlignment = Alignment.Center,

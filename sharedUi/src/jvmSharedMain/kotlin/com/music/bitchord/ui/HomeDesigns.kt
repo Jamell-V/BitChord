@@ -65,10 +65,10 @@ private fun calm(c: Color, k: Float): Color {
 
 private fun pal(name: String, dark: Boolean, page: String, g1: String, g2: String, fg: String, mute: String, ac: String, card: String, vararg cov: String): DesignPalette {
     // Softer than first drawn: accents and covers a step quieter, glows a little paler.
-    val ak = if (dark) 0.22f else 0.28f
-    val ck = if (dark) 0.14f else 0.2f
+    val ak = if (dark) 0.38f else 0.44f
+    val ck = if (dark) 0.26f else 0.36f
     return DesignPalette(
-        name, dark, calm(hx(page), 0.25f), calm(hx(g1), ck), calm(hx(g2), ck), hx(fg), hx(mute), calm(hx(ac), ak), hx(card),
+        name, dark, calm(hx(page), 0.35f), calm(hx(g1), ck), calm(hx(g2), ck), hx(fg), hx(mute), calm(hx(ac), ak), hx(card),
         cov.toList().chunked(2).map { calm(hx(it[0]), ck) to calm(hx(it[1]), ck) },
     )
 }
@@ -154,7 +154,7 @@ object HomeDesigns {
         val accent = when {
             accentPick < 0 -> base.accent
             // Settings › Colour › Accent colour, put onto the design (soft versions of the same colours).
-            accentPick >= 100 -> SOFT_ACCENTS.getOrNull(accentPick - 100) ?: base.fg
+            accentPick >= 100 -> SOFT_ACCENTS.getOrNull(accentPick - 100) ?.let { calm(it, 0.25f) } ?: base.fg
             accentPick < 6 -> base.covers[accentPick].second
             else -> base.accent
         }
@@ -167,8 +167,14 @@ object HomeDesigns {
             base.fg, base.mute, accent, s(base.card, neutralCard), base.covers,
         )
         val grainPick = c.hdGrain.value
+        // A quiet background, when one is chosen, replaces the page and ink of the design.
+        val back = Backdrops.active()
+        val shown = if (back == null) palette else DesignPalette(
+            palette.name, back.dark, back.page, back.lite, back.shade,
+            back.fg, back.mute, accent, back.card, palette.covers,
+        )
         return ActiveDesign(
-            design = d, palette = palette,
+            design = d, palette = shown,
             nav = o(c.hdNav.value, d.nav).coerceIn(0, NAVS.size - 1),
             icons = o(c.hdIcons.value, d.icons).coerceIn(0, ICONS.size - 1),
             shape = o(c.hdShape.value, d.shape).coerceIn(0, SHAPES.size - 1),
@@ -184,7 +190,7 @@ object HomeDesigns {
     fun rememberActive(): ActiveDesign? {
         val c = Customize
         // Read every input so a change to any of them redraws.
-        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout, c.hdExplore, c.exploreStyle, c.hdSections)
+        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout, c.hdExplore, c.exploreStyle, c.hdSections, c.backdrop)
             .map { it.collectAsState().value }
         @Suppress("UNUSED_VARIABLE") val unused = k
         return active()

@@ -79,7 +79,7 @@ internal fun PlayerDesignSettings() {
         ) {
             Box(Modifier.width(74.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(12.dp)).background(cs.outline)) {
                 if (active != null) {
-                    AsyncImage(playerThumb(active.no), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    AsyncImage(playerThumb(active.no), null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
                     Box(Modifier.fillMaxSize().background(cs.background), contentAlignment = Alignment.Center) {
                         Text("▶", color = cs.onBackground, fontWeight = FontWeight.Bold)
@@ -208,7 +208,7 @@ private fun PlayerBrowser(onClose: () -> Unit) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(228f / 483f).clip(RoundedCornerShape(18.dp))
                                     .border(if (on) 3.dp else 0.dp, cs.primary, RoundedCornerShape(18.dp)),
-                            ) { AsyncImage(playerThumb(d.no), "Player ${d.no}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                            ) { AsyncImage(playerThumb(d.no), "Player ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                             Text(
                                 "No. ${d.no}${if (on) " · in use" else if (d.home == home) " · matches Home" else ""}",
                                 fontSize = 11.5.sp, color = if (on || d.home == home) cs.primary else cs.onSurfaceVariant,
@@ -233,14 +233,14 @@ private fun PlayerBrowser(onClose: () -> Unit) {
                             val d = list[page]
                             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(Modifier.weight(1f).aspectRatio(228f / 483f).clip(RoundedCornerShape(26.dp))) {
-                                    AsyncImage(playerThumb(d.no), "Player ${d.no}", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                                    AsyncImage(playerThumb(d.no), "Player ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 }
                                 Text("Player No. ${d.no}", fontSize = 12.sp, color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                                 Text(PlayerDesigns.name(d), fontSize = 19.sp, color = cs.onBackground, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 Text(PlayerDesigns.describe(d), fontSize = 12.5.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.width(26.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(5.dp))) {
-                                        AsyncImage(homeThumb(d.home), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                        AsyncImage(homeThumb(d.home), null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                     Text("  Goes with Home No. ${d.home}", fontSize = 12.5.sp, color = cs.onSurfaceVariant)
                                 }

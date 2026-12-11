@@ -1,0 +1,286 @@
+package com.music.bitchord.ui.screens
+
+import com.music.bitchord.ui.drawBackdrop
+import com.music.bitchord.ui.Backdrops
+import com.music.bitchord.ui.Backdrop
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.Customize
+
+/* ---------------- Audiomix: saved looks, the player background and grain ---------------- */
+
+/** The design pictures, a step quieter, like the designs themselves. */
+internal val SOFT_THUMB = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.7f) })
+
+@Composable
+private fun Pill(text: String, strong: Boolean = false, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.clip(RoundedCornerShape(99.dp)).background(if (strong) cs.onBackground else cs.onBackground.copy(alpha = 0.07f))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+    ) {
+        Text(text, color = if (strong) cs.background else cs.onBackground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun NameField(value: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(cs.onBackground.copy(alpha = 0.06f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        if (value.isEmpty()) Text(hint, color = cs.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicTextField(
+            value = value, onValueChange = { onChange(it.take(30)) }, singleLine = true,
+            textStyle = TextStyle(color = cs.onBackground, fontSize = 14.sp),
+            cursorBrush = SolidColor(cs.primary), modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Save the look as it is now, as many times as you like, and go back to any of them. */
+@Composable
+internal fun SavedLooksCard() {
+    val looks by AppSettings.savedLooks.collectAsStateWithLifecycle()
+    val default by AppSettings.defaultLookId.collectAsStateWithLifecycle()
+    var newName by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(0L) }
+    var rename by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf<String?>(null) }
+    val cs = MaterialTheme.colorScheme
+    SettingsGroup(header = "Saved looks", footer = "Saved on this phone: design, player, colours, bar, icons, grain, font and theme.") {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NameField(newName, "Name this look", Modifier.weight(1f)) { newName = it }
+                Pill("Save my look", strong = true) {
+                    AppSettings.saveLook(newName)
+                    newName = ""
+                    note = "Saved"
+                }
+            }
+            note?.let { Text(it, fontSize = 12.5.sp, color = cs.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+            looks.forEach { look ->
+                val player = look.values["player_design"] ?: -1
+                val home = look.values["home_design"] ?: 0
+                val picture = when {
+                    player in 1..200 -> "file:///android_asset/player_designs/p%03d.webp".format(player)
+                    home in 1..200 -> "file:///android_asset/home_designs/d%03d.webp".format(home)
+                    else -> null
+                }
+                Column(
+                    Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(cs.onBackground.copy(alpha = 0.04f)),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { open = if (open == look.id) 0L else look.id; rename = look.name }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.width(34.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(7.dp)).background(cs.outline)) {
+                            if (picture != null) AsyncImage(picture, null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(look.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (look.id == default) "Default · tap for more" else "Tap for more",
+                                fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Pill("Use") { AppSettings.applyLook(look.id); note = "Now showing " + look.name }
+                    }
+                    if (open == look.id) {
+                        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NameField(rename, "Name", Modifier.weight(1f)) { rename = it }
+                            Pill("Rename") { AppSettings.renameLook(look.id, rename) }
+                        }
+                        Row(
+                            Modifier.horizontalScroll(rememberScrollState()).padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (look.id != default) Pill("Set as default") { AppSettings.setDefaultLook(look.id) }
+                            Pill("Replace with today's look") { AppSettings.updateLook(look.id); note = "Updated " + look.name }
+                            Pill("Delete") { AppSettings.deleteLook(look.id); open = 0L }
+                        }
+                    }
+                }
+            }
+            if (looks.any { it.id == default }) {
+                Row(Modifier.padding(top = 12.dp)) {
+                    Pill("Back to my default") { AppSettings.applyLook(default); note = "Back to your default" }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Choices(title: String, names: List<String>, values: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            names.forEachIndexed { i, name -> Pill(name, strong = values[i] == selected) { onPick(values[i]) } }
+        }
+    }
+}
+
+/** Where the colour behind the main player comes from, and how it behaves. */
+@Composable
+internal fun PlayerBackgroundSettings() {
+    val source by Customize.playerFadeSource.collectAsStateWithLifecycle()
+    val softness by Customize.playerSoftness.collectAsStateWithLifecycle()
+    val moving by Customize.playerMoving.collectAsStateWithLifecycle()
+    val classic by Customize.playerSoftBg.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Player background", footer = "A soft, rich colour behind the main player.") {
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            Choices("Take the colour from", listOf("Song cover", "Album cover", "Artist photo", "Design colours"), listOf(0, 3, 4, 1), if (source == 2) 0 else source) {
+                AppSettings.setCustom("player_fade_source", it)
+            }
+            Choices("Softness", listOf("Rich", "Soft", "Softest"), listOf(20, 55, 90), when { softness < 38 -> 20; softness < 73 -> 55; else -> 90 }) {
+                AppSettings.setCustom("player_softness", it)
+            }
+            Choices("Slow moving light", listOf("On", "Off"), listOf(1, 0), moving) { AppSettings.setCustom("player_moving", it) }
+            Choices("On the classic player too", listOf("On", "Off"), listOf(1, 0), classic) { AppSettings.setCustom("player_soft_bg", it) }
+        }
+    }
+}
+
+/** Grain and grey over the whole screen. */
+@Composable
+internal fun ScreenGrainSettings() {
+    val grain by Customize.screenGrain.collectAsStateWithLifecycle()
+    val grey by Customize.screenGrey.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Grain and grey") {
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            Choices("Grain on the whole screen", listOf("Off", "Soft", "Film", "Heavy"), listOf(0, 1, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
+            Choices("Grey screen", listOf("Off", "Light grey", "Deep grey"), listOf(0, 1, 2), grey) { AppSettings.setCustom("screen_grey", it) }
+        }
+    }
+}
+
+/** The quiet backgrounds: which one is on, and all 200 to choose from. */
+@Composable
+internal fun BackdropSettings() {
+    val pick by Customize.backdrop.collectAsStateWithLifecycle()
+    var browse by remember { mutableStateOf(false) }
+    val current = Backdrops.all.getOrNull(pick - 1)
+    val cs = MaterialTheme.colorScheme
+    SettingsGroup(header = "Backgrounds", footer = "200 soft, plain, faded and grainy backgrounds. Only the background changes.") {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(
+                current?.let { "No. ${it.no} · ${it.name}" } ?: "None — the app's own background",
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = cs.onBackground,
+            )
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Browse backgrounds", strong = true) { browse = true }
+                if (current != null) Pill("Turn off") { AppSettings.setCustom("backdrop", 0) }
+            }
+        }
+    }
+    if (browse) BackdropBrowser(pick, onClose = { browse = false })
+}
+
+@Composable
+private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
+    var filter by remember { mutableStateOf(0) }
+    val list = Backdrops.all.filter { b ->
+        when (filter) {
+            1 -> !b.dark
+            2 -> b.dark
+            3 -> b.style >= 7
+            4 -> b.style in 1..6
+            else -> true
+        }
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val cs = MaterialTheme.colorScheme
+        Box(Modifier.fillMaxSize().background(cs.background)) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Backgrounds", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = cs.onBackground, modifier = Modifier.weight(1f))
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(cs.onBackground.copy(alpha = 0.07f)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                        Text("✕", color = cs.onBackground, fontSize = 16.sp)
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("All", "Light", "Dark", "Grainy", "Faded").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(list, key = { it.no }) { b -> BackdropTile(b, b.no == current) { AppSettings.setCustom("backdrop", b.no); onClose() } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackdropTile(b: Backdrop, on: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.56f).clip(RoundedCornerShape(14.dp))
+                .border(if (on) 3.dp else 1.dp, if (on) cs.primary else cs.outline, RoundedCornerShape(14.dp)),
+        ) {
+            Canvas(Modifier.fillMaxSize()) { drawBackdrop(b) }
+            Column(Modifier.padding(10.dp)) {
+                Text("Good evening", color = b.fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Your music", color = b.mute, fontSize = 9.sp, maxLines = 1)
+            }
+        }
+        Text("No. ${b.no} · ${b.name}", fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 2, modifier = Modifier.padding(top = 5.dp))
+    }
+}
