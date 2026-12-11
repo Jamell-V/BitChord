@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -653,9 +654,20 @@ private fun Hero(d: ActiveDesign, data: DesignHomeData, height: Dp = 230.dp, ser
     }
 }
 
+/** One place in the fan: where a cover sits, how it leans, how big, and how near. */
+private data class FanSlot(val x: Float, val y: Float, val rot: Float, val scale: Float)
+
+private val FAN_SLOTS = listOf(
+    FanSlot(0f, 6f, 0f, 1f),       // front
+    FanSlot(-80f, 24f, -18f, 0.94f), // back left
+    FanSlot(80f, 24f, 16f, 0.94f),   // back right
+)
+
 /**
- * Audiomix: three fanned covers of songs you have never played. Swipe the front
- * one away left or right and the next slides up, round and round for ever;
+ * Audiomix: three fanned covers of songs you have never played. Swipe either way
+ * and the deck shuffles: the front cover glides out to the side and tucks in
+ * behind, while the left one comes forward and the right one moves round —
+ * all in one smooth motion that follows your finger. Round and round for ever;
  * near the end of the list more new songs are fetched. Tap the front to play.
  */
 @Composable
@@ -665,9 +677,11 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData) {
     val list = if (fresh) data.newSongs else data.picks
     if (list.isEmpty()) return
     var at by remember(list) { androidx.compose.runtime.mutableIntStateOf(0) }
-    val drag = remember { androidx.compose.animation.core.Animatable(0f) }
+    val prog = remember { androidx.compose.animation.core.Animatable(0f) }
+    var dir by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var dragged by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val width = with(androidx.compose.ui.platform.LocalDensity.current) { 360.dp.toPx() }
+    val width = with(androidx.compose.ui.platform.LocalDensity.current) { 320.dp.toPx() }
     fun song(k: Int) = list[((at + k) % list.size + list.size) % list.size]
     fun play() {
         val i = ((at % list.size) + list.size) % list.size
@@ -676,43 +690,59 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData) {
     LaunchedEffect(at, list.size) {
         if (fresh && list.size > 3 && at % list.size >= list.size - 3) data.onMoreNew?.invoke()
     }
-    val f = (kotlin.math.abs(drag.value) / (width * 0.5f)).coerceIn(0f, 1f)
+    val smooth = androidx.compose.animation.core.tween<Float>(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)
     Box(
         Modifier.fillMaxWidth().height(230.dp).pointerInput(list) {
             detectHorizontalDragGestures(
+                onDragStart = { dragged = 0f },
                 onDragEnd = {
                     scope.launch {
-                        if (kotlin.math.abs(drag.value) > width * 0.22f) {
-                            drag.animateTo(if (drag.value > 0) width else -width, androidx.compose.animation.core.tween(180))
+                        if (prog.value > 0.18f) {
+                            prog.animateTo(1f, smooth)
                             at++
-                            drag.snapTo(0f)
-                        } else drag.animateTo(0f, androidx.compose.animation.core.spring())
+                            prog.snapTo(0f)
+                        } else prog.animateTo(0f, smooth)
                     }
                 },
-                onDragCancel = { scope.launch { drag.animateTo(0f) } },
-            ) { change, dx -> change.consume(); scope.launch { drag.snapTo(drag.value + dx) } }
+                onDragCancel = { scope.launch { prog.animateTo(0f, smooth) } },
+            ) { change, dx ->
+                change.consume()
+                dragged += dx
+                if (dragged != 0f) dir = if (dragged > 0) 1f else -1f
+                scope.launch { prog.snapTo((kotlin.math.abs(dragged) / width).coerceIn(0f, 0.55f)) }
+            }
         },
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Back two ease towards the front as the top card is pulled away.
-        listOf(Triple(-18f, (-80).dp, 1), Triple(16f, 80.dp, 2)).forEach { (r, x, k) ->
+        val t = prog.value
+        // Each cover moves to the next place round: front → back right,
+        // back left → front, back right → back left.
+        listOf(2, 1, 0).forEach { k ->
+            val from = FAN_SLOTS[k]
+            val to = FAN_SLOTS[(k + 2) % 3]
+            fun mix(a: Float, b: Float) = a + (b - a) * t
+            // The front cover swings out to the side on its way round, then in behind.
+            val swing = if (k == 0) dir * kotlin.math.sin(Math.PI * t).toFloat() * 150f else 0f
+            val lift = if (k == 0) -kotlin.math.sin(Math.PI * t).toFloat() * 14f else 0f
+            val z = when (k) { 0 -> 3f - 3f * t; 1 -> 1f + 2f * t; else -> 2f - t }
             val s = song(k)
-            val toward = if (k == 1) f else 0f
-            Box(Modifier.offset(x = x * (1f - toward), y = (24f - 18f * toward).dp).rotate(r * (1f - toward)).clickable { play() }) {
-                Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp))
-            }
+            Box(
+                Modifier
+                    .zIndex(z)
+                    .graphicsLayer {
+                        translationX = (mix(from.x, to.x) + swing).dp.toPx()
+                        translationY = (mix(from.y, to.y) + lift).dp.toPx()
+                        rotationZ = mix(from.rot, to.rot) + if (k == 0) dir * 10f * kotlin.math.sin(Math.PI * t).toFloat() else 0f
+                        val sc = mix(from.scale, to.scale)
+                        scaleX = sc; scaleY = sc
+                    }
+                    .clickable { if (k == 0) play() else { scope.launch { dir = if (k == 1) -1f else 1f; prog.animateTo(1f, smooth); at++; prog.snapTo(0f) } } },
+            ) { Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
         }
-        val top = song(0)
-        Box(
-            Modifier.offset(y = 6.dp).graphicsLayer {
-                translationX = drag.value
-                rotationZ = drag.value / width * 18f
-                alpha = 1f - 0.4f * f
-            }.clickable { play() },
-        ) { Cover(top.thumbnailUrl, p, 0, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
-        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+        val top = song(if (t > 0.5f) 1 else 0)
+        Column(Modifier.align(Alignment.BottomCenter).zIndex(4f), horizontalAlignment = Alignment.CenterHorizontally) {
             T(top.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
-            T(if (fresh) "${top.artist}  · new to you · swipe" else "${top.artist}  · swipe or tap", p.mute, 13.sp, lines = 1)
+            T(if (fresh) "${top.artist}  · new to you · swipe to shuffle" else "${top.artist}  · swipe to shuffle", p.mute, 13.sp, lines = 1)
         }
     }
 }
