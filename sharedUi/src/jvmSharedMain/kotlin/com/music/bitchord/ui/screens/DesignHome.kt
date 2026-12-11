@@ -102,6 +102,8 @@ class DesignHomeData(
     val newSongs: List<Song> = emptyList(),
     val onPlayNew: ((Int) -> Unit)? = null,
     val onMoreNew: (() -> Unit)? = null,
+    /** Audiomix: the release year of each deck song, by video id. */
+    val newYears: Map<String, Int> = emptyMap(),
 )
 
 private val Serif = FontFamily.Serif
@@ -691,7 +693,8 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
     val fresh = data.newSongs.isNotEmpty()
     val list = fanList(data)
     if (list.isEmpty()) return
-    LaunchedEffect(list) { deck.intValue = 0 }
+    // A new deck starts at its top; more songs added to the end keep your place.
+    LaunchedEffect(list.firstOrNull()?.videoId) { deck.intValue = 0 }
     var t by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var dir by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     var dragged by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -711,7 +714,7 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
         }
     }
     Box(
-        Modifier.fillMaxWidth().height(230.dp).pointerInput(list) {
+        Modifier.fillMaxWidth().height(230.dp).pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragStart = { moving?.cancel(); dragged = t * width * dir },
                 onDragEnd = { finish(if (t > 0.22f) 1f else 0f) },
@@ -751,13 +754,13 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
         androidx.compose.animation.Crossfade(top, Modifier.align(Alignment.BottomCenter).zIndex(4f), label = "fanTitle") { song ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 T(song.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
-                T(if (fresh) "${song.artist}  · new to you · swipe to shuffle" else "${song.artist}  · swipe to shuffle", p.mute, 13.sp, lines = 1)
+                T(if (fresh) "${song.artist}  · ${data.newYears[song.videoId]?.let { "$it release" } ?: "new to you"} · swipe" else "${song.artist}  · swipe to shuffle", p.mute, 13.sp, lines = 1)
             }
         }
     }
 }
 
-/** Audiomix: Up next under Tonight's cards — the songs the deck deals next, changing as you shuffle. */
+/** Audiomix: Up next under Tonight's cards — the next songs waiting in the deck, not yet on the cards, changing as you shuffle. */
 @Composable
 private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.runtime.MutableIntState) {
     val p = d.palette
@@ -765,9 +768,9 @@ private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.comp
     if (list.isEmpty()) return
     val at = deck.intValue
     Column(Modifier.padding(horizontal = 22.dp)) {
-        (1..2).forEach { n ->
+        (3..4).forEach { n ->
             val s = list.ring(at + n)
-            if (n > 1) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
+            if (n > 3) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
             androidx.compose.animation.AnimatedContent(
                 targetState = s,
                 transitionSpec = {
@@ -781,7 +784,7 @@ private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.comp
                     Cover(song.thumbnailUrl, p, n, 48.dp, designShape(d.shape, 10.dp))
                     Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) { T(song.title, p.fg, 15.sp, FontWeight.SemiBold, lines = 1); T(song.artist, p.mute, 12.5.sp, lines = 1) }
-                    if (data.newSongs.isNotEmpty()) T("new", p.mute, 12.sp)
+                    if (data.newSongs.isNotEmpty()) T(data.newYears[song.videoId]?.toString() ?: "new", p.mute, 12.sp)
                 }
             }
         }

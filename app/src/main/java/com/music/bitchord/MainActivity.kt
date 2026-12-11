@@ -1868,6 +1868,8 @@ private fun BitChordApp(
      */
     var aiMixLoading by remember { mutableStateOf(false) }
     var aiMixSongs by remember { mutableStateOf<List<Song>?>(null) }
+    val freshDeck = remember { com.music.bitchord.data.stats.FreshDeckHolder(scope) }
+    LaunchedEffect(Unit) { freshDeck.load() }
     var aiPicks by remember { mutableStateOf<List<Song>?>(null) }
     var aiMixNote by remember { mutableStateOf<String?>(null) }
     // Audiomix: Morning picks and Song Mix, both from SmartMix. Built when the
@@ -3952,6 +3954,8 @@ private fun BitChordApp(
                                 aiMixLoading = aiMixLoading,
                                 aiMixNote = aiMixNote,
                                 onAiMixPlay = { playAiQueue(aiMixSongs, it) },
+                                deckSongs = freshDeck.songs, deckYears = freshDeck.years,
+                                onDeckPlay = { playAiQueue(freshDeck.songs, it) }, onDeckMore = freshDeck::load,
                                 onAiPickPlay = { playAiQueue(aiPicks, it) },
                                 onPlaySongs = { list, i -> playAiQueue(list, i) },
                                 onOpenArtist = { id, name -> viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST) },

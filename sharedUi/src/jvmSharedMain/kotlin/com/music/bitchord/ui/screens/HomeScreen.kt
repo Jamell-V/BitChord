@@ -200,6 +200,11 @@ fun HomeScreen(
     /** Plays the AI Mix from the song at this index. */
     onAiMixPlay: ((Int) -> Unit)? = null,
     onAiMixRefresh: () -> Unit = {},
+    /** Audiomix: Tonight's deck — new releases you have never played, with their years. */
+    deckSongs: List<Song> = emptyList(),
+    deckYears: Map<String, Int> = emptyMap(),
+    onDeckPlay: ((Int) -> Unit)? = null,
+    onDeckMore: (() -> Unit)? = null,
     /** Audiomix: the big cards at the top — new finds with a few favourites. */
     aiPicks: List<Song>? = null,
     onAiPickPlay: ((Int) -> Unit)? = null,
@@ -294,15 +299,16 @@ fun HomeScreen(
                             year = yearInMusic, current = currentSong, isPlaying = isPlaying, player = yearPlayer,
                             picks = picks, onPlayPicks = playPicks, onOpenPlayer = onOpenPlayer, onOpenYear = onYearClick,
                             onPlaySongs = onPlaySongs, onOpenArtist = onOpenArtist, name = listenerName,
-                            newSongs = newToYou(aiMixSongs, yearInMusic), onPlayNew = onAiMixPlay?.let { play ->
+                            newSongs = deckSongs.ifEmpty { newToYou(aiMixSongs, yearInMusic) },
+                            newYears = deckYears,
+                            onPlayNew = if (deckSongs.isNotEmpty()) onDeckPlay else onAiMixPlay?.let { play ->
                                 { i: Int ->
-                                    // The filtered list's song, found again in the mix it came from.
                                     val pick = newToYou(aiMixSongs, yearInMusic).getOrNull(i)
                                     val at = aiMixSongs.orEmpty().indexOfFirst { it.videoId == pick?.videoId }
                                     play(at.coerceAtLeast(0))
                                 }
                             },
-                            onMoreNew = onAiMixRefresh,
+                            onMoreNew = if (deckSongs.isNotEmpty()) onDeckMore else onAiMixRefresh,
                         ),
                     )
                 }
