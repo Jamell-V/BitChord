@@ -930,24 +930,7 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val shot = com.music.bitchord.data.ShotMode.request ?: return@LaunchedEffect
-        val number = shot.substringAfter(':', "").toIntOrNull() ?: 0
-        // Each picture starts from the app's own look.
-        com.music.bitchord.ui.screens.applyHomeDesign(if (shot.startsWith("design:")) number else 0)
-        if (shot.startsWith("backdrop:")) AppSettings.setCustom("backdrop", number)
-        if (shot == "looks") {
-            navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.LOOKS))
-        }
-        if (shot == "popup") {
-            AppUpdateChecker.showSample(
-                "- New: Real pictures — screenshots of the app itself show what changed\n" +
-                    "- Changed: The whole pop-up scrolls when there is more to read\n" +
-                    "- Fixed: Changed items are no longer labelled New",
-            )
-            showUpdateDialog = true
-        }
-    }
+    ShotModeEffect(navigator) { showUpdateDialog = true }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -7128,3 +7111,26 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+/** Audiomix: opens the screen a debug build was asked to be photographed on — see [com.music.bitchord.data.ShotMode]. */
+@Composable
+private fun ShotModeEffect(navigator: com.music.bitchord.ui.navigation.AppNavigator, onShowUpdate: () -> Unit) {
+    LaunchedEffect(Unit) {
+        val shot = com.music.bitchord.data.ShotMode.request ?: return@LaunchedEffect
+        val number = shot.substringAfter(':', "").toIntOrNull() ?: 0
+        // Each picture starts from the app's own look.
+        com.music.bitchord.ui.screens.applyHomeDesign(if (shot.startsWith("design:")) number else 0)
+        if (shot.startsWith("backdrop:")) AppSettings.setCustom("backdrop", number)
+        if (shot == "looks") {
+            navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.LOOKS))
+        }
+        if (shot == "popup") {
+            AppUpdateChecker.showSample(
+                "- New: Real pictures — screenshots of the app itself show what changed\n" +
+                    "- Changed: The whole pop-up scrolls when there is more to read\n" +
+                    "- Fixed: Changed items are no longer labelled New",
+            )
+            onShowUpdate()
+        }
+    }
+}
