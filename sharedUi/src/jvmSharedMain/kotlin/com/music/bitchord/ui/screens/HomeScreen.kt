@@ -261,8 +261,8 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
-        // Audiomix: a soft sky for the time of day behind the top of Home.
-        com.music.bitchord.ui.components.TimeOfDaySky(listState)
+        // Audiomix: a soft wash in the playing cover's colour behind the top of Home.
+        com.music.bitchord.ui.components.TimeOfDaySky(listState, currentSong?.thumbnailUrl)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

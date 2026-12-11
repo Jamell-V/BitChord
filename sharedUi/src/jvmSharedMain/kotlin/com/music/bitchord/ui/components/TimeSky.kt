@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -20,8 +19,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** Audiomix: the sky colour for an hour of the day (fractional hours). */
 private fun skyAt(h: Float): Color {
@@ -38,19 +35,31 @@ private fun skyAt(h: Float): Color {
 }
 
 /**
- * Audiomix: a soft time-of-day sky behind the top of Home — dawn peach, day
- * blue, golden hour, dusk lilac, night indigo — with a small sun or moon
- * that crosses it through the day. It scrolls away with the page.
+ * Audiomix: a soft wash behind the top of Home in the playing song's cover
+ * colour, fading into the page. With nothing playing it follows the time of
+ * day instead (dawn peach, day blue, golden hour, dusk lilac, night indigo).
+ * It scrolls away with the page.
  */
 @Composable
-fun TimeOfDaySky(listState: LazyListState, modifier: Modifier = Modifier) {
+fun TimeOfDaySky(listState: LazyListState, coverUrl: String? = null, modifier: Modifier = Modifier) {
     var hour by remember { mutableStateOf(nowHours()) }
     LaunchedEffect(Unit) {
         while (true) { kotlinx.coroutines.delay(60_000); hour = nowHours() }
     }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    val sky = skyAt(hour)
-    val isDay = hour in 6f..19.5f
+    val art = com.music.bitchord.ui.player.rememberArtworkColors(coverUrl)
+    val seed = if (coverUrl != null) {
+        art.colors.take(4).maxByOrNull { c ->
+            val mx = maxOf(c.red, c.green, c.blue); val mn = minOf(c.red, c.green, c.blue)
+            (mx - mn) * (1f - kotlin.math.abs((mx + mn) / 2f - 0.5f))
+        }
+    } else null
+    val target = when {
+        seed == null -> skyAt(hour)
+        dark -> lerp(seed, Color.Black, 0.25f)
+        else -> lerp(seed, Color.White, 0.3f)
+    }
+    val sky by androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(1400), label = "homeSky")
     Canvas(
         modifier
             .fillMaxWidth()
@@ -64,21 +73,6 @@ fun TimeOfDaySky(listState: LazyListState, modifier: Modifier = Modifier) {
     ) {
         val a = if (dark) 0.45f else 0.75f
         drawRect(Brush.verticalGradient(listOf(sky.copy(alpha = a), sky.copy(alpha = a * 0.5f), Color.Transparent)))
-        // Sun from 6 to 19.5, moon the rest of the night, on a gentle arc.
-        val t = if (isDay) (hour - 6f) / 13.5f else (((hour - 19.5f + 24f) % 24f) / 10.5f)
-        val x = size.width * (0.12f + 0.76f * t)
-        val y = size.height * (0.42f - 0.22f * sin(PI * t).toFloat())
-        val r = 22.dp.toPx()
-        if (isDay) {
-            val sun = if (hour > 16f || hour < 8f) Color(0xFFFFC98A) else Color(0xFFFFE6A6)
-            drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.55f), Color.Transparent), Offset(x, y), r * 2.6f), r * 2.6f, Offset(x, y))
-            drawCircle(sun, r, Offset(x, y))
-        } else {
-            val moon = Color(0xFFEDEBF7)
-            drawCircle(Brush.radialGradient(listOf(moon.copy(alpha = 0.35f), Color.Transparent), Offset(x, y), r * 2.4f), r * 2.4f, Offset(x, y))
-            drawCircle(moon, r * 0.85f, Offset(x, y))
-            drawCircle(sky.copy(alpha = 1f), r * 0.72f, Offset(x + r * 0.38f, y - r * 0.2f))
-        }
     }
 }
 
