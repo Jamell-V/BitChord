@@ -92,8 +92,8 @@ object FreshDeck {
             seedPages.forEach { (n, p) -> collect(n, p, 1.0 + (weight[n] ?: 0.0) / 10.0) }
             neighbourPages.forEach { (n, p) -> collect(n, p, 0.8 + (votes[n] ?: 0.0) / 8.0) }
             val chosen = releases.distinctBy { it.item.browseId }
-                .sortedByDescending { (if (it.year == thisYear) 2.0 else 1.0) * it.affinity }
-                .take(24)
+                .sortedWith(compareByDescending<Release> { it.year }.thenByDescending { it.affinity })
+                .take(30)
 
             // 4. A song or two from each, unheard.
             val heardIds = all.songs.map { it.song.videoId }.toHashSet() + TasteMemory.knownIds()
@@ -117,11 +117,17 @@ object FreshDeck {
 
             // 5. Rank and spread.
             val perArtist = HashMap<String?, Int>()
-            val ranked = found.sortedByDescending { it.third }
+            // Newest year first: this year's songs lead, last year's only fill in
+            // when this year has fewer than a deck's worth. Within a year, by score.
+            val thisYears = found.count { it.second == thisYear }
+            val ranked = found
+                .filter { it.second == thisYear || thisYears < 15 }
+                .sortedWith(compareByDescending<Triple<Song, Int, Double>> { it.second }.thenByDescending { it.third })
                 .distinctBy { key(it.first) }
                 .filter { (s, _, _) -> (perArtist.merge(TasteMemory.artistKey(s), 1, Int::plus) ?: 1) <= 2 }
                 .take(limit)
-            spread(ranked.map { Pick(it.first, it.second) })
+            ranked.map { Pick(it.first, it.second) }.groupBy { it.year }.toSortedMap(compareByDescending { it })
+                .values.flatMap { spread(it) }
         }
     }
 
