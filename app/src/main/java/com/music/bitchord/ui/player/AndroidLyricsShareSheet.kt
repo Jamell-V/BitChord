@@ -102,6 +102,8 @@ internal fun AndroidLyricsShareSheet(
     // The 9:16 story is what these are mostly made for, so it is where the
     // sheet opens; the card cut to its lines is one tap away.
     var story by remember(request) { mutableStateOf(true) }
+    // Audiomix: soft, grainy colours from the cover behind the words.
+    var soft by remember { mutableStateOf(LyricsCardLook.soft) }
     // Remembered across shares: someone who takes the mark off wants it off.
     val showLogo by AppSettings.lyricsCardLogo.collectAsStateWithLifecycle()
 
@@ -141,7 +143,8 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    LaunchedEffect(request, story, showLogo, background, asVideo) {
+    LaunchedEffect(request, story, showLogo, background, asVideo, soft) {
+        LyricsCardLook.soft = soft
         image = null
         painter = null
         failed = false
@@ -157,7 +160,7 @@ internal fun AndroidLyricsShareSheet(
     var exporting by remember(request) { mutableStateOf(false) }
     var exported by remember(request) { mutableStateOf<Pair<Any, File>?>(null) }
     suspend fun videoFile(): File? {
-        val look = listOf(clip, story, showLogo)
+        val look = listOf(clip, story, showLogo, soft)
         exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         exporting = true
         return try {
@@ -278,6 +281,19 @@ internal fun AndroidLyricsShareSheet(
                 onClick = {
                     haptics.play(Haptic.Tap)
                     story = !story
+                },
+            )
+
+            ShareAction(
+                label = if (soft) "Soft grain: on" else "Soft grain: off",
+                icon = Icons.Rounded.Image,
+                accent = false,
+                enabled = image != null,
+                plainFill = PlainFill,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    haptics.play(Haptic.Tap)
+                    soft = !soft
                 },
             )
 

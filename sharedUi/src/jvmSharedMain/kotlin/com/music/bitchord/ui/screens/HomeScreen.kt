@@ -261,6 +261,8 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        // Audiomix: a soft sky for the time of day behind the top of Home.
+        com.music.bitchord.ui.components.TimeOfDaySky(listState)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

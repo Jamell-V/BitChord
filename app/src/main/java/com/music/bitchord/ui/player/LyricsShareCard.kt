@@ -510,7 +510,33 @@ private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: F
     val w = image.width * scale
     val h = image.height * scale
     val dst = RectF((CARD_W - w) / 2f, (height - h) / 2f, (CARD_W + w) / 2f, (height + h) / 2f)
-    canvas.drawBitmap(image, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+    if (LyricsCardLook.soft) {
+        // Audiomix: the cover's colours melted soft — drawn tiny, then
+        // stretched back — with a fine grain over them.
+        val tiny = Bitmap.createScaledBitmap(image, 24, (24f * image.height / image.width).roundToInt().coerceAtLeast(1), true)
+        canvas.drawBitmap(tiny, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        drawGrain(canvas, height)
+    } else {
+        canvas.drawBitmap(image, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+    }
+}
+
+/** Audiomix: how the lyric card's background is drawn. Set by the share sheet. */
+object LyricsCardLook {
+    @Volatile var soft: Boolean = true
+}
+
+/** Audiomix: a fixed, fine film grain, the same on every card. */
+private fun drawGrain(canvas: Canvas, height: Float) {
+    val rnd = java.util.Random(7)
+    val light = Paint().apply { color = Color.argb(22, 255, 255, 255) }
+    val dark = Paint().apply { color = Color.argb(26, 0, 0, 0) }
+    val count = (CARD_W * height / 90f).toInt()
+    repeat(count) {
+        val x = rnd.nextFloat() * CARD_W
+        val y = rnd.nextFloat() * height
+        canvas.drawRect(x, y, x + 2f, y + 2f, if (rnd.nextBoolean()) light else dark)
+    }
 }
 
 // ── Fitting ────────────────────────────────────────────────────────────────
