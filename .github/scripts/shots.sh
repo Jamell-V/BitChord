@@ -90,5 +90,6 @@ while IFS= read -r -u 3 line; do
   done
   snap "$line (end)"
 done 3< "$LIST"
+echo "== crashes"; adb logcat -d -b crash </dev/null | tail -n 60
 rm -f shots/raw.png shots/ui.xml
 ls -la shots

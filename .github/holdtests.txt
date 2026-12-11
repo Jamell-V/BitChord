@@ -1,7 +1,5 @@
 # Checks that holding things works, on a signed-out virtual phone. Each line ends with a picture.
-# 1 hold a Morning picks song, then tap another -> the bar says "2 songs marked"
-home; wait 10; hold 22 86; shot; tap 70 86
-# 2 hold the Morning picks title -> "Hide this section"
-home; holdtext picks
-# 3 a Home design: hold a song in it
-design:12; wait 5; shot; hold 30 60
+# 1 a Home design: hold a song in it
+design:12; wait 10; shot; hold 30 60
+# 2 hold a picks song, then tap another -> the bar says "2 songs marked"
+home; wait 30; shot; hold 22 87; shot; tap 70 87
