@@ -670,12 +670,11 @@ private val FAN_SLOTS = listOf(
 /** Audiomix: the songs Tonight's cards deal from, and how far the deck has turned. */
 private fun fanList(data: DesignHomeData) = if (data.newSongs.isNotEmpty()) data.newSongs else data.picks
 
-private fun <T> List<T>.ring(i: Int): T = this[((i % size) + size) % size]
 
 private fun playFan(data: DesignHomeData, i: Int) {
     val list = fanList(data)
     if (list.isEmpty()) return
-    val at = ((i % list.size) + list.size) % list.size
+    val at = i.takeIf { it in list.indices } ?: return
     if (data.newSongs.isNotEmpty()) data.onPlayNew?.invoke(at) else data.onPlayPicks?.invoke(at)
 }
 
@@ -702,8 +701,9 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val width = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
     val at = deck.intValue
+    // Never round again: as the deck nears its end, more new songs are fetched.
     LaunchedEffect(at, list.size) {
-        if (fresh && list.size > 3 && ((at % list.size) + list.size) % list.size >= list.size - 3) data.onMoreNew?.invoke()
+        if (list.size - at < 8) data.onMoreNew?.invoke()
     }
     val settle = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.86f, stiffness = 140f)
     // The swipe handler outlives this composition; it reads the newest songs through this.
@@ -723,7 +723,7 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
         Modifier.fillMaxWidth().height(230.dp).pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragStart = { moving?.cancel(); dragged = t * width * dir },
-                onDragEnd = { finish(if (t > 0.22f) 1f else 0f) },
+                onDragEnd = { finish(if (t > 0.22f && deck.intValue + 1 < fanList(latest).size) 1f else 0f) },
                 onDragCancel = { finish(0f) },
             ) { change, dx ->
                 change.consume()
@@ -736,8 +736,8 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
     ) {
         val wave = kotlin.math.sin(Math.PI * t).toFloat()
         listOf(2, 1, 0).forEach { k ->
-            val s = list.ring(at + k)
-            androidx.compose.runtime.key(s.videoId, at + k) {
+            val s = list.getOrNull(at + k)
+            androidx.compose.runtime.key(s?.videoId, at + k) {
                 val from = FAN_SLOTS[k]
                 val to = FAN_SLOTS[(k + 2) % 3]
                 fun mix(a: Float, b: Float) = a + (b - a) * t
@@ -752,11 +752,14 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
                             val sc = mix(from.scale, to.scale) - if (k == 0) 0.06f * wave else 0f
                             scaleX = sc; scaleY = sc
                         }
-                        .clickable { if (k == 0) playFan(data, at) else { dir = if (k == 1) -1f else 1f; finish(1f) } },
-                ) { Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+                        .clickable { if (k == 0) playFan(data, at) else if (at + 1 < list.size) { dir = if (k == 1) -1f else 1f; finish(1f) } },
+                ) {
+                    if (s != null) Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp))
+                    else Box(Modifier.size(150.dp).card(p, 20.dp), contentAlignment = Alignment.Center) { T("Finding more…", p.mute, 12.sp) }
+                }
             }
         }
-        val top = list.ring(at + if (t > 0.5f) 1 else 0)
+        val top = list.getOrNull(at + if (t > 0.5f) 1 else 0) ?: list[at.coerceAtMost(list.lastIndex)]
         androidx.compose.animation.Crossfade(top, Modifier.align(Alignment.BottomCenter).zIndex(4f), label = "fanTitle") { song ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 T(song.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
@@ -775,7 +778,7 @@ private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.comp
     val at = deck.intValue
     Column(Modifier.padding(horizontal = 22.dp)) {
         (3..4).forEach { n ->
-            val s = list.ring(at + n)
+            val s = list.getOrNull(at + n) ?: return@forEach
             if (n > 3) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
             androidx.compose.animation.AnimatedContent(
                 targetState = s,

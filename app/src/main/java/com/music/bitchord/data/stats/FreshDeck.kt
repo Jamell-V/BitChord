@@ -39,7 +39,7 @@ object FreshDeck {
 
     data class Pick(val song: Song, val year: Int)
 
-    suspend fun build(limit: Int = 40): Result<List<Pick>> = withContext(Dispatchers.IO) {
+    suspend fun build(limit: Int = 40, round: Int = 0, exclude: Set<String> = emptySet()): Result<List<Pick>> = withContext(Dispatchers.IO) {
         runCatching {
             val thisYear = LocalDate.now().year
             val month = ListeningStats.summary(ReplayPeriod.THIS_MONTH)
@@ -48,10 +48,12 @@ object FreshDeck {
             // 1. Your artists, by weight.
             val weight = LinkedHashMap<String, Double>()
             val ids = HashMap<String, String?>()
-            month.artists.take(15).forEach { a -> weight.merge(a.title.lowercase(), 2.0 + a.plays * 0.3, Double::plus); ids.putIfAbsent(a.title.lowercase(), a.browseId) }
-            all.artists.take(15).forEach { a -> weight.merge(a.title.lowercase(), 1.0 + a.plays * 0.05, Double::plus); ids.putIfAbsent(a.title.lowercase(), a.browseId) }
+            month.artists.take(40).forEach { a -> weight.merge(a.title.lowercase(), 2.0 + a.plays * 0.3, Double::plus); ids.putIfAbsent(a.title.lowercase(), a.browseId) }
+            all.artists.take(60).forEach { a -> weight.merge(a.title.lowercase(), 1.0 + a.plays * 0.05, Double::plus); ids.putIfAbsent(a.title.lowercase(), a.browseId) }
             if (weight.isEmpty()) throw SmartMix.NoHistory()
-            val seeds = weight.entries.sortedByDescending { it.value * Random.nextDouble(0.8, 1.2) }.take(7)
+            // Each round reaches further down your artists, so a new round finds new songs.
+            val ordered = weight.entries.sortedByDescending { it.value }
+            val seeds = (ordered.drop(round * 7).take(7).ifEmpty { ordered.shuffled().take(7) })
 
             val gate = Semaphore(4)
             suspend fun page(name: String, id: String?) = gate.withPermit {
@@ -74,7 +76,7 @@ object FreshDeck {
                     neighbourIds.putIfAbsent(key, id)
                 }
             }
-            val neighbours = votes.entries.sortedByDescending { it.value * Random.nextDouble(0.85, 1.15) }.take(8)
+            val neighbours = votes.entries.sortedByDescending { it.value * Random.nextDouble(0.85, 1.15) }.take(10)
             val neighbourPages = coroutineScope { neighbours.map { (n, _) -> async { n to page(n, neighbourIds[n]) } }.awaitAll() }
 
             // 3. Fresh releases from both.
@@ -85,7 +87,7 @@ object FreshDeck {
                     val single = shelf.title.contains("single", true) || shelf.title.contains("EP", false)
                     shelf.items.forEach { item ->
                         val year = yearOf(item.subtitle) ?: return@forEach
-                        if (year >= thisYear - 1 && item.browseId != null) releases += Release(item, year, single, affinity)
+                        if (year >= thisYear - 1 - round / 4 && item.browseId != null) releases += Release(item, year, single, affinity)
                     }
                 }
             }
@@ -96,7 +98,7 @@ object FreshDeck {
                 .take(30)
 
             // 4. A song or two from each, unheard.
-            val heardIds = all.songs.map { it.song.videoId }.toHashSet() + TasteMemory.knownIds()
+            val heardIds = all.songs.map { it.song.videoId }.toHashSet() + TasteMemory.knownIds() + exclude
             val heardKeys = all.songs.map { key(it.song) }.toHashSet()
             val found = coroutineScope {
                 chosen.map { r ->
@@ -121,7 +123,8 @@ object FreshDeck {
             // when this year has fewer than a deck's worth. Within a year, by score.
             val thisYears = found.count { it.second == thisYear }
             val ranked = found
-                .filter { it.second == thisYear || thisYears < 15 }
+                .filter { it.first.videoId !in exclude }
+                .filter { it.second == thisYear || thisYears < 15 || round > 0 }
                 .sortedWith(compareByDescending<Triple<Song, Int, Double>> { it.second }.thenByDescending { it.third })
                 .distinctBy { key(it.first) }
                 .filter { (s, _, _) -> (perArtist.merge(TasteMemory.artistKey(s), 1, Int::plus) ?: 1) <= 2 }
@@ -163,14 +166,25 @@ class FreshDeckHolder(private val scope: kotlinx.coroutines.CoroutineScope) {
     val songs: List<Song> get() = picks.map { it.song }
     val years: Map<String, Int> get() = picks.associate { it.song.videoId to it.year }
     private var loading = false
+    private var round = 0
 
+    /**
+     * Adds another round of songs. Every song ever dealt is kept out of later
+     * rounds — by id and by title and artist — so nothing ever comes back. A
+     * round that finds nothing new tries the next one straight away.
+     */
     fun load() {
         if (loading) return
         loading = true
         scope.launch {
-            FreshDeck.build().onSuccess { more ->
+            var tries = 0
+            while (tries < 4) {
                 val have = picks.map { it.song.videoId }.toHashSet()
-                picks = picks + more.filter { it.song.videoId !in have }
+                val names = picks.map { it.song.title.lowercase() + "|" + it.song.artist.lowercase() }.toHashSet()
+                val more = FreshDeck.build(round = round++, exclude = have).getOrNull().orEmpty()
+                    .filter { it.song.videoId !in have && (it.song.title.lowercase() + "|" + it.song.artist.lowercase()) !in names }
+                if (more.isNotEmpty()) { picks = picks + more; break }
+                tries++
             }
             loading = false
         }
