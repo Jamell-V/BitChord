@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -183,17 +184,20 @@ fun FloatingBottomBar(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
     onActiveTabTap: () -> Unit = {},
+    /** Audiomix: holding the bar (with "Hold anything to edit it" on). */
+    onLongPressBar: (() -> Unit)? = null,
 ) {
+    val heldModifier = modifier.barHold(onLongPressBar)
     val style by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     val merged by com.music.bitchord.ui.Customize.navMerge.collectAsStateWithLifecycle()
     // Audiomix: a chosen Home design brings its own bar (its "joined with the player" bar is the merged one below).
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
     if (design != null && !(design.nav == 10 && merged == 1)) {
-        DesignerBottomBar(design, tabs, selectedIndex, onTabSelected, modifier, onActiveTabTap)
+        DesignerBottomBar(design, tabs, selectedIndex, onTabSelected, heldModifier, onActiveTabTap)
         return
     }
     @Suppress("NAME_SHADOWING")
-    val modifier = if (style == 17) modifier else modifier.dockTint()
+    val modifier = if (style == 17) heldModifier else heldModifier.dockTint()
     if (merged == 1) {
         MergedBottomBar(tabs, selectedIndex, onTabSelected, onActiveTabTap, modifier)
     } else if (style == 17) {
@@ -535,4 +539,13 @@ internal fun BottomBarItem(
             )
         }
     }
+}
+
+/** Audiomix: holding the nav bar calls [onHold], when "Hold anything to edit it" is on. */
+@Composable
+internal fun Modifier.barHold(onHold: (() -> Unit)?): Modifier {
+    val on by com.music.bitchord.ui.Customize.holdToEdit.collectAsState()
+    if (onHold == null || on != 1) return this
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return onHold(Unit) { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onHold() }
 }

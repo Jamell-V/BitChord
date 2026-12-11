@@ -4322,7 +4322,7 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
-                                links = libraryLinks(),
+                                links = libraryLinks(downloadedReleases),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
                             )
                         }
@@ -4787,12 +4787,17 @@ private fun BitChordApp(
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
                 // Audiomix: Radio is not in the bottom bar; the rest keep their numbers.
-                val navTabs = tabs.filterIndexed { i, _ -> i != TAB_RADIO }
-                val navSelected = when {
-                    selectedTab == TAB_RADIO -> TAB_HOME
-                    selectedTab > TAB_RADIO -> selectedTab - 1
-                    else -> selectedTab
-                }
+                // Audiomix: Home, Explore and Library in the order you dragged them into; Search stays last.
+                val navPerm = navPerm(com.music.bitchord.ui.Customize.navOrder.collectAsStateWithLifecycle().value)
+                val navTabs = navOrdered(tabs.filterIndexed { i, _ -> i != TAB_RADIO }, navPerm)
+                val navSelected = navShown(
+                    when {
+                        selectedTab == TAB_RADIO -> TAB_HOME
+                        selectedTab > TAB_RADIO -> selectedTab - 1
+                        else -> selectedTab
+                    },
+                    navPerm,
+                )
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
@@ -4872,8 +4877,9 @@ private fun BitChordApp(
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
                         tabs = navTabs,
+                        onLongPressBar = { com.music.bitchord.ui.Customize.navRearranging.value = true },
                         selectedIndex = navSelected,
-                        onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
+                        onTabSelected = { onTabSelected(navReal(it, navPerm)) },
                         scrollConnection = navBarScroll,
                         song = miniSong,
                         isPlaying = player.isPlaying,
@@ -4944,9 +4950,10 @@ private fun BitChordApp(
                     }
                     FloatingBottomBar(
                         tabs = navTabs,
+                        onLongPressBar = { com.music.bitchord.ui.Customize.navRearranging.value = true },
                         selectedIndex = navSelected,
                         hazeState = hazeState,
-                        onTabSelected = { onTabSelected(if (it >= TAB_RADIO) it + 1 else it) },
+                        onTabSelected = { onTabSelected(navReal(it, navPerm)) },
                         onActiveTabTap = onActiveTabTap,
                         modifier = Modifier.then(miniSlide.bar).graphicsLayer {
                             translationY = size.height * navAway * 1.6f
@@ -5155,6 +5162,10 @@ private fun BitChordApp(
                     withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
             }
             SongActionsMenu(
+                onOpenSettings = { cat ->
+                    songActions = null
+                    navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(cat))
+                },
                 song = song,
                 fromQueue = fromQueue,
                 signedIn = signedIn,
@@ -5717,32 +5728,7 @@ private fun BitChordApp(
         }
 
         albumPlaylistTarget?.let { target ->
-            PlaylistPickerSheet(
-                playlists = playlists,
-                loading = playlistsLoading,
-                song = target.songs.firstOrNull(),
-                headerTitle = target.title,
-                onDismiss = { albumPlaylistTarget = null },
-                onAdd = { picked ->
-                    viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
-                        showQueueNotice(
-                            when {
-                                added > 0 -> context.getString(R.string.song_added_to_playlist)
-                                alreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
-                                else -> context.getString(R.string.failed)
-                            },
-                        )
-                    }
-                },
-                onCreate = { title, privacy ->
-                    viewModel.createPlaylistWithVideoIds(
-                        title = title,
-                        privacy = privacy,
-                        videoIds = target.songs.map { it.videoId },
-                        songs = target.songs,
-                    )
-                },
-            )
+            AlbumPlaylistPicker(target, viewModel, showQueueNotice) { albumPlaylistTarget = null }
         }
 
         // ---- Add to a device playlist / new device playlist ----
@@ -5750,53 +5736,10 @@ private fun BitChordApp(
         // that is a file on this device. Nothing here waits on a network, so
         // there is no loading state and the outcome is known on the tap.
         if (offlinePlaylistTarget != null || creatingOfflinePlaylist) {
-            val target = offlinePlaylistTarget
-            val dismiss = {
+            OfflinePlaylistPicker(offlinePlaylistTarget, showQueueNotice) {
                 offlinePlaylistTarget = null
                 creatingOfflinePlaylist = false
             }
-            val choices = remember(offlinePlaylists) {
-                offlinePlaylists.map { playlist ->
-                    UserPlaylist(
-                        playlistId = playlist.id,
-                        title = playlist.title,
-                        subtitle = context.resources.getQuantityString(
-                            R.plurals.song_count_plural,
-                            playlist.songs.size,
-                            playlist.songs.size,
-                        ),
-                        thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
-                            .takeUnless { playlist.isLiked },
-                    )
-                }
-            }
-            PlaylistPickerSheet(
-                playlists = choices,
-                loading = false,
-                song = target,
-                startCreating = target == null,
-                offline = true,
-                onDismiss = dismiss,
-                onAdd = { picked ->
-                    target?.let { song ->
-                        val result = OfflinePlaylists.add(picked.mapTo(HashSet()) { it.playlistId }, listOf(song))
-                        showQueueNotice(
-                            when {
-                                result.added > 1 -> context.resources.getQuantityString(
-                                    R.plurals.added_to_playlists_notice, result.added, result.added,
-                                )
-                                result.added == 1 -> context.getString(R.string.song_added_to_playlist)
-                                result.alreadyThere > 0 -> context.getString(R.string.song_already_in_playlist)
-                                else -> context.getString(R.string.failed)
-                            },
-                        )
-                    }
-                },
-                onCreate = { title, _ ->
-                    OfflinePlaylists.create(title, listOfNotNull(target))
-                    if (target != null) showQueueNotice(context.getString(R.string.song_added_to_playlist))
-                },
-            )
         }
 
         if (showSpotifyImportDialog) {
@@ -6220,6 +6163,7 @@ private fun BitChordApp(
             }
         }
 
+        NavRearrange(tabs.filterIndexed { i, _ -> i != TAB_RADIO }.map { it.label })
         GlobalMarkBar(detail, viewModel, { songs, i -> playFrom(songs, i, QueueSource("Marked songs", PlaybackSourceType.BROWSE)) }, { albumPlaylistTarget = it }, startReorder) { songActions = it }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
@@ -7198,4 +7142,123 @@ private fun GlobalMarkBar(
             modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
         )
     }
+}
+
+/** Audiomix: the six orders Home, Explore and Library can be put in. */
+private val NAV_PERMS = listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))
+private fun navPerm(v: Int): List<Int> = NAV_PERMS.getOrElse(v) { NAV_PERMS[0] }
+private fun <T> navOrdered(base: List<T>, perm: List<Int>): List<T> =
+    if (base.size < 3) base else perm.map { base[it] } + base.drop(3)
+private fun navShown(base: Int, perm: List<Int>): Int = if (base >= 3) base else perm.indexOf(base).coerceAtLeast(0)
+private fun navReal(shown: Int, perm: List<Int>): Int {
+    val base = if (shown >= 3) shown else perm.getOrElse(shown) { shown }
+    return if (base >= TAB_RADIO) base + 1 else base
+}
+
+/** Audiomix: the list for dragging the nav bar's tabs into a new order, opened by holding the bar. */
+@Composable
+private fun NavRearrange(labels: List<String>) {
+    val open by com.music.bitchord.ui.Customize.navRearranging.collectAsStateWithLifecycle()
+    if (!open || labels.size < 3) return
+    val perm = navPerm(com.music.bitchord.ui.Customize.navOrder.collectAsStateWithLifecycle().value)
+    val shown = perm.map { labels[it] }
+    com.music.bitchord.ui.components.RearrangeDialog(
+        title = "Rearrange tabs",
+        items = shown,
+        onDismiss = { com.music.bitchord.ui.Customize.navRearranging.value = false },
+        onDone = { picked ->
+            val order = picked.map { labels.indexOf(it) }
+            val code = NAV_PERMS.indexOf(order)
+            if (code >= 0) com.music.bitchord.ui.CustomizeStore.set("nav_order", code)
+            com.music.bitchord.ui.Customize.navRearranging.value = false
+        },
+    )
+}
+
+/** Adding a whole album's or a marked set's songs to playlists. Kept out of [BitChordApp] for size. */
+@Composable
+private fun AlbumPlaylistPicker(
+    target: BrowseTarget,
+    viewModel: MainViewModel,
+    showQueueNotice: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
+    PlaylistPickerSheet(
+        playlists = playlists,
+        loading = playlistsLoading,
+        song = target.songs.firstOrNull(),
+        headerTitle = target.title,
+        onDismiss = onDismiss,
+        onAdd = { picked ->
+            viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
+                showQueueNotice(
+                    when {
+                        added > 0 -> context.getString(R.string.song_added_to_playlist)
+                        alreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
+                        else -> context.getString(R.string.failed)
+                    },
+                )
+            }
+        },
+        onCreate = { title, privacy ->
+            viewModel.createPlaylistWithVideoIds(
+                title = title,
+                privacy = privacy,
+                videoIds = target.songs.map { it.videoId },
+                songs = target.songs,
+            )
+        },
+    )
+}
+
+/** Adding a song on this phone to the phone's own playlists. Kept out of [BitChordApp] for size. */
+@Composable
+private fun OfflinePlaylistPicker(target: Song?, showQueueNotice: (String) -> Unit, dismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
+    val choices = remember(offlinePlaylists) {
+        offlinePlaylists.map { playlist ->
+            UserPlaylist(
+                playlistId = playlist.id,
+                title = playlist.title,
+                subtitle = context.resources.getQuantityString(
+                    R.plurals.song_count_plural,
+                    playlist.songs.size,
+                    playlist.songs.size,
+                ),
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                    .takeUnless { playlist.isLiked },
+            )
+        }
+    }
+    PlaylistPickerSheet(
+        playlists = choices,
+        loading = false,
+        song = target,
+        startCreating = target == null,
+        offline = true,
+        onDismiss = dismiss,
+        onAdd = { picked ->
+            target?.let { song ->
+                val result = OfflinePlaylists.add(picked.mapTo(HashSet()) { it.playlistId }, listOf(song))
+                showQueueNotice(
+                    when {
+                        result.added > 1 -> context.resources.getQuantityString(
+                            R.plurals.added_to_playlists_notice, result.added, result.added,
+                        )
+                        result.added == 1 -> context.getString(R.string.song_added_to_playlist)
+                        result.alreadyThere > 0 -> context.getString(R.string.song_already_in_playlist)
+                        else -> context.getString(R.string.failed)
+                    },
+                )
+            }
+        },
+        onCreate = { title, _ ->
+            OfflinePlaylists.create(title, listOfNotNull(target))
+            if (target != null) showQueueNotice(context.getString(R.string.song_added_to_playlist))
+        },
+    )
 }

@@ -366,7 +366,8 @@ private val GenreColours = listOf(
 @Composable
 private fun GenresCard(data: YearInMusic, k: Float) {
     val accent = accentFor(data.topArtistCover)
-    StatShell("Top genres", accent, null, k) {
+    // Audiomix: until real genres are known these are artists, so the card says so.
+    StatShell(if (data.genresFromArtists) "Top artists" else "Top genres", accent, null, k) {
         val g = data.genreList
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Canvas(Modifier.fillMaxWidth().height((20f * k).dp)) {
@@ -406,7 +407,7 @@ private fun GenresCard(data: YearInMusic, k: Float) {
                 }
             }
             FitText(
-                if (data.genresFromArtists) "Genres are still being looked up \u00B7 showing your top artists"
+                if (data.genresFromArtists) "Genres show here once they\u2019re found"
                 else "${g.firstOrNull()?.first ?: ""} \u00B7 ${mins(data.topGenreMinutes)} \u00B7 ${data.topGenrePlays} Plays",
                 (16f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth(),
             )

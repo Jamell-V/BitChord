@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
@@ -222,6 +223,19 @@ fun HomeScreen(
     // Audiomix: sections you've hidden or moved by holding their title.
     val homeHidden by com.music.bitchord.ui.HomeEdits.hidden.collectAsState()
     val homeOrder by com.music.bitchord.ui.HomeEdits.order.collectAsState()
+    val rearranging by com.music.bitchord.ui.HomeEdits.rearranging.collectAsState()
+    if (rearranging) {
+        val titles = (state as? UiState.Success)?.data.orEmpty().map { it.title }
+            .filter { it.isNotBlank() && it.trim().lowercase() !in homeHidden }
+            .distinct()
+            .sortedByDescending { homeOrder[it.trim().lowercase()] ?: 0 }
+        com.music.bitchord.ui.components.RearrangeDialog(
+            title = "Rearrange Home",
+            items = titles,
+            onDismiss = { com.music.bitchord.ui.HomeEdits.rearranging.value = false },
+            onDone = { com.music.bitchord.ui.HomeEdits.setOrder(it); com.music.bitchord.ui.HomeEdits.rearranging.value = false },
+        )
+    }
     androidx.compose.runtime.SideEffect {
         com.music.bitchord.ui.StatActions.play = onPlaySongs
         com.music.bitchord.ui.StatActions.openArtist = onOpenArtist
@@ -491,6 +505,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                     com.music.bitchord.ui.components.HoldAction("Hide this section", icon = androidx.compose.material.icons.Icons.Rounded.VisibilityOff) { com.music.bitchord.ui.HomeEdits.hide(shelf.title) },
                     com.music.bitchord.ui.components.HoldAction("Move to the top", icon = androidx.compose.material.icons.Icons.Rounded.VerticalAlignTop) { com.music.bitchord.ui.HomeEdits.toTop(shelf.title) },
                     com.music.bitchord.ui.components.HoldAction("Move to the bottom", icon = androidx.compose.material.icons.Icons.Rounded.VerticalAlignBottom) { com.music.bitchord.ui.HomeEdits.toBottom(shelf.title) },
+                    com.music.bitchord.ui.components.HoldAction("Rearrange sections…", icon = androidx.compose.material.icons.Icons.Rounded.SwapVert) { com.music.bitchord.ui.HomeEdits.rearranging.value = true },
                 ) + if (com.music.bitchord.ui.HomeEdits.hidden.value.isNotEmpty()) {
                     listOf(com.music.bitchord.ui.components.HoldAction("Show hidden sections (${com.music.bitchord.ui.HomeEdits.hidden.value.size})", icon = androidx.compose.material.icons.Icons.Rounded.Visibility) { com.music.bitchord.ui.HomeEdits.showAll() })
                 } else emptyList()
@@ -1251,12 +1266,32 @@ internal fun ShelfCard(
                         .thumbnailBorder(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
-                    AsyncImage(
-                        model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    if (item.thumbnailUrl.isNullOrBlank()) {
+                        // Audiomix: a playlist with no cover gets a soft tile and a big mark of its own.
+                        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.22f)),
+                                ),
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                com.music.bitchord.ui.AudiomixGlyphs.glyph("playlist", 1.9f),
+                                null,
+                                tint = tint.copy(alpha = 0.85f),
+                                modifier = Modifier.fillMaxSize(0.42f),
+                            )
+                        }
+                    } else {
+                        AsyncImage(
+                            model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
                 }
             }

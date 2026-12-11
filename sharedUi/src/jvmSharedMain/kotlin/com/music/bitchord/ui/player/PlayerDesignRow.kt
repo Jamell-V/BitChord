@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.components.onHold
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,20 +65,26 @@ internal fun DesignActionRow(
     val videoInk = if (videoAvailable) ink else ink.copy(alpha = 0.3f)
     when (d.capsule) {
         // Soft chips: icon and word in each chip, the first one filled with the design's colour.
-        1 -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Chip(BitChordIcons.ChatQuote, "Lyrics", onAccent, accent, onToggleLyrics)
-            Chip(BitChordIcons.VideoCamera, "Video", videoInk, ink.copy(alpha = 0.08f), onOpenVideo)
-            Chip(BitChordIcons.QueuePlay, "Up next", ink, ink.copy(alpha = 0.08f), onToggleQueue, Haptic.Expand)
+        1 -> Row(Modifier.playerRowHold(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            playerRowOrder().forEachIndexed { i, k ->
+                val fill = if (i == 0) accent else ink.copy(alpha = 0.08f)
+                val tint = if (i == 0) onAccent else if (k == 1) videoInk else ink
+                when (k) {
+                    0 -> Chip(BitChordIcons.ChatQuote, "Lyrics", tint, fill, onToggleLyrics)
+                    1 -> Chip(BitChordIcons.VideoCamera, "Video", tint, fill, onOpenVideo)
+                    else -> Chip(BitChordIcons.QueuePlay, "Up next", tint, fill, onToggleQueue, Haptic.Expand)
+                }
+            }
         }
         // Labelled tabs: four icons with their names under them, the first in the design's colour.
-        2 -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        2 -> Row(Modifier.fillMaxWidth().playerRowHold(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Tab(BitChordIcons.ChatQuote, "Lyrics", accent, onToggleLyrics)
             Tab(BitChordIcons.VideoCamera, "Video", videoInk.copy(alpha = videoInk.alpha * 0.7f), onOpenVideo)
             Tab(BitChordIcons.QueuePlay, "Queue", ink.copy(alpha = 0.7f), onToggleQueue, Haptic.Expand)
             Tab(BitChordIcons.AirPlay, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
         }
         // Bare icons: five plain glyphs across the bottom.
-        3 -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        3 -> Row(Modifier.fillMaxWidth().playerRowHold(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             Bare(BitChordIcons.ChatQuote, "Lyrics", ink.copy(alpha = if (lyricsOpen) 1f else 0.7f), onToggleLyrics)
             Bare(BitChordIcons.Shuffle, "Shuffle", if (shuffleEnabled) accent else ink.copy(alpha = 0.7f), onToggleShuffle)
             Bare(BitChordIcons.AirPlay, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
@@ -82,10 +92,14 @@ internal fun DesignActionRow(
             Bare(BitChordIcons.QueuePlay, "Up next", ink.copy(alpha = 0.7f), onToggleQueue, Haptic.Expand)
         }
         // Floating circles: each glyph in its own soft round button.
-        4 -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Circle(BitChordIcons.ChatQuote, "Lyrics", ink, onToggleLyrics)
-            Circle(BitChordIcons.VideoCamera, "Video", videoInk, onOpenVideo)
-            Circle(BitChordIcons.QueuePlay, "Up next", ink, onToggleQueue, Haptic.Expand)
+        4 -> Row(Modifier.playerRowHold(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            playerRowOrder().forEach { k ->
+                when (k) {
+                    0 -> Circle(BitChordIcons.ChatQuote, "Lyrics", ink, onToggleLyrics)
+                    1 -> Circle(BitChordIcons.VideoCamera, "Video", videoInk, onOpenVideo)
+                    else -> Circle(BitChordIcons.QueuePlay, "Up next", ink, onToggleQueue, Haptic.Expand)
+                }
+            }
         }
         // Two-button row: one wide pill split in two, lyrics and up next.
         5 -> Row(
@@ -100,10 +114,16 @@ internal fun DesignActionRow(
         // title, the queue from a swipe up.
         6 -> Spacer(Modifier.height(40.dp))
         // Underline tabs: three words, the first underlined in the design's colour.
-        7 -> Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
-            Word("Lyrics", ink, accent, onToggleLyrics)
-            Word("Up next", ink.copy(alpha = 0.5f), null, onToggleQueue, Haptic.Expand)
-            Word("Video", if (videoAvailable) ink.copy(alpha = 0.5f) else ink.copy(alpha = 0.25f), null, onOpenVideo)
+        7 -> Row(Modifier.playerRowHold(), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+            playerRowOrder().forEachIndexed { i, k ->
+                val c = if (i == 0) ink else if (k == 1 && !videoAvailable) ink.copy(alpha = 0.25f) else ink.copy(alpha = 0.5f)
+                val line = if (i == 0) accent else null
+                when (k) {
+                    0 -> Word("Lyrics", c, line, onToggleLyrics)
+                    1 -> Word("Video", c, line, onOpenVideo)
+                    else -> Word("Up next", c, line, onToggleQueue, Haptic.Expand)
+                }
+            }
         }
         else -> return false
     }
@@ -169,4 +189,37 @@ private fun Word(label: String, ink: Color, underline: Color?, onClick: () -> Un
         Text(label, color = ink, fontSize = 15.sp, fontWeight = if (underline != null) FontWeight.SemiBold else FontWeight.Medium)
         Box(Modifier.padding(top = 4.dp).width(28.dp).height(2.dp).background(underline ?: Color.Transparent, CircleShape))
     }
+}
+
+private val ROW_PERMS = listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))
+private val ROW_NAMES = listOf("Lyrics", "Video", "Up next")
+
+/** Audiomix: lyrics (0), video (1) and up next (2) in the order you dragged them into. */
+@Composable
+internal fun playerRowOrder(): List<Int> {
+    val v by com.music.bitchord.ui.Customize.playerRowOrder.collectAsState()
+    return ROW_PERMS.getOrElse(v) { ROW_PERMS[0] }
+}
+
+/** Holding the player's bottom row opens "Rearrange buttons". */
+@Composable
+internal fun Modifier.playerRowHold(): Modifier {
+    val on by com.music.bitchord.ui.Customize.holdToEdit.collectAsState()
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (open) {
+        val now = playerRowOrder()
+        com.music.bitchord.ui.components.RearrangeDialog(
+            title = "Rearrange buttons",
+            items = now.map { ROW_NAMES[it] },
+            onDismiss = { open = false },
+            onDone = { picked ->
+                val code = ROW_PERMS.indexOf(picked.map { ROW_NAMES.indexOf(it) })
+                if (code >= 0) com.music.bitchord.ui.CustomizeStore.set("player_row_order", code)
+                open = false
+            },
+        )
+    }
+    if (on != 1) return this
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return onHold(Unit) { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); open = true }
 }

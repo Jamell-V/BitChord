@@ -1,5 +1,3 @@
-# Checks that holding things works, on a signed-out virtual phone. Each line ends with a picture.
-# 1 a Home design: hold a song in it
-design:12; wait 10; shot; hold 30 60
-# 2 hold a picks song, then tap another -> the bar says "2 songs marked"
-home; wait 30; shot; hold 22 87; shot; tap 70 87
+# Hold the nav bar -> "Rearrange tabs"; hold a Home section title -> menu with "Rearrange sections…"
+home; wait 15; hold 30 94
+home; wait 15; holdtext picks

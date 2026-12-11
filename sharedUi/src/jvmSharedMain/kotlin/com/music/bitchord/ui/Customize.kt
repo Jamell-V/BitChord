@@ -205,6 +205,12 @@ object Customize {
     val playerHandle = MutableStateFlow(0)
     /** Hold something to edit it — mark songs, change pictures: 1 on. */
     val holdToEdit = MutableStateFlow(1)
+    /** The order of Home, Explore and Library on the nav bar: one of six (0 as they come). */
+    val navOrder = MutableStateFlow(0)
+    /** The order of lyrics, video and up next on the player: one of six. */
+    val playerRowOrder = MutableStateFlow(0)
+    /** True while the "Rearrange tabs" list is open. */
+    val navRearranging = MutableStateFlow(false)
     /** The audio quality words under the progress bar ("Upgrading quality", "Lossless"): 1 shown. */
     val showQualityBadge = MutableStateFlow(0)
     /** A grey veil that quietens every colour: 0 off, 1 light, 2 deeper. */
@@ -245,6 +251,8 @@ object Customize {
         "screen_grain" to screenGrain,
         "player_handle" to playerHandle,
         "hold_to_edit" to holdToEdit,
+        "nav_order" to navOrder,
+        "player_row_order" to playerRowOrder,
         "quality_badge" to showQualityBadge,
         "screen_grey" to screenGrey,
         "backdrop" to backdrop,
@@ -462,6 +470,13 @@ object HomeEdits {
         order.value = order.value + (title.trim().lowercase() to bottom); persist()
     }
     fun weight(title: String): Int = order.value[title.trim().lowercase()] ?: 0
+    /** True while the "Rearrange sections" list is open. */
+    val rearranging = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** Saves [titles] as Home's order, first on top. */
+    fun setOrder(titles: List<String>) {
+        order.value = order.value + titles.mapIndexed { i, t -> t.trim().lowercase() to (titles.size - i) * 10 }
+        persist()
+    }
 }
 
 /** What the Home card pages can do: play songs and open an artist, set by the app. */

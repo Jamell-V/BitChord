@@ -901,6 +901,7 @@ internal fun PlayerActionRow(
     if (!queueOpen && !showPartyButton && !inParty) {
         Row(
             Modifier
+                .playerRowHold()
                 .width(190.dp)
                 .clip(capShape)
                 .background(capFill)
@@ -909,27 +910,31 @@ internal fun PlayerActionRow(
             horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BottomGlyph(
-                icon = BitChordIcons.ChatQuote,
-                contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
-                onClick = onToggleLyrics,
-                highlighted = lyricsOpen,
-                vibrant = true,
-            )
-            BottomGlyph(
-                icon = BitChordIcons.VideoCamera,
-                contentDescription = stringResource(Res.string.more),
-                onClick = onOpenMenu,
-                vibrant = true,
-                faded = !videoAvailable,
-            )
-            BottomGlyph(
-                icon = BitChordIcons.QueuePlay,
-                contentDescription = stringResource(Res.string.up_next),
-                onClick = onToggleQueue,
-                haptic = Haptic.Expand,
-                vibrant = true,
-            )
+            playerRowOrder().forEach { key ->
+                when (key) {
+                    0 -> BottomGlyph(
+                        icon = BitChordIcons.ChatQuote,
+                        contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+                        onClick = onToggleLyrics,
+                        highlighted = lyricsOpen,
+                        vibrant = true,
+                    )
+                    1 -> BottomGlyph(
+                        icon = BitChordIcons.VideoCamera,
+                        contentDescription = stringResource(Res.string.more),
+                        onClick = onOpenMenu,
+                        vibrant = true,
+                        faded = !videoAvailable,
+                    )
+                    else -> BottomGlyph(
+                        icon = BitChordIcons.QueuePlay,
+                        contentDescription = stringResource(Res.string.up_next),
+                        onClick = onToggleQueue,
+                        haptic = Haptic.Expand,
+                        vibrant = true,
+                    )
+                }
+            }
         }
         return
     }

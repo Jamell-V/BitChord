@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,7 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
  * libraries it can reach.
  */
 @Composable
-fun libraryLinks(): List<LibraryLink> {
+fun libraryLinks(downloadedReleases: List<SavedCollection> = emptyList()): List<LibraryLink> {
     val webdavConfigured by AppSettings.webdavUrl.collectAsStateWithLifecycle()
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
@@ -64,6 +65,13 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.audio_files_on_device),
             "local:all",
         ),
+        // Audiomix: your downloaded Liked songs sit with the folders, with their own mark.
+        downloadedReleases.firstOrNull { it.isLikedSongs() }?.let { liked ->
+            LibraryLink(
+                item = ShelfItem(liked.title, "Your liked songs, on this phone", null, null, Downloads.pageIdFor(liked.id)),
+                icon = com.music.bitchord.ui.DesignIcons.forBrowseId("LM", 0) ?: Icons.Rounded.Favorite,
+            )
+        },
         // Opt-in from Settings → Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [com.music.bitchord.playback.AudioCache.cachedSongs].
         link(
@@ -101,7 +109,7 @@ fun libraryLinks(): List<LibraryLink> {
 @Composable
 fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfItem> {
     val downloadedPlaylist = stringResource(R.string.downloaded_playlist)
-    return downloadedReleases.map { release ->
+    return downloadedReleases.filterNot { it.isLikedSongs() }.map { release ->
         ShelfItem(
             title = release.title,
             // The credit the release was downloaded with, because this is also
@@ -164,3 +172,8 @@ fun LibraryReplayEntry(
         )
     }
 }
+
+/** Audiomix: the downloaded copy of your Liked songs, which lives with the folders rather than on the shelf. */
+private fun SavedCollection.isLikedSongs(): Boolean =
+    id.removePrefix("VL") == "LM" || id.endsWith(":LM") || id.endsWith(":VLLM") ||
+        title.equals("Liked songs", ignoreCase = true) || title.equals("Liked music", ignoreCase = true)

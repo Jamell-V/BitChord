@@ -323,7 +323,7 @@ fun IosMenuQuickActions(content: @Composable RowScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .then(if (grouped != null) Modifier.padding(horizontal = GROUP_INSET).background(grouped.card) else Modifier)
-            .height(66.dp)
+            .height(58.dp)
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
@@ -358,9 +358,9 @@ fun RowScope.IosMenuQuickAction(
             imageVector = icon,
             contentDescription = null,
             tint = tint ?: color,
-            modifier = Modifier.size(23.dp),
+            modifier = Modifier.size(21.dp),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = label,
             color = color,
@@ -431,40 +431,36 @@ fun IosMenuRow(
                     Modifier
                 },
             )
-            .heightIn(min = 44.dp)
-            .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+            .heightIn(min = 40.dp)
+            .padding(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val chip = MaterialTheme.colorScheme.primary
         // Audiomix: the icon tile takes the design's shape.
         val tileDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
         val tileShape = when (tileDesign?.icons?.rem(4)) { 1 -> androidx.compose.foundation.shape.CircleShape; 3 -> RoundedCornerShape(8.dp); 2 -> RoundedCornerShape(16.dp); else -> RoundedCornerShape(11.dp) }
-        Box(
-            Modifier
-                .size(34.dp)
-                .clip(tileShape)
-                .background(if (icon != null) chip.copy(alpha = 0.14f * alpha) else Color.Transparent),
-            contentAlignment = Alignment.Center,
-        ) {
+        // Audiomix: a plain line icon in the label's colour — no tile behind it.
+        @Suppress("UNUSED_VARIABLE") val unusedShape = tileShape
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = (iconTint ?: chip).let { it.copy(alpha = it.alpha * alpha) },
+                    tint = (iconTint ?: foreground.copy(alpha = 0.8f)).let { it.copy(alpha = it.alpha * alpha) },
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = label,
                 color = foreground.copy(alpha = foreground.alpha * alpha),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 21.sp,
-                    letterSpacing = (-0.2).sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    letterSpacing = (-0.1).sp,
+                    fontWeight = FontWeight.Medium,
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -104,8 +105,26 @@ internal object AmxIcons {
     val Chevron = outline("chevron", "M9.5,6l6,6l-6,6")
 }
 
-/** Every page, in the order the main page lists them. */
-internal val SETTINGS_PAGES: List<SettingsPageInfo> by lazy {
+/** Audiomix: the order you dragged the Settings pages into (their names), empty for as they come. */
+internal object SettingsOrder {
+    val names = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+    val rearranging = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun load(text: String?) { names.value = text.orEmpty().split(',').filter { it.isNotBlank() } }
+    fun save(order: List<String>) {
+        names.value = order
+        com.music.bitchord.ui.CustomizeStore.saveText?.invoke("settings_order", order.joinToString(","))
+    }
+}
+
+/** Every page, in the order the main page lists them — yours if you've rearranged them. */
+internal val SETTINGS_PAGES: List<SettingsPageInfo>
+    get() {
+        val order = SettingsOrder.names.value
+        if (order.isEmpty()) return SETTINGS_PAGES_BASE
+        return SETTINGS_PAGES_BASE.sortedBy { p -> order.indexOf(p.category.name).let { if (it < 0) Int.MAX_VALUE else it } }
+    }
+
+private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
         SettingsPageInfo(SettingsCategory.LOOKS, "Player and home designs, saved looks, grain", Color(0xFFC48A92), AmxIcons.Look),
         SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, glass, font, text size", Color(0xFFCF8793), AmxIcons.Look),
@@ -314,10 +333,34 @@ private fun StyleThumb(kind: Int, on: Boolean) {
 /** The main page's list of pages, drawn in the chosen look. */
 @Composable
 internal fun SettingsMainList(style: Int, onOpen: (SettingsCategory) -> Unit) {
-    when (style) {
-        SETTINGS_STYLE_STEPS -> StepsList(onOpen)
-        SETTINGS_STYLE_MAGAZINE -> MagazineList(onOpen)
-        else -> GlassList(onOpen)
+    // Read so a new order redraws the list.
+    @Suppress("UNUSED_VARIABLE") val order = SettingsOrder.names.collectAsStateWithLifecycle().value
+    val rearranging by SettingsOrder.rearranging.collectAsStateWithLifecycle()
+    com.music.bitchord.ui.components.HoldMenu(
+        title = "Settings",
+        actions = {
+            listOf(com.music.bitchord.ui.components.HoldAction("Rearrange settings…", icon = androidx.compose.material.icons.Icons.Rounded.SwapVert) { SettingsOrder.rearranging.value = true })
+        },
+    ) {
+        Column {
+            when (style) {
+                SETTINGS_STYLE_STEPS -> StepsList(onOpen)
+                SETTINGS_STYLE_MAGAZINE -> MagazineList(onOpen)
+                else -> GlassList(onOpen)
+            }
+        }
+    }
+    if (rearranging) {
+        val pages = SETTINGS_PAGES
+        com.music.bitchord.ui.components.RearrangeDialog(
+            title = "Rearrange Settings",
+            items = pages.map { it.category.label },
+            onDismiss = { SettingsOrder.rearranging.value = false },
+            onDone = { labels ->
+                SettingsOrder.save(labels.mapNotNull { l -> pages.firstOrNull { it.category.label == l }?.category?.name })
+                SettingsOrder.rearranging.value = false
+            },
+        )
     }
 }
 

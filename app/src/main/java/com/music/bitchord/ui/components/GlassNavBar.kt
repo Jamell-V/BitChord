@@ -116,7 +116,11 @@ fun GlassNavBar(
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
+    /** Audiomix: holding the bar (with "Hold anything to edit it" on). */
+    onLongPressBar: (() -> Unit)? = null,
 ) {
+    @Suppress("NAME_SHADOWING")
+    val modifier = modifier.barHold(onLongPressBar)
     // Held for the same reason [tabs] is. The glass factory below closes over
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
     // lambda, which the tab bar sees as a changed argument and recomposes on.

@@ -189,7 +189,8 @@ object BitChordIcons {
     }
 
     /** The soft pill bar's own four icons, drawn as outlines. */
-    val NavHome: ImageVector by lazy {
+    val NavHome: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("home")
+    @Suppress("unused") private val oldNavHome: ImageVector by lazy {
         navIcon("bc_nav_home") {
             moveTo(3.4f, 11.2f)
             lineTo(11.2f, 4.2f)
@@ -209,14 +210,16 @@ object BitChordIcons {
         }
     }
 
-    val NavExplore: ImageVector by lazy {
+    val NavExplore: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("explore")
+    @Suppress("unused") private val oldNavExplore: ImageVector by lazy {
         navIcon("bc_nav_explore") {
             ring(7.3f, 7.3f, 3.5f); ring(16.7f, 7.3f, 3.5f)
             ring(7.3f, 16.7f, 3.5f); ring(16.7f, 16.7f, 3.5f)
         }
     }
 
-    val NavLibrary: ImageVector by lazy {
+    val NavLibrary: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("library")
+    @Suppress("unused") private val oldNavLibrary: ImageVector by lazy {
         navIcon("bc_nav_library") {
             moveTo(7.5f, 3.6f); lineTo(16.5f, 3.6f)
             moveTo(5.4f, 7.1f); lineTo(18.6f, 7.1f)
@@ -233,7 +236,8 @@ object BitChordIcons {
         }
     }
 
-    val NavSearch: ImageVector by lazy {
+    val NavSearch: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("search")
+    @Suppress("unused") private val oldNavSearch: ImageVector by lazy {
         navIcon("bc_nav_search") {
             ring(10.6f, 10.6f, 6.9f)
             moveTo(15.8f, 15.8f); lineTo(20.4f, 20.4f)
@@ -277,7 +281,8 @@ object BitChordIcons {
      * door notch is drawn oversized for the same reason, since the pen closes
      * in on it from both jambs.
      */
-    val Home: ImageVector by lazy {
+    val Home: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("home")
+    @Suppress("unused") private val oldHome: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_home",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -322,7 +327,8 @@ object BitChordIcons {
      * it, and the advance is centred. So they keep the font's own optical
      * size and weight against one another at any icon size.
      */
-    val TabExplore: ImageVector by lazy {
+    val TabExplore: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("explore")
+    @Suppress("unused") private val oldTabExplore: ImageVector by lazy {
         fontGlyph(
             "bc_tab_explore",
             "M99.5 230.24Q58.5 230.24 58.5 188.24V93.24Q58.5 51.24 99.5 51.24H197.5Q238.5 51.24 238.5 93.24V188.24Q238.5 230.24 197.5 230.24Z" +
@@ -336,7 +342,8 @@ object BitChordIcons {
      * Two units lower than the font sets it: the back card's top edge rises
      * just past the em box, and the viewport would clip it flat.
      */
-    val TabLibrary: ImageVector by lazy {
+    val TabLibrary: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("library")
+    @Suppress("unused") private val oldTabLibrary: ImageVector by lazy {
         fontGlyph(
             "bc_tab_library",
             "M154 27.24Q156 0.24 185 0.24H322Q352 0.24 353 27.24Z" +
@@ -345,7 +352,8 @@ object BitChordIcons {
         )
     }
 
-    val TabSearch: ImageVector by lazy {
+    val TabSearch: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("search")
+    @Suppress("unused") private val oldTabSearch: ImageVector by lazy {
         fontGlyph(
             "bc_tab_search",
             "M219 374.24Q151 374.24 102.5 325.74Q54 277.24 54 209.24Q54 141.24 102.5 92.74Q151 44.24 219 44.24Q287 44.24 335.5 92.74Q384 141.24 384 209.24Q384 264.24 350 309.24L451 410.24Q458 417.24 458 427.24Q458 438.24 451 445.24Q444 452.24 434 452.24Q423 452.24 416 445.24L315 343.24Q271 374.24 219 374.24Z" +
@@ -353,7 +361,8 @@ object BitChordIcons {
         )
     }
 
-    val TabRadio: ImageVector by lazy {
+    val TabRadio: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("radio")
+    @Suppress("unused") private val oldTabRadio: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_tab_radio",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -380,7 +389,8 @@ object BitChordIcons {
             viewportWidth = 512f, viewportHeight = 512f,
         ).addPath(pathData = addPathNodes(pathData), fill = stroke).build()
 
-    val Search: ImageVector by lazy {
+    val Search: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("search")
+    @Suppress("unused") private val oldSearch: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_search",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -403,7 +413,8 @@ object BitChordIcons {
         }.build()
     }
 
-    val Explore: ImageVector by lazy {
+    val Explore: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("explore")
+    @Suppress("unused") private val oldExplore: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_explore",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -429,7 +440,8 @@ object BitChordIcons {
         }.build()
     }
 
-    val Shuffle: ImageVector by lazy {
+    val Shuffle: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("shuffle")
+    @Suppress("unused") private val oldShuffle: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_shuffle",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -452,7 +464,8 @@ object BitChordIcons {
         }.build()
     }
 
-    val Repeat: ImageVector by lazy { repeatLoop("bc_repeat") }
+    val Repeat: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("repeat")
+    @Suppress("unused") private val oldRepeat: ImageVector by lazy { repeatLoop("bc_repeat") }
 
     /**
      * Two straight runs joined by semicircles, with the arrow heads lying flat
@@ -484,7 +497,8 @@ object BitChordIcons {
         }.build()
 
     /** AutoPlay's lemniscate. */
-    val Infinity: ImageVector by lazy {
+    val Infinity: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("infinity")
+    @Suppress("unused") private val oldInfinity: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_infinity",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -508,7 +522,8 @@ object BitChordIcons {
     }
 
     /** Beamed pair of notes, for instrumental stretches in the lyrics. */
-    val MusicNote: ImageVector by lazy {
+    val MusicNote: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("note")
+    @Suppress("unused") private val oldMusicNote: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_music_note",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -543,7 +558,8 @@ object BitChordIcons {
      * instrumental section. Apart from [MusicNote], which stays the artwork
      * placeholder elsewhere.
      */
-    val Instrumental: ImageVector by lazy {
+    val Instrumental: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("note")
+    @Suppress("unused") private val oldInstrumental: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_instrumental",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -593,7 +609,8 @@ object BitChordIcons {
     }
 
     /** Plain chevron — a disclosure hint, not a directional arrow. */
-    val ChevronRight: ImageVector by lazy {
+    val ChevronRight: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("chevronright")
+    @Suppress("unused") private val oldChevronRight: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_chevron_right",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -619,9 +636,11 @@ object BitChordIcons {
      * white on artwork, where a colour change alone is the one signal the
      * backdrop can swallow. A shape change survives any album cover.
      */
-    val Heart: ImageVector by lazy { heart("bc_heart", filled = false) }
+    val Heart: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("heart")
+    @Suppress("unused") private val oldHeart: ImageVector by lazy { heart("bc_heart", filled = false) }
 
-    val HeartFilled: ImageVector by lazy { heart("bc_heart_filled", filled = true) }
+    val HeartFilled: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("heart", filled = true)
+    @Suppress("unused") private val oldHeartFilled: ImageVector by lazy { heart("bc_heart_filled", filled = true) }
 
     private fun heart(name: String, filled: Boolean): ImageVector =
         ImageVector.Builder(
@@ -651,9 +670,11 @@ object BitChordIcons {
      * are softened by the round stroke join rather than cut to a point.
      * Filled when set, for the reason [Heart] gives.
      */
-    val Star: ImageVector by lazy { star("bc_star", filled = false) }
+    val Star: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("star")
+    @Suppress("unused") private val oldStar: ImageVector by lazy { star("bc_star", filled = false) }
 
-    val StarFilled: ImageVector by lazy { star("bc_star_filled", filled = true) }
+    val StarFilled: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("star", filled = true)
+    @Suppress("unused") private val oldStarFilled: ImageVector by lazy { star("bc_star_filled", filled = true) }
 
     private fun star(name: String, filled: Boolean): ImageVector =
         ImageVector.Builder(
@@ -685,7 +706,8 @@ object BitChordIcons {
         }.build()
 
     /** Adding something — a new playlist, on the library shelf. */
-    val Plus: ImageVector by lazy {
+    val Plus: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("plus")
+    @Suppress("unused") private val oldPlus: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_plus",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -708,7 +730,8 @@ object BitChordIcons {
      * one for the other in place, so the two are drawn on the same 14-unit span
      * and at the same weight; a tick sized to its own bounding box would jump.
      */
-    val Check: ImageVector by lazy {
+    val Check: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("check")
+    @Suppress("unused") private val oldCheck: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_check",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -726,7 +749,8 @@ object BitChordIcons {
     }
 
     /** Arrow pointing down into a tray — offline download. */
-    val Download: ImageVector by lazy {
+    val Download: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("download")
+    @Suppress("unused") private val oldDownload: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_download",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -757,7 +781,8 @@ object BitChordIcons {
      * round join is then the pivot, which is what stops the middle reading as a
      * pair of lines that happen to cross.
      */
-    val Clock: ImageVector by lazy {
+    val Clock: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("clock")
+    @Suppress("unused") private val oldClock: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_clock",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -785,7 +810,8 @@ object BitChordIcons {
      * A teardrop reads as "location" the moment it's this small — the two
      * disjoint strokes here are what keep it read as "pinned" instead.
      */
-    val Pin: ImageVector by lazy {
+    val Pin: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("pin")
+    @Suppress("unused") private val oldPin: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_pin",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -809,7 +835,8 @@ object BitChordIcons {
     }
 
     /** Speed gauge used by high-performance display settings. */
-    val Performance: ImageVector by lazy {
+    val Performance: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("speed")
+    @Suppress("unused") private val oldPerformance: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_performance",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -838,7 +865,8 @@ object BitChordIcons {
     }
 
     /** Four frame-time bars, used by refresh-rate selection. */
-    val FrameRate: ImageVector by lazy {
+    val FrameRate: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("framerate")
+    @Suppress("unused") private val oldFrameRate: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_frame_rate",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -857,7 +885,8 @@ object BitChordIcons {
         }.build()
     }
 
-    val Library: ImageVector by lazy {
+    val Library: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("library")
+    @Suppress("unused") private val oldLibrary: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_library",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -879,7 +908,8 @@ object BitChordIcons {
     }
 
     /** 2x2 grid icon (4 rounded squares) for switching layout to grid view. */
-    val GridView: ImageVector by lazy {
+    val GridView: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("grid")
+    @Suppress("unused") private val oldGridView: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_grid_view",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -943,7 +973,8 @@ object BitChordIcons {
     }
 
     /** List view icon (horizontal rows) for switching layout to list view. */
-    val ListView: ImageVector by lazy {
+    val ListView: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("list")
+    @Suppress("unused") private val oldListView: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_list_view",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -973,7 +1004,8 @@ object BitChordIcons {
      * Material glyphs beside it: each ring is stroked over its own fill, and
      * the triangle's stroke rounds its corners.
      */
-    val AirPlay: ImageVector by lazy {
+    val AirPlay: ImageVector get() = com.music.bitchord.ui.AmxGlyphs.icon("airplay")
+    @Suppress("unused") private val oldAirPlay: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_airplay",
             defaultWidth = 24.dp,
