@@ -52,6 +52,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -127,6 +128,34 @@ private val LightMenu = IosMenuColors(
     separator = Color.Black.copy(alpha = 0.09f),
     pressed = Color.Black.copy(alpha = 0.07f),
 )
+
+/**
+ * Audiomix: the song menu as grouped cards (menu design 06): rows sit on rounded cards,
+ * one card per group, with hairlines between rows and a small chevron at the end.
+ * Provided by the sheet that wants it; null everywhere else.
+ */
+@Immutable
+data class GroupedMenuStyle(val card: Color, val divider: Color, val chevron: Color)
+
+val LocalGroupedMenu = androidx.compose.runtime.compositionLocalOf<GroupedMenuStyle?> { null }
+
+private val GROUP_CORNER = 18.dp
+private val GROUP_INSET = 14.dp
+
+/** The rounded top or bottom edge of a group's card. */
+@Composable
+fun GroupedMenuCap(top: Boolean) {
+    val g = LocalGroupedMenu.current ?: return
+    val r = GROUP_CORNER
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET)
+            .height(8.dp)
+            .clip(if (top) RoundedCornerShape(topStart = r, topEnd = r) else RoundedCornerShape(bottomStart = r, bottomEnd = r))
+            .background(g.card),
+    )
+}
 
 /** The panel colours for the theme in force. */
 @Composable
@@ -263,6 +292,13 @@ private const val STILL_WAIT_MS = 150L
 /** The break between groups: a hairline inset from the panel's edges, with air either side. */
 @Composable
 fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
+    if (LocalGroupedMenu.current != null) {
+        // Grouped cards: close this card, leave a gap, open the next.
+        GroupedMenuCap(top = false)
+        Spacer(Modifier.height(12.dp))
+        GroupedMenuCap(top = true)
+        return
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -282,9 +318,11 @@ fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
 /** The tiles across the top of a menu: the actions reached for most, side by side. */
 @Composable
 fun IosMenuQuickActions(content: @Composable RowScope.() -> Unit) {
+    val grouped = LocalGroupedMenu.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (grouped != null) Modifier.padding(horizontal = GROUP_INSET).background(grouped.card) else Modifier)
             .height(66.dp)
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -362,10 +400,23 @@ fun IosMenuRow(
     val pressed by interaction.collectIsPressedAsState()
     val alpha = if (enabled) 1f else 0.4f
     val foreground = labelColor ?: colors.label
+    val grouped = LocalGroupedMenu.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
+            .then(
+                if (grouped != null) {
+                    Modifier
+                        .padding(horizontal = GROUP_INSET)
+                        .background(grouped.card)
+                        .drawBehind {
+                            // A hairline under each row, starting after the icon.
+                            val y = size.height - 0.5.dp.toPx()
+                            drawLine(grouped.divider, Offset(62.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), 0.6.dp.toPx())
+                        }
+                } else Modifier,
+            )
+            .padding(horizontal = if (grouped != null) 2.dp else 8.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
@@ -439,6 +490,10 @@ fun IosMenuRow(
             )
         }
         trailing?.invoke()
+        if (grouped != null && trailing == null && value == null && onClick != null) {
+            Spacer(Modifier.width(6.dp))
+            Text("›", color = grouped.chevron, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+        }
     }
 }
 

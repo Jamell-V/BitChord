@@ -64,7 +64,7 @@ import kotlin.math.roundToInt
 
 private fun thumb(no: Int) = "file:///android_asset/home_designs/d%03d.webp".format(no)
 
-private val OVERRIDES = listOf("hd_palette", "hd_nav", "hd_icons", "hd_shape", "hd_mini", "hd_background", "hd_grain", "hd_accent", "hd_layout", "hd_explore", "hd_sections")
+private val OVERRIDES = listOf("hd_palette", "hd_nav", "hd_icons", "hd_shape", "hd_mini", "hd_background", "hd_grain", "hd_accent", "hd_layout", "hd_explore", "hd_sections", "hd_card")
 
 /** Puts design [no] on the whole app, clearing any earlier changes to a design. */
 internal fun applyHomeDesign(no: Int) {
@@ -161,6 +161,18 @@ private fun DesignAdjustments(no: Int) {
             colors = SliderDefaults.colors(thumbColor = cs.primary, activeTrackColor = cs.primary),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        val card by Customize.hdCard.collectAsStateWithLifecycle()
+        val layout by Customize.hdLayout.collectAsStateWithLifecycle()
+        Label("Top of Home")
+        Chips(listOf("The design's", "Design's + my card", "Only my card", "Nothing"), when (card) { 1 -> 1; 2 -> 2; 3 -> 3; else -> 0 }) {
+            AppSettings.setCustom("hd_card", when (it) { 1 -> 1; 2 -> 2; 3 -> 3; else -> -1 })
+        }
+        Text(
+            "\"My card\" is your Replay card or widget, set up under Home cards and Widget.",
+            fontSize = 12.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+        )
+        Label("Home layout")
+        Chips(HomeDesigns.LAYOUTS, if (layout >= 0) layout else d.layout) { AppSettings.setCustom("hd_layout", if (it == d.layout) -1 else it) }
         Label("Background")
         Chips(HomeDesigns.BACKGROUNDS, if (bg >= 0) bg else d.background) { AppSettings.setCustom("hd_background", if (it == d.background) -1 else it) }
         Label("Grain")

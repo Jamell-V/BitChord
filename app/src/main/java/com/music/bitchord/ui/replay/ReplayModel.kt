@@ -197,6 +197,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
 }
 
 fun ReplayPeriod.localizedChip(context: Context): String = when (this) {
+    ReplayPeriod.TODAY -> "Today"
     ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_this_week)
     ReplayPeriod.THIS_MONTH -> context.getString(R.string.this_month)
     ReplayPeriod.THIS_YEAR -> context.getString(R.string.this_year)
@@ -205,6 +206,7 @@ fun ReplayPeriod.localizedChip(context: Context): String = when (this) {
 
 /** The period picker's short name for each stretch — see `PeriodPicker`. */
 fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
+    ReplayPeriod.TODAY -> "Daily"
     ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_period_weekly)
     ReplayPeriod.THIS_MONTH -> context.getString(R.string.replay_period_monthly)
     ReplayPeriod.THIS_YEAR -> context.getString(R.string.replay_period_yearly)
@@ -212,6 +214,7 @@ fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
 }
 
 fun ReplaySummary.localizedLabel(context: Context): String = when (period) {
+    ReplayPeriod.TODAY -> "Today"
     ReplayPeriod.THIS_WEEK -> "This week"
     ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
         .format(LocalDate.now())

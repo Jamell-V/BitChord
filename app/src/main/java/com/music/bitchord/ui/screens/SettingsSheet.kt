@@ -1462,23 +1462,33 @@ fun SettingsScreen(
                 row("Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
-                    AccentDots(selected = accent, onSelect = { AppSettings.setCustom("accent", it) })
+                    AccentDots(selected = accent, onSelect = {
+                        AppSettings.setCustom("accent", it)
+                        // With a Home design on, the accent goes onto the design too, so the change shows.
+                        if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) AppSettings.setCustom("hd_accent", 100 + it)
+                    })
                 }
                 row("Dark mode look", "dark", "black", "amoled", "theme", "look") {
                     SettingsRow(icon = Icons.Rounded.DarkMode, title = "Dark mode look", subtitle = "The background in dark mode")
                     SegmentedControl(
                         options = listOf("Black", "Dim", "Navy", "Forest", "Plum"),
                         selectedIndex = pick("dark_style"),
-                        onSelect = { AppSettings.setCustom("dark_style", it) },
+                        onSelect = {
+                            AppSettings.setCustom("dark_style", it)
+                            if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) AppSettings.setCustom("hd_palette", listOf(30, 25, 23, 27, 22)[it])
+                        },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
                 row("Light mode look", "light", "white", "warm", "theme", "look") {
                     SettingsRow(icon = Icons.Rounded.LightMode, title = "Light mode look", subtitle = "The background in light mode")
                     SegmentedControl(
-                        options = listOf("White", "Warm", "Cool", "Mist", "Peach"),
+                        options = listOf("White", "Warm", "Cool", "Grey", "Peach"),
                         selectedIndex = pick("light_style"),
-                        onSelect = { AppSettings.setCustom("light_style", it) },
+                        onSelect = {
+                            AppSettings.setCustom("light_style", it)
+                            if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) AppSettings.setCustom("hd_palette", listOf(28, 1, 14, 29, 0)[it])
+                        },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
@@ -1557,6 +1567,15 @@ fun SettingsScreen(
                         subtitle = "Minutes, top artist and a chart of your year",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_year", if (it) 1 else 0) }) },
                         onClick = { AppSettings.setCustom("show_year", if (on) 0 else 1) },
+                    )
+                }
+                row("Listening period", "period", "day", "today", "week", "month", "year", "all time", "replay", "rewind") {
+                    SettingsRow(icon = Icons.Rounded.History, title = "Listening period", subtitle = "What the card on Home counts: today, this week, this month, this year or all time")
+                    SegmentedControl(
+                        options = listOf("Today", "Week", "Month", "Year", "All"),
+                        selectedIndex = when (pick("home_period")) { 1 -> 0; 2 -> 1; 3 -> 2; 4 -> 4; else -> 3 },
+                        onSelect = { AppSettings.setCustom("home_period", listOf(1, 2, 3, 0, 4)[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
@@ -4039,6 +4058,8 @@ private val THEME_PRESETS = listOf(
         AppSettings.setCustom("falling_dots", 0)
     },
     ThemePreset("Classic", 0, 0, 0, null, 1, listOf(Color(0xFF000000), Color(0xFFFFFFFF))),
+    ThemePreset("Pure white", 0, 1, 0, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFFFFF), Color(0xFFE9E9EB))),
+    ThemePreset("Soft grey", 0, 1, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFEDECEF), Color(0xFFBDBDC2))),
     ThemePreset("Prism", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
     ThemePreset("Sunset", 2, 4, 4, null, 1, listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86))),
     ThemePreset("Ocean", 4, 2, 2, null, 2, listOf(Color(0xFF06B6D4), Color(0xFF2563EB))),
@@ -4074,6 +4095,8 @@ private fun ThemePresets() {
                             else Modifier,
                         )
                         .clickable {
+                            // A whole-app theme takes over from a Home design, so it shows straight away.
+                            if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) applyHomeDesign(0)
                             AppSettings.setCustom("app_look", 0)
                             if (com.music.bitchord.ui.Customize.navStyle.value in 15..16) AppSettings.setCustom("nav_style2", 17)
                             AppSettings.setCustom("accent", p.accent)

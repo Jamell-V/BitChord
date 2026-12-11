@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.title
+import com.music.bitchord.ui.inText
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -474,7 +476,7 @@ private fun YearMainCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
             // The big number, with room round it.
             Column {
                 FitText("%,d".format(data.minutes), (46f * k).sp, accent, FontWeight.Black, 1, Modifier.fillMaxWidth())
-                FitText("minutes of music in ${data.year}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
+                FitText("minutes of music ${data.inText}", (15f * k).sp, InkSoft, FontWeight.ExtraBold, 1, Modifier.fillMaxWidth())
             }
             // The twelve months, in the card's own colour with a soft glow on the best one.
             Column(Modifier.weight(1f).fillMaxWidth()) {

@@ -57,10 +57,29 @@ private fun hx(s: String): Color {
     return Color(0xFF000000 or v)
 }
 
-private fun pal(name: String, dark: Boolean, page: String, g1: String, g2: String, fg: String, mute: String, ac: String, card: String, vararg cov: String) =
-    DesignPalette(name, dark, hx(page), hx(g1), hx(g2), hx(fg), hx(mute), hx(ac), hx(card), cov.toList().chunked(2).map { hx(it[0]) to hx(it[1]) })
+/** Audiomix: a colour pulled part of the way to its own grey, so no palette reads loud. */
+private fun calm(c: Color, k: Float): Color {
+    val l = c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f
+    return lerp(c, Color(l, l, l, c.alpha), k)
+}
+
+private fun pal(name: String, dark: Boolean, page: String, g1: String, g2: String, fg: String, mute: String, ac: String, card: String, vararg cov: String): DesignPalette {
+    // Softer than first drawn: accents and covers a step quieter, glows a little paler.
+    val ak = if (dark) 0.22f else 0.28f
+    val ck = if (dark) 0.14f else 0.2f
+    return DesignPalette(
+        name, dark, calm(hx(page), 0.25f), calm(hx(g1), ck), calm(hx(g2), ck), hx(fg), hx(mute), calm(hx(ac), ak), hx(card),
+        cov.toList().chunked(2).map { calm(hx(it[0]), ck) to calm(hx(it[1]), ck) },
+    )
+}
 
 object HomeDesigns {
+    /** The app's accent colours (Settings › Colour), softened; null is "Classic", the design's own ink. */
+    private val SOFT_ACCENTS: List<Color?> = listOf(
+        null, Color(0xFFE07A9A), Color(0xFFE38B72), Color(0xFF9B86D6), Color(0xFF6F9BD8),
+        Color(0xFF6FB58A), Color(0xFFD4AA4F), Color(0xFFD47A74), Color(0xFF6DB596), Color(0xFFB0845A),
+    )
+
     val palettes: List<DesignPalette> = listOf(
         pal("Peach cream", false, "fbf1e8", "ffd9c2", "ffe9d6", "3b2a20", "9b8577", "e08a62", "fffaf5", "f7c6a8", "e8957a", "f2dcc5", "d9b08c", "e9c4c0", "c98b8b", "f5e2c0", "e0b673", "d9c8e0", "a98fb8", "c9dccb", "8fb39a"),
         pal("Oat milk", false, "f4efe6", "ebe1d1", "f8f3ea", "2e2922", "8f877b", "a68a64", "fbf8f2", "e6d8c3", "bfa585", "d8d3c4", "a6a08a", "ecd5c4", "c9a28a", "d5ddd2", "9fb09a", "e3d4d8", "b5979f", "d4d9e2", "9aa6b8"),
@@ -90,6 +109,10 @@ object HomeDesigns {
         pal("Warm graphite", true, "1e1d1c", "34302c", "1e1d1c", "efebe6", "a39c94", "e3c6a4", "292725", "5c534a", "2a2622", "6e5c50", "30281f", "4e5254", "242628", "685a62", "2e282c", "56604f", "262a22", "73644f", "332b20"),
         pal("Midnight rose", true, "24191c", "4a2c34", "24191c", "f4e6e8", "b3979b", "e8a9b2", "30232a", "7e4a56", "3a2228", "8e6252", "3e2a22", "5a4a6a", "2a2236", "7a6a52", "352d22", "4e5e66", "242c30", "8a5a6a", "3e2630"),
         pal("Deep teal", true, "152224", "24403f", "152224", "e3f0ee", "93aba8", "9fd0c4", "1e2d2f", "3e6a66", "1c3230", "5a6e58", "283226", "4a5a72", "222a38", "7a6a58", "352d24", "6a5468", "30262e", "4e7270", "22383a"),
+        // Audiomix: plain neutrals — white, soft grey and a soft black — for a quiet app.
+        pal("Cloud white", false, "fbfbfa", "f0f0ef", "f6f6f5", "1f1f21", "8a8a8f", "5c5c63", "ffffff", "e6e6e8", "bdbdc2", "e9e7e3", "c4c0b8", "dfe2e6", "aeb4bd", "e6e3e6", "bab3ba", "e2e5e1", "b1b8ae", "ebe8e1", "c8c1b2"),
+        pal("Soft grey", false, "eeeeef", "e2e2e4", "f4f4f5", "232326", "85858b", "6b6b73", "f8f8f9", "d9d9dc", "a9a9ae", "dedcd8", "b2aea6", "d6d9dd", "a0a6ae", "dbd8db", "aba4ab", "d7dad6", "a3aaa1", "e0ddd6", "b9b2a3"),
+        pal("Soft black", true, "161617", "2a2a2c", "161617", "ededef", "9a9aa0", "c9c9cf", "222224", "4a4a4e", "262628", "58554f", "2c2a27", "4b5056", "25282b", "55505a", "2a272c", "4e554d", "272a26", "5d5850", "2d2a25"),
     )
 
     val LAYOUTS = listOf("Morning paper", "Soft hello", "Gallery", "Story first", "Quiet words", "Turntable", "Circle", "Numbers", "Live lyrics", "Portraits", "Fan of three", "Mood board", "Classic soft", "Search home", "Editorial", "Widget home", "Day planner", "Hero mix", "Zen", "Bento soft")
@@ -130,6 +153,8 @@ object HomeDesigns {
         val accentPick = c.hdAccent.value
         val accent = when {
             accentPick < 0 -> base.accent
+            // Settings › Colour › Accent colour, put onto the design (soft versions of the same colours).
+            accentPick >= 100 -> SOFT_ACCENTS.getOrNull(accentPick - 100) ?: base.fg
             accentPick < 6 -> base.covers[accentPick].second
             else -> base.accent
         }

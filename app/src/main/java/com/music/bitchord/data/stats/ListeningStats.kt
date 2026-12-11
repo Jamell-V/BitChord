@@ -1145,6 +1145,7 @@ data class RankedSong(val song: Song, val ms: Long, val plays: Int)
 
 /** How far back a Replay reaches. */
 enum class ReplayPeriod(val chip: String) {
+    TODAY("Today"),
     THIS_WEEK("This week"),
     THIS_MONTH("This month"),
     THIS_YEAR("This year"),
@@ -1153,6 +1154,7 @@ enum class ReplayPeriod(val chip: String) {
 
     /** The inclusive date range this period covers. Null for ALL_TIME. */
     fun range(today: LocalDate): Pair<LocalDate, LocalDate>? = when (this) {
+        TODAY -> today to today
         THIS_WEEK -> {
             val start = today.with(java.time.DayOfWeek.MONDAY)
             start to today
@@ -1166,6 +1168,7 @@ enum class ReplayPeriod(val chip: String) {
     }
 
     fun covers(month: YearMonth, today: LocalDate): Boolean = when (this) {
+        TODAY -> month == YearMonth.from(today)
         THIS_WEEK -> {
             val range = month.atDay(1)..month.atEndOfMonth()
             val weekStart = today.with(java.time.DayOfWeek.MONDAY)
@@ -1178,9 +1181,10 @@ enum class ReplayPeriod(val chip: String) {
     }
 
     /** Whether this period needs day-level filtering (week spans potentially multiple months). */
-    fun needsDayFilter(): Boolean = this == THIS_WEEK
+    fun needsDayFilter(): Boolean = this == THIS_WEEK || this == TODAY
 
     fun label(today: LocalDate): String = when (this) {
+        TODAY -> "Today"
         THIS_WEEK -> "This week"
         THIS_MONTH -> YearMonth.from(today).month.name.lowercase(Locale.ROOT)
             .replaceFirstChar { it.uppercase(Locale.ROOT) } + " ${today.year}"

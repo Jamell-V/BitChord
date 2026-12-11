@@ -34,8 +34,12 @@ fun Modifier.ambientWash(
     animate: Boolean,
 ): Modifier {
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
-    if (design != null) return designBackdrop(design)
-    if (!blobs && !falling) return this
+    // Audiomix: with a Home design on, the design's background comes first and the
+    // drifting colours and falling dots still work on top of it, in the design's colours.
+    val base = if (design != null) designBackdrop(design) else this
+    if (!blobs && !falling) return base
+    val primary = if (design != null) design.palette.covers[0].second else primary
+    val secondary = if (design != null) design.palette.accent else secondary
     val phase = remember { mutableFloatStateOf(0.15f) }
     if (animate) {
         LaunchedEffect(Unit) {
@@ -52,7 +56,7 @@ fun Modifier.ambientWash(
         val r = java.util.Random(7)
         List(26) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.4f, 1.5f + r.nextFloat() * 3.5f) }
     }
-    return this.drawBehind {
+    return base.drawBehind {
         val t = phase.floatValue * 2f * PI.toFloat()
         val w = size.width
         val h = size.height
@@ -105,7 +109,7 @@ private fun Modifier.designBackdrop(d: com.music.bitchord.ui.ActiveDesign): Modi
             val canvas = androidx.compose.ui.graphics.Canvas(bmp)
             val paint = androidx.compose.ui.graphics.Paint()
             val r = java.util.Random(11)
-            val a = d.grain * (if (p.dark) 0.16f else 0.11f)
+            val a = d.grain * (if (p.dark) 0.26f else 0.2f)
             repeat(2600) {
                 val light = r.nextBoolean()
                 paint.color = if (light) Color.White.copy(alpha = a * 1.3f) else Color.Black.copy(alpha = a)
@@ -118,18 +122,20 @@ private fun Modifier.designBackdrop(d: com.music.bitchord.ui.ActiveDesign): Modi
             )
         } else null
         onDrawBehind {
+            val g1 = androidx.compose.ui.graphics.lerp(p.glow1, c0, 0.45f)
+            val g2 = androidx.compose.ui.graphics.lerp(p.glow2, c4, 0.45f)
             when (d.background) {
                 1 -> {
-                    drawRect(Brush.radialGradient(listOf(p.glow1, Color.Transparent), center = Offset(w * 0.15f, 0f), radius = w * 1.1f))
-                    drawRect(Brush.radialGradient(listOf(p.glow2, Color.Transparent), center = Offset(w, h * 0.3f), radius = w * 0.9f))
+                    drawRect(Brush.radialGradient(listOf(g1, Color.Transparent), center = Offset(w * 0.15f, 0f), radius = w * 1.1f))
+                    drawRect(Brush.radialGradient(listOf(g2, Color.Transparent), center = Offset(w, h * 0.3f), radius = w * 0.9f))
                 }
-                2 -> drawRect(Brush.verticalGradient(0f to p.glow1, 0.45f to p.page, startY = 0f, endY = h))
+                2 -> drawRect(Brush.verticalGradient(0f to g1, 0.5f to p.page, startY = 0f, endY = h))
                 3 -> {
-                    drawRect(Brush.radialGradient(listOf(c0.copy(alpha = 0.55f), Color.Transparent), center = Offset(w * 0.8f, h * 0.08f), radius = w * 0.75f))
-                    drawRect(Brush.radialGradient(listOf(c4.copy(alpha = 0.42f), Color.Transparent), center = Offset(0f, h * 0.6f), radius = w * 0.85f))
+                    drawRect(Brush.radialGradient(listOf(c0.copy(alpha = 0.7f), Color.Transparent), center = Offset(w * 0.8f, h * 0.08f), radius = w * 0.8f))
+                    drawRect(Brush.radialGradient(listOf(c4.copy(alpha = 0.55f), Color.Transparent), center = Offset(0f, h * 0.6f), radius = w * 0.9f))
                 }
-                4 -> drawRect(Brush.verticalGradient(0f to p.page, 1f to p.glow1, startY = 0f, endY = h))
-                5 -> drawRect(Brush.radialGradient(listOf(p.covers[1].first.copy(alpha = 0.7f), p.page), center = Offset(w * 0.5f, -h * 0.1f), radius = h * 0.6f))
+                4 -> drawRect(Brush.verticalGradient(0f to p.page, 0.45f to p.page, 1f to g1, startY = 0f, endY = h))
+                5 -> drawRect(Brush.radialGradient(listOf(p.covers[1].first.copy(alpha = 0.85f), p.page), center = Offset(w * 0.5f, -h * 0.1f), radius = h * 0.65f))
             }
             if (grainBrush != null) drawRect(grainBrush)
         }

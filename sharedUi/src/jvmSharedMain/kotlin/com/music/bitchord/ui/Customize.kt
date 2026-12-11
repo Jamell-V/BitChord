@@ -214,6 +214,10 @@ object Customize {
     val hdLayout = MutableStateFlow(-1)
     val hdExplore = MutableStateFlow(-1)
     val hdSections = MutableStateFlow(-1)
+    /** Home's top with a design on: -1 the design's own, 1 the design's and your card/widget, 2 only your card/widget, 3 nothing. */
+    val hdCard = MutableStateFlow(-1)
+    /** The period Home's listening card covers: 0 this year, 1 today, 2 this week, 3 this month, 4 all time. */
+    val homePeriod = MutableStateFlow(0)
     /** How strong the design's colours are, 0..100. */
     val hdStrength = MutableStateFlow(100)
 
@@ -233,6 +237,8 @@ object Customize {
         "hd_background" to hdBackground,
         "hd_grain" to hdGrain,
         "hd_accent" to hdAccent,
+        "hd_card" to hdCard,
+        "home_period" to homePeriod,
         "hd_layout" to hdLayout,
         "hd_explore" to hdExplore,
         "hd_sections" to hdSections,
@@ -336,6 +342,8 @@ fun coverShape(base: Dp): androidx.compose.ui.graphics.Shape {
 /** Audiomix: what the Home "Your year in music" card shows. */
 data class YearInMusic(
     val year: Int,
+    /** Audiomix: the listening period shown, empty for the whole year — "Today", "This week", "December", "All time". */
+    val periodLabel: String = "",
     val minutes: Long,
     val topArtist: String?,
     /** Minutes per month, January first. */
@@ -373,6 +381,17 @@ data class YearInMusic(
     /** The month (1..12) with the most listening. */
     val bestMonth: Int = 0,
 )
+
+/** The card's heading: the year, or the period chosen ("Today", "This week"…). */
+val YearInMusic.title: String get() = periodLabel.ifEmpty { year.toString() }
+
+/** For a sentence: "this year", "today", "this week", "in December". */
+val YearInMusic.inText: String get() = when {
+    periodLabel.isEmpty() -> "this year"
+    periodLabel == "All time" -> "of all time"
+    periodLabel.startsWith("This") || periodLabel == "Today" -> periodLabel.lowercase()
+    else -> "in $periodLabel"
+}
 
 /** The year story card to open on, set by the Home card that was tapped; read once. */
 object YearStoryStart {

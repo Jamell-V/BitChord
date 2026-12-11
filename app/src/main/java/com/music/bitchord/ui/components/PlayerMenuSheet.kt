@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -103,7 +104,7 @@ fun PlayerMenuSheet(
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.background)
+                        .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onBackground, 0.035f))
                         .softMovingLight(design?.palette?.let { dp -> listOf(dp.glow1, dp.covers[0].first, dp.covers[4].first) } ?: com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
@@ -166,8 +167,20 @@ fun PlayerMenuSheet(
                             }
                         }
                     }
-                    Box(Modifier.weight(1f, fill = false).padding(horizontal = 12.dp).padding(bottom = 14.dp)) {
-                        content(s)
+                    // Audiomix: the actions as grouped cards (menu design 06).
+                    val cs = MaterialTheme.colorScheme
+                    val lightPage = cs.background.luminance() >= 0.5f
+                    val groupStyle = GroupedMenuStyle(
+                        card = if (lightPage) Color.White.copy(alpha = 0.92f) else cs.surfaceVariant,
+                        divider = cs.onBackground.copy(alpha = 0.07f),
+                        chevron = cs.onBackground.copy(alpha = 0.3f),
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(LocalGroupedMenu provides groupStyle) {
+                        Column(Modifier.weight(1f, fill = false).padding(bottom = 14.dp)) {
+                            GroupedMenuCap(top = true)
+                            Box(Modifier.weight(1f, fill = false)) { content(s) }
+                            GroupedMenuCap(top = false)
+                        }
                     }
                 }
             }

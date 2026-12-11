@@ -4,8 +4,24 @@ import com.music.bitchord.data.stats.ListeningStats
 import java.time.LocalDate
 
 /** Everything the Home year cards show, worked out from this phone's own listening. */
-internal suspend fun buildYearInMusic(y: Int): YearInMusic {
+internal suspend fun buildYearInMusic(y: Int, periodPick: Int = 0): YearInMusic {
     val data = ListeningStats.year(y)
+    // Audiomix: Home's card can cover today, this week, this month or all time instead of the year.
+    val period = when (periodPick) {
+        1 -> com.music.bitchord.data.stats.ReplayPeriod.TODAY
+        2 -> com.music.bitchord.data.stats.ReplayPeriod.THIS_WEEK
+        3 -> com.music.bitchord.data.stats.ReplayPeriod.THIS_MONTH
+        4 -> com.music.bitchord.data.stats.ReplayPeriod.ALL_TIME
+        else -> null
+    }
+    val periodSummary = period?.let { ListeningStats.summary(it) }
+    val periodLabel = when (periodPick) {
+        1 -> "Today"
+        2 -> "This week"
+        3 -> LocalDate.now().month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+        4 -> "All time"
+        else -> ""
+    }
     val months = LongArray(12)
     val weekdays = LongArray(7)
     data.dayMs.forEach { (date, ms) ->
@@ -13,7 +29,7 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
         if (m in 1..12) months[m - 1] += ms
         runCatching { LocalDate.parse(date).dayOfWeek.value }.getOrNull()?.let { weekdays[it - 1] += ms }
     }
-    val sum = data.summary
+    val sum = periodSummary ?: data.summary
     // Ask for the genres of the top artists, so they are ready next time.
     sum.artists.take(20).forEach { com.music.bitchord.data.stats.ArtistFacts.noticed(it.title) }
     val artist = sum.artists.firstOrNull()
@@ -36,7 +52,8 @@ internal suspend fun buildYearInMusic(y: Int): YearInMusic {
     )
     return YearInMusic(
         year = y,
-        minutes = months.sum() / 60_000L,
+        periodLabel = periodLabel,
+        minutes = if (periodSummary != null) periodSummary.minutes else months.sum() / 60_000L,
         topArtist = artist?.title,
         months = months.map { it / 60_000L },
         songs = sum.distinctSongs,

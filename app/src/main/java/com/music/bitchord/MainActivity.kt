@@ -1901,9 +1901,10 @@ private fun BitChordApp(
     }
     // Audiomix: "Your year in music" on Home, from this phone's own listening.
     var yearInMusic by remember { mutableStateOf<com.music.bitchord.ui.YearInMusic?>(null) }
-    LaunchedEffect(homeFeedReady) {
+    val homePeriod by com.music.bitchord.ui.Customize.homePeriod.collectAsStateWithLifecycle()
+    LaunchedEffect(homeFeedReady, homePeriod) {
         runCatching {
-            yearInMusic = com.music.bitchord.ui.buildYearInMusic(java.time.LocalDate.now().year)
+            yearInMusic = com.music.bitchord.ui.buildYearInMusic(java.time.LocalDate.now().year, homePeriod)
         }
     }
     val playAiQueue: (List<Song>?, Int) -> Unit = playAiQueue@{ list, index ->

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.title
+import com.music.bitchord.ui.inText
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -252,7 +254,8 @@ fun HomeScreen(
                 contentPadding
             },
         ) {
-            if (homeDesign != null) {
+            val designCard = com.music.bitchord.ui.Customize.hdCard.value
+            if (homeDesign != null && designCard != 2 && designCard != 3) {
                 item(key = "design-top") {
                     val picks = aiPicks?.takeIf { it.isNotEmpty() } ?: aiMixSongs?.takeIf { it.isNotEmpty() }
                         ?: yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()
@@ -271,6 +274,8 @@ fun HomeScreen(
                         ),
                     )
                 }
+            } else if (homeDesign != null) {
+                // The design's top is switched off in Settings; nothing in its place.
             } else if (com.music.bitchord.ui.Customize.appLook.value == 1) {
                 item(key = "spotify-chips") { SpotifyChips() }
             } else if (title != null && com.music.bitchord.ui.Customize.showGreeting.value == 1) {
@@ -289,7 +294,7 @@ fun HomeScreen(
             }
             val custom = com.music.bitchord.ui.Customize
             val homeLayoutMode = if (homeDesign != null) com.music.bitchord.ui.HomeDesigns.sectionsFor(homeDesign.design) else if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
-            if (homeDesign == null && yearInMusic != null && onYearClick != null && custom.showYear.value == 1) {
+            if ((if (homeDesign == null) custom.showYear.value == 1 else designCard == 1 || designCard == 2) && yearInMusic != null && onYearClick != null) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
                     val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -358,8 +363,8 @@ fun HomeScreen(
             }
             // With a design on, its sections show the AI picks (or the Song Mix when there are none),
             // so the shelf they came from is not shown a second time.
-            val designUsesPicks = homeDesign != null && !aiPicks.isNullOrEmpty()
-            val designUsesMix = homeDesign != null && aiPicks.isNullOrEmpty() && !aiMixSongs.isNullOrEmpty()
+            val designUsesPicks = homeDesign != null && designCard != 2 && designCard != 3 && !aiPicks.isNullOrEmpty()
+            val designUsesMix = homeDesign != null && designCard != 2 && designCard != 3 && aiPicks.isNullOrEmpty() && !aiMixSongs.isNullOrEmpty()
             if (!designUsesPicks && onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
@@ -1543,7 +1548,7 @@ private fun YearInMusicCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "REWIND ${data.year}",
+                    "REWIND ${data.title.uppercase()}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     color = subColor,
@@ -1580,7 +1585,7 @@ private fun YearInMusicCard(
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "REWIND ${data.year}",
+                    text = "REWIND ${data.title.uppercase()}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     color = subColor,
@@ -2185,7 +2190,7 @@ private fun YearExtraCard(
             .padding(22.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("REPLAY ${data.year}", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = inkSub)
+        Text("REPLAY ${data.title.uppercase()}", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = inkSub)
         when (style) {
             7 -> {
                 Spacer(Modifier.height(14.dp))
@@ -2204,7 +2209,7 @@ private fun YearExtraCard(
             }
             8 -> {
                 Text(
-                    "${data.year}",
+                    data.title,
                     style = MaterialTheme.typography.displayLarge,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                     color = ink,

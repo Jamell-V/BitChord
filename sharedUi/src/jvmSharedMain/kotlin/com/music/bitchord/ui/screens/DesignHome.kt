@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.title
+import com.music.bitchord.ui.inText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -386,14 +388,14 @@ private fun YearCard(d: ActiveDesign, data: DesignHomeData, variant: Int) {
     val open = Modifier.clickable { data.onOpenYear?.invoke() }
     when (variant % 4) {
         0 -> Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().card(p, 28.dp).background(art(p, 0)).then(open).padding(18.dp)) {
-            T("YOUR YEAR IN MUSIC", Color.White.copy(alpha = 0.85f), 11.sp, FontWeight.SemiBold, spacing = 1.4.sp)
+            T(if (y.periodLabel.isEmpty()) "YOUR YEAR IN MUSIC" else "YOUR ${y.title.uppercase()} IN MUSIC", Color.White.copy(alpha = 0.85f), 11.sp, FontWeight.SemiBold, spacing = 1.4.sp)
             T("${minutesText(y.minutes)} min", Color.White, 34.sp, FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
             y.topArtist?.let { T("Mostly $it", Color.White.copy(alpha = 0.85f), 13.sp) }
             Spacer(Modifier.height(14.dp))
             Bars(y.months, Color.White.copy(alpha = 0.55f), 36.dp)
         }
         1 -> Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().card(p, 26.dp).then(open).padding(18.dp)) {
-            T("This year", p.mute, 12.sp, FontWeight.SemiBold)
+            T(if (y.periodLabel.isEmpty()) "This year" else y.title, p.mute, 12.sp, FontWeight.SemiBold)
             T("${minutesText(y.minutes)} min", p.fg, 30.sp, FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             LineChart(y.months, p.accent, Modifier.fillMaxWidth().height(64.dp))
@@ -686,7 +688,7 @@ private fun Timeline(d: ActiveDesign, data: DesignHomeData) {
                 Spacer(Modifier.width(14.dp))
                 Column {
                     T(k, p.mute, 12.sp, FontWeight.SemiBold)
-                    T("${minutesText(mins)} minutes this year", p.fg, 15.5.sp, FontWeight.Bold, modifier = Modifier.padding(top = 1.dp, bottom = 8.dp))
+                    T("${minutesText(mins)} minutes ${data.year?.inText ?: "this year"}", p.fg, 15.5.sp, FontWeight.Bold, modifier = Modifier.padding(top = 1.dp, bottom = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (0..2).forEach { j -> Cover(covers.getOrNull((i + j) % covers.size.coerceAtLeast(1)), p, i + j, 58.dp, designShape(d.shape, 12.dp)) } }
                 }
             }

@@ -1766,6 +1766,16 @@ object AppSettings {
     fun setCustom(name: String, value: Int) {
         com.music.bitchord.ui.Customize.all[name]?.value = value
         prefs.edit().putInt("custom_$name", value).apply()
+        // Audiomix: changing your card or widget while a Home design is on brings that card onto
+        // Home (under the design's own top), so every change is seen rather than hidden.
+        val c = com.music.bitchord.ui.Customize
+        if (c.homeDesign.value in 1..200 && name != "hd_card") {
+            val cardKey = name.startsWith("widget_") || name in setOf(
+                "year_card", "year_chart", "year_colors", "year_progress", "replay_glass", "replay_dynamic", "card_auto", "card_auto_secs",
+            )
+            if (cardKey && c.hdCard.value !in 1..2) setCustom("hd_card", 1)
+            if (name == "show_year") setCustom("hd_card", if (value == 1) 1 else -1)
+        }
     }
 
     fun setLyricsBlur(value: Boolean) {

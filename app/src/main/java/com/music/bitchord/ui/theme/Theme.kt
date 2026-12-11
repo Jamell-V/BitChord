@@ -254,15 +254,15 @@ fun SystemBarIcons(dark: Boolean) {
 /** Audiomix accent colours, by Customize index; 0 keeps the classic black and white. */
 val AUDIOMIX_ACCENTS: List<androidx.compose.ui.graphics.Color?> = listOf(
     null,
-    androidx.compose.ui.graphics.Color(0xFFFF3D7F),
-    androidx.compose.ui.graphics.Color(0xFFFF6B4A),
-    androidx.compose.ui.graphics.Color(0xFF8B5CF6),
-    androidx.compose.ui.graphics.Color(0xFF0A84FF),
-    androidx.compose.ui.graphics.Color(0xFF22C55E),
-    androidx.compose.ui.graphics.Color(0xFFE5A50A),
-    androidx.compose.ui.graphics.Color(0xFFEF4444),
-    androidx.compose.ui.graphics.Color(0xFF2EAF6A),
-    androidx.compose.ui.graphics.Color(0xFFB5651D),
+    androidx.compose.ui.graphics.Color(0xFFE07A9A),
+    androidx.compose.ui.graphics.Color(0xFFE38B72),
+    androidx.compose.ui.graphics.Color(0xFF9B86D6),
+    androidx.compose.ui.graphics.Color(0xFF6F9BD8),
+    androidx.compose.ui.graphics.Color(0xFF6FB58A),
+    androidx.compose.ui.graphics.Color(0xFFD4AA4F),
+    androidx.compose.ui.graphics.Color(0xFFD47A74),
+    androidx.compose.ui.graphics.Color(0xFF6DB596),
+    androidx.compose.ui.graphics.Color(0xFFB0845A),
 )
 
 /** Audiomix "Bold text": every style one weight step heavier. */
