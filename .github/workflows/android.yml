@@ -24,7 +24,7 @@ jobs:
     - name: Add the pictures to the release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release upload "v1.0.${{ github.run_number }}" shots/shot-*.jpg --repo "${{ github.repository }}" --clobber
+      run: gh release upload "v1.0.${{ github.run_number }}" shots/shot-* --repo "${{ github.repository }}" --clobber
 
   build-prod-release:
     runs-on: ubuntu-latest

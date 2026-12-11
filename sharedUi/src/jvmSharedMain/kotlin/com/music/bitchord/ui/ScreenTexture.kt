@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -60,6 +61,8 @@ fun ScreenTexture(content: @Composable () -> Unit) {
     val backdrop by Customize.backdrop.collectAsState()
     // Every theme has a number, so "its own grain" is the same each time it is worn.
     val theme = (home + maxOf(player, 0) * 3 + backdrop).mod(THEME_GRAINS.size)
+    // Audiomix: the chosen background sits under every page, so it shows on all of them.
+    val quiet = Backdrops.all.getOrNull(backdrop - 1)
     val brush = remember(grain, theme) {
         when (grain) {
             1 -> grainBrush(0.15f)
@@ -73,7 +76,7 @@ fun ScreenTexture(content: @Composable () -> Unit) {
         }
     }
     Box(
-        Modifier.fillMaxSize().drawWithContent {
+        Modifier.fillMaxSize().drawBehind { if (quiet != null) drawBackdrop(quiet) }.drawWithContent {
             drawContent()
             if (grey > 0) drawRect(Color(0xFF8C8C8C), alpha = if (grey == 1) 0.12f else 0.24f)
             if (brush != null) drawRect(brush)

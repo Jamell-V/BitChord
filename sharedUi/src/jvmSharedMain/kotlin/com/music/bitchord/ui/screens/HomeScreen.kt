@@ -51,6 +51,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VerticalAlignTop
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -215,6 +219,9 @@ fun HomeScreen(
     onDjHost: (() -> Unit)? = null,
     onDjHostMic: () -> Unit = {},
 ) {
+    // Audiomix: sections you've hidden or moved by holding their title.
+    val homeHidden by com.music.bitchord.ui.HomeEdits.hidden.collectAsState()
+    val homeOrder by com.music.bitchord.ui.HomeEdits.order.collectAsState()
     androidx.compose.runtime.SideEffect {
         com.music.bitchord.ui.StatActions.play = onPlaySongs
         com.music.bitchord.ui.StatActions.openArtist = onOpenArtist
@@ -419,8 +426,9 @@ fun HomeScreen(
                             if (designIds.isNotEmpty() && ids.isNotEmpty() && ids.count { it in designIds } * 2 >= ids.size) return@filterNot true
                             (onAiMixPlay != null && t == "song mixes") ||
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
-                                (custom.showListenAgain.value == 0 && t.contains("listen again"))
-                        },
+                                (custom.showListenAgain.value == 0 && t.contains("listen again")) ||
+                                t in homeHidden
+                        }.sortedByDescending { homeOrder[it.title.trim().lowercase()] ?: 0 },
                         onMoodClick = null /* Audiomix: Find Your Mood was removed from the app */,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
@@ -475,6 +483,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             item(key = "find-your-mood") { FindYourMoodShelf(onMoodClick, onMoodsShowAll) }
         }
         item(key = shelf.title + index) {
+          com.music.bitchord.ui.components.HoldMenu(
+            title = shelf.title,
+            topBand = 64.dp,
+            actions = {
+                listOf(
+                    com.music.bitchord.ui.components.HoldAction("Hide this section", icon = androidx.compose.material.icons.Icons.Rounded.VisibilityOff) { com.music.bitchord.ui.HomeEdits.hide(shelf.title) },
+                    com.music.bitchord.ui.components.HoldAction("Move to the top", icon = androidx.compose.material.icons.Icons.Rounded.VerticalAlignTop) { com.music.bitchord.ui.HomeEdits.toTop(shelf.title) },
+                    com.music.bitchord.ui.components.HoldAction("Move to the bottom", icon = androidx.compose.material.icons.Icons.Rounded.VerticalAlignBottom) { com.music.bitchord.ui.HomeEdits.toBottom(shelf.title) },
+                ) + if (com.music.bitchord.ui.HomeEdits.hidden.value.isNotEmpty()) {
+                    listOf(com.music.bitchord.ui.components.HoldAction("Show hidden sections (${com.music.bitchord.ui.HomeEdits.hidden.value.size})", icon = androidx.compose.material.icons.Icons.Rounded.Visibility) { com.music.bitchord.ui.HomeEdits.showAll() })
+                } else emptyList()
+            },
+          ) {
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
@@ -511,6 +532,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                     isPlaying = isPlaying,
                 )
             }
+          }
         }
     }
 }

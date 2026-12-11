@@ -370,7 +370,14 @@ fun DetailScreen(
      * [ArtworkPalette] so it reads as this page rather than a sheet over it.
      */
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
+    /** Audiomix: what can be done with songs marked by holding them. Null: holding opens the song's menu. */
+    markActions: MarkActions? = null,
 ) {
+    // Audiomix: a cover or artist photo you've swapped for your own (hold it to change).
+    val pictureKey = "cover:${page.browseId}"
+    val ownPicture = com.music.bitchord.ui.components.rememberPicture(pictureKey, null)
+    @Suppress("NAME_SHADOWING")
+    val page = if (ownPicture != null) page.copy(thumbnailUrl = ownPicture) else page
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.
@@ -437,7 +444,7 @@ fun DetailScreen(
         }
     }
     val palette = rememberArtworkPalette(
-        imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
+        imageUrl = appleArt?.heroUrl?.takeIf { ownPicture == null } ?: page.thumbnailUrl,
         keyColors = appleArt?.keyColors(),
     )
 
@@ -480,6 +487,11 @@ fun DetailScreen(
         emptyList()
     }
     BackHandler(enabled = folderState?.selecting == true) { folderState?.clear() }
+    // Audiomix: hold a song to start marking; while marking, a tap marks or unmarks.
+    val marks = remember(page.browseId) { SongMarks() }
+    val holdToEdit by com.music.bitchord.ui.Customize.holdToEdit.collectAsStateWithLifecycle()
+    val canMark = markActions != null && holdToEdit == 1 && folder == null
+    BackHandler(enabled = marks.marking) { marks.clear() }
 
     // What marks a row as already downloaded, tinted from the sleeve like the
     // rest of the page. Null on any page that is itself a reading of this
@@ -575,7 +587,7 @@ fun DetailScreen(
                         canvas = visibleCanvas,
                         artHeight = artHeight,
                         listState = listState,
-                        heroUrl = appleArt?.heroUrl,
+                        heroUrl = appleArt?.heroUrl?.takeIf { ownPicture == null },
                         modifier = Modifier.matchParentSize(),
                     )
                 }
@@ -590,8 +602,9 @@ fun DetailScreen(
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
                 ) {
             item(key = "header") {
+              com.music.bitchord.ui.components.PictureHold(pictureKey.takeIf { folder == null }, what = if (isArtist) "artist photo" else "cover") {
                 if (isArtist) {
-                    ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
+                    ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt?.takeIf { ownPicture == null }, signature = signature)
                 } else {
                     ReleaseHeader(
                         page = page,
@@ -608,6 +621,7 @@ fun DetailScreen(
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                     )
                 }
+              }
             }
 
             if (searching) {
@@ -782,6 +796,12 @@ fun DetailScreen(
                     ) { position, entry ->
                         val song = entry.value
                         val isCurrent = isCurrentRow(song)
+                        val markKey = "${entry.index}_${song.videoId}"
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (marks.marking) {
+                            MarkTick(marks.has(markKey), palette.accent, Modifier.padding(start = 14.dp).clickable { marks.toggle(markKey) })
+                        }
+                        Box(Modifier.weight(1f)) {
                         SongRow(
                             song = if (numbered) {
                                 song
@@ -789,11 +809,11 @@ fun DetailScreen(
                                 song.copy(thumbnailUrl = song.thumbnailUrl ?: page.thumbnailUrl)
                             },
                             onClick = {
-                                onSongClick(queue, position)
+                                if (marks.marking) marks.toggle(markKey) else onSongClick(queue, position)
                             },
-                            onLongPress = { onSongLongPress(song) },
+                            onLongPress = { if (canMark) marks.toggle(markKey) else onSongLongPress(song) },
                             onSwipeToQueue = { onSongSwipe(song) },
-                            rowBackground = Color.Transparent,
+                            rowBackground = if (marks.has(markKey)) palette.accent.copy(alpha = 0.12f) else Color.Transparent,
                             // The track's place on the release, not its place in
                             // what the filter — or a sort — left standing.
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
@@ -804,6 +824,8 @@ fun DetailScreen(
                             activeTint = palette.accent,
                             searchPlayingStyle = true,
                         )
+                        }
+                        }
                         if (position < matches.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(
@@ -882,6 +904,16 @@ fun DetailScreen(
             if (isArtist) aboutItem()
         }
 
+                if (markActions != null && page.songs is UiState.Success) {
+                    val everyKey = matches.map { "${it.index}_${it.value.videoId}" }
+                    val marked = matches.filter { marks.has("${it.index}_${it.value.videoId}") }.map { it.value }
+                    MarkBar(
+                        marks = marks, marked = marked, everyKey = everyKey, actions = markActions, accent = palette.accent,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = 10.dp, end = 10.dp, bottom = contentPadding.calculateBottomPadding() + 8.dp),
+                    )
+                }
                 if (folder != null && folderState != null && folderState.selecting) {
                     LocalFolderSelectionBar(
                         folder = folder,

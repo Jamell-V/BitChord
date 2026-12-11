@@ -109,14 +109,14 @@ object AppUpdateChecker {
         }
     }
 
-    /** The release's `shot-N.jpg` assets. */
+    /** The release's `shot-N.jpg` / `.png` assets. */
     private fun pictureUrls(release: JsonObject): List<String> =
         release["assets"]?.jsonArray
             ?.mapNotNull { it as? JsonObject }
             ?.mapNotNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                if (name.startsWith("shot-") && name.endsWith(".jpg")) name to url else null
+                if (name.startsWith("shot-") && (name.endsWith(".jpg") || name.endsWith(".png"))) name to url else null
             }
             .orEmpty()
             .sortedBy { it.first }

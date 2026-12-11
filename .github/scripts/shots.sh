@@ -22,7 +22,8 @@ for shot in $(grep -vE '^[[:space:]]*(#|$)' .github/shots.txt); do
   elif command -v ffmpeg >/dev/null; then
     ffmpeg -loglevel error -y -i shots/raw.png -vf scale=540:-2 -q:v 4 "shots/shot-$i.jpg"
   else
-    python3 -c 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB");im.thumbnail((540,9999));im.save(sys.argv[2],quality=86)' shots/raw.png "shots/shot-$i.jpg"
+    # No image tools on this machine: keep the phone's own picture as it is.
+    cp shots/raw.png "shots/shot-$i.png"
   fi
 done
 rm -f shots/raw.png

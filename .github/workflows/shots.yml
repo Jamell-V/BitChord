@@ -49,5 +49,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: update-pictures
-          path: shots/*.jpg
+          path: shots/shot-*
           if-no-files-found: error

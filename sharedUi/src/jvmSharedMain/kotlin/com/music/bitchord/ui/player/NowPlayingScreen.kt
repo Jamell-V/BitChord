@@ -3314,13 +3314,16 @@ fun NowPlayingScreen(
                     // controls at the foot of the screen. Filled in from inside the box,
                     // where the sleeve's real size is known; see [lastControlSpread].
                     var controlSpread by remember { mutableStateOf(lastControlSpread) }
+                    val lookMenu = remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                     BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
                             .widthIn(max = PLAYER_MAX_WIDTH)
                             .fillMaxWidth()
+                            .playerLookHold(lookMenu, enabled = !lyricsOpen && !queueOpen)
                             .padding(top = ART_BOX_TOP_PAD, bottom = 18.dp),
                     ) {
+                        PlayerLookMenu(lookMenu)
                         if (spotifyCanvasPresentation && playerDeckSettledOpen &&
                             maxHeight != spotifyCanvasExpandedTopHeight
                         ) {

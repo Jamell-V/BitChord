@@ -888,6 +888,15 @@ internal fun PlayerActionRow(
     val capShape: androidx.compose.ui.graphics.Shape = capLook?.shape ?: CircleShape
     val capFill = capLook?.fill ?: PlayerInk.color.copy(alpha = 0.12f)
     val capEdge = if (capLook == null) PlayerInk.color.copy(alpha = 0.16f) else (capLook.edge ?: Color.Transparent)
+    // Audiomix: a player design draws its bottom row the way its preview shows it.
+    if (capPlayer != null && !queueOpen && !showPartyButton && !inParty &&
+        DesignActionRow(
+            d = capPlayer, lyricsOpen = lyricsOpen, shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+            videoAvailable = videoAvailable, onToggleLyrics = onToggleLyrics, onToggleQueue = onToggleQueue,
+            onToggleShuffle = onToggleShuffle, onCycleRepeat = onCycleRepeat, onOpenOutput = onOpenOutput,
+            onOpenVideo = onOpenMenu,
+        )
+    ) return
     // The usual row, exactly as drawn: speech bubble, camera and queue in one glass pill.
     if (!queueOpen && !showPartyButton && !inParty) {
         Row(

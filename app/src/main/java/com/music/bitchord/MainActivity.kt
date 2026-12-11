@@ -1060,6 +1060,29 @@ private fun BitChordApp(
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
     var detailSearching by rememberSaveable(topDetail?.browseId) { mutableStateOf(false) }
+    /** Opens playlist [p]'s rearrange view, on its own page. */
+    val startReorder: (UserPlaylist) -> Unit = { p ->
+        if (detail?.browseId != p.browseId) {
+            viewModel.openDetail(
+                browseId = p.browseId,
+                title = p.title,
+                subtitle = p.subtitle,
+                thumbnailUrl = p.thumbnailUrl,
+                type = BrowseType.PLAYLIST,
+            )
+        }
+        detailSearching = false
+        reorderTarget = p
+        reorderEntries = UiState.Loading
+        reorderSaving = false
+        viewModel.loadPlaylistEntries(p) { result ->
+            if (reorderTarget != p) return@loadPlaylistEntries
+            reorderEntries = result.fold(
+                onSuccess = { UiState.Success(it) },
+                onFailure = { UiState.Error(context.getString(R.string.failed)) },
+            )
+        }
+    }
     val likeStatuses by viewModel.likeStatuses.collectAsStateWithLifecycle()
     // A device file's heart is the device's Liked playlist, not a YouTube
     // rating: the file has no identity there to rate. One rule for every
@@ -3766,6 +3789,7 @@ private fun BitChordApp(
                                 // the service, which then owns continuation loading.
                                 onSongClick = ::playDetailSongs,
                                 onSongLongPress = { openSongMenu(withAlbum(it)) },
+                                markActions = markActionsFor(page, viewModel, ::playDetailSongs, { albumPlaylistTarget = it }, startReorder) { openSongMenu(withAlbum(it)) },
                                 onSongSwipe = { onSongSwipe(withAlbum(it)) },
                                 onPlay = { songs ->
                                     if (songs.isNotEmpty()) {
@@ -5988,26 +6012,7 @@ private fun BitChordApp(
                         browseActions = null
                         // Rearranged on the playlist's own page: open it first
                         // when the menu was raised from anywhere else.
-                        if (detail?.browseId != p.browseId) {
-                            viewModel.openDetail(
-                                browseId = p.browseId,
-                                title = p.title,
-                                subtitle = p.subtitle,
-                                thumbnailUrl = p.thumbnailUrl,
-                                type = BrowseType.PLAYLIST,
-                            )
-                        }
-                        detailSearching = false
-                        reorderTarget = p
-                        reorderEntries = UiState.Loading
-                        reorderSaving = false
-                        viewModel.loadPlaylistEntries(p) { result ->
-                            if (reorderTarget != p) return@loadPlaylistEntries
-                            reorderEntries = result.fold(
-                                onSuccess = { UiState.Success(it) },
-                                onFailure = { UiState.Error(context.getString(R.string.failed)) },
-                            )
-                        }
+                        startReorder(p)
                     }
                 },
                 onDelete = playlist?.let { p ->
@@ -7140,5 +7145,35 @@ private fun UpdatePrompt(
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
             onClose()
         },
+    )
+}
+
+/** Audiomix: what marked songs on a playlist, album or Liked songs page can do. Kept out of [BitChordApp] for size. */
+@Composable
+private fun markActionsFor(
+    page: com.music.bitchord.data.model.DetailPage,
+    viewModel: MainViewModel,
+    play: (List<Song>, Int) -> Unit,
+    addTo: (BrowseTarget) -> Unit,
+    rearrange: (UserPlaylist) -> Unit,
+    more: (Song) -> Unit,
+): com.music.bitchord.ui.screens.MarkActions {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val liked = page.browseId == "LM" || page.browseId == "VLLM"
+    val own = viewModel.editablePlaylist(page.browseId)
+    return com.music.bitchord.ui.screens.MarkActions(
+        onPlay = { if (it.isNotEmpty()) play(it, 0) },
+        onAddToPlaylist = { songs ->
+            viewModel.loadPlaylists()
+            addTo(BrowseTarget(browseId = null, title = "${songs.size} songs", subtitle = "", songs = songs))
+        },
+        onDownload = { songs -> songs.forEach { Downloads.enqueue(context, it) } },
+        onRemove = when {
+            liked -> { songs -> songs.forEach { viewModel.toggleLike(it.videoId) } }
+            own != null -> { songs -> songs.forEach { viewModel.removeFromPlaylist(page.browseId, it) } }
+            else -> null
+        },
+        onRearrange = own?.let { p -> { rearrange(p) } },
+        onMore = more,
     )
 }

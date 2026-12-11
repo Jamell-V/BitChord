@@ -203,6 +203,8 @@ object Customize {
     val screenGrain = MutableStateFlow(0)
     /** The little bar at the top of the main player: 1 shown. */
     val playerHandle = MutableStateFlow(0)
+    /** Hold something to edit it — mark songs, change pictures: 1 on. */
+    val holdToEdit = MutableStateFlow(1)
     /** The audio quality words under the progress bar ("Upgrading quality", "Lossless"): 1 shown. */
     val showQualityBadge = MutableStateFlow(0)
     /** A grey veil that quietens every colour: 0 off, 1 light, 2 deeper. */
@@ -242,6 +244,7 @@ object Customize {
         "player_soft_bg" to playerSoftBg,
         "screen_grain" to screenGrain,
         "player_handle" to playerHandle,
+        "hold_to_edit" to holdToEdit,
         "quality_badge" to showQualityBadge,
         "screen_grey" to screenGrey,
         "backdrop" to backdrop,
@@ -419,6 +422,47 @@ object YearStoryStart {
 data class YearArtist(val name: String, val cover: String?)
 data class StatSong(val title: String, val artist: String, val cover: String?, val minutes: Long, val plays: Int, val song: com.music.bitchord.data.model.Song? = null)
 data class StatArtist(val name: String, val cover: String?, val minutes: Long, val browseId: String? = null)
+
+/** Audiomix: how shared screens save a setting (the app sets [save]); and Home sections you've hidden or moved. */
+object CustomizeStore {
+    @Volatile var save: ((String, Int) -> Unit)? = null
+    @Volatile var saveText: ((String, String) -> Unit)? = null
+    fun set(name: String, value: Int) {
+        Customize.all[name]?.value = value
+        save?.invoke(name, value)
+    }
+}
+
+object HomeEdits {
+    private const val SEP = "\u001F"
+    /** Section titles (lower case) you've hidden from Home. */
+    val hidden = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    /** Section titles you've moved, top first; negative weight sends one to the bottom. */
+    val order = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    fun load(hiddenText: String?, orderText: String?) {
+        hidden.value = hiddenText.orEmpty().split(SEP).filter { it.isNotBlank() }.toSet()
+        order.value = orderText.orEmpty().split(SEP).mapNotNull { e ->
+            val k = e.substringBeforeLast('=', ""); val v = e.substringAfterLast('=').toIntOrNull()
+            if (k.isBlank() || v == null) null else k to v
+        }.toMap()
+    }
+    private fun persist() {
+        CustomizeStore.saveText?.invoke("home_hidden", hidden.value.joinToString(SEP))
+        CustomizeStore.saveText?.invoke("home_order", order.value.entries.joinToString(SEP) { "${it.key}=${it.value}" })
+    }
+    fun hide(title: String) { hidden.value = hidden.value + title.trim().lowercase(); persist() }
+    fun showAll() { hidden.value = emptySet(); persist() }
+    fun toTop(title: String) {
+        val top = (order.value.values.maxOrNull() ?: 0) + 1
+        order.value = order.value + (title.trim().lowercase() to top); persist()
+    }
+    fun toBottom(title: String) {
+        val bottom = (order.value.values.minOrNull() ?: 0).coerceAtMost(0) - 1
+        order.value = order.value + (title.trim().lowercase() to bottom); persist()
+    }
+    fun weight(title: String): Int = order.value[title.trim().lowercase()] ?: 0
+}
 
 /** What the Home card pages can do: play songs and open an artist, set by the app. */
 object StatActions {

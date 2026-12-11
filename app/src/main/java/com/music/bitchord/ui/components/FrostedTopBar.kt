@@ -541,6 +541,8 @@ fun TopBarAccountButton(
 ) {
     val translation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    // Audiomix: hold it to use a picture of your own.
+    PictureHold("profile", what = "profile picture") {
     // Wrapped in an IconButton so it keeps the touch target, the ripple and the
     // spacing every other action in this bar has.
     IconButton(
@@ -562,7 +564,7 @@ fun TopBarAccountButton(
                 )
             },
     ) {
-        val photo = account?.thumbnailUrl
+        val photo = rememberPicture("profile", account?.thumbnailUrl)
         if (photo != null) {
             AsyncImage(
                 model = photo,
@@ -590,6 +592,7 @@ fun TopBarAccountButton(
                 )
             }
         }
+    }
     }
 }
 

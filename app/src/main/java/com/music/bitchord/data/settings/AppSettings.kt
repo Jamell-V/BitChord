@@ -1150,6 +1150,10 @@ object AppSettings {
         com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
             flow.value = prefs.getInt("custom_$name", flow.value)
         }
+        // Audiomix: shared screens (the player, Home) save their settings through here.
+        com.music.bitchord.ui.CustomizeStore.save = { name, value -> setCustom(name, value) }
+        com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
+        com.music.bitchord.ui.HomeEdits.load(prefs.getString("audiomix_home_hidden", null), prefs.getString("audiomix_home_order", null))
         loadSavedLooks()
         // Audiomix 1.0.20: one-time move to the Dial look (heavy tight font, warm
         // light theme, brown accent). Later changes in Settings are kept.

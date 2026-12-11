@@ -180,9 +180,11 @@ internal fun PlayerBackgroundSettings() {
     val moving by Customize.playerMoving.collectAsStateWithLifecycle()
     val classic by Customize.playerSoftBg.collectAsStateWithLifecycle()
     val handle by Customize.playerHandle.collectAsStateWithLifecycle()
+    val holdEdit by Customize.holdToEdit.collectAsStateWithLifecycle()
     val quality by Customize.showQualityBadge.collectAsStateWithLifecycle()
     SettingsGroup(header = "On the player") {
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            Choices("Hold anything to edit it", listOf("On", "Off"), listOf(1, 0), holdEdit) { AppSettings.setCustom("hold_to_edit", it) }
             Choices("Little bar at the top", listOf("Hide", "Show"), listOf(0, 1), handle) { AppSettings.setCustom("player_handle", it) }
             Choices("Audio quality under the progress bar", listOf("Hide", "Show"), listOf(0, 1), quality) { AppSettings.setCustom("quality_badge", it) }
         }
