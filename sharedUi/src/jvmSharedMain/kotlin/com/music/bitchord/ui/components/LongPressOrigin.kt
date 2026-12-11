@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -107,7 +109,10 @@ fun Modifier.longPressMenuClickable(
     onLongClick: (() -> Unit)?,
     enabled: Boolean = true,
     liftPadding: PaddingValues = NoLiftPadding,
+    /** Audiomix: the song this is, so it shows a tick while marked. */
+    markId: String? = null,
 ): Modifier {
+    val marked = markId != null && SongMarks.songs.collectAsState().value.any { it.videoId == markId }
     val capture = remember { HoldCapture() }
     val graphicsContext = LocalGraphicsContext.current
     val scope = rememberCoroutineScope()
@@ -139,9 +144,25 @@ fun Modifier.longPressMenuClickable(
     }
     return this
         .onPlaced { capture.coordinates = it }
-        .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = longClick)
+        // Audiomix: while songs are marked, a tap marks or unmarks instead of playing.
+        .combinedClickable(
+            enabled = enabled,
+            onClick = { if (longClick != null && SongMarks.marking) longClick() else onClick() },
+            onLongClick = longClick,
+        )
         .drawWithContent {
             drawContent()
+            if (marked) {
+                val r = 13.dp.toPx()
+                val c = androidx.compose.ui.geometry.Offset(size.width - r - 8.dp.toPx(), r + 8.dp.toPx())
+                drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f))
+                drawCircle(androidx.compose.ui.graphics.Color.White, r + 2.dp.toPx(), c)
+                drawCircle(androidx.compose.ui.graphics.Color(0xFF2E7CF6), r, c)
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c.x - r * 0.45f, c.y); lineTo(c.x - r * 0.1f, c.y + r * 0.38f); lineTo(c.x + r * 0.5f, c.y - r * 0.35f)
+                }
+                drawPath(p, androidx.compose.ui.graphics.Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
             // Reading the counter is what subscribes this draw to a hold;
             // nothing state-backed is written back from inside the draw.
             val request = capture.requests

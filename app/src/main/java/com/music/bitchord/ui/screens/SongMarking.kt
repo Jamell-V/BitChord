@@ -106,6 +106,8 @@ internal fun MarkBar(
     actions: MarkActions,
     accent: Color,
     modifier: Modifier = Modifier,
+    onClear: () -> Unit = { marks.clear() },
+    showMarkAll: Boolean = true,
 ) {
     AnimatedVisibility(
         visible = marks.marking,
@@ -125,18 +127,18 @@ internal fun MarkBar(
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (marked.size == 1) "1 song marked" else "${marked.size} songs marked",
+                    if (marked.size == 1) "1 song marked · tap more" else "${marked.size} songs marked",
                     fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 val everything = marked.size >= everyKey.size
-                Text(
+                if (showMarkAll) Text(
                     if (everything) "Unmark all" else "Mark all",
                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = accent,
                     modifier = Modifier.clip(CircleShape).clickable { if (everything) marks.clear() else marks.all(everyKey) }.padding(8.dp),
                 )
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.07f)).clickable { marks.clear() },
+                    Modifier.size(34.dp).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.07f)).clickable { onClear() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Close, "Done", tint = cs.onSurface, modifier = Modifier.size(18.dp)) }
             }
@@ -144,15 +146,15 @@ internal fun MarkBar(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp, top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                fun done(f: (List<Song>) -> Unit): () -> Unit = { val s = marked; marks.clear(); f(s) }
+                fun done(f: (List<Song>) -> Unit): () -> Unit = { val s = marked; onClear(); f(s) }
                 MarkButton(Icons.Rounded.PlayArrow, "Play", done(actions.onPlay))
                 actions.onPlayNext?.let { MarkButton(Icons.Rounded.QueueMusic, "Play next", done(it)) }
                 MarkButton(Icons.Rounded.PlaylistAdd, "Add to\nplaylist", done(actions.onAddToPlaylist))
                 MarkButton(Icons.Rounded.Download, "Download", done(actions.onDownload))
-                actions.onRearrange?.let { r -> MarkButton(Icons.Rounded.SwapVert, "Rearrange", { marks.clear(); r() }) }
+                actions.onRearrange?.let { r -> MarkButton(Icons.Rounded.SwapVert, "Rearrange", { onClear(); r() }) }
                 actions.onRemove?.let { MarkButton(Icons.Rounded.Delete, "Remove", done(it), Color(0xFFE5484D)) }
-                if (marked.size == 1) MarkButton(Icons.Rounded.MoreHoriz, "More", { val s = marked.first(); marks.clear(); actions.onMore(s) })
-                if (marked.size < everyKey.size) MarkButton(Icons.Rounded.DoneAll, "Mark all", { marks.all(everyKey) })
+                if (marked.size == 1) MarkButton(Icons.Rounded.MoreHoriz, "More", { val s = marked.first(); onClear(); actions.onMore(s) })
+                if (showMarkAll && marked.size < everyKey.size) MarkButton(Icons.Rounded.DoneAll, "Mark all", { marks.all(everyKey) })
             }
         }
     }
@@ -173,4 +175,24 @@ private fun MarkButton(icon: ImageVector, label: String, onClick: () -> Unit, ti
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
         )
     }
+}
+
+
+/** The mark bar for songs marked anywhere — see [com.music.bitchord.ui.components.SongMarks]. */
+@Composable
+fun GlobalMarkBarContent(marked: List<Song>, actions: MarkActions, modifier: Modifier = Modifier) {
+    val marks = androidx.compose.runtime.remember { SongMarks() }
+    // Mirrors the shared list so the bar can be drawn with the same pieces as before.
+    marks.all(marked.map { it.videoId })
+    val shared = com.music.bitchord.ui.components.SongMarks
+    MarkBar(
+        marks = marks,
+        marked = marked,
+        everyKey = marked.map { it.videoId },
+        actions = actions,
+        accent = MaterialTheme.colorScheme.primary,
+        modifier = modifier,
+        onClear = { shared.clear() },
+        showMarkAll = false,
+    )
 }

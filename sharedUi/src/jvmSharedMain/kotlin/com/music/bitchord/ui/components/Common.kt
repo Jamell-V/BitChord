@@ -81,6 +81,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -336,6 +337,7 @@ fun SongRow(
      */
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val markedIds = SongMarks.songs.collectAsState().value.let { l -> remember(l) { l.mapTo(HashSet()) { it.videoId } } }
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
         modifier = modifier,
@@ -353,7 +355,8 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             searchPlayingStyle = searchPlayingStyle,
-            selected = selected,
+            // Audiomix: a song marked by holding it shows ticked on every page.
+            selected = selected || markedIds.contains(song.videoId),
             showSourceQuality = showSourceQuality,
             trailing = trailing,
         )

@@ -655,11 +655,12 @@ fun CompactTrackRow(
     isPlaying: Boolean = false,
     /** A music video: its thumbnail at 16:9 rather than squared off. */
     isVideo: Boolean = false,
+    markId: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = markId)
             .contextClick(onLongPress)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1042,7 +1043,7 @@ fun VideoShelfCard(
 ) {
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
             .contextClick(onLongPress),
     ) {
         Box(
@@ -1198,7 +1199,7 @@ internal fun ShelfCard(
 ) {
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
             .contextClick(onLongPress),
     ) {
         when (item.browseId) {
@@ -1379,7 +1380,8 @@ private fun AiMixShelf(
                                     subtitle = song.artist,
                                     thumbnailUrl = song.thumbnailUrl,
                                     onClick = { onPlay(index) },
-                                    onLongPress = null,
+                                    onLongPress = markHold(song),
+                                    markId = song.videoId,
                                     isCurrent = false,
                                     isPlaying = false,
                                     isVideo = song.isVideo,
@@ -1421,6 +1423,9 @@ private fun AiPicksShelf(
     isPlaying: Boolean,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
+        com.music.bitchord.ui.components.HoldMenu(title = picksTitle(), actions = {
+            listOf(com.music.bitchord.ui.components.HoldAction("Hide this section", icon = androidx.compose.material.icons.Icons.Rounded.VisibilityOff) { com.music.bitchord.ui.CustomizeStore.set("show_picks", 0) })
+        }) {
         Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp)) {
             Text(
                 text = picksTitle(),
@@ -1434,6 +1439,7 @@ private fun AiPicksShelf(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
         }
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
@@ -1451,6 +1457,7 @@ private fun AiPicksShelf(
                         browseId = null,
                     ),
                     onClick = { onPlay(index) },
+                    onLongPress = markHold(song),
                     modifier = Modifier.width(fittedWidth(if (com.music.bitchord.ui.Customize.picksAcross.value == 3) 112.dp else PICK_CARD_TARGET)),
                     isCurrent = false,
                     isPlaying = false,
@@ -1476,6 +1483,7 @@ private fun SongCardRow(songs: List<Song>, onPlay: (Int) -> Unit) {
             ShelfCard(
                 item = ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null),
                 onClick = { onPlay(index) },
+                onLongPress = markHold(song),
                 modifier = Modifier.width(fittedWidth(200.dp)),
             )
         }
@@ -2391,4 +2399,11 @@ private fun DesignServiceCard(design: com.music.bitchord.ui.ActiveDesign, trackK
             else -> Icon(icon, null, tint = tint, modifier = Modifier.size(44.dp))
         }
     }
+}
+
+/** Audiomix: what holding a song on Home does with "Hold anything to edit it" on — mark it. */
+@Composable
+private fun markHold(song: Song): (() -> Unit)? {
+    val on = com.music.bitchord.ui.Customize.holdToEdit.collectAsState().value
+    return if (on == 1) ({ com.music.bitchord.ui.components.SongMarks.toggle(song) }) else null
 }

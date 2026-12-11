@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.combinedClickable
 import com.music.bitchord.ui.title
 import com.music.bitchord.ui.inText
 import androidx.compose.foundation.Canvas
@@ -515,7 +517,7 @@ private fun Shelf(d: ActiveDesign, data: DesignHomeData, size: Dp = 128.dp, viny
     com.music.bitchord.ui.components.ShelfRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(songs.take(12)) { i, s ->
             val w = com.music.bitchord.ui.components.fittedWidth(size)
-            Column(Modifier.width(w).clickable { data.onPlayPicks?.invoke(i) }, horizontalAlignment = if (d.shape == 1 || vinyl) Alignment.CenterHorizontally else Alignment.Start) {
+            Column(Modifier.width(w).markable(s) { data.onPlayPicks?.invoke(i) }, horizontalAlignment = if (d.shape == 1 || vinyl) Alignment.CenterHorizontally else Alignment.Start) {
                 if (vinyl) Vinyl(s.thumbnailUrl, p, w, false) else Cover(s.thumbnailUrl, p, i, w, designShape(d.shape, 18.dp))
                 T(s.title, p.fg, 13.5.sp, FontWeight.SemiBold, modifier = Modifier.padding(top = 9.dp), align = if (d.shape == 1 || vinyl) TextAlign.Center else null)
                 T(s.artist, p.mute, 12.sp, align = if (d.shape == 1 || vinyl) TextAlign.Center else null)
@@ -558,7 +560,7 @@ private fun TopList(d: ActiveDesign, data: DesignHomeData, count: Int = 3, numbe
     Column(Modifier.padding(horizontal = 22.dp)) {
         list.forEachIndexed { i, s ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
-            Row(Modifier.fillMaxWidth().clickable { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, (i + offset).coerceAtMost(songs.size - 1)) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().markable(s.song) { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, (i + offset).coerceAtMost(songs.size - 1)) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (numbered) T("${i + 1 + offset}", p.mute, 17.sp, serif = true, modifier = Modifier.width(24.dp))
                 Cover(s.cover, p, i + offset, 48.dp, designShape(d.shape, 10.dp))
                 Spacer(Modifier.width(13.dp))
@@ -580,7 +582,7 @@ private fun QuickGrid(d: ActiveDesign, data: DesignHomeData) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEachIndexed { c, s ->
                     val i = r * 2 + c
-                    Row(Modifier.weight(1f).card(p, 16.dp).clickable { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, i.coerceAtMost(songs.size - 1)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).card(p, 16.dp).markable(s.song) { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, i.coerceAtMost(songs.size - 1)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(s.cover, p, i, 46.dp, RoundedCornerShape(11.dp))
                         Spacer(Modifier.width(10.dp))
                         Column { T(s.title, p.fg, 13.sp, FontWeight.SemiBold); T(s.artist, p.mute, 11.5.sp) }
@@ -850,5 +852,38 @@ fun DesignTransport(
             tv("next"), null, tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
             modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = nextEnabled, onClick = onNext).padding(10.dp),
         )
+    }
+}
+
+/**
+ * Audiomix: tap plays; hold marks [song] (with "Hold anything to edit it" on), and while
+ * songs are marked a tap marks or unmarks. A marked song shows a tick.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.markable(song: com.music.bitchord.data.model.Song?, onClick: () -> Unit): Modifier {
+    val holdOn by com.music.bitchord.ui.Customize.holdToEdit.collectAsState()
+    val marked by com.music.bitchord.ui.components.SongMarks.songs.collectAsState()
+    if (song == null || holdOn != 1) return clickable(onClick = onClick)
+    val on = marked.any { it.videoId == song.videoId }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return combinedClickable(
+        onClick = { if (marked.isNotEmpty()) com.music.bitchord.ui.components.SongMarks.toggle(song) else onClick() },
+        onLongClick = {
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            com.music.bitchord.ui.components.SongMarks.toggle(song)
+        },
+    ).drawWithContent {
+        drawContent()
+        if (on) {
+            val r = 12.dp.toPx()
+            val c = Offset(size.width - r - 6.dp.toPx(), r + 6.dp.toPx())
+            drawCircle(Color.White, r + 2.dp.toPx(), c)
+            drawCircle(Color(0xFF2E7CF6), r, c)
+            val tick = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x - r * 0.45f, c.y); lineTo(c.x - r * 0.1f, c.y + r * 0.38f); lineTo(c.x + r * 0.5f, c.y - r * 0.35f)
+            }
+            drawPath(tick, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
     }
 }

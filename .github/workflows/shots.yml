@@ -3,10 +3,17 @@ name: Update pictures
 # Real screenshots of the app for the in-app update pop-up.
 on:
   workflow_call:
+    inputs:
+      list:
+        description: Which list of screens to photograph
+        type: string
+        default: .github/shots.txt
 
 jobs:
   shots:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -44,10 +51,20 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: bash .github/scripts/shots.sh
+          script: bash .github/scripts/shots.sh ${{ inputs.list }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: update-pictures
           path: shots/shot-*
           if-no-files-found: error
+
+      # Test pictures (not the release ones) also go to a "test-pictures" pre-release, to look at.
+      - name: Share the test pictures
+        if: ${{ inputs.list != '.github/shots.txt' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view test-pictures >/dev/null 2>&1 || gh release create test-pictures --prerelease --title "Test pictures" --notes "Screenshots from the latest hold tests. Not an app release."
+          for a in $(gh release view test-pictures --json assets --jq '.assets[].name'); do gh release delete-asset test-pictures "$a" -y; done
+          gh release upload test-pictures shots/shot-* --clobber

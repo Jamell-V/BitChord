@@ -10,7 +10,11 @@ concurrency:
 jobs:
   shots:
     name: Update pictures
+    permissions:
+      contents: write
     uses: ./.github/workflows/shots.yml
+    with:
+      list: .github/holdtests.txt
 
   android:
     name: Android
