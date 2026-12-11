@@ -710,7 +710,11 @@ private fun Fan(d: ActiveDesign, data: DesignHomeData, deck: androidx.compose.ru
         moving?.cancel()
         moving = scope.launch {
             androidx.compose.animation.core.animate(t, target, animationSpec = settle) { v, _ -> t = v }
-            if (target == 1f) { deck.intValue = deck.intValue + 1; t = 0f }
+            if (target == 1f) {
+                deck.intValue = deck.intValue + 1; t = 0f
+                // The cover that comes to the front starts playing.
+                playFan(data, deck.intValue)
+            }
         }
     }
     Box(
