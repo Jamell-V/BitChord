@@ -758,7 +758,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/Audiomix".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -2690,14 +2690,14 @@ fun SettingsScreen(
             }
         }
 
-        // Audiomix: the open-source notice BitChord's GPL-3.0 licence asks to keep with the app.
+        // Audiomix: the licence notice GPL-3.0 asks every copy of the app to show.
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = "About") {
-            row("Open-source licence", "licence", "license", "gpl", "about", "credits") {
+            row("Open-source licence", "licence", "license", "gpl", "about") {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 SettingsRow(
                     icon = Icons.Rounded.Info,
                     title = "Open-source licence",
-                    subtitle = "Audiomix is free software under GPL-3.0, built on the BitChord project",
+                    subtitle = "Audiomix is free software under GPL-3.0",
                     onClick = { uri.openUri("https://github.com/Jamell-V/BitChord/blob/main/LICENSE") },
                 )
             }
