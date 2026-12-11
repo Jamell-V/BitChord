@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -67,6 +68,23 @@ fun IosSwitch(
     enabled: Boolean = true,
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
 ) {
+    // Audiomix: in Orion's look the switch is the Material one, with a tick or a cross on its thumb.
+    if (com.music.bitchord.ui.Customize.settingsStyle.collectAsState().value == 3) {
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+            thumbContent = {
+                androidx.compose.material3.Icon(
+                    if (checked) com.music.bitchord.ui.icons.Sym.Check else com.music.bitchord.ui.icons.Sym.Close,
+                    null,
+                    Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
+                )
+            },
+        )
+        return
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()

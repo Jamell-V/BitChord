@@ -183,7 +183,7 @@ object Customize {
     val replayDynamic = MutableStateFlow(1)
 
     /** How Settings looks: 0 liquid glass, 1 guided steps, 2 magazine. */
-    val settingsStyle = MutableStateFlow(0)
+    val settingsStyle = MutableStateFlow(3)
     /** Settings pages already visited, one bit per page, for the guided steps. */
     val settingsSeen = MutableStateFlow(0)
     /** The cover of the song playing now, for the glass Settings background. Set by the app. */
@@ -207,6 +207,10 @@ object Customize {
     val holdToEdit = MutableStateFlow(1)
     /** The order of Home, Explore and Library on the nav bar: one of six (0 as they come). */
     val navOrder = MutableStateFlow(0)
+    /** Orion Store's colour palettes: 0 Orion, 1 Ocean … ; -1 the app's own colours. */
+    val orionPalette = MutableStateFlow(0)
+    /** How dark the dark theme is: 0 dark, 1 dusk (softer), 2 OLED black. */
+    val darkTone = MutableStateFlow(0)
     /** The order of lyrics, video and up next on the player: one of six. */
     val playerRowOrder = MutableStateFlow(0)
     /** True while the "Rearrange tabs" list is open. */
@@ -252,6 +256,8 @@ object Customize {
         "player_handle" to playerHandle,
         "hold_to_edit" to holdToEdit,
         "nav_order" to navOrder,
+        "orion_palette" to orionPalette,
+        "dark_tone" to darkTone,
         "player_row_order" to playerRowOrder,
         "quality_badge" to showQualityBadge,
         "screen_grey" to screenGrey,

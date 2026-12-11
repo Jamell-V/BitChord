@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import com.music.bitchord.ui.components.springClick
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -758,7 +759,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/Audiomix".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -1230,6 +1231,7 @@ fun SettingsScreen(
                 HomeDesignSettings()
                 ScreenGrainSettings()
             }
+            if (shows(SettingsCategory.THEMES) && !searching) OrionThemeSettings()
             if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Settings style") { SettingsStyleSwitcher(Modifier.padding(vertical = 12.dp)) }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
@@ -2690,14 +2692,14 @@ fun SettingsScreen(
             }
         }
 
-        // Audiomix: the open-source notice BitChord's GPL-3.0 licence asks to keep with the app.
+        // Audiomix: the licence notice GPL-3.0 asks every copy of the app to show.
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = "About") {
-            row("Open-source licence", "licence", "license", "gpl", "about", "credits") {
+            row("Open-source licence", "licence", "license", "gpl", "about") {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 SettingsRow(
                     icon = Icons.Rounded.Info,
                     title = "Open-source licence",
-                    subtitle = "Audiomix is free software under GPL-3.0, built on the BitChord project",
+                    subtitle = "Audiomix is free software under GPL-3.0",
                     onClick = { uri.openUri("https://github.com/Jamell-V/BitChord/blob/main/LICENSE") },
                 )
             }
@@ -3472,7 +3474,16 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
-    if (header != null) {
+    val orion = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_ORION
+    if (header != null && orion) {
+        Text(
+            text = header.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) },
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = com.music.bitchord.ui.components.tonal(OrionPage.accent).second,
+            modifier = Modifier.padding(start = GROUP_INSET + 16.dp, end = GROUP_INSET, top = 24.dp, bottom = 10.dp),
+        )
+    } else if (header != null) {
         val magazine = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_MAGAZINE
         Text(
             text = header.uppercase(Locale.ROOT),
@@ -3498,6 +3509,7 @@ internal fun SettingsGroup(
             .padding(horizontal = GROUP_INSET)
             .then(
                 when (look) {
+                    SETTINGS_STYLE_ORION -> Modifier.clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                     SETTINGS_STYLE_GLASS -> Modifier.settingsGlassCard(RoundedCornerShape(22.dp))
                     SETTINGS_STYLE_MAGAZINE -> Modifier.drawBehind {
                         drawLine(lineColor, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.5.dp.toPx())
@@ -3582,10 +3594,15 @@ internal fun SettingsRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val rowOrion = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_ORION
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null && enabled) {
+                    if (rowOrion) Modifier.orionPress(onClick) else Modifier.clickable(onClick = onClick)
+                } else Modifier,
+            )
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
@@ -3603,7 +3620,9 @@ internal fun SettingsRow(
         } else if (icon != null) {
             // Audiomix: with a Home design on, every row's glyph sits in a soft tile in the design's accent.
             val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
-            if (design != null) {
+            if (rowOrion) {
+                com.music.bitchord.ui.components.TonalIcon(icon, OrionPage.accent)
+            } else if (design != null) {
                 val ac = design.palette.accent
                 val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
                 Box(Modifier.size(ICON_SIZE + 2.dp).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -4593,3 +4612,7 @@ internal fun SettingsGlyph(icon: ImageVector, size: Dp = ICON_SIZE + 2.dp) {
         Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(size))
     }
 }
+
+/** Orion look: rows squash a little when pressed and spring back. */
+@Composable
+private fun Modifier.orionPress(onClick: () -> Unit): Modifier = this.springClick(onClick = onClick)

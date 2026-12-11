@@ -1,5 +1,33 @@
 package com.music.bitchord.ui.icons
 
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BlurOff
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.FileDownloadOff
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.rounded.SwitchAccount
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material.icons.rounded.WebAssetOff
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorGroup
@@ -128,115 +156,115 @@ import com.composables.sfsymbols.monochrome.SFXmark
  */
 object SfIcons {
     // ---- Settings ----
-    val AccountPlaceholder: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("personcircle") }
-    val Add: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("plus") }
-    val Animation: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("animation") }
-    val Appearance: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("palette") }
-    val Apps: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("apps") }
-    val ArrowBack: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("arrowback") }
-    val AutoAwesome: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("sparkle") }
-    val BarChart: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("chart") }
-    val Bluetooth: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("bluetooth") }
-    val BlurOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("dropoff") }
-    val BlurOn: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("drop") }
-    val Brightness: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("sun") }
-    val Cached: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("refresh") }
-    val Check: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("check") }
-    val ChevronRight: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("chevronright") }
-    val Clock: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("clock") }
-    val Cloud: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("cloud") }
-    val CloudUpload: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("cloudup") }
-    val Phone: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("phone") }
-    val CloudDone: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("clouddone") }
-    val CloudOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("cloudoff") }
-    val ContentCopy: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("copy") }
-    val DeleteSweep: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("trash") }
-    val Dns: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("server") }
-    val Download: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("downloadcircle") }
-    val DragHandle: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("drag") }
-    val Draw: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("drawpen") }
-    val ErrorOutline: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("error") }
-    val Extension: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("extension") }
-    val FileDownload: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("download") }
-    val FileDownloadOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("downloadoff") }
-    val FileUpload: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("upload") }
-    val FilterAlt: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("filter") }
-    val Folder: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("folder") }
-    val Font: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("font") }
-    val FrameRate: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("framerate") }
-    val Fullscreen: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("fullscreen") }
-    val Gradient: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("gradient") }
-    val GraphicEq: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("eq") }
-    val Groups: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("group") }
-    val History: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("history") }
-    val Key: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("key") }
-    val Label: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("label") }
-    val Language: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("globe") }
-    val LibraryMusic: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("albumlib") }
-    val LocalOffer: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("tag") }
-    val Lock: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("lock") }
-    val Login: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("login") }
-    val Logout: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("logout") }
-    val Miscellaneous: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("apps") }
-    val MotionPhotosOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("motionoff") }
-    val MusicNote: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("note") }
-    val MusicOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("noteoff") }
-    val Notes: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("notes") }
-    val Performance: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("speed") }
-    val Person: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("person") }
-    val PlayCircle: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playcircle") }
-    val PlaylistPlay: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playlistplay") }
-    val RadioButtonChecked: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("radiochecked") }
-    val Settings: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("settings") }
-    val Share: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("share") }
-    val ShowChart: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("linechart") }
-    val SignalCellularAlt: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("cellular") }
-    val SmartButton: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("smartbutton") }
-    val Storage: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("storage") }
-    val SurroundSound: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("surround") }
-    val SwitchAccount: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("switchperson") }
-    val Translate: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("translate") }
-    val Tune: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("tune") }
-    val Usb: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("usb") }
-    val VisibilityOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("eyeoff") }
-    val VolumeOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("volumeoff") }
-    val VolumeUp: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("volume") }
-    val Warning: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("warning") }
-    val Watch: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("watch") }
-    val Waves: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("waves") }
-    val WebAssetOff: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("webassetoff") }
-    val Wifi: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("wifi") }
-    val YourData: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("data") }
+    val AccountPlaceholder: ImageVector get() = com.music.bitchord.ui.icons.Sym.Person
+    val Add: ImageVector get() = com.music.bitchord.ui.icons.Sym.Add
+    val Animation: ImageVector get() = com.music.bitchord.ui.icons.Sym.Animation
+    val Appearance: ImageVector get() = com.music.bitchord.ui.icons.Sym.Palette
+    val Apps: ImageVector get() = com.music.bitchord.ui.icons.Sym.Apps
+    val ArrowBack: ImageVector get() = com.music.bitchord.ui.icons.Sym.ArrowBack
+    val AutoAwesome: ImageVector get() = com.music.bitchord.ui.icons.Sym.AutoAwesome
+    val BarChart: ImageVector get() = com.music.bitchord.ui.icons.Sym.QueryStats
+    val Bluetooth: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Bluetooth
+    val BlurOff: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.BlurOff
+    val BlurOn: ImageVector get() = com.music.bitchord.ui.icons.Sym.BlurOn
+    val Brightness: ImageVector get() = com.music.bitchord.ui.icons.Sym.Brightness6
+    val Cached: ImageVector get() = com.music.bitchord.ui.icons.Sym.Autorenew
+    val Check: ImageVector get() = com.music.bitchord.ui.icons.Sym.Check
+    val ChevronRight: ImageVector get() = com.music.bitchord.ui.icons.Sym.ChevronRight
+    val Clock: ImageVector get() = com.music.bitchord.ui.icons.Sym.Schedule
+    val Cloud: ImageVector get() = com.music.bitchord.ui.icons.Sym.Cloud
+    val CloudUpload: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.CloudUpload
+    val Phone: ImageVector get() = com.music.bitchord.ui.icons.Sym.Smartphone
+    val CloudDone: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.CloudDone
+    val CloudOff: ImageVector get() = com.music.bitchord.ui.icons.Sym.CloudOff
+    val ContentCopy: ImageVector get() = com.music.bitchord.ui.icons.Sym.ContentCopy
+    val DeleteSweep: ImageVector get() = com.music.bitchord.ui.icons.Sym.DeleteSweep
+    val Dns: ImageVector get() = com.music.bitchord.ui.icons.Sym.Dns
+    val Download: ImageVector get() = com.music.bitchord.ui.icons.Sym.DownloadForOffline
+    val DragHandle: ImageVector get() = com.music.bitchord.ui.icons.Sym.DragHandle
+    val Draw: ImageVector get() = com.music.bitchord.ui.icons.Sym.Draw
+    val ErrorOutline: ImageVector get() = com.music.bitchord.ui.icons.Sym.ErrorOutline
+    val Extension: ImageVector get() = com.music.bitchord.ui.icons.Sym.Extension
+    val FileDownload: ImageVector get() = com.music.bitchord.ui.icons.Sym.FileDownload
+    val FileDownloadOff: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.FileDownloadOff
+    val FileUpload: ImageVector get() = com.music.bitchord.ui.icons.Sym.FileUpload
+    val FilterAlt: ImageVector get() = com.music.bitchord.ui.icons.Sym.FilterAlt
+    val Folder: ImageVector get() = com.music.bitchord.ui.icons.Sym.Folder
+    val Font: ImageVector get() = com.music.bitchord.ui.icons.Sym.FontDownload
+    val FrameRate: ImageVector get() = com.music.bitchord.ui.icons.Sym.Speed
+    val Fullscreen: ImageVector get() = com.music.bitchord.ui.icons.Sym.OpenInFull
+    val Gradient: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Gradient
+    val GraphicEq: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.GraphicEq
+    val Groups: ImageVector get() = com.music.bitchord.ui.icons.Sym.Group
+    val History: ImageVector get() = com.music.bitchord.ui.icons.Sym.History
+    val Key: ImageVector get() = com.music.bitchord.ui.icons.Sym.Key
+    val Label: ImageVector get() = com.music.bitchord.ui.icons.Sym.Sell
+    val Language: ImageVector get() = com.music.bitchord.ui.icons.Sym.Public
+    val LibraryMusic: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.LibraryMusic
+    val LocalOffer: ImageVector get() = com.music.bitchord.ui.icons.Sym.Sell
+    val Lock: ImageVector get() = com.music.bitchord.ui.icons.Sym.Lock
+    val Login: ImageVector get() = com.music.bitchord.ui.icons.Sym.Login
+    val Logout: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Logout
+    val Miscellaneous: ImageVector get() = com.music.bitchord.ui.icons.Sym.Category
+    val MotionPhotosOff: ImageVector get() = com.music.bitchord.ui.icons.Sym.MotionPhotosOff
+    val MusicNote: ImageVector get() = com.music.bitchord.ui.icons.Sym.MusicNote
+    val MusicOff: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.MusicOff
+    val Notes: ImageVector get() = com.music.bitchord.ui.icons.Sym.Description
+    val Performance: ImageVector get() = com.music.bitchord.ui.icons.Sym.Speed
+    val Person: ImageVector get() = com.music.bitchord.ui.icons.Sym.Person
+    val PlayCircle: ImageVector get() = com.music.bitchord.ui.icons.Sym.PlayCircle
+    val PlaylistPlay: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistPlay
+    val RadioButtonChecked: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.RadioButtonChecked
+    val Settings: ImageVector get() = com.music.bitchord.ui.icons.Sym.Settings
+    val Share: ImageVector get() = com.music.bitchord.ui.icons.Sym.Share
+    val ShowChart: ImageVector get() = com.music.bitchord.ui.icons.Sym.TrendingUp
+    val SignalCellularAlt: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.SignalCellularAlt
+    val SmartButton: ImageVector get() = com.music.bitchord.ui.icons.Sym.TouchApp
+    val Storage: ImageVector get() = com.music.bitchord.ui.icons.Sym.Storage
+    val SurroundSound: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.SurroundSound
+    val SwitchAccount: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.SwitchAccount
+    val Translate: ImageVector get() = com.music.bitchord.ui.icons.Sym.Translate
+    val Tune: ImageVector get() = com.music.bitchord.ui.icons.Sym.Tune
+    val Usb: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Usb
+    val VisibilityOff: ImageVector get() = com.music.bitchord.ui.icons.Sym.VisibilityOff
+    val VolumeOff: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.VolumeOff
+    val VolumeUp: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.VolumeUp
+    val Warning: ImageVector get() = com.music.bitchord.ui.icons.Sym.Warning
+    val Watch: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Watch
+    val Waves: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Waves
+    val WebAssetOff: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.WebAssetOff
+    val Wifi: ImageVector get() = com.music.bitchord.ui.icons.Sym.Wifi
+    val YourData: ImageVector get() = com.music.bitchord.ui.icons.Sym.Inventory2
 
     // ---- Menus ----
-    val AddToPlaylist: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playlistadd") }
-    val Album: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("album") }
-    val Artist: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("artist") }
-    val Bug: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("bug") }
-    val Close: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("close") }
-    val Downloaded: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("downloaddone") }
-    val Heart: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("heart") }
-    val HeartFill: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("heart", filled = true) }
-    val Info: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("info") }
-    val Open: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("open") }
-    val Pencil: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("pencil") }
-    val Pin: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("pin") }
+    val AddToPlaylist: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistAdd
+    val Album: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Album
+    val Artist: ImageVector get() = com.music.bitchord.ui.icons.Sym.Mic
+    val Bug: ImageVector get() = com.music.bitchord.ui.icons.Sym.BugReport
+    val Close: ImageVector get() = com.music.bitchord.ui.icons.Sym.Close
+    val Downloaded: ImageVector get() = com.music.bitchord.ui.icons.Sym.DownloadDone
+    val Heart: ImageVector get() = com.music.bitchord.ui.icons.Sym.FavoriteBorder
+    val HeartFill: ImageVector get() = com.music.bitchord.ui.icons.Sym.Favorite
+    val Info: ImageVector get() = com.music.bitchord.ui.icons.Sym.Info
+    val Open: ImageVector get() = com.music.bitchord.ui.icons.Sym.OpenInNew
+    val Pencil: ImageVector get() = com.music.bitchord.ui.icons.Sym.Edit
+    val Pin: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.PushPin
     val Play: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlay) }
-    val PlayLast: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playlast") }
-    val PlayNext: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playnext") }
-    val Radio: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("radio") }
-    val RemoveFromPlaylist: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("playlistremove") }
-    val Reorder: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("swapvert") }
-    val Revert: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("revert") }
-    val Shuffle: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("shuffle") }
-    val SleepTimer: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("sleep") }
-    val Sliders: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("sliders") }
-    val Star: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("star") }
-    val StarFill: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("star", filled = true) }
-    val Trash: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("trash") }
-    val Upgrade: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("upgrade") }
-    val Upload: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("upload") }
-    val Video: ImageVector by lazy { com.music.bitchord.ui.AmxGlyphs.icon("video") }
+    val PlayLast: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic
+    val PlayNext: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistPlay
+    val Radio: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Radio
+    val RemoveFromPlaylist: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.RemoveCircleOutline
+    val Reorder: ImageVector get() = com.music.bitchord.ui.icons.Sym.SwapVert
+    val Revert: ImageVector get() = com.music.bitchord.ui.icons.Sym.Undo
+    val Shuffle: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Shuffle
+    val SleepTimer: ImageVector get() = com.music.bitchord.ui.icons.Sym.Bedtime
+    val Sliders: ImageVector get() = com.music.bitchord.ui.icons.Sym.Tune
+    val Star: ImageVector get() = com.music.bitchord.ui.icons.Sym.Star
+    val StarFill: ImageVector get() = com.music.bitchord.ui.icons.Sym.StarFilled
+    val Trash: ImageVector get() = com.music.bitchord.ui.icons.Sym.Delete
+    val Upgrade: ImageVector get() = com.music.bitchord.ui.icons.Sym.Update
+    val Upload: ImageVector get() = com.music.bitchord.ui.icons.Sym.Upload
+    val Video: ImageVector get() = com.music.bitchord.ui.icons.Sym.Videocam
 
     /** Added to every line, in the symbols' own units: Regular's ~1.7 to Bold's ~2.6. */
     internal const val BOLD_STROKE = 0.9f

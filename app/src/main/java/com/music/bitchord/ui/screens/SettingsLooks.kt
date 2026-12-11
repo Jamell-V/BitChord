@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.ui.drawBackdrop
 import com.music.bitchord.ui.Backdrops
 import com.music.bitchord.ui.Backdrop
@@ -303,5 +306,91 @@ private fun BackdropTile(b: Backdrop, on: Boolean, onClick: () -> Unit) {
             }
         }
         Text("No. ${b.no} · ${b.name}", fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 2, modifier = Modifier.padding(top = 5.dp))
+    }
+}
+
+/** Audiomix: Orion Store's theme picker — five tiny screens — and its palettes as split-colour coins. */
+@Composable
+internal fun OrionThemeSettings() {
+    val mode by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val tone by Customize.darkTone.collectAsStateWithLifecycle()
+    val pal by Customize.orionPalette.collectAsStateWithLifecycle()
+    val cs = MaterialTheme.colorScheme
+    // System, Light, Dusk, Dark, OLED.
+    val current = when {
+        mode == com.music.bitchord.data.settings.ThemeMode.SYSTEM -> 0
+        mode == com.music.bitchord.data.settings.ThemeMode.LIGHT -> 1
+        tone == 1 -> 2
+        tone == 2 -> 4
+        else -> 3
+    }
+    SettingsGroup(header = "Theme") {
+        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("System", "Light", "Dusk", "Dark", "OLED").forEachIndexed { i, name ->
+                val on = i == current
+                val page = when (i) { 0, 1 -> Color(0xFFFCF8FE); 2 -> Color(0xFF1E1E2E); 3 -> Color(0xFF0E0E12); else -> Color.Black }
+                val ink = if (i <= 1) Color(0xFF4C4ECD) else Color(0xFFC0C1FF)
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable {
+                        when (i) {
+                            0 -> AppSettings.setThemeMode(com.music.bitchord.data.settings.ThemeMode.SYSTEM)
+                            1 -> AppSettings.setThemeMode(com.music.bitchord.data.settings.ThemeMode.LIGHT)
+                            else -> {
+                                AppSettings.setThemeMode(com.music.bitchord.data.settings.ThemeMode.DARK)
+                                AppSettings.setCustom("dark_tone", when (i) { 2 -> 1; 4 -> 2; else -> 0 })
+                            }
+                        }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().aspectRatio(0.62f).clip(RoundedCornerShape(16.dp)).background(page)
+                            .border(if (on) 3.dp else 1.dp, if (on) cs.primary else cs.outline.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(ink.copy(alpha = 0.15f)))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(5.dp)).background(Color(0xFF7478F8)))
+                            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(5.dp)).background(Color(0xFFCCFE82)))
+                        }
+                        Box(Modifier.fillMaxWidth(0.7f).height(5.dp).clip(CircleShape).background(ink.copy(alpha = 0.3f)))
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(ink))
+                    }
+                    Text(name, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+    }
+    SettingsGroup(header = "Palette", footer = "Colours for the whole app, from Orion Store. Home designs and backgrounds still bring their own.") {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { AppSettings.setCustom("orion_palette", -1) }) {
+                Box(Modifier.size(64.dp).clip(CircleShape).background(cs.surfaceVariant).border(if (pal < 0) 3.dp else 0.dp, cs.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("Own", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                }
+                Text("Audiomix", fontSize = 12.sp, color = if (pal < 0) cs.primary else cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            }
+            com.music.bitchord.ui.theme.ORION_PALETTES.forEachIndexed { i, p ->
+                val on = pal == i
+                val l = p.light
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { AppSettings.setCustom("orion_palette", i) }) {
+                    Box(
+                        Modifier.size(64.dp)
+                            .clip(if (on) com.music.bitchord.ui.components.PolyShape(com.music.bitchord.ui.components.OrionShape.Cookie9) else CircleShape)
+                            .drawBehind {
+                                drawRect(l.primary, size = androidx.compose.ui.geometry.Size(size.width, size.height / 2))
+                                drawRect(l.primaryContainer.copy(alpha = 0.45f), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height / 2), size = androidx.compose.ui.geometry.Size(size.width / 2, size.height / 2))
+                                drawRect(l.tertiary, topLeft = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2), size = androidx.compose.ui.geometry.Size(size.width / 2, size.height / 2))
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (on) Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                            Text("✓", color = l.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
+                    Text(p.label, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
     }
 }
