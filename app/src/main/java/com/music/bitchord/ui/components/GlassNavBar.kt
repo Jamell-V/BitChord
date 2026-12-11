@@ -9,6 +9,7 @@
 
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -447,6 +448,12 @@ private fun GlassNowPlaying(
                     text = song.artist,
                     style = artistStyle,
                     color = secondary,
+                )
+                // Audiomix: breathes while playing.
+                MiniWave(
+                    playing = isPlaying && !isLoading,
+                    color = contentColor,
+                    modifier = Modifier.padding(top = 2.dp).fillMaxWidth(0.7f).height(8.dp),
                 )
             }
             if (isLoading) {

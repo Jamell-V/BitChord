@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -579,6 +580,12 @@ fun MiniPlayer(
                     text = song.artist,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // Audiomix: breathes while playing.
+                MiniWave(
+                    playing = isPlaying && !isLoading,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 3.dp).fillMaxWidth(0.7f).height(10.dp),
                 )
             }
             if (isLoading) {

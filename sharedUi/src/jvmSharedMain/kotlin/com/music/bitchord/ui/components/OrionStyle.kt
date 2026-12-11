@@ -150,3 +150,33 @@ fun Modifier.reveal(index: Int = 0): Modifier {
     }
     return graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationY = (1f - p.value) * 28.dp.toPx() }
 }
+
+/**
+ * Audiomix: a thin waveform that breathes while music plays and rests when it's paused —
+ * for the mini player, so you can see music is on at a glance.
+ */
+@Composable
+fun MiniWave(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
+    val t by rememberInfiniteTransition(label = "wave").animateFloat(
+        0f, (2f * PI).toFloat(), infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "waveT",
+    )
+    val calm by animateFloatAsState(if (playing) 1f else 0.25f, tween(500), label = "waveCalm")
+    androidx.compose.foundation.Canvas(modifier) {
+        val bars = 28
+        val gap = size.width / bars
+        val w = (gap * 0.45f).coerceAtLeast(1.5f)
+        for (i in 0 until bars) {
+            val phase = if (playing) t else 0.6f
+            val v = 0.35f + 0.65f * abs(sin(phase * (1f + (i % 3) * 0.35f) + i * 0.7f) * cos(i * 0.31f + phase * 0.5f))
+            val h = size.height * (0.25f + 0.75f * v * calm)
+            val x = i * gap + gap / 2f
+            drawLine(
+                color.copy(alpha = 0.35f + 0.5f * v),
+                androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2f),
+                androidx.compose.ui.geometry.Offset(x, (size.height + h) / 2f),
+                strokeWidth = w,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+        }
+    }
+}
