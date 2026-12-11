@@ -18,6 +18,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
+import androidx.compose.runtime.collectAsState
+import com.music.bitchord.ui.drawBackdrop
 
 /**
  * Audiomix, the way Dial paints its pages: a few big soft peach and rose blobs
@@ -33,7 +35,11 @@ fun Modifier.ambientWash(
     falling: Boolean,
     animate: Boolean,
 ): Modifier {
+    // Audiomix: a chosen quiet background is the whole page; nothing coloured drifts over it.
+    val backdropPick by com.music.bitchord.ui.Customize.backdrop.collectAsState()
+    val backdrop = com.music.bitchord.ui.Backdrops.all.getOrNull(backdropPick - 1)
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    if (backdrop != null) return drawBehind { drawBackdrop(backdrop) }
     // Audiomix: with a Home design on, the design's background comes first and the
     // drifting colours and falling dots still work on top of it, in the design's colours.
     val base = if (design != null) designBackdrop(design) else this

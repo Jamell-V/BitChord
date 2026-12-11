@@ -167,8 +167,14 @@ object HomeDesigns {
             base.fg, base.mute, accent, s(base.card, neutralCard), base.covers,
         )
         val grainPick = c.hdGrain.value
+        // A quiet background, when one is chosen, replaces the page and ink of the design.
+        val back = Backdrops.active()
+        val shown = if (back == null) palette else DesignPalette(
+            palette.name, back.dark, back.page, back.lite, back.shade,
+            back.fg, back.mute, accent, back.card, palette.covers,
+        )
         return ActiveDesign(
-            design = d, palette = palette,
+            design = d, palette = shown,
             nav = o(c.hdNav.value, d.nav).coerceIn(0, NAVS.size - 1),
             icons = o(c.hdIcons.value, d.icons).coerceIn(0, ICONS.size - 1),
             shape = o(c.hdShape.value, d.shape).coerceIn(0, SHAPES.size - 1),
@@ -184,7 +190,7 @@ object HomeDesigns {
     fun rememberActive(): ActiveDesign? {
         val c = Customize
         // Read every input so a change to any of them redraws.
-        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout, c.hdExplore, c.exploreStyle, c.hdSections)
+        val k = listOf(c.homeDesign, c.hdPalette, c.hdNav, c.hdIcons, c.hdShape, c.hdMini, c.hdBackground, c.hdGrain, c.hdAccent, c.hdStrength, c.hdLayout, c.hdExplore, c.exploreStyle, c.hdSections, c.backdrop)
             .map { it.collectAsState().value }
         @Suppress("UNUSED_VARIABLE") val unused = k
         return active()

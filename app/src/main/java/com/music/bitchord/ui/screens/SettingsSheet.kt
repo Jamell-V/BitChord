@@ -1222,6 +1222,7 @@ fun SettingsScreen(
             // Audiomix: saved looks and every design choice, together on one page.
             if (shows(SettingsCategory.LOOKS) && !searching) {
                 SavedLooksCard()
+                BackdropSettings()
                 PlayerDesignSettings()
                 PlayerBackgroundSettings()
                 HomeDesignSettings()

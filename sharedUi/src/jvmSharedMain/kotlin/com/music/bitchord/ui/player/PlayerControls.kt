@@ -1661,7 +1661,6 @@ private fun PillSegment(
         contentAlignment = Alignment.Center,
     ) {
         val tint = when {
-            faded -> PlayerInk.color.copy(alpha = 0.28f)
             vibrant && chrome -> brightRowInk()
             !highlighted -> chromeWhite(0.75f)
             chrome -> PlayerInk.color.copy(alpha = CHROME_FULL_ALPHA)

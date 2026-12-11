@@ -69,6 +69,8 @@ private val OVERRIDES = listOf("hd_palette", "hd_nav", "hd_icons", "hd_shape", "
 /** Puts design [no] on the whole app, clearing any earlier changes to a design. */
 internal fun applyHomeDesign(no: Int) {
     OVERRIDES.forEach { AppSettings.setCustom(it, -1) }
+    // A design brings its own background.
+    AppSettings.setCustom("backdrop", 0)
     AppSettings.setCustom("hd_strength", 100)
     if (no in 1..200) {
         val d = HomeDesigns.all[no - 1]

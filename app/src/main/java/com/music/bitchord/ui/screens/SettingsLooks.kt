@@ -1,5 +1,21 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.drawBackdrop
+import com.music.bitchord.ui.Backdrops
+import com.music.bitchord.ui.Backdrop
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -187,5 +203,84 @@ internal fun ScreenGrainSettings() {
             Choices("Grain on the whole screen", listOf("Off", "Soft", "Film", "Heavy"), listOf(0, 1, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
             Choices("Grey screen", listOf("Off", "Light grey", "Deep grey"), listOf(0, 1, 2), grey) { AppSettings.setCustom("screen_grey", it) }
         }
+    }
+}
+
+/** The quiet backgrounds: which one is on, and all 200 to choose from. */
+@Composable
+internal fun BackdropSettings() {
+    val pick by Customize.backdrop.collectAsStateWithLifecycle()
+    var browse by remember { mutableStateOf(false) }
+    val current = Backdrops.all.getOrNull(pick - 1)
+    val cs = MaterialTheme.colorScheme
+    SettingsGroup(header = "Backgrounds", footer = "200 soft, plain, faded and grainy backgrounds. Only the background changes.") {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(
+                current?.let { "No. ${it.no} · ${it.name}" } ?: "None — the app's own background",
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = cs.onBackground,
+            )
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Browse backgrounds", strong = true) { browse = true }
+                if (current != null) Pill("Turn off") { AppSettings.setCustom("backdrop", 0) }
+            }
+        }
+    }
+    if (browse) BackdropBrowser(pick, onClose = { browse = false })
+}
+
+@Composable
+private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
+    var filter by remember { mutableStateOf(0) }
+    val list = Backdrops.all.filter { b ->
+        when (filter) {
+            1 -> !b.dark
+            2 -> b.dark
+            3 -> b.style >= 7
+            4 -> b.style in 1..6
+            else -> true
+        }
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val cs = MaterialTheme.colorScheme
+        Box(Modifier.fillMaxSize().background(cs.background)) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Backgrounds", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = cs.onBackground, modifier = Modifier.weight(1f))
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(cs.onBackground.copy(alpha = 0.07f)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                        Text("✕", color = cs.onBackground, fontSize = 16.sp)
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("All", "Light", "Dark", "Grainy", "Faded").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(list, key = { it.no }) { b -> BackdropTile(b, b.no == current) { AppSettings.setCustom("backdrop", b.no); onClose() } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackdropTile(b: Backdrop, on: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.56f).clip(RoundedCornerShape(14.dp))
+                .border(if (on) 3.dp else 1.dp, if (on) cs.primary else cs.outline, RoundedCornerShape(14.dp)),
+        ) {
+            Canvas(Modifier.fillMaxSize()) { drawBackdrop(b) }
+            Column(Modifier.padding(10.dp)) {
+                Text("Good evening", color = b.fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Your music", color = b.mute, fontSize = 9.sp, maxLines = 1)
+            }
+        }
+        Text("No. ${b.no} · ${b.name}", fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 2, modifier = Modifier.padding(top = 5.dp))
     }
 }

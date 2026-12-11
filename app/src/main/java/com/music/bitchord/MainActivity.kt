@@ -450,7 +450,9 @@ class MainActivity : AppCompatActivity() {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
             }
             val designDark = com.music.bitchord.ui.HomeDesigns.rememberActive()?.palette?.dark
-            val darkTheme = designDark ?: when (theme) {
+            val backdropPick by com.music.bitchord.ui.Customize.backdrop.collectAsStateWithLifecycle()
+            val backdropDark = com.music.bitchord.ui.Backdrops.all.getOrNull(backdropPick - 1)?.dark
+            val darkTheme = backdropDark ?: designDark ?: when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
