@@ -42,6 +42,8 @@ object AppUpdateChecker {
         val apkSize: Long? = null,
         /** The release's own Markdown body, shown as this update's "what's new". */
         val notes: String?,
+        /** Audiomix: real screenshots attached to the release, in order. */
+        val pictures: List<String> = emptyList(),
     )
 
     internal data class UpdateAsset(
@@ -81,6 +83,8 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
+            // The pictures are of the app itself, not of an update offer popping over it.
+            if (ShotMode.request != null) return@runCatching
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
@@ -99,9 +103,29 @@ object AppUpdateChecker {
                     apkSha256 = asset?.sha256,
                     apkSize = asset?.size,
                     notes = notes,
+                    pictures = pictureUrls(release),
                 )
             }
         }
+    }
+
+    /** The release's `shot-N.jpg` assets. */
+    private fun pictureUrls(release: JsonObject): List<String> =
+        release["assets"]?.jsonArray
+            ?.mapNotNull { it as? JsonObject }
+            ?.mapNotNull { asset ->
+                val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                if (name.startsWith("shot-") && name.endsWith(".jpg")) name to url else null
+            }
+            .orEmpty()
+            .sortedBy { it.first }
+            .map { it.second }
+
+    /** Debug builds only: stands in an update, so the pop-up can be photographed. */
+    fun showSample(notes: String) {
+        if (!BuildConfig.DEBUG) return
+        _available.value = UpdateInfo(version = "1.0", releaseUrl = "", apkUrl = null, notes = notes)
     }
 
     /**

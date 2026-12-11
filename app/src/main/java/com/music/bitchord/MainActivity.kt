@@ -438,6 +438,12 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        if (BuildConfig.DEBUG) {
+            intent.getStringExtra("amx_shot")?.let {
+                com.music.bitchord.data.ShotMode.request = it
+                AppSettings.setOnboardingComplete()
+            }
+        }
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -924,6 +930,24 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val shot = com.music.bitchord.data.ShotMode.request ?: return@LaunchedEffect
+        val number = shot.substringAfter(':', "").toIntOrNull() ?: 0
+        // Each picture starts from the app's own look.
+        com.music.bitchord.ui.screens.applyHomeDesign(if (shot.startsWith("design:")) number else 0)
+        if (shot.startsWith("backdrop:")) AppSettings.setCustom("backdrop", number)
+        if (shot == "looks") {
+            navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.LOOKS))
+        }
+        if (shot == "popup") {
+            AppUpdateChecker.showSample(
+                "- New: Real pictures — screenshots of the app itself show what changed\n" +
+                    "- Changed: The whole pop-up scrolls when there is more to read\n" +
+                    "- Fixed: Changed items are no longer labelled New",
+            )
+            showUpdateDialog = true
+        }
+    }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -6203,6 +6227,7 @@ private fun BitChordApp(
                 UpdateAvailableDialog(
                     version = update.version,
                     notes = update.notes,
+                    pictures = update.pictures,
                     hazeState = hazeState,
                     // A download in progress keeps running behind the closed
                     // sheet — only the sheet itself goes away. The top bar's

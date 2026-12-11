@@ -1,0 +1,8 @@
+# One screen per line, shown as real pictures in the update pop-up. Keep it to what changed.
+#   popup         the update pop-up
+#   looks         Settings > Designs & saved looks
+#   design:N      Home wearing design N
+#   backdrop:N    Home on quiet background N
+popup
+looks
+design:12

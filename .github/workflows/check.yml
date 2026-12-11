@@ -8,6 +8,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  shots:
+    name: Update pictures
+    uses: ./.github/workflows/shots.yml
+
   android:
     name: Android
     runs-on: ubuntu-latest

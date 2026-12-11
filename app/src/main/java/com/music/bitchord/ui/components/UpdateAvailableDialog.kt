@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +88,7 @@ private val NOTES_MAX_HEIGHT = 220.dp
 fun UpdateAvailableDialog(
     version: String,
     notes: String?,
+    pictures: List<String> = emptyList(),
     hazeState: HazeState,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
@@ -111,12 +113,12 @@ fun UpdateAvailableDialog(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        UpdateCard05(version, notes, state, primary, onDismiss, onDownload, onCancelDownload, onInstall)
+        UpdateCard05(version, notes, pictures, state, primary, onDismiss, onDownload, onCancelDownload, onInstall)
     }
 }
 
 /** One line of the release's changes: its kind (New, Better, Fixed), a title and a sentence. */
-private data class ChangeItem(val tag: String, val title: String, val detail: String, val kind: Int)
+private data class ChangeItem(val tag: String, val title: String, val detail: String)
 
 /**
  * The release notes as changes. A line like "- New: Title — what it does" gives all three
@@ -132,28 +134,13 @@ private fun parseChanges(notes: String?): List<ChangeItem> {
             .split(", ", "; ").map { it.trim() }.filter { it.length > 3 }
     }
     return raw.map { line ->
-        val tagged = Regex("^(New|Better|Fixed|Fix|Improved)\\s*:\\s*(.*)$", RegexOption.IGNORE_CASE).find(line)
+        val tagged = Regex("^(New|Changed|Better|Fixed|Fix|Improved)\\s*:\\s*(.*)$", RegexOption.IGNORE_CASE).find(line)
         val tag = tagged?.groupValues?.get(1)?.replaceFirstChar { it.uppercase() }?.let { if (it == "Fix") "Fixed" else if (it == "Improved") "Better" else it } ?: "New"
         val rest = tagged?.groupValues?.get(2) ?: line
         val parts = rest.split(" — ", " - ", ": ", limit = 2)
         val title = parts[0].trim().replaceFirstChar { it.uppercase() }
         val detail = parts.getOrNull(1)?.trim().orEmpty()
-        ChangeItem(tag, title, detail, kindFor(title + " " + detail))
-    }
-}
-
-/** Which little picture shows a change. */
-private fun kindFor(text: String): Int {
-    val t = text.lowercase()
-    return when {
-        "player" in t -> 0
-        "menu" in t || "pop-up" in t || "popup" in t -> 1
-        "theme" in t || "colour" in t || "color" in t || "white" in t || "grey" in t -> 2
-        "card" in t || "widget" in t || "replay" in t -> 3
-        "period" in t || "week" in t || "month" in t || "listening" in t -> 4
-        "grain" in t || "background" in t || "fade" in t -> 5
-        "icon" in t || "explore" in t || "liked" in t -> 6
-        else -> 7
+        ChangeItem(tag, title, detail)
     }
 }
 
@@ -162,6 +149,7 @@ private fun kindFor(text: String): Int {
 private fun UpdateCard05(
     version: String,
     notes: String?,
+    pictures: List<String>,
     state: AppUpdateChecker.DownloadState?,
     accent: Color,
     onDismiss: () -> Unit,
@@ -172,6 +160,17 @@ private fun UpdateCard05(
     val cs = MaterialTheme.colorScheme
     val fg = cs.onSurface
     val changes = remember(notes) { parseChanges(notes) }
+    var enlarged by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    enlarged?.let { url ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { enlarged = null }) {
+            coil3.compose.AsyncImage(
+                model = url,
+                contentDescription = "Screenshot, tap to close",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { enlarged = null },
+            )
+        }
+    }
     val fraction = when (state) {
         is AppUpdateChecker.DownloadState.Downloading -> state.fraction
         is AppUpdateChecker.DownloadState.Ready -> 1f
@@ -181,8 +180,8 @@ private fun UpdateCard05(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp)
-            .heightIn(max = 720.dp)
+            .padding(horizontal = 22.dp, vertical = 40.dp)
+            .heightIn(max = 760.dp)
             .clip(shape)
             .background(cs.surface)
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}),
@@ -221,21 +220,30 @@ private fun UpdateCard05(
             if (state is AppUpdateChecker.DownloadState.Failed) {
                 Text(state.message, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = cs.error)
             }
-            if (changes.isNotEmpty()) {
-                // The pictures of what changed, side by side on a soft strip.
-                Box(
-                    Modifier.padding(top = 12.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp)).background(fg.copy(alpha = 0.04f)),
-                ) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()).padding(10.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                    ) {
-                        changes.map { it.kind }.distinct().forEach { k -> ChangePicture(k, accent, fg, cs.surface) }
+            if (changes.isNotEmpty() || pictures.isNotEmpty()) {
+                // Pictures and changes scroll together; the buttons below stay put.
+                val scroll = rememberScrollState()
+                Column(Modifier.weight(1f, fill = false).padding(top = 12.dp).verticalScroll(scroll)) {
+                    if (pictures.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fg.copy(alpha = 0.04f))
+                                .horizontalScroll(rememberScrollState()).padding(10.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        ) {
+                            pictures.forEach { url ->
+                                coil3.compose.AsyncImage(
+                                    model = url,
+                                    contentDescription = "Screenshot of this update, tap to enlarge",
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.size(width = 104.dp, height = 231.dp)
+                                        .clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = 0.06f))
+                                        .border(1.dp, fg.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                                        .clickable { enlarged = url },
+                                )
+                            }
+                        }
                     }
-                }
-                Text("Changes", modifier = Modifier.padding(top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = fg)
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Text("Changes", modifier = Modifier.padding(top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = fg)
                     changes.forEach { c ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,6 +260,12 @@ private fun UpdateCard05(
                             }
                         }
                     }
+                }
+                if (scroll.canScrollForward) {
+                    Text(
+                        "Scroll up for more ↑", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg.copy(alpha = 0.5f),
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    )
                 }
             }
             val mainLabel = when (state) {

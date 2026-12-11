@@ -6,7 +6,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Real screenshots for the update pop-up. A failure here never holds the release back.
+  shots:
+    uses: ./.github/workflows/shots.yml
+
   build-prod-release:
+    needs: shots
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Publishing the APKs as a GitHub release needs write access to the repository.
     permissions:
@@ -79,6 +85,13 @@ jobs:
         path: tv/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
 
+    - name: Fetch the update pictures
+      uses: actions/download-artifact@v4
+      continue-on-error: true
+      with:
+        name: update-pictures
+        path: shots
+
     # Audiomix: the phone APK as a plain download on the Releases page — no zip
     # to unpack on the phone — and the asset names the in-app updater looks for.
     - name: Publish Audiomix release
@@ -90,6 +103,7 @@ jobs:
         # Fixed file names keep the download links the same for every version.
         cp app/build/outputs/apk/prod/release/*arm64-v8a*.apk "release/Audiomix-app_arm64-v8a.apk"
         cp app/build/outputs/apk/prod/release/*universal*.apk "release/Audiomix-app.apk"
+        cp shots/shot-*.jpg release/ 2>/dev/null || true
         ls -la release
         # What the in-app update popup shows: subject line = Changelog, bullets = Highlights.
         git log -1 --format=%B | grep -v -e '^Co-Authored-By' -e '^Claude-Session' > body.txt || true
@@ -101,7 +115,7 @@ jobs:
           echo ""
           tail -n +2 body.txt | grep '^[-•*]' | sed 's/^[•*]/-/' || true
         } > notes.md
-        gh release create "v${V}" release/*.apk \
+        gh release create "v${V}" release/* \
           --repo "${{ github.repository }}" \
           --title "Audiomix ${V}" \
           --notes-file notes.md \
