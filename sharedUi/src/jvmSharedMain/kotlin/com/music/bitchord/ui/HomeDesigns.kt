@@ -197,7 +197,8 @@ object HomeDesigns {
     }
 
     /** The Explore card style a design comes with: glowing styles for the darks, soft ones for the lights. */
-    fun exploreStyleFor(d: HomeDesign): Int = if (palettes[d.palette].dark) listOf(1, 6, 2)[d.no % 3] else listOf(3, 0, 2, 4, 5)[d.no % 5]
+    // Audiomix: designs use the drawn card styles made for them (7..12), one per design in turn.
+    fun exploreStyleFor(d: HomeDesign): Int = 7 + (d.no * 5 + d.layout) % 6
 
     /** The Explore card style in force: the design's (or its change) when one is on, otherwise the chosen one. */
     fun exploreStyle(): Int {

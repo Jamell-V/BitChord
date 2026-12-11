@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.auth.GoogleAccountSession
@@ -68,7 +70,8 @@ fun AccountProfileSelector(
 ) {
     var managing by remember { mutableStateOf(false) }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = MaterialTheme.shapes.extraLarge
+    // Account pop-up design 04: a glass panel with rounded 30 corners.
+    val shape = RoundedCornerShape(30.dp)
     val surface = MaterialTheme.colorScheme.surface
     val dark = surface.luminance() < 0.5f
     // The thin material lets too much of the page through behind the text. Dark
@@ -79,7 +82,7 @@ fun AccountProfileSelector(
         HazeStyle(
             backgroundColor = material.backgroundColor,
             tints = material.tints + HazeTint(
-                if (dark) Color.Black.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.40f),
+                if (dark) Color.Black.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.62f),
             ),
             blurRadius = material.blurRadius,
             noiseFactor = material.noiseFactor,
@@ -96,7 +99,7 @@ fun AccountProfileSelector(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, start = 20.dp, end = 20.dp)
+                .padding(top = 56.dp, start = 14.dp, end = 14.dp)
                 .fillMaxWidth()
                 .clip(shape)
                 .then(
@@ -114,22 +117,24 @@ fun AccountProfileSelector(
                     0.5.dp,
                     // White on dark like the bars; a light surface has nothing
                     // for a white hairline to show against.
-                    if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
+                    if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f),
                     shape,
                 )
                 .clickable(onClick = {}),
         ) {
             // Room under the last row to match the space between rows, so the
             // list doesn't stop short against the card's edge.
-            LazyColumn(contentPadding = PaddingValues(bottom = 14.dp)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
                 item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp)) }
+                    modifier = Modifier.padding(20.dp, 20.dp, 20.dp, 6.dp)) }
                 accounts.forEach { account ->
                 item {
                     Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 4.dp))
                 }
                 items(account.profiles.size) { index ->
@@ -138,9 +143,10 @@ fun AccountProfileSelector(
                         managing, { onSelect(account, profile); onDismiss() }, { onRemoveAccount(account) })
                 }
                 }
-                item { SelectorAction(SfIcons.Add, stringResource(R.string.add_account), onClick = onAddAccount) }
-                item { SelectorAction(SfIcons.Close, stringResource(R.string.manage_accounts)) { managing = !managing } }
-                item { SelectorAction(SfIcons.Settings, stringResource(R.string.settings), onClick = onOpenSettings) }
+                item { Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().heightIn(min = 1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))) }
+                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("plus", 1.9f), stringResource(R.string.add_account), onClick = onAddAccount) }
+                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("manage", 1.9f), stringResource(R.string.manage_accounts)) { managing = !managing } }
+                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("gear", 1.9f), stringResource(R.string.settings), onClick = onOpenSettings) }
             }
         }
     }
@@ -152,14 +158,14 @@ fun AccountProfileSelector(
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
         .semantics { contentDescription = description }
         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(38.dp).clip(MaterialTheme.shapes.extraLarge))
-        else Icon(SfIcons.AccountPlaceholder, null, Modifier.size(38.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape))
+        else Icon(com.music.bitchord.ui.AudiomixGlyphs.glyph("user", 1.9f), null, Modifier.size(46.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
-            Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.5.sp)
             Text(profile.handle.ifBlank { stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal) },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (selected && !managing) Icon(Icons.Rounded.Check, stringResource(R.string.selected_account), tint = MaterialTheme.colorScheme.primary)
+        if (selected && !managing) Icon(com.music.bitchord.ui.AudiomixGlyphs.glyph("check", 2.2f), stringResource(R.string.selected_account), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         if (managing) Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
     }
 }
@@ -171,9 +177,13 @@ fun AccountProfileSelector(
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = label }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        .semantics { contentDescription = label }.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         // In the avatars' column, so the labels line up with the names above.
-        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(iconSize)) }
-        Spacer(Modifier.width(12.dp)); Text(label)
+        // Design 04: each glyph in a thin ring.
+        Box(
+            Modifier.size(40.dp).border(1.3.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, Modifier.size(20.dp)) }
+        Spacer(Modifier.width(14.dp)); Text(label, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 16.5.sp)
     }
 }

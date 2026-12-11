@@ -41,7 +41,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.MoodGenre
 
 /** Names of the Explore card looks, in the order Settings lists them. */
-val ExploreStyleNames = listOf("Tall posters", "Neon night", "Aurora glass", "Soft pastel", "Outline and dot", "Story rings", "Neon photo")
+val ExploreStyleNames = listOf("Tall posters", "Neon night", "Aurora glass", "Soft pastel", "Outline and dot", "Story rings", "Neon photo", "Soft tile", "Arch window", "Colour wash", "Quiet line", "Polaroid", "Split card")
 
 private val Ink = Color(0xFF15100E)
 
@@ -67,7 +67,7 @@ private fun emojiFor(title: String): String {
 }
 
 /** How many cards go across for [style]. */
-fun exploreColumnsFor(style: Int, base: Int): Int = if (style == 0 || style == 5) maxOf(3, base) else base
+fun exploreColumnsFor(style: Int, base: Int): Int = if (style == 0 || style == 5) maxOf(3, base) else if (style == 10) 1 else base
 
 @Composable
 private fun Cover(url: String?, modifier: Modifier = Modifier) {
@@ -99,6 +99,7 @@ private fun ExploreCardBody(item: MoodGenre, style: Int, modifier: Modifier) {
         4 -> OutlineDot(item, a, modifier)
         5 -> StoryRing(item, a, b, modifier)
         6 -> NeonPhoto(item, a, modifier)
+        in 7..12 -> DrawnCard(item, style, a, modifier)
         else -> Poster(item, a, b, modifier)
     }
 }
@@ -222,5 +223,87 @@ fun ExploreStylePreview(style: Int, modifier: Modifier = Modifier) {
     val cols = if (style == 0 || style == 5) 3 else 2
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
         samples.take(cols).forEach { ExploreCard(it, style, Modifier.weight(1f)) }
+    }
+}
+
+
+/**
+ * Audiomix: the Explore cards made for the Home designs — the design's own soft colours,
+ * and a drawn mark for each mood or genre (a cup for Chill, a moon for Sleep…) in place
+ * of emoji. Six looks: soft tile, arch window, colour wash, quiet line, polaroid, split.
+ */
+@Composable
+private fun DrawnCard(item: MoodGenre, style: Int, moodColour: Color, modifier: Modifier) {
+    val d = com.music.bitchord.ui.HomeDesigns.active()
+    val p = d?.palette
+    val fg = p?.fg ?: androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+    val mute = p?.mute ?: androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+    val card = p?.card ?: androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
+    val page = p?.page ?: androidx.compose.material3.MaterialTheme.colorScheme.background
+    val pair = p?.covers?.get((item.title.hashCode() and 0x7fffffff) % p.covers.size)
+    val c1 = pair?.first ?: lerp(moodColour, Color.White, 0.55f)
+    val c2 = pair?.second ?: lerp(moodColour, Color.Black, 0.1f)
+    val accent = p?.accent ?: moodColour
+    val mark = com.music.bitchord.ui.AudiomixGlyphs.glyph(
+        com.music.bitchord.ui.AudiomixGlyphs.moodName(item.title),
+        com.music.bitchord.ui.AudiomixGlyphs.weightFor(d?.icons ?: 0),
+    )
+    @Composable
+    fun Mark(tint: Color, size: androidx.compose.ui.unit.Dp, mod: Modifier = Modifier) =
+        androidx.compose.material3.Icon(mark, null, tint = tint, modifier = mod.size(size))
+    val dark = p?.dark == true
+    when (style) {
+        7 -> Box(modifier.aspectRatio(1.25f).clip(RoundedCornerShape(24.dp)).background(card).padding(14.dp)) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Mark(accent, 24.dp) }
+            Cover(item.thumbnailUrl, Modifier.align(Alignment.TopEnd).size(38.dp).clip(CircleShape))
+            FitText(item.title, 18.sp, fg, FontWeight.Bold, 1, Modifier.align(Alignment.BottomStart).fillMaxWidth())
+        }
+        8 -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(0.9f)
+                    .clip(RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 10, bottomStartPercent = 10))
+                    .background(Brush.verticalGradient(listOf(c1, c2))),
+            ) {
+                Cover(item.thumbnailUrl, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, c2.copy(alpha = 0.55f)))))
+                Mark(Color.White, 26.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            FitText(item.title, 15.sp, fg, FontWeight.Bold, 1, Modifier.fillMaxWidth())
+        }
+        9 -> Box(modifier.aspectRatio(1.35f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(c1, c2))).padding(14.dp)) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) { Mark(lerp(c2, Color.Black, 0.35f), 24.dp) }
+            FitText(item.title, 20.sp, if (dark) Color.White else lerp(c2, Color.Black, 0.6f), FontWeight.Bold, 1, Modifier.align(Alignment.BottomStart).fillMaxWidth())
+        }
+        10 -> Row(
+            modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(page)
+                .border(1.dp, fg.copy(alpha = 0.1f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Mark(accent, 26.dp)
+            Spacer(Modifier.width(14.dp))
+            FitText(item.title, 17.sp, fg, FontWeight.SemiBold, 1, Modifier.weight(1f))
+            Cover(item.thumbnailUrl, Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)))
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.Icon(com.music.bitchord.ui.AudiomixGlyphs.glyph("chevron"), null, tint = mute, modifier = Modifier.size(18.dp))
+        }
+        11 -> Column(modifier.clip(RoundedCornerShape(6.dp)).background(if (dark) card else Color.White).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Brush.linearGradient(listOf(c1, c2)))) {
+                Cover(item.thumbnailUrl, Modifier.fillMaxSize())
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) { Mark(accent, 17.dp) }
+            }
+            Spacer(Modifier.height(7.dp))
+            Text(
+                item.title, color = fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+            )
+        }
+        else -> Row(modifier.aspectRatio(1.7f).clip(RoundedCornerShape(24.dp))) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(c1).padding(12.dp)) {
+                Mark(lerp(c2, Color.Black, 0.4f), 26.dp)
+                FitText(item.title, 16.sp, lerp(c2, Color.Black, 0.6f), FontWeight.Bold, 2, Modifier.align(Alignment.BottomStart).fillMaxWidth())
+            }
+            Box(Modifier.weight(1f).fillMaxHeight().background(c2)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+        }
     }
 }

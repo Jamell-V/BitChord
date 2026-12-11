@@ -1183,32 +1183,32 @@ internal fun ShelfCard(
             "local:downloads" -> ServiceCard(
                 colors = listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
                 trackKey = "local:downloads",
-                icon = BitChordIcons.Download,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("down0"),
             )
             "LM", "VLLM" -> ServiceCard(
                 colors = listOf(Color(0xFFFF4F79), Color(0xFF8B5CF6)),
                 trackKey = "liked",
-                icon = Icons.Rounded.Favorite,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("liked0"),
             )
             "local:all" -> ServiceCard(
                 colors = listOf(Color(0xFF134E5E), Color(0xFF71B280)),
                 trackKey = "local:all",
-                icon = Icons.Rounded.LibraryMusic,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("folder0"),
             )
             "local:cache" -> ServiceCard(
                 colors = listOf(Color(0xFF42275A), Color(0xFF734B6D)),
                 trackKey = "local:cache",
-                icon = Icons.Rounded.Cached,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("cache0"),
             )
             "local:webdav" -> ServiceCard(
                 colors = listOf(Color(0xFF3A1C71), Color(0xFFD76D77)),
                 trackKey = "local:webdav",
-                icon = Icons.Rounded.Folder,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("cloud"),
             )
             "local:smb" -> ServiceCard(
                 colors = listOf(Color(0xFF0F2027), Color(0xFF2C5364)),
                 trackKey = "local:smb",
-                icon = Icons.Rounded.Storage,
+                icon = com.music.bitchord.ui.AudiomixGlyphs.glyph("network"),
             )
             else -> {
                 val design = com.music.bitchord.ui.HomeDesigns.rememberActive()

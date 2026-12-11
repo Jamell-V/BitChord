@@ -1150,6 +1150,7 @@ object AppSettings {
         com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
             flow.value = prefs.getInt("custom_$name", flow.value)
         }
+        myDefaultSavedAt.value = prefs.getLong("my_default_at", 0L)
         // Audiomix 1.0.20: one-time move to the Dial look (heavy tight font, warm
         // light theme, brown accent). Later changes in Settings are kept.
         if (!prefs.getBoolean("look_dial_v1", false)) {
@@ -1762,6 +1763,42 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRIC_SPARKLE, value).apply()
     }
 
+    /** Audiomix: when "my default" was last saved (epoch ms), 0 for never. */
+    val myDefaultSavedAt = MutableStateFlow(0L)
+    private var restoringDefault = false
+
+    /**
+     * Audiomix "Save as my default": every look and layout choice as it is now — the
+     * Customize settings (Home design, player, themes, cards, bars…), light or dark, and the
+     * font — kept so [restoreMyDefault] can put them all back in one tap.
+     */
+    fun saveMyDefault() {
+        val values = com.music.bitchord.ui.Customize.all.entries.joinToString(";") { "${it.key}=${it.value.value}" }
+        val now = System.currentTimeMillis()
+        prefs.edit()
+            .putString("my_default_values", values)
+            .putString("my_default_theme", themeMode.value.name)
+            .putString("my_default_font", appFont.value.name)
+            .putLong("my_default_at", now)
+            .apply()
+        myDefaultSavedAt.value = now
+    }
+
+    /** Puts back everything [saveMyDefault] kept. False when nothing was saved yet. */
+    fun restoreMyDefault(): Boolean {
+        val values = prefs.getString("my_default_values", null) ?: return false
+        restoringDefault = true
+        values.split(";").forEach { pair ->
+            val name = pair.substringBefore("=")
+            val v = pair.substringAfter("=").toIntOrNull() ?: return@forEach
+            if (com.music.bitchord.ui.Customize.all.containsKey(name)) setCustom(name, v)
+        }
+        restoringDefault = false
+        prefs.getString("my_default_theme", null)?.let { n -> ThemeMode.entries.firstOrNull { it.name == n }?.let(::setThemeMode) }
+        prefs.getString("my_default_font", null)?.let { n -> AppFont.entries.firstOrNull { it.name == n }?.let(::setAppFont) }
+        return true
+    }
+
     /** Audiomix: one of the Settings → Customize choices — see [com.music.bitchord.ui.Customize]. */
     fun setCustom(name: String, value: Int) {
         com.music.bitchord.ui.Customize.all[name]?.value = value
@@ -1769,7 +1806,7 @@ object AppSettings {
         // Audiomix: changing your card or widget while a Home design is on brings that card onto
         // Home (under the design's own top), so every change is seen rather than hidden.
         val c = com.music.bitchord.ui.Customize
-        if (c.homeDesign.value in 1..200 && name != "hd_card") {
+        if (!restoringDefault && c.homeDesign.value in 1..200 && name != "hd_card") {
             val cardKey = name.startsWith("widget_") || name in setOf(
                 "year_card", "year_chart", "year_colors", "year_progress", "replay_glass", "replay_dynamic", "card_auto", "card_auto_secs",
             )

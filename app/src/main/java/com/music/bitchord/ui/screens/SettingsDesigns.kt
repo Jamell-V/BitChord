@@ -356,3 +356,46 @@ private fun DesignBrowser(onClose: () -> Unit) {
         }
     }
 }
+
+
+/**
+ * Audiomix "My default": save the whole look as it is now (design, player, theme, cards,
+ * bars, font, light or dark) in one tap, and come back to it in one tap after trying things.
+ */
+@Composable
+internal fun MyDefaultCard() {
+    val savedAt by AppSettings.myDefaultSavedAt.collectAsStateWithLifecycle()
+    var note by remember { mutableStateOf<String?>(null) }
+    val cs = MaterialTheme.colorScheme
+    SettingsGroup(header = "My default") {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(
+                if (savedAt > 0L) {
+                    "Saved " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(savedAt)) +
+                        ". Change anything you like and come back to it any time."
+                } else {
+                    "Happy with how the app looks? Save it as your default, and come back to it any time with one tap."
+                },
+                fontSize = 13.sp, color = cs.onSurfaceVariant,
+            )
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(cs.primary)
+                        .clickable { AppSettings.saveMyDefault(); note = "Saved as your default" }.padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Save as my default", color = cs.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1) }
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(cs.onBackground.copy(alpha = 0.07f))
+                        .clickable(enabled = savedAt > 0L) { if (AppSettings.restoreMyDefault()) note = "Back to your default" }.padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Back to my default", color = cs.onBackground.copy(alpha = if (savedAt > 0L) 1f else 0.4f),
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1,
+                    )
+                }
+            }
+            note?.let { Text(it, fontSize = 12.5.sp, color = cs.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+        }
+    }
+}

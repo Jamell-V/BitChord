@@ -13,14 +13,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * Liked, Downloads and folders look different from every other design's.
  */
 object DesignIcons {
-    fun forBrowseId(id: String, set: Int): ImageVector? = when (id) {
-        "LM", "VLLM" -> heart(set)
-        "local:downloads" -> download(set)
-        "local:all" -> folder(set)
-        "local:cache" -> cache(set)
-        "local:webdav" -> cloud(set)
-        "local:smb" -> network(set)
-        else -> null
+    /** Audiomix's own drawn marks for Liked, Downloads and the folders: a different one per icon set. */
+    fun forBrowseId(id: String, set: Int): ImageVector? {
+        val w = AudiomixGlyphs.weightFor(set)
+        val name = when (id) {
+            "LM", "VLLM" -> "liked${set.mod(8)}"
+            "local:downloads" -> "down${set.mod(4)}"
+            "local:all" -> "folder${set.mod(4)}"
+            "local:cache" -> "cache${set.mod(4)}"
+            "local:webdav" -> "cloud"
+            "local:smb" -> "network"
+            else -> return null
+        }
+        return AudiomixGlyphs.glyph(name, w)
     }
 
     fun heart(s: Int): ImageVector = when (s % 8) {

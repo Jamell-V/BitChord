@@ -557,6 +557,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
             if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
+            if (!searching) MyDefaultCard()
             if (!searching) HomeDesignSettings(showAdjust = false)
             if (!searching) PlayerDesignSettings()
         }

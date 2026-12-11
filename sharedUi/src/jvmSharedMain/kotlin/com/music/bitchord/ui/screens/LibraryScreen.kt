@@ -273,7 +273,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                     )
                 } else {
                     Icon(
-                        imageVector = link.icon,
+                        imageVector = com.music.bitchord.ui.DesignIcons.forBrowseId(link.item.browseId.orEmpty(), 0) ?: link.icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(LINK_ICON_SIZE),
