@@ -199,8 +199,12 @@ object Customize {
     val playerMoving = MutableStateFlow(1)
     /** 1: the classic player also gets the soft, rich background made from the artwork. */
     val playerSoftBg = MutableStateFlow(1)
-    /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy. */
+    /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
+    /** The little bar at the top of the main player: 1 shown. */
+    val playerHandle = MutableStateFlow(0)
+    /** The audio quality words under the progress bar ("Upgrading quality", "Lossless"): 1 shown. */
+    val showQualityBadge = MutableStateFlow(0)
     /** A grey veil that quietens every colour: 0 off, 1 light, 2 deeper. */
     val screenGrey = MutableStateFlow(0)
     /** One of the 200 quiet backgrounds behind the app (see Backdrops), 0 for none. */
@@ -237,6 +241,8 @@ object Customize {
         "player_moving" to playerMoving,
         "player_soft_bg" to playerSoftBg,
         "screen_grain" to screenGrain,
+        "player_handle" to playerHandle,
+        "quality_badge" to showQualityBadge,
         "screen_grey" to screenGrey,
         "backdrop" to backdrop,
         "player_design" to playerDesign,

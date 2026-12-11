@@ -18,17 +18,17 @@ import androidx.compose.ui.graphics.TileMode
 import kotlin.random.Random
 
 /** The grain on the app's own backgrounds: fine, but plainly there. */
-const val GRAIN_ON_LIGHT = 0.19f
-const val GRAIN_ON_DARK = 0.14f
+const val GRAIN_ON_LIGHT = 0.12f
+const val GRAIN_ON_DARK = 0.10f
 
-private val grainCache = HashMap<Float, ShaderBrush>()
+private val grainCache = HashMap<Pair<Float, Int>, ShaderBrush>()
 
 /**
  * Audiomix: film grain. One small tile of light and dark specks covering every pixel,
- * made once per [strength] (0..1, the most any speck shows) and repeated.
+ * made once per [strength] (0..1, the most any speck shows) and [speck] size, and repeated.
  */
-fun grainBrush(strength: Float): ShaderBrush = grainCache.getOrPut(strength) {
-    val size = 256
+fun grainBrush(strength: Float, speck: Int = 2): ShaderBrush = grainCache.getOrPut(strength to speck) {
+    val size = 256 - 256 % speck
     val bitmap = ImageBitmap(size, size)
     val canvas = Canvas(bitmap)
     val paint = Paint()
@@ -39,21 +39,38 @@ fun grainBrush(strength: Float): ShaderBrush = grainCache.getOrPut(strength) {
         while (x < size) {
             val v = random.nextFloat() * 2f - 1f
             paint.color = (if (v > 0f) Color.White else Color.Black).copy(alpha = kotlin.math.abs(v) * strength)
-            canvas.drawRect(x.toFloat(), y.toFloat(), x + 2f, y + 2f, paint)
-            x += 2
+            canvas.drawRect(x.toFloat(), y.toFloat(), x + speck.toFloat(), y + speck.toFloat(), paint)
+            x += speck
         }
-        y += 2
+        y += speck
     }
     ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated))
 }
+
+/** The grains each theme can have as its own: strength and speck size. */
+private val THEME_GRAINS = listOf(0.20f to 1, 0.12f to 2, 0.18f to 2, 0.14f to 3, 0.28f to 1)
 
 /** The grain and grey veil chosen in Settings, laid over the whole app. Touches pass straight through. */
 @Composable
 fun ScreenTexture(content: @Composable () -> Unit) {
     val grain by Customize.screenGrain.collectAsState()
     val grey by Customize.screenGrey.collectAsState()
-    val brush = remember(grain) {
-        when (grain) { 1 -> grainBrush(0.15f); 2 -> grainBrush(0.24f); 3 -> grainBrush(0.36f); else -> null }
+    val home by Customize.homeDesign.collectAsState()
+    val player by Customize.playerDesign.collectAsState()
+    val backdrop by Customize.backdrop.collectAsState()
+    // Every theme has a number, so "its own grain" is the same each time it is worn.
+    val theme = (home + maxOf(player, 0) * 3 + backdrop).mod(THEME_GRAINS.size)
+    val brush = remember(grain, theme) {
+        when (grain) {
+            1 -> grainBrush(0.15f)
+            2 -> grainBrush(0.24f)
+            3 -> grainBrush(0.36f)
+            4 -> grainBrush(GRAIN_ON_LIGHT)
+            5 -> grainBrush(0.22f, 1)
+            6 -> grainBrush(0.18f, 3)
+            7 -> THEME_GRAINS[theme].let { grainBrush(it.first, it.second) }
+            else -> null
+        }
     }
     Box(
         Modifier.fillMaxSize().drawWithContent {

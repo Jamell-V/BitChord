@@ -48,7 +48,8 @@ fun Modifier.ambientWash(
     // drifting colours and falling dots still work on top of it, in the design's colours.
     val base = if (design != null) designBackdrop(design) else this
     // Audiomix: the page is always grainy; a design brings its own grain, the plain page gets it here.
-    val plainGrain = if (design != null) {
+    val screenGrain by com.music.bitchord.ui.Customize.screenGrain.collectAsState()
+    val plainGrain = if (design != null || screenGrain != 0) {
         null
     } else {
         com.music.bitchord.ui.grainBrush(
@@ -116,11 +117,16 @@ fun Modifier.ambientWash(
 @Composable
 private fun Modifier.designBackdrop(d: com.music.bitchord.ui.ActiveDesign): Modifier {
     val p = d.palette
+    val screenGrain by com.music.bitchord.ui.Customize.screenGrain.collectAsState()
     return this.drawWithCache {
         val c0 = p.covers[0].first
         val c4 = p.covers[4].first
         // The grain is one small tile, made once and repeated, so scrolling costs nothing extra.
-        val grainBrush = if (d.grain > 0f) com.music.bitchord.ui.grainBrush(d.grain * (if (p.dark) 0.18f else 0.23f)) else null
+        val grainBrush = if (d.grain > 0f && screenGrain == 0) {
+            com.music.bitchord.ui.grainBrush(if (p.dark) com.music.bitchord.ui.GRAIN_ON_DARK else com.music.bitchord.ui.GRAIN_ON_LIGHT)
+        } else {
+            null
+        }
         val g1 = lerp(p.glow1, c0, 0.45f)
         val g2 = lerp(p.glow2, c4, 0.45f)
         val deep = lerp(lerp(c0, c4, 0.5f), Color(0xFF6F7886), 0.45f)
