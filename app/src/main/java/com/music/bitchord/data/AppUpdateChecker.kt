@@ -88,7 +88,7 @@ object AppUpdateChecker {
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
+            } ?: return@runCatching checkWithoutApi()
             val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
@@ -107,6 +107,29 @@ object AppUpdateChecker {
                 )
             }
         }
+    }
+
+    /**
+     * Audiomix: GitHub's API allows only 60 questions an hour from one phone, and
+     * the app asks each time it comes back to the screen. When it says no, ask
+     * the plain releases page instead: it redirects to the newest tag, and the
+     * file names never change, so the update can still be offered.
+     */
+    private fun checkWithoutApi() {
+        val client = Http.client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+        val req = Request.Builder().url("https://github.com/Jamell-V/BitChord/releases/latest").build()
+        val location = client.newCall(req).execute().use { it.header("Location") } ?: return
+        val tag = location.substringAfterLast("/tag/", "").takeIf { it.startsWith("v") } ?: return
+        val latest = tag.removePrefix("v")
+        if (!isNewer(latest, BuildConfig.VERSION_NAME)) return
+        val base = "https://github.com/Jamell-V/BitChord/releases/download/$tag/"
+        val file = if (Build.SUPPORTED_ABIS.contains("arm64-v8a")) "Audiomix-app_arm64-v8a.apk" else "Audiomix-app.apk"
+        _available.value = UpdateInfo(
+            version = latest,
+            releaseUrl = "https://github.com/Jamell-V/BitChord/releases/tag/$tag",
+            apkUrl = base + file,
+            notes = "A new version of Audiomix is ready.",
+        )
     }
 
     /** The release's `shot-N.jpg` / `.png` assets. */
