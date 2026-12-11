@@ -45,6 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -91,6 +95,10 @@ class DesignHomeData(
     val onPlaySongs: ((List<Song>, Int) -> Unit)?,
     val onOpenArtist: ((String, String) -> Unit)?,
     val name: String?,
+    /** Audiomix: songs you have never played, for the swipeable cards; [onMoreNew] fetches more. */
+    val newSongs: List<Song> = emptyList(),
+    val onPlayNew: ((Int) -> Unit)? = null,
+    val onMoreNew: (() -> Unit)? = null,
 )
 
 private val Serif = FontFamily.Serif
@@ -645,17 +653,67 @@ private fun Hero(d: ActiveDesign, data: DesignHomeData, height: Dp = 230.dp, ser
     }
 }
 
+/**
+ * Audiomix: three fanned covers of songs you have never played. Swipe the front
+ * one away left or right and the next slides up, round and round for ever;
+ * near the end of the list more new songs are fetched. Tap the front to play.
+ */
 @Composable
 private fun Fan(d: ActiveDesign, data: DesignHomeData) {
     val p = d.palette
-    val songs = data.picks.take(3)
-    if (songs.isEmpty()) return
-    Box(Modifier.fillMaxWidth().height(230.dp).clickable { data.onPlayPicks?.invoke(0) }, contentAlignment = Alignment.TopCenter) {
-        listOf(Triple(-18f, (-80).dp, 1), Triple(16f, 80.dp, 2), Triple(0f, 0.dp, 0)).forEach { (r, x, i) ->
-            val s = songs.getOrNull(i) ?: return@forEach
-            Box(Modifier.offset(x = x, y = if (i == 0) 6.dp else 24.dp).rotate(r).clickable { data.onPlayPicks?.invoke(i) }) { Cover(s.thumbnailUrl, p, i, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+    val fresh = data.newSongs.isNotEmpty()
+    val list = if (fresh) data.newSongs else data.picks
+    if (list.isEmpty()) return
+    var at by remember(list) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val drag = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val width = with(androidx.compose.ui.platform.LocalDensity.current) { 360.dp.toPx() }
+    fun song(k: Int) = list[((at + k) % list.size + list.size) % list.size]
+    fun play() {
+        val i = ((at % list.size) + list.size) % list.size
+        if (fresh) data.onPlayNew?.invoke(i) else data.onPlayPicks?.invoke(i)
+    }
+    LaunchedEffect(at, list.size) {
+        if (fresh && list.size > 3 && at % list.size >= list.size - 3) data.onMoreNew?.invoke()
+    }
+    val f = (kotlin.math.abs(drag.value) / (width * 0.5f)).coerceIn(0f, 1f)
+    Box(
+        Modifier.fillMaxWidth().height(230.dp).pointerInput(list) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    scope.launch {
+                        if (kotlin.math.abs(drag.value) > width * 0.22f) {
+                            drag.animateTo(if (drag.value > 0) width else -width, androidx.compose.animation.core.tween(180))
+                            at++
+                            drag.snapTo(0f)
+                        } else drag.animateTo(0f, androidx.compose.animation.core.spring())
+                    }
+                },
+                onDragCancel = { scope.launch { drag.animateTo(0f) } },
+            ) { change, dx -> change.consume(); scope.launch { drag.snapTo(drag.value + dx) } }
+        },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        // Back two ease towards the front as the top card is pulled away.
+        listOf(Triple(-18f, (-80).dp, 1), Triple(16f, 80.dp, 2)).forEach { (r, x, k) ->
+            val s = song(k)
+            val toward = if (k == 1) f else 0f
+            Box(Modifier.offset(x = x * (1f - toward), y = (24f - 18f * toward).dp).rotate(r * (1f - toward)).clickable { play() }) {
+                Cover(s.thumbnailUrl, p, k, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp))
+            }
         }
-        Row(Modifier.align(Alignment.BottomCenter)) { T("Tonight’s three", p.fg, 17.sp, FontWeight.Bold); T("  · tap to play", p.mute, 13.sp) }
+        val top = song(0)
+        Box(
+            Modifier.offset(y = 6.dp).graphicsLayer {
+                translationX = drag.value
+                rotationZ = drag.value / width * 18f
+                alpha = 1f - 0.4f * f
+            }.clickable { play() },
+        ) { Cover(top.thumbnailUrl, p, 0, 150.dp, designShape(d.shape, 20.dp), Modifier.card(p, 20.dp)) }
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            T(top.title, p.fg, 17.sp, FontWeight.Bold, lines = 1)
+            T(if (fresh) "${top.artist}  · new to you · swipe" else "${top.artist}  · swipe or tap", p.mute, 13.sp, lines = 1)
+        }
     }
 }
 

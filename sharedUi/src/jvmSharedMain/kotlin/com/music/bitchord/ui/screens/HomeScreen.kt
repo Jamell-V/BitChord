@@ -294,6 +294,15 @@ fun HomeScreen(
                             year = yearInMusic, current = currentSong, isPlaying = isPlaying, player = yearPlayer,
                             picks = picks, onPlayPicks = playPicks, onOpenPlayer = onOpenPlayer, onOpenYear = onYearClick,
                             onPlaySongs = onPlaySongs, onOpenArtist = onOpenArtist, name = listenerName,
+                            newSongs = newToYou(aiMixSongs, yearInMusic), onPlayNew = onAiMixPlay?.let { play ->
+                                { i: Int ->
+                                    // The filtered list's song, found again in the mix it came from.
+                                    val pick = newToYou(aiMixSongs, yearInMusic).getOrNull(i)
+                                    val at = aiMixSongs.orEmpty().indexOfFirst { it.videoId == pick?.videoId }
+                                    play(at.coerceAtLeast(0))
+                                }
+                            },
+                            onMoreNew = onAiMixRefresh,
                         ),
                     )
                 }
@@ -2453,4 +2462,11 @@ private object SlideOrder {
         pos = (pos + dir + seq.size) % seq.size
         return seq[pos]
     }
+}
+
+
+/** Audiomix: the AI mix's songs with anything you have already played taken out. */
+private fun newToYou(mix: List<Song>?, year: com.music.bitchord.ui.YearInMusic?): List<Song> {
+    val heard = year?.songList?.mapNotNull { it.song?.videoId }.orEmpty().toSet()
+    return mix.orEmpty().filter { it.videoId !in heard }
 }
