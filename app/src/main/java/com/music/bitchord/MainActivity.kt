@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -6219,7 +6220,7 @@ private fun BitChordApp(
             }
         }
 
-        GlobalMarkBar(detail, viewModel, ::playDetailSongs, { albumPlaylistTarget = it }, startReorder) { songActions = it }
+        GlobalMarkBar(detail, viewModel, { songs, i -> playFrom(songs, i, QueueSource("Marked songs", PlaybackSourceType.BROWSE)) }, { albumPlaylistTarget = it }, startReorder) { songActions = it }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
@@ -7194,7 +7195,7 @@ private fun GlobalMarkBar(
         com.music.bitchord.ui.screens.GlobalMarkBarContent(
             marked = marked,
             actions = actions,
-            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
         )
     }
 }
