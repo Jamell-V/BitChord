@@ -12,6 +12,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -20,6 +23,7 @@ import kotlin.math.max
 import kotlin.math.sin
 import androidx.compose.runtime.collectAsState
 import com.music.bitchord.ui.drawBackdrop
+import com.music.bitchord.ui.drawSoftPatches
 
 /**
  * Audiomix, the way Dial paints its pages: a few big soft peach and rose blobs
@@ -43,7 +47,15 @@ fun Modifier.ambientWash(
     // Audiomix: with a Home design on, the design's background comes first and the
     // drifting colours and falling dots still work on top of it, in the design's colours.
     val base = if (design != null) designBackdrop(design) else this
-    if (!blobs && !falling) return base
+    // Audiomix: the page is always grainy; a design brings its own grain, the plain page gets it here.
+    val plainGrain = if (design != null) {
+        null
+    } else {
+        com.music.bitchord.ui.grainBrush(
+            if (MaterialTheme.colorScheme.background.luminance() > 0.5f) com.music.bitchord.ui.GRAIN_ON_LIGHT else com.music.bitchord.ui.GRAIN_ON_DARK,
+        )
+    }
+    if (!blobs && !falling) return if (plainGrain != null) base.drawBehind { drawRect(plainGrain) } else base
     val primary = if (design != null) design.palette.covers[0].second else primary
     val secondary = if (design != null) design.palette.accent else secondary
     val phase = remember { mutableFloatStateOf(0.15f) }
@@ -95,37 +107,25 @@ fun Modifier.ambientWash(
                 drawCircle(Color.White.copy(alpha = 0.55f), r, Offset(x, y))
             }
         }
+        if (plainGrain != null) drawRect(plainGrain)
     }
 }
 
 
-/** Audiomix: a Home design's background — its soft glows and fades, and a fine grain where it has one. */
+/** Audiomix: a Home design's background — soft patches of its own colours under a fine film grain. */
 @Composable
 private fun Modifier.designBackdrop(d: com.music.bitchord.ui.ActiveDesign): Modifier {
     val p = d.palette
     return this.drawWithCache {
-        val w = size.width
-        val h = size.height
         val c0 = p.covers[0].first
         val c4 = p.covers[4].first
         // The grain is one small tile, made once and repeated, so scrolling costs nothing extra.
-        val grainBrush = if (d.grain > 0f) com.music.bitchord.ui.grainBrush(d.grain * (if (p.dark) 0.24f else 0.2f)) else null
+        val grainBrush = if (d.grain > 0f) com.music.bitchord.ui.grainBrush(d.grain * (if (p.dark) 0.18f else 0.23f)) else null
+        val g1 = lerp(p.glow1, c0, 0.45f)
+        val g2 = lerp(p.glow2, c4, 0.45f)
+        val deep = lerp(lerp(c0, c4, 0.5f), Color(0xFF6F7886), 0.45f)
         onDrawBehind {
-            val g1 = androidx.compose.ui.graphics.lerp(p.glow1, c0, 0.45f)
-            val g2 = androidx.compose.ui.graphics.lerp(p.glow2, c4, 0.45f)
-            when (d.background) {
-                1 -> {
-                    drawRect(Brush.radialGradient(listOf(g1, Color.Transparent), center = Offset(w * 0.15f, 0f), radius = w * 1.1f))
-                    drawRect(Brush.radialGradient(listOf(g2, Color.Transparent), center = Offset(w, h * 0.3f), radius = w * 0.9f))
-                }
-                2 -> drawRect(Brush.verticalGradient(0f to g1, 0.5f to p.page, startY = 0f, endY = h))
-                3 -> {
-                    drawRect(Brush.radialGradient(listOf(c0.copy(alpha = 0.7f), Color.Transparent), center = Offset(w * 0.8f, h * 0.08f), radius = w * 0.8f))
-                    drawRect(Brush.radialGradient(listOf(c4.copy(alpha = 0.55f), Color.Transparent), center = Offset(0f, h * 0.6f), radius = w * 0.9f))
-                }
-                4 -> drawRect(Brush.verticalGradient(0f to p.page, 0.45f to p.page, 1f to g1, startY = 0f, endY = h))
-                5 -> drawRect(Brush.radialGradient(listOf(p.covers[1].first.copy(alpha = 0.85f), p.page), center = Offset(w * 0.5f, -h * 0.1f), radius = h * 0.65f))
-            }
+            drawSoftPatches(g1, g2, deep, d.background + d.layout, if (p.dark) 0.7f else 0.85f)
             if (grainBrush != null) drawRect(grainBrush)
         }
     }

@@ -198,6 +198,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.bitchord.ui.components.PillSegmentedControl
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.drawSoftPatches
 import com.music.bitchord.ui.components.languageDisplayNameRes
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.SearchField
@@ -4468,11 +4469,14 @@ private fun YearColourDots(selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
     val names = listOf("Liquid", "Frosted", "Dark", "Clear")
+    // The samples sit on the theme in force and the glass takes its colour, as on the real bar.
+    val shades = com.music.bitchord.ui.components.themeShades()
+    val milk = androidx.compose.ui.graphics.lerp(Color.White, shades.tint, 0.22f)
     val tints = listOf(
-        Color.White.copy(alpha = 0.40f),
-        Color.White.copy(alpha = 0.72f),
-        Color(0xFF08080C).copy(alpha = 0.78f),
-        Color.White.copy(alpha = 0.10f),
+        milk.copy(alpha = 0.40f),
+        milk.copy(alpha = 0.72f),
+        androidx.compose.ui.graphics.lerp(Color(0xFF08080C), shades.tint, 0.22f).copy(alpha = 0.78f),
+        milk.copy(alpha = 0.10f),
     )
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(
@@ -4490,7 +4494,11 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
                         .fillMaxWidth()
                         .height(62.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86), Color(0xFF8B5CF6))))
+                        .drawBehind {
+                            drawRect(shades.page)
+                            drawSoftPatches(shades.a, shades.b, shades.c, 0)
+                            drawRect(com.music.bitchord.ui.grainBrush(0.17f))
+                        }
                         .border(
                             if (on) 3.dp else 1.dp,
                             if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,

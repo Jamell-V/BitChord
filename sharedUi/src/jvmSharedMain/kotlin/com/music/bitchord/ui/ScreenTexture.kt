@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import kotlin.random.Random
 
+/** The grain on the app's own backgrounds: fine, but plainly there. */
+const val GRAIN_ON_LIGHT = 0.19f
+const val GRAIN_ON_DARK = 0.14f
+
 private val grainCache = HashMap<Float, ShaderBrush>()
 
 /**
@@ -49,7 +53,7 @@ fun ScreenTexture(content: @Composable () -> Unit) {
     val grain by Customize.screenGrain.collectAsState()
     val grey by Customize.screenGrey.collectAsState()
     val brush = remember(grain) {
-        when (grain) { 1 -> grainBrush(0.11f); 2 -> grainBrush(0.20f); 3 -> grainBrush(0.32f); else -> null }
+        when (grain) { 1 -> grainBrush(0.15f); 2 -> grainBrush(0.24f); 3 -> grainBrush(0.36f); else -> null }
     }
     Box(
         Modifier.fillMaxSize().drawWithContent {

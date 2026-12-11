@@ -226,7 +226,7 @@ internal fun BackdropSettings() {
     var browse by remember { mutableStateOf(false) }
     val current = Backdrops.all.getOrNull(pick - 1)
     val cs = MaterialTheme.colorScheme
-    SettingsGroup(header = "Backgrounds", footer = "200 soft, plain, faded and grainy backgrounds. Only the background changes.") {
+    SettingsGroup(header = "Backgrounds", footer = "200 soft, grainy backgrounds. Only the background changes.") {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Text(
                 current?.let { "No. ${it.no} · ${it.name}" } ?: "None — the app's own background",
@@ -248,8 +248,6 @@ private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
         when (filter) {
             1 -> !b.dark
             2 -> b.dark
-            3 -> b.style >= 7
-            4 -> b.style in 1..6
             else -> true
         }
     }
@@ -264,7 +262,7 @@ private fun BackdropBrowser(current: Int, onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Light", "Dark", "Grainy", "Faded").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
+                    listOf("All", "Light", "Dark").forEachIndexed { i, n -> Pill(n, strong = filter == i) { filter = i } }
                 }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
