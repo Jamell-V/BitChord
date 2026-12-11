@@ -59,7 +59,7 @@ import com.music.bitchord.ui.Customize
 /* ---------------- Audiomix: saved looks, the player background and grain ---------------- */
 
 /** The design pictures, a step quieter, like the designs themselves. */
-internal val SOFT_THUMB = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.7f) })
+internal val SOFT_THUMB = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.45f) })
 
 @Composable
 private fun Pill(text: String, strong: Boolean = false, onClick: () -> Unit) {
@@ -189,6 +189,19 @@ internal fun PlayerBackgroundSettings() {
             }
             Choices("Slow moving light", listOf("On", "Off"), listOf(1, 0), moving) { AppSettings.setCustom("player_moving", it) }
             Choices("On the classic player too", listOf("On", "Off"), listOf(1, 0), classic) { AppSettings.setCustom("player_soft_bg", it) }
+        }
+    }
+}
+
+/** How much colour the home designs and players show. */
+@Composable
+internal fun ColourStrengthSettings() {
+    val strength by Customize.hdStrength.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Colour", footer = "For every home design and main player. Mild is the usual.") {
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            Choices("Colour strength", listOf("Barely there", "Mild", "Medium", "Full"), listOf(20, 45, 70, 100), strength) {
+                AppSettings.setCustom("colour_strength", it)
+            }
         }
     }
 }

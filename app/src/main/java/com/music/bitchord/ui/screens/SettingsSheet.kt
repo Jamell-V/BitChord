@@ -1223,6 +1223,7 @@ fun SettingsScreen(
             if (shows(SettingsCategory.LOOKS) && !searching) {
                 SavedLooksCard()
                 BackdropSettings()
+                ColourStrengthSettings()
                 PlayerDesignSettings()
                 PlayerBackgroundSettings()
                 HomeDesignSettings()

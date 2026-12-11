@@ -150,13 +150,11 @@ private fun dateLine(): String {
 @Composable
 private fun HeaderGreet(d: ActiveDesign, data: DesignHomeData, serif: Boolean = false, title: String? = null, sub: String? = null) {
     val p = d.palette
-    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 66.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             T(sub ?: dateLine(), p.mute, 13.sp, FontWeight.Medium)
             T(title ?: (greeting() + (data.name?.let { ", ${it.substringBefore(' ')}" } ?: "")), p.fg, 28.sp, if (serif) FontWeight.SemiBold else FontWeight.Bold, serif, lines = 2)
         }
-        val cover = data.year?.topArtistCover
-        Cover(cover, p, 1, 40.dp, CircleShape, Modifier.border(1.5.dp, p.accent.copy(alpha = 0.35f), CircleShape))
     }
 }
 

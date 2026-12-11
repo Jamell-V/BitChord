@@ -32,7 +32,7 @@ data class PlayerDesign(
     /** The Home design this player goes with. */
     val home: Int,
 ) {
-    val colours: DesignPalette get() = HomeDesigns.palettes[palette]
+    val colours: DesignPalette get() = HomeDesigns.palettes[palette].atStrength()
 }
 
 object PlayerDesigns {
@@ -84,6 +84,7 @@ object PlayerDesigns {
 
     @Composable
     fun rememberActive(): PlayerDesign? {
+        Customize.hdStrength.collectAsState().value
         Customize.playerDesign.collectAsState().value
         Customize.homeDesign.collectAsState().value
         return active()

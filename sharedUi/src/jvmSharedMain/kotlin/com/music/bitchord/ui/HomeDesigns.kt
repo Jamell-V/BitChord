@@ -63,6 +63,16 @@ private fun calm(c: Color, k: Float): Color {
     return lerp(c, Color(l, l, l, c.alpha), k)
 }
 
+/** Audiomix: [DesignPalette] at the colour strength chosen in Settings; mild unless turned up. */
+internal fun DesignPalette.atStrength(): DesignPalette {
+    val k = (1f - Customize.hdStrength.value.coerceIn(0, 100) / 100f) * 0.8f
+    fun q(c: Color) = calm(c, k)
+    return DesignPalette(
+        name, dark, q(page), q(glow1), q(glow2), fg, mute, q(accent), q(card),
+        covers.map { q(it.first) to q(it.second) },
+    )
+}
+
 private fun pal(name: String, dark: Boolean, page: String, g1: String, g2: String, fg: String, mute: String, ac: String, card: String, vararg cov: String): DesignPalette {
     // Softer than first drawn: accents and covers a step quieter, glows a little paler.
     val ak = if (dark) 0.38f else 0.44f
@@ -149,7 +159,6 @@ object HomeDesigns {
         val d = all[no - 1]
         fun o(v: Int, def: Int) = if (v >= 0) v else def
         val base = palettes[o(c.hdPalette.value, d.palette).coerceIn(0, palettes.size - 1)]
-        val strength = c.hdStrength.value.coerceIn(0, 100) / 100f
         val accentPick = c.hdAccent.value
         val accent = when {
             accentPick < 0 -> base.accent
@@ -158,20 +167,18 @@ object HomeDesigns {
             accentPick < 6 -> base.covers[accentPick].second
             else -> base.accent
         }
-        // Colour strength: 100 keeps the palette, lower fades it toward a plain white or graphite page.
-        val neutral = if (base.dark) Color(0xFF1C1C1E) else Color(0xFFFAFAFA)
-        val neutralCard = if (base.dark) Color(0xFF28282B) else Color.White
-        fun s(col: Color, to: Color) = lerp(to, col, strength)
-        val palette = DesignPalette(
-            base.name, base.dark, s(base.page, neutral), s(base.glow1, neutral), s(base.glow2, neutral),
-            base.fg, base.mute, accent, s(base.card, neutralCard), base.covers,
+        // Colour strength: 100 keeps the palette, lower quietens every colour in it.
+        val tinted = DesignPalette(
+            base.name, base.dark, base.page, base.glow1, base.glow2,
+            base.fg, base.mute, accent, base.card, base.covers,
         )
+        val palette = tinted.atStrength()
         val grainPick = c.hdGrain.value
         // A quiet background, when one is chosen, replaces the page and ink of the design.
         val back = Backdrops.active()
         val shown = if (back == null) palette else DesignPalette(
             palette.name, back.dark, back.page, back.lite, back.shade,
-            back.fg, back.mute, accent, back.card, palette.covers,
+            back.fg, back.mute, palette.accent, back.card, palette.covers,
         )
         return ActiveDesign(
             design = d, palette = shown,

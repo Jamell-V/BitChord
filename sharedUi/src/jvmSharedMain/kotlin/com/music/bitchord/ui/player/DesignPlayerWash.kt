@@ -57,13 +57,15 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
     val moving by Customize.playerMoving.collectAsStateWithLifecycle()
     val art = rememberArtworkColors(rememberBackdropArt(song, imageUrl, source))
     val soft = (softness / 100f).coerceIn(0f, 1f)
+    val colourStrength by Customize.hdStrength.collectAsStateWithLifecycle()
+    val strength = colourStrength.coerceIn(0, 100) / 100f
     val light = d != null && !d.colours.dark && !dim
     val fromArt = d == null || source != 1
 
     // The cover's most telling colour, then the same hue at a soft, even strength.
     val seed = art.colors.take(4).maxByOrNull { hsl(it).let { v -> v[1] * (1f - abs(v[2] - 0.5f)) } } ?: Color(0xFFE8A27C)
     val (hue, rawSat, _) = hsl(seed)
-    val sat = min(rawSat, if (light) 0.66f else 0.46f) * (1f - soft * 0.35f)
+    val sat = min(rawSat, if (light) 0.66f else 0.46f) * (1f - soft * 0.35f) * (0.3f + 0.7f * strength)
     val level = if (light) 0.78f + soft * 0.06f else 0.24f + soft * 0.05f
     fun tone(shift: Float, l: Float, s: Float = sat) = Color.hsl((hue + shift + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))
 

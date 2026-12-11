@@ -227,7 +227,7 @@ object Customize {
     /** The period Home's listening card covers: 0 this year, 1 today, 2 this week, 3 this month, 4 all time. */
     val homePeriod = MutableStateFlow(0)
     /** How strong the design's colours are, 0..100. */
-    val hdStrength = MutableStateFlow(100)
+    val hdStrength = MutableStateFlow(45)
 
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
@@ -254,7 +254,7 @@ object Customize {
         "hd_layout" to hdLayout,
         "hd_explore" to hdExplore,
         "hd_sections" to hdSections,
-        "hd_strength" to hdStrength,
+        "colour_strength" to hdStrength,
         "settings_style" to settingsStyle,
         "settings_seen" to settingsSeen,
         "accent" to accent,

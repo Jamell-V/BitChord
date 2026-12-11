@@ -71,7 +71,6 @@ internal fun applyHomeDesign(no: Int) {
     OVERRIDES.forEach { AppSettings.setCustom(it, -1) }
     // A design brings its own background.
     AppSettings.setCustom("backdrop", 0)
-    AppSettings.setCustom("hd_strength", 100)
     if (no in 1..200) {
         val d = HomeDesigns.all[no - 1]
         AppSettings.setCustom("nav_merge", if (d.nav == 10) 1 else 0)
@@ -159,7 +158,7 @@ private fun DesignAdjustments(no: Int) {
         }
         Label("Colour strength · $strength%")
         Slider(
-            value = strength.toFloat(), onValueChange = { AppSettings.setCustom("hd_strength", it.roundToInt()) }, valueRange = 0f..100f,
+            value = strength.toFloat(), onValueChange = { AppSettings.setCustom("colour_strength", it.roundToInt()) }, valueRange = 0f..100f,
             colors = SliderDefaults.colors(thumbColor = cs.primary, activeTrackColor = cs.primary),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
