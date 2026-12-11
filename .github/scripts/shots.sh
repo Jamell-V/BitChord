@@ -18,6 +18,14 @@ APK=$(ls app/build/outputs/apk/dev/debug/*x86_64*.apk | head -n1)
 mkdir -p shots
 adb install -r "$APK"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+# The emulator's launcher often stalls on first boot and its "isn't responding" box covers the app.
+adb shell settings put global hide_error_dialogs 1 </dev/null || true
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher </dev/null >/dev/null 2>&1 || true
+dismiss() {
+  xy=$(find_text "Wait")
+  [ -n "$xy" ] && adb shell input tap $xy </dev/null
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS </dev/null >/dev/null 2>&1 || true
+}
 SIZE=$(adb shell wm size | tail -n1 | sed 's/.*: //' | tr -d '\r')
 W=${SIZE%x*}; H=${SIZE#*x}
 n=0
@@ -58,6 +66,7 @@ while IFS= read -r -u 3 line; do
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$PKG/com.music.bitchord.MainActivity" --es amx_shot "$shot" >/dev/null
   sleep 22
+  dismiss
   steps="${line#*;}"; [ "$steps" = "$line" ] && steps=""
   IFS=';' read -ra parts <<< "$steps"
   for step in "${parts[@]}"; do
