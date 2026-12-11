@@ -1067,6 +1067,11 @@ private fun ReleaseHeader(
             if (com.music.bitchord.ui.components.isLikedMusicId(page.browseId)) {
                 com.music.bitchord.ui.components.LikedMusicArt(Modifier.matchParentSize())
             }
+            // Audiomix: Downloads, Local Music and Liked pages wear covers from
+            // their own songs, changing every few seconds.
+            if (page.isCollectionPage()) {
+                CollectionCovers(songs, Modifier.matchParentSize())
+            }
             // Animated cover art, inside the same frame. Always running:
             // unlike the player's sleeve there is no transport here to follow,
             // and the page is only up while it's being read.
@@ -2557,5 +2562,46 @@ private fun List<Song>.playtime(): String? {
         minutes <= 0 -> null
         minutes < 60 -> stringResource(R.string.minutes_short, minutes.toInt())
         else -> stringResource(R.string.hours_minutes_short, (minutes / 60).toInt(), (minutes % 60).toInt())
+    }
+}
+
+
+/** Audiomix: the pages that stand for a whole collection rather than one release. */
+private fun DetailPage.isCollectionPage(): Boolean =
+    com.music.bitchord.ui.components.isLikedMusicId(browseId) ||
+        browseId == "local:downloads" || browseId == "local:all" || browseId == CACHE_FOLDER_BROWSE_ID ||
+        OfflinePlaylists.isLikedPage(browseId) ||
+        (com.music.bitchord.download.Downloads.recordIdOf(browseId) != null &&
+            (title.equals("Liked songs", true) || title.equals("Liked music", true)))
+
+/**
+ * Audiomix: a slow slideshow of covers taken from the page's own songs,
+ * starting somewhere new each visit and fading to the next every few seconds.
+ */
+@Composable
+private fun CollectionCovers(songs: List<Song>, modifier: Modifier = Modifier) {
+    val urls = remember(songs.size) {
+        songs.mapNotNull { it.thumbnailUrl }.distinct().shuffled().take(24)
+    }
+    if (urls.isEmpty()) return
+    var index by remember(urls) { mutableStateOf(0) }
+    LaunchedEffect(urls) {
+        while (urls.size > 1) {
+            kotlinx.coroutines.delay(5_000)
+            index = (index + 1) % urls.size
+        }
+    }
+    androidx.compose.animation.Crossfade(
+        targetState = urls[index % urls.size],
+        animationSpec = androidx.compose.animation.core.tween(900),
+        modifier = modifier,
+        label = "collectionCover",
+    ) { url ->
+        AsyncImage(
+            model = url.artworkAt(HEADER_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
