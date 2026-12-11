@@ -197,6 +197,8 @@ object Customize {
     val playerSoftness = MutableStateFlow(55)
     /** 1 lets the player's colours drift slowly. */
     val playerMoving = MutableStateFlow(1)
+    /** The main player design: -1 the one that goes with the Home design, 0 classic, 1..200 a chosen one. */
+    val playerDesign = MutableStateFlow(-1)
 
     /** The Home design (1..200) that dresses the whole app; 0 keeps the classic look. */
     val homeDesign = MutableStateFlow(0)
@@ -221,6 +223,7 @@ object Customize {
         "player_fade_source" to playerFadeSource,
         "player_softness" to playerSoftness,
         "player_moving" to playerMoving,
+        "player_design" to playerDesign,
         "home_design" to homeDesign,
         "hd_palette" to hdPalette,
         "hd_nav" to hdNav,

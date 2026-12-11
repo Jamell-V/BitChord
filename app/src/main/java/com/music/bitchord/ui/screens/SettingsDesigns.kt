@@ -75,6 +75,8 @@ internal fun applyHomeDesign(no: Int) {
         AppSettings.setCustom("nav_merge", if (d.nav == 10) 1 else 0)
     }
     AppSettings.setCustom("home_design", no)
+    // The player that goes with this Home design comes along with it.
+    AppSettings.setCustom("player_design", -1)
 }
 
 private fun describe(d: HomeDesign): String =
@@ -327,6 +329,7 @@ private fun DesignBrowser(onClose: () -> Unit) {
                                 Text("No. ${d.no}", fontSize = 12.sp, color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                                 Text(HomeDesigns.name(d), fontSize = 19.sp, color = cs.onBackground, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 Text(describe(d), fontSize = 12.5.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+                                Text("Comes with Player No. ${com.music.bitchord.ui.PlayerDesigns.forHome(d.no)}", fontSize = 12.sp, color = cs.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
                             }
                         }
                         val d = list[pager.currentPage.coerceIn(0, list.size - 1)]

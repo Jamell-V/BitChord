@@ -107,7 +107,7 @@ internal fun FrostedPlayerFrame(
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
             CompositionLocalProvider(
-                LocalPlayerChrome provides chrome,
+                LocalPlayerChrome provides (chrome && !PlayerInk.dark),
                 LocalChromeSoftened provides softened,
                 content = content,
             )

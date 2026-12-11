@@ -198,7 +198,7 @@ internal fun PlaybackOriginCaption(
                 blurRadius = 4f,
             ),
         ),
-        color = Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f),
+        color = PlayerInk.color.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
@@ -256,19 +256,30 @@ internal fun PlayerScrubber(
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
         val ink = sliderInk()
-        ThinSlider(
-            value = shown,
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
-            loading = loading,
-            mixing = mixing,
-            mixPulse = mixPulse,
-            transitionWindow = transitionWindow,
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
-            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
-        )
+        // Audiomix: a player design draws its own bar over the seek bar, which stays for dragging.
+        val barDesign = com.music.bitchord.ui.PlayerDesigns.rememberActive()
+        Box(Modifier.fillMaxWidth()) {
+            ThinSlider(
+                value = shown,
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubFinished,
+                loading = loading,
+                mixing = mixing,
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+                vibrant = ink != null && barDesign == null,
+                activeColor = if (barDesign != null) Color.Transparent else ink?.active ?: PlayerInk.color.copy(alpha = 0.92f),
+                inactiveColor = if (barDesign != null) Color.Transparent else ink?.inactive ?: PlayerInk.color.copy(alpha = 0.26f),
+                markerColor = if (barDesign != null) Color.Transparent else ink?.marker ?: PlayerInk.color.copy(alpha = 0.5f),
+            )
+            if (barDesign != null) {
+                val barInk = PlayerInk.color
+                val barAccent = barDesign.colours.accent
+                androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                    drawDesignBar(barDesign, shown, barInk, barAccent)
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -466,7 +477,7 @@ private fun NerdStatsLines(song: Song) {
             Text(
                 text = stats,
                 style = nerdStyle,
-                color = Color.White.copy(alpha = 0.65f),
+                color = PlayerInk.color.copy(alpha = 0.65f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -501,7 +512,7 @@ private fun NerdStatsLines(song: Song) {
                 // Dimmer than the measured line above it: that one describes
                 // the audio, this one describes the app, and the ranking
                 // should show.
-                color = Color.White.copy(alpha = 0.5f),
+                color = PlayerInk.color.copy(alpha = 0.5f),
                 // The detailed line runs long on a phone: a second line rather
                 // than an ellipsis through the part that says what the mix is.
                 maxLines = 2,
@@ -610,7 +621,7 @@ internal fun BestPartPill(
                 Icon(
                     imageVector = BitChordIcons.MusicNote,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = PlayerInk.color,
                     modifier = Modifier.size(15.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -618,7 +629,7 @@ internal fun BestPartPill(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.W700,
-                    color = Color.White,
+                    color = PlayerInk.color,
                     maxLines = 1,
                 )
             }
@@ -680,9 +691,9 @@ internal fun TransportRow(
     // Audiomix: the Spotify look draws plain skip glyphs around a white disc.
     val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
     // Audiomix: a chosen Home design draws the controls in its own style.
-    val homeDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
-    if (homeDesign != null) {
-        com.music.bitchord.ui.screens.DesignTransport(homeDesign, isPlaying, isLoading, previousEnabled, nextEnabled, onPrevious, onPlayPause, onNext)
+    val playerDesign = com.music.bitchord.ui.PlayerDesigns.rememberActive()
+    if (playerDesign != null) {
+        PlayerDesignTransport(playerDesign, isPlaying, isLoading, previousEnabled, nextEnabled, onPrevious, onPlayPause, onNext)
         return
     }
     if (spotifyLook == 1) {
@@ -694,11 +705,11 @@ internal fun TransportRow(
             androidx.compose.material3.Icon(
                 androidx.compose.material.icons.Icons.Rounded.SkipPrevious,
                 contentDescription = stringResource(Res.string.widget_previous),
-                tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.4f),
+                tint = PlayerInk.color.copy(alpha = if (previousEnabled) 1f else 0.4f),
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable(enabled = previousEnabled, onClick = onPrevious),
             )
             Box(
-                Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable(onClick = onPlayPause),
+                Modifier.size(68.dp).clip(CircleShape).background(PlayerInk.color).clickable(onClick = onPlayPause),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isLoading) {
@@ -715,7 +726,7 @@ internal fun TransportRow(
             androidx.compose.material3.Icon(
                 androidx.compose.material.icons.Icons.Rounded.SkipNext,
                 contentDescription = stringResource(Res.string.widget_next),
-                tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.4f),
+                tint = PlayerInk.color.copy(alpha = if (nextEnabled) 1f else 0.4f),
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable(enabled = nextEnabled, onClick = onNext),
             )
         }
@@ -745,7 +756,7 @@ internal fun TransportRow(
             // would shunt everything below it on every load.
             Box(Modifier.size(if (compact) 60.dp else 76.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = PlayerInk.color,
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
@@ -756,7 +767,7 @@ internal fun TransportRow(
                 Modifier
                     .size(if (compact) 60.dp else 76.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.10f))
+                    .background(PlayerInk.color.copy(alpha = 0.10f))
                     .border(
                         3.dp,
                         androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1FA67A), Color(0xFF9BE89A))),
@@ -824,8 +835,8 @@ internal fun VolumeRow(
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
             vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            activeColor = ink?.active ?: PlayerInk.color.copy(alpha = 0.92f),
+            inactiveColor = ink?.inactive ?: PlayerInk.color.copy(alpha = 0.26f),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
@@ -866,19 +877,13 @@ internal fun PlayerActionRow(
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
     val compact = !queueOpen && !showPartyButton && !inParty
-    // Audiomix: with a Home design on, the capsule is dressed like that design's nav bar.
+    // Audiomix: the capsule in the player design's style, its icons in the Home design's set.
     val capDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
-    val capShape: androidx.compose.ui.graphics.Shape = when (capDesign?.nav?.rem(4)) {
-        1 -> RoundedCornerShape(20.dp)
-        2 -> RoundedCornerShape(12.dp)
-        else -> CircleShape
-    }
-    val capFill = when {
-        capDesign == null -> Color.White.copy(alpha = 0.12f)
-        capDesign.nav % 4 == 3 -> capDesign.palette.accent.copy(alpha = 0.30f)
-        else -> androidx.compose.ui.graphics.lerp(capDesign.palette.card, Color.Black, 0.35f).copy(alpha = 0.42f)
-    }
-    val capEdge = if (capDesign == null) Color.White.copy(alpha = 0.16f) else capDesign.palette.accent.copy(alpha = 0.45f)
+    val capPlayer = com.music.bitchord.ui.PlayerDesigns.rememberActive()
+    val capLook = capPlayer?.let { capsuleLook(it) }
+    val capShape: androidx.compose.ui.graphics.Shape = capLook?.shape ?: CircleShape
+    val capFill = capLook?.fill ?: PlayerInk.color.copy(alpha = 0.12f)
+    val capEdge = if (capLook == null) PlayerInk.color.copy(alpha = 0.16f) else (capLook.edge ?: Color.Transparent)
     val capIcons = capDesign?.icons
     BoxWithConstraints(
         Modifier
@@ -1157,7 +1162,7 @@ internal fun CircleGlyph(
             Icon(
                 imageVector = glyph,
                 contentDescription = contentDescription,
-                tint = Color.White,
+                tint = PlayerInk.color,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -1172,7 +1177,7 @@ private fun discFill(chrome: Boolean, alpha: Float = CIRCLE_DISC_ALPHA): Color =
     if (chrome) {
         VibrantChromeInk.copy(alpha = (alpha * CIRCLE_DISC_DODGE_GAIN).coerceAtMost(1f))
     } else {
-        Color.White.copy(alpha = alpha)
+        PlayerInk.color.copy(alpha = alpha)
     }
 
 /**
@@ -1250,8 +1255,8 @@ private val DiscPairShape = GenericShape { size, _ ->
 internal fun Modifier.glassRim(shape: Shape): Modifier = border(
     width = 1.dp,
     brush = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.42f),
-        1f to Color.White.copy(alpha = 0.14f),
+        0f to PlayerInk.color.copy(alpha = 0.42f),
+        1f to PlayerInk.color.copy(alpha = 0.14f),
     ),
     shape = shape,
 )
@@ -1291,13 +1296,13 @@ private fun TransportGlyph(
                     motion = skipMotion,
                     interactionSource = interactionSource,
                     enabled = enabled,
-                    tint = Color.White.copy(alpha = alpha),
+                    tint = PlayerInk.color.copy(alpha = alpha),
                     glyphSize = size,
                     diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
                 ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
                     motion = playPauseMotion,
                     interactionSource = interactionSource,
-                    tint = Color.White.copy(alpha = alpha),
+                    tint = PlayerInk.color.copy(alpha = alpha),
                     glyphSize = size,
                     diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
                 ) else Modifier,
@@ -1318,7 +1323,7 @@ private fun TransportGlyph(
             PlayerSkipGlyph(
                 motion = skipMotion,
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = PlayerInk.color.copy(alpha = alpha),
                 modifier = Modifier
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
@@ -1331,14 +1336,14 @@ private fun TransportGlyph(
                 playPainter = painterResource(Res.drawable.ic_player_play),
                 pausePainter = painterResource(Res.drawable.ic_player_pause),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = PlayerInk.color.copy(alpha = alpha),
                 modifier = Modifier.size(size),
             )
         } else {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = PlayerInk.color.copy(alpha = alpha),
                 modifier = Modifier
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
@@ -1457,7 +1462,7 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+            .background(PlayerInk.color.copy(alpha = 0.20f)),
     )
 }
 
@@ -1603,7 +1608,7 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (highlighted) PlayerInk.color.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1622,8 +1627,8 @@ private fun PillSegment(
         val tint = when {
             vibrant && chrome -> brightRowInk()
             !highlighted -> chromeWhite(0.75f)
-            chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
-            else -> Color.White
+            chrome -> PlayerInk.color.copy(alpha = CHROME_FULL_ALPHA)
+            else -> PlayerInk.color
         }
         Crossfade(
             targetState = loading,
@@ -1634,7 +1639,7 @@ private fun PillSegment(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(17.dp),
-                    color = Color.White,
+                    color = PlayerInk.color,
                     strokeWidth = 2.dp,
                 )
             } else if (icon != null) {
@@ -1869,7 +1874,7 @@ private fun BottomGlyph(
         val chrome = LocalPlayerChrome.current && !highlighted
         val tint = when {
             vibrant && chrome -> brightRowInk()
-            highlighted -> Color.White
+            highlighted -> PlayerInk.color
             else -> chromeWhite(0.75f)
         }
         val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
@@ -2417,7 +2422,7 @@ private fun ShimmerText(
         ),
         label = "lossless-shimmer-progress",
     )
-    val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
+    val tint = PlayerInk.color.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
     val baseColor = chromeWhite(baseAlpha)
     // The glyphs are laid out and drawn once, in the plain tint, and the moving
     // band is painted over them in the draw phase with SrcIn — which keeps the

@@ -1054,7 +1054,10 @@ fun NowPlayingScreen(
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val fullBleedArtSetting by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    // Audiomix: a player design says itself whether the cover fills the top of the screen.
+    val playerDesign = com.music.bitchord.ui.PlayerDesigns.rememberActive()
+    val fullBleedArt = playerDesign?.let { it.cover == 0 } ?: fullBleedArtSetting
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -2797,7 +2800,7 @@ fun NowPlayingScreen(
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
                     // Audiomix: with a Home design on, a soft moving wash in the chosen colours.
-                    DesignPlayerWash(imageUrl = remoteArt, modifier = Modifier.fillMaxSize())
+                    DesignPlayerWash(imageUrl = remoteArt, dim = lyricsOpen || queueOpen, modifier = Modifier.fillMaxSize())
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
@@ -3743,7 +3746,7 @@ fun NowPlayingScreen(
                                     } else {
                                         0f
                                     }
-                                    shape = dockFrame.cornerShape(sleeveCorner())
+                                    shape = playerCoverShape(playerDesign, sleeveShown(), dockT()) ?: dockFrame.cornerShape(sleeveCorner())
                                     // What `.shadow` did: it clips only when it casts.
                                     clip = coverLoaded()
                                 }
@@ -3751,7 +3754,7 @@ fun NowPlayingScreen(
                                     // Clipped a second time, as `.shadow` and then
                                     // `.clip` always did: a card's anti-aliased corners
                                     // come out as they did before the banner moved in.
-                                    shape = dockFrame.cornerShape(sleeveCorner())
+                                    shape = playerCoverShape(playerDesign, sleeveShown(), dockT()) ?: dockFrame.cornerShape(sleeveCorner())
                                     clip = true
                                     // The mask below erases part of what this layer
                                     // drew, which it can only do in a buffer of its own.
@@ -3828,7 +3831,7 @@ fun NowPlayingScreen(
                                     Icon(
                                         imageVector = BitChordIcons.MusicNote,
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.35f),
+                                        tint = PlayerInk.color.copy(alpha = 0.35f),
                                         modifier = Modifier
                                             .size(40.dp)
                                             .graphicsLayer {
@@ -4197,17 +4200,16 @@ fun NowPlayingScreen(
                                     val artistColor = chromeWhite(0.55f)
                                     Column {
                                         // Audiomix: a Home design sets the title in its serif, as Home's now-playing card does.
-                                        val titleDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
                                         MarqueeText(
                                             text = song.title,
-                                            style = if (titleDesign != null) MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 22.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                            style = if (playerDesign != null) MaterialTheme.typography.titleLarge.copy(
+                                                fontSize = if (playerDesign.serif) 24.sp else 22.sp,
+                                                fontWeight = if (playerDesign.serif) FontWeight.SemiBold else FontWeight.Bold,
+                                                fontFamily = if (playerDesign.serif) androidx.compose.ui.text.font.FontFamily.Serif else MaterialTheme.typography.titleLarge.fontFamily,
                                             ) else MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ),
-                                            color = Color.White,
+                                            color = PlayerInk.color,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's
                                             // colour.
@@ -4758,4 +4760,23 @@ private suspend fun AwaitPointerEventScope.dragQueueIn(
     }
     onHold(false)
     onSettle(open)
+}
+
+
+/**
+ * Audiomix: the cover's shape for a player design (circle, arch, blob…) once the card has
+ * settled fully open; null while it is a banner or moving to or from the mini player, where
+ * the usual corner applies.
+ */
+internal fun playerCoverShape(d: com.music.bitchord.ui.PlayerDesign?, bannerShown: Float, dock: Float): androidx.compose.ui.graphics.Shape? {
+    if (d == null || bannerShown > 0.01f || dock < 0.999f) return null
+    return when (d.cover) {
+        2, 8 -> androidx.compose.foundation.shape.CircleShape
+        3 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 9, bottomStartPercent = 9)
+        4 -> RoundedCornerShape(4.dp)
+        7 -> RoundedCornerShape(topStartPercent = 42, topEndPercent = 50, bottomEndPercent = 45, bottomStartPercent = 38)
+        10 -> androidx.compose.ui.graphics.RectangleShape
+        9, 12 -> RoundedCornerShape(26.dp)
+        else -> RoundedCornerShape(22.dp)
+    }
 }

@@ -3,6 +3,10 @@ package com.music.bitchord.ui.player
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
@@ -38,7 +42,7 @@ private const val CHROME_ALPHA_DROP = 0.15f
 @Composable
 @ReadOnlyComposable
 internal fun chromeWhite(alpha: Float): Color =
-    Color.White.copy(alpha = if (LocalPlayerChrome.current) alpha - CHROME_ALPHA_DROP else alpha)
+    PlayerInk.color.copy(alpha = if (LocalPlayerChrome.current) alpha - CHROME_ALPHA_DROP else alpha)
 
 /**
  * What [vibrantChrome] content is drawn in: a neutral ink, so the hue is all the backdrop's.
@@ -97,3 +101,14 @@ internal fun Modifier.vibrantChrome(enabled: Boolean): Modifier =
             }
         }
     }
+
+/**
+ * Audiomix: the colour the player's text and glyphs are drawn in. White over the usual
+ * artwork backdrops; a player design on a light palette sets its own dark ink, so the
+ * soft cream and peach players read the way they were drawn. Set by [DesignPlayerWash].
+ */
+object PlayerInk {
+    var color by mutableStateOf(Color.White)
+    /** True with a dark ink on a light player, where the glow blends are turned off. */
+    val dark: Boolean get() = color.luminance() < 0.5f
+}

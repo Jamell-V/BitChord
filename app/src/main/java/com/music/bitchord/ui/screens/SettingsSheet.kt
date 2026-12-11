@@ -558,6 +558,7 @@ fun SettingsScreen(
             )
             if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
             if (!searching) HomeDesignSettings(showAdjust = false)
+            if (!searching) PlayerDesignSettings()
         }
         if (section != null && !searching) SettingsPagePreview(style = settingsStyle, section = section)
 
@@ -1909,6 +1910,7 @@ fun SettingsScreen(
                 }
             }
         }
+        if (shows(SettingsCategory.PLAYER) && !searching) PlayerDesignSettings()
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
             // Audiomix: the design player's soft moving background.
             row("Player background colours", "player", "background", "fade", "colour", "cover", "album", "design", "soft", "moving") {
@@ -1916,7 +1918,7 @@ fun SettingsScreen(
                 val fadeSource by custom.playerFadeSource.collectAsStateWithLifecycle()
                 val softness by custom.playerSoftness.collectAsStateWithLifecycle()
                 val moving by custom.playerMoving.collectAsStateWithLifecycle()
-                SettingsRow(icon = Icons.Rounded.Palette, title = "Player background colours", subtitle = "Where the soft fade behind the player takes its colours from. Used while a Home design is on")
+                SettingsRow(icon = Icons.Rounded.Palette, title = "Player background colours", subtitle = "Where the soft fade behind the player takes its colours from. Used with the designed players")
                 SegmentedControl(
                     options = listOf("Song cover", "Design", "Both"),
                     selectedIndex = fadeSource.coerceIn(0, 2),
