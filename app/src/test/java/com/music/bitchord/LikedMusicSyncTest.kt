@@ -234,4 +234,30 @@ class LikedMusicSyncTest {
 
         assertEquals(LikeStatus.LIKE, LikeState.overrides.value["abc123"])
     }
+
+    // ---- Saved hearts: still filled after the app is closed -----------------
+
+    @Test
+    fun `a like is handed to disk and read back`() {
+        var disk = emptyMap<String, LikeStatus>()
+        LikeState.attach(emptyMap()) { disk = it }
+        LikeState.set("abc123", LikeStatus.LIKE)
+        val saved = disk
+        LikeState.attach(emptyMap()) {}
+        LikeState.clear()
+
+        LikeState.attach(saved) {}
+        assertEquals(LikeStatus.LIKE, LikeState.overrides.value["abc123"])
+    }
+
+    @Test
+    fun `a saved like removed elsewhere goes once the whole list is read`() {
+        LikeState.attach(mapOf("kept" to LikeStatus.LIKE, "gone" to LikeStatus.LIKE)) {}
+        LikeState.seedLiked(setOf("kept"))
+        LikeState.set("new", LikeStatus.LIKE)
+
+        LikeState.dropUnconfirmedLikes()
+
+        assertEquals(setOf("kept", "new"), LikeState.overrides.value.keys)
+    }
 }

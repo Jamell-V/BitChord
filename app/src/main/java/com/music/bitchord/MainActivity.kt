@@ -1102,15 +1102,25 @@ private fun BitChordApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    // A download is the same song as its stream, so either record fills the heart.
     val likeStatusOf: (Song) -> LikeStatus = { song ->
-        val uri = song.localUri
+        // Read so that a change to either record redraws the heart.
+        val device = offlineLiked
+        val rating = likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
         when {
-            uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
-            else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
+            song.localUri?.let { it in device } == true -> LikeStatus.LIKE
+            com.music.bitchord.data.Hearts.isOnYouTube(song) && rating != LikeStatus.INDIFFERENT -> rating
+            com.music.bitchord.data.Hearts.isLiked(song) -> LikeStatus.LIKE
+            else -> LikeStatus.INDIFFERENT
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId)
+        val like = likeStatusOf(song) != LikeStatus.LIKE
+        com.music.bitchord.data.Hearts.setOnDevice(song, like)
+        // A download liked while signed out stays on the device without a sign-in prompt.
+        if (com.music.bitchord.data.Hearts.isOnYouTube(song) && (song.localUri == null || viewModel.signedIn.value)) {
+            viewModel.setLike(song.videoId, if (like) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.

@@ -1507,8 +1507,6 @@ class PlaybackService : MediaLibraryService() {
         // A device file's heart, liked from the app, the notification or a widget.
         scope.launch {
             OfflinePlaylists.liked
-                .map { liked -> player?.currentMediaItem?.toSong()?.localUri?.let { it in liked } }
-                .distinctUntilChanged()
                 .collectLatest {
                     refreshCustomLayouts()
                     publishWidgetState()
@@ -2292,14 +2290,23 @@ class PlaybackService : MediaLibraryService() {
     private fun canLike(item: MediaItem?): Boolean =
         item != null && (item.toSong().localUri != null || SignedIn.state(this).value)
 
-    /** Whether [item] is liked, by whichever of the two records owns it. */
+    /** Whether [item] is liked, on YouTube or in the device's Liked playlist. */
     private fun isLiked(item: MediaItem?): Boolean {
         val song = item?.toSong() ?: return false
-        return if (song.localUri != null) {
-            OfflinePlaylists.isLiked(song)
-        } else {
-            LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
+        return com.music.bitchord.data.Hearts.isLiked(song)
+    }
+
+    /** The heart on the notification and the widgets. */
+    private fun toggleHeart(item: MediaItem) {
+        val song = item.toSong()
+        val like = !com.music.bitchord.data.Hearts.isLiked(song)
+        com.music.bitchord.data.Hearts.setOnDevice(song, like)
+        if (com.music.bitchord.data.Hearts.isOnYouTube(song) &&
+            (song.localUri == null || SignedIn.state(this).value)
+        ) {
+            rateFromNotification(song.videoId, if (like) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
         }
+        refreshCustomLayouts()
     }
 
     /** Favorite and Shuffle: the only actions shown on the phone notification. */
@@ -4164,14 +4171,9 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(videoId: String) {
+    private fun rateFromNotification(videoId: String, target: LikeStatus) {
         favoriteActionJob?.cancel()
         val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
-        val target = if (previous == LikeStatus.LIKE) {
-            LikeStatus.INDIFFERENT
-        } else {
-            LikeStatus.LIKE
-        }
 
         // Match the player UI: update both surfaces immediately, then reconcile
         // the optimistic state with YouTube in the background.
@@ -7042,10 +7044,12 @@ class PlaybackService : MediaLibraryService() {
         // started from the widget or a restart has none until something seeds
         // it. Unknown is not "not liked", so keep what was last published for
         // this same track rather than emptying a heart that was right.
-        val liked = (if (song.localUri != null) OfflinePlaylists.isLiked(song) else null)
-            ?: LikeState.overrides.value[song.videoId]?.let { it == LikeStatus.LIKE }
-            ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
-            ?: false
+        // Saved ratings are restored at app start, but a like made on another
+        // device is unknown until the library is read. Unknown is not "not
+        // liked", so keep what was last published for this same track.
+        val liked = com.music.bitchord.data.Hearts.isLiked(song) ||
+            (LikeState.overrides.value[song.videoId] == null &&
+                MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked == true)
         val reported: Player = mediaSession?.player ?: exoPlayer
         val snapshot = MediaWidgetSnapshot(
             mediaId = song.videoId,
@@ -9648,14 +9652,7 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_TOGGLE_FAVORITE -> session.player.currentMediaItem
                     ?.takeIf(::canLike)
                     ?.let { item ->
-                        val song = item.toSong()
-                        if (song.localUri != null) {
-                            // On the device and nowhere else: nothing to
-                            // reconcile, and the button follows [OfflinePlaylists.liked].
-                            OfflinePlaylists.toggleLike(song)
-                        } else {
-                            toggleFavoriteFromNotification(item.mediaId)
-                        }
+                        toggleHeart(item)
                     }
                 else -> return Futures.immediateFuture(
                     SessionResult(SessionError.ERROR_NOT_SUPPORTED),

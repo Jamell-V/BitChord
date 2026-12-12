@@ -2102,7 +2102,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // the rest of the collection is synced into LikeState here, in
                 // this ViewModel's scope, so it is cancelled with the screen and
                 // a liked track past the first page still reads as liked.
-                page.likedContinuation?.let { token -> syncLikedMusic(identity, token) }
+                val token = page.likedContinuation
+                if (token != null) {
+                    syncLikedMusic(identity, token)
+                } else if (page.likedSongs.isNotEmpty() && identity == listenerKey()) {
+                    LikeState.dropUnconfirmedLikes()
+                }
                 if (page.isEmpty) UiState.Error(text(R.string.library_empty))
                 else UiState.Success(page.copy(likedContinuation = null))
             },
@@ -2127,9 +2132,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun syncLikedMusic(identity: String?, token: String) {
         likedSyncJob?.cancel()
         likedSyncJob = viewModelScope.launch {
-            YtMusicRepository.syncLikedMusic(token) { next ->
+            val complete = YtMusicRepository.syncLikedMusic(token) { next ->
                 if (identity != listenerKey()) null else YtMusicRepository.moreSongs(next).getOrNull()
             }
+            if (complete && identity == listenerKey()) LikeState.dropUnconfirmedLikes()
         }
     }
 

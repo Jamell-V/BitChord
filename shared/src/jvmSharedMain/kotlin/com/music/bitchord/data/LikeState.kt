@@ -16,8 +16,31 @@ object LikeState {
     private val _overrides = MutableStateFlow<Map<String, LikeStatus>>(emptyMap())
     val overrides: StateFlow<Map<String, LikeStatus>> = _overrides.asStateFlow()
 
+    /** Ratings read back from disk that nothing has confirmed since. */
+    private val restored = mutableSetOf<String>()
+    private var save: ((Map<String, LikeStatus>) -> Unit)? = null
+
+    /**
+     * Brings back the ratings saved by an earlier run, and hands every later
+     * change to [persist], so a heart stays filled after the app is closed.
+     */
+    @Synchronized
+    fun attach(saved: Map<String, LikeStatus>, persist: (Map<String, LikeStatus>) -> Unit) {
+        save = persist
+        restored += saved.keys.filterNot { it in _overrides.value }
+        _overrides.value = saved + _overrides.value
+    }
+
+    @Synchronized
     fun set(videoId: String, status: LikeStatus) {
-        _overrides.value += (videoId to status)
+        restored -= videoId
+        publish(_overrides.value + (videoId to status))
+    }
+
+    private fun publish(next: Map<String, LikeStatus>) {
+        if (next == _overrides.value) return
+        _overrides.value = next
+        save?.invoke(next)
     }
 
     /**
@@ -34,14 +57,31 @@ object LikeState {
     }
 
     /** Seeds only ratings not already changed explicitly during this session. */
+    @Synchronized
     fun seedLiked(videoIds: Set<String>) {
         if (videoIds.isEmpty()) return
         val next = _overrides.value.toMutableMap()
-        videoIds.forEach { next.putIfAbsent(it, LikeStatus.LIKE) }
-        if (next != _overrides.value) _overrides.value = next
+        videoIds.forEach {
+            // What YouTube says now beats what was saved last time.
+            if (restored.remove(it)) next[it] = LikeStatus.LIKE else next.putIfAbsent(it, LikeStatus.LIKE)
+        }
+        publish(next)
     }
 
+    /**
+     * Call once the whole Liked Music list has been read: a saved like that is
+     * no longer on it was removed somewhere else.
+     */
+    @Synchronized
+    fun dropUnconfirmedLikes() {
+        val gone = restored.filter { _overrides.value[it] == LikeStatus.LIKE }.toSet()
+        restored -= gone
+        publish(_overrides.value - gone)
+    }
+
+    @Synchronized
     fun clear() {
-        _overrides.value = emptyMap()
+        restored.clear()
+        publish(emptyMap())
     }
 }

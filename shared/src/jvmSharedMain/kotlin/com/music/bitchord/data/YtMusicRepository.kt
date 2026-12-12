@@ -636,15 +636,16 @@ object YtMusicRepository {
     suspend fun syncLikedMusic(
         firstToken: String?,
         loadNext: suspend (String) -> SongPage? = { moreSongs(it).getOrNull() },
-    ) {
-        if (firstToken == null) return
+    ): Boolean {
+        if (firstToken == null) return true
         val seen = HashSet<String>()
         var next: String? = firstToken
         while (next != null && seen.add(next)) {
-            val page = loadNext(next) ?: return
+            val page = loadNext(next) ?: return false
             LikeState.seedLiked(page.songs.mapTo(HashSet()) { it.videoId })
             next = page.continuation
         }
+        return true
     }
 
     /**
