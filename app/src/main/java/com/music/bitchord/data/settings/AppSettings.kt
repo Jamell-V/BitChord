@@ -1789,7 +1789,7 @@ object AppSettings {
     private fun lookNow(id: Long, name: String) = SavedLook(
         id = id,
         name = name,
-        values = com.music.bitchord.ui.Customize.all.filterKeys { it != "settings_seen" }.mapValues { it.value.value },
+        values = com.music.bitchord.ui.Customize.all.mapValues { it.value.value },
         theme = themeMode.value.name,
         font = appFont.value.name,
         liquidGlass = liquidGlass.value,

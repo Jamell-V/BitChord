@@ -525,31 +525,15 @@ fun SettingsScreen(
         }
     }
 
-    val settingsStyle = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value
-    LaunchedEffect(section) { if (section != null) markSettingsSeen(section) }
-    // Steps look: swipe left for the next step, right for the one before.
-    val swipeSteps = if (settingsStyle == SETTINGS_STYLE_STEPS && section != null) Modifier.pointerInput(section) {
-        var total = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { total = 0f },
-            onDragEnd = {
-                val i = SETTINGS_PAGES.indexOfFirst { it.category == section }
-                if (i >= 0) {
-                    if (total < -160f) SETTINGS_PAGES.getOrNull(i + 1)?.let { onOpenSection(it.category) }
-                    else if (total > 160f) SETTINGS_PAGES.getOrNull(i - 1)?.let { onOpenSection(it.category) }
-                }
-            },
-        ) { _, dx: Float -> total += dx }
-    } else Modifier
-    Box(modifier.fillMaxSize().then(swipeSteps)) {
-    if (settingsStyle == 0) SettingsGlassBackdrop(Modifier.matchParentSize())
+    Box(modifier.fillMaxSize()) {
+    SettingsGlassBackdrop(Modifier.matchParentSize())
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
-        SettingsTopHeader(style = settingsStyle, section = section)
+        SettingsPageTitle(section?.label ?: "Settings")
         if (section == null) {
             SearchField(
                 query = searchQuery,
@@ -558,9 +542,8 @@ fun SettingsScreen(
                 placeholder = stringResource(R.string.settings_search_hint),
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
-            if (!searching) SettingsStyleSwitcher(Modifier.padding(top = 10.dp))
         }
-        if (section != null && !searching) SettingsPagePreview(style = settingsStyle, section = section)
+        if (section != null && !searching) SettingsPagePreview(section = section)
 
             if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Account") {
                 val accountTitle = stringResource(R.string.account_integrations)
@@ -697,7 +680,7 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (section == null && !searching) {
-                SettingsMainList(style = settingsStyle, onOpen = onOpenSection)
+                SettingsMainList(onOpen = onOpenSection)
             }
             if (shows(SettingsCategory.MISCELLANEOUS) && !searching) {
                 val updateScope = rememberCoroutineScope()
@@ -1232,7 +1215,6 @@ fun SettingsScreen(
                 ScreenGrainSettings()
             }
             if (shows(SettingsCategory.THEMES) && !searching) OrionThemeSettings()
-            if (shows(SettingsCategory.THEMES) && !searching) SettingsGroup(header = "Settings style") { SettingsStyleSwitcher(Modifier.padding(vertical = 12.dp)) }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row("Theme", "theme", "prism", "preset", "look", "style", "colour") {
                     SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
@@ -2725,8 +2707,6 @@ fun SettingsScreen(
             MessageState(stringResource(R.string.settings_search_empty, searchQuery))
         }
 
-        if (section != null && settingsStyle == 1 && !searching) SettingsStepsFooter(section, onOpenSection)
-
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
@@ -3474,22 +3454,11 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
-    val orion = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_ORION
-    if (header != null && orion) {
-        Text(
-            text = header.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) },
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = com.music.bitchord.ui.components.tonal(OrionPage.accent).second,
-            modifier = Modifier.padding(start = GROUP_INSET + 16.dp, end = GROUP_INSET, top = 24.dp, bottom = 10.dp),
-        )
-    } else if (header != null) {
-        val magazine = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_MAGAZINE
+    if (header != null) {
         Text(
             text = header.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (magazine) FontWeight.Black else null,
-            color = if (magazine) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
@@ -3500,23 +3469,12 @@ internal fun SettingsGroup(
     } else {
         Spacer(Modifier.height(topSpacing))
     }
-    // Audiomix: the card follows the chosen Settings look.
-    val look = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value
-    val lineColor = MaterialTheme.colorScheme.onBackground
+    // Audiomix: the card is frosted glass.
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .then(
-                when (look) {
-                    SETTINGS_STYLE_ORION -> Modifier.clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                    SETTINGS_STYLE_GLASS -> Modifier.settingsGlassCard(RoundedCornerShape(22.dp))
-                    SETTINGS_STYLE_MAGAZINE -> Modifier.drawBehind {
-                        drawLine(lineColor, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.5.dp.toPx())
-                    }
-                    else -> Modifier.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                },
-            ),
+            .settingsGlassCard(RoundedCornerShape(22.dp)),
     ) {
         content()
     }
@@ -3594,14 +3552,11 @@ internal fun SettingsRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val rowOrion = com.music.bitchord.ui.Customize.settingsStyle.collectAsStateWithLifecycle().value == SETTINGS_STYLE_ORION
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (onClick != null && enabled) {
-                    if (rowOrion) Modifier.orionPress(onClick) else Modifier.clickable(onClick = onClick)
-                } else Modifier,
+                if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier,
             )
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
@@ -3620,9 +3575,7 @@ internal fun SettingsRow(
         } else if (icon != null) {
             // Audiomix: with a Home design on, every row's glyph sits in a soft tile in the design's accent.
             val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
-            if (rowOrion) {
-                com.music.bitchord.ui.components.TonalIcon(icon, OrionPage.accent)
-            } else if (design != null) {
+            if (design != null) {
                 val ac = design.palette.accent
                 val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
                 Box(Modifier.size(ICON_SIZE + 2.dp).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -4612,7 +4565,3 @@ internal fun SettingsGlyph(icon: ImageVector, size: Dp = ICON_SIZE + 2.dp) {
         Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(size))
     }
 }
-
-/** Orion look: rows squash a little when pressed and spring back. */
-@Composable
-private fun Modifier.orionPress(onClick: () -> Unit): Modifier = this.springClick(onClick = onClick)

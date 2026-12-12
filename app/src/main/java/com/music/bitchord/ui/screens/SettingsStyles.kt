@@ -1,14 +1,9 @@
 package com.music.bitchord.ui.screens
 
 import android.os.Build
-import com.music.bitchord.ui.components.reveal as orionReveal
-import com.music.bitchord.ui.components.springClick as orionSpringClick
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,22 +14,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -47,35 +38,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.Customize
 
-/* ---------------- Audiomix: the three looks of Settings ----------------
- * 0 Liquid glass: frosted cards over a blur of the song that is playing.
- * 1 Steps: a "make it yours" walk-through, one page after another.
- * 2 Magazine: big numbers and strong lines.
+/* ---------------- Audiomix: the look of Settings ----------------
+ * Liquid glass only: frosted cards over a blur of the song that is playing.
  */
-
-internal const val SETTINGS_STYLE_GLASS = 0
-internal const val SETTINGS_STYLE_STEPS = 1
-internal const val SETTINGS_STYLE_MAGAZINE = 2
-/** Audiomix: Orion Store's look — tinted page heroes, turning shapes, round icon bubbles. */
-internal const val SETTINGS_STYLE_ORION = 3
-
-/** The shape each Settings page turns in its hero, by its place in the list. */
-internal val ORION_PAGE_SHAPES = listOf(
-    com.music.bitchord.ui.components.OrionShape.Flower, com.music.bitchord.ui.components.OrionShape.Cookie9,
-    com.music.bitchord.ui.components.OrionShape.Clover, com.music.bitchord.ui.components.OrionShape.Sunny,
-    com.music.bitchord.ui.components.OrionShape.Cookie4, com.music.bitchord.ui.components.OrionShape.Blob,
-    com.music.bitchord.ui.components.OrionShape.Gem, com.music.bitchord.ui.components.OrionShape.Cookie6,
-    com.music.bitchord.ui.components.OrionShape.Burst,
-)
-
-/** The accent of the Settings page open now (Orion look), which its rows and headers take on. */
-internal object OrionPage { var accent by androidx.compose.runtime.mutableStateOf(Color(0xFF6366F1)) }
 
 /** One page of Settings as the main page lists it. */
 internal class SettingsPageInfo(
@@ -161,16 +130,6 @@ private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     )
 }
 
-private fun indexOfPage(category: SettingsCategory?) = SETTINGS_PAGES.indexOfFirst { it.category == category }
-
-/** Remembers that a page was opened, so the steps can tick it off. */
-internal fun markSettingsSeen(category: SettingsCategory) {
-    val i = indexOfPage(category)
-    if (i < 0) return
-    val seen = Customize.settingsSeen.value
-    if (seen and (1 shl i) == 0) AppSettings.setCustom("settings_seen", seen or (1 shl i))
-}
-
 @Composable
 private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
@@ -209,151 +168,9 @@ internal fun SettingsGlassBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
-/** The page title, drawn the way the chosen look draws it. */
+/** The main page's list of pages, in glass cards. */
 @Composable
-internal fun SettingsTopHeader(style: Int, section: SettingsCategory?) {
-    val cs = MaterialTheme.colorScheme
-    val i = indexOfPage(section)
-    when {
-        section == null && style == SETTINGS_STYLE_STEPS -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)) {
-            Text("Make Audiomix yours", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = cs.onBackground)
-            val done = Integer.bitCount(Customize.settingsSeen.collectAsStateWithLifecycle().value and 0xFFF)
-            Text(
-                "Twelve short steps, in any order. $done of 12 seen.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        section == null && style == SETTINGS_STYLE_MAGAZINE -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)) {
-            Text("AUDIOMIX", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, color = cs.onSurfaceVariant)
-            Text("Settings", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Black, color = cs.onBackground)
-        }
-        section == null -> SettingsPageTitle("Settings")
-        i < 0 -> SettingsPageTitle(section.label)
-        style == SETTINGS_STYLE_ORION -> OrionPageHero(SETTINGS_PAGES[i], i)
-        style == SETTINGS_STYLE_STEPS -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                SETTINGS_PAGES.forEachIndexed { k, _ ->
-                    val fill by androidx.compose.animation.animateColorAsState(
-                        if (k <= i) cs.onBackground else cs.onBackground.copy(alpha = 0.15f),
-                        androidx.compose.animation.core.tween(500, delayMillis = k * 25), label = "step",
-                    )
-                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(fill))
-                }
-            }
-            Text(
-                "STEP ${i + 1} OF ${SETTINGS_PAGES.size}",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(top = 14.dp),
-            )
-            Text(section.label, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = cs.onBackground)
-            Text("Swipe left for the next step, right to go back", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-        }
-        style == SETTINGS_STYLE_MAGAZINE -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 10.dp)) {
-            Text(
-                "%02d".format(i + 1),
-                fontSize = 60.sp,
-                lineHeight = 60.sp,
-                fontWeight = FontWeight.Black,
-                color = SETTINGS_PAGES[i].color,
-            )
-            Text(section.label, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = cs.onBackground)
-        }
-        else -> SettingsPageTitle(section.label)
-    }
-}
-
-/** The easy switch between the three looks, on the main page and in Look & theme. */
-@Composable
-internal fun SettingsStyleSwitcher(modifier: Modifier = Modifier) {
-    val style by Customize.settingsStyle.collectAsStateWithLifecycle()
-    val cs = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Text(
-            "SETTINGS STYLE",
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Glass", "Steps", "Magazine", "Orion").forEachIndexed { k, name ->
-                val on = style == k
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                        .clickable { AppSettings.setCustom("settings_style", k) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    StyleThumb(k, on)
-                    Text(
-                        name,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (on) FontWeight.Black else FontWeight.SemiBold,
-                        color = if (on) cs.primary else cs.onBackground,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** A tiny drawing of each look, so the choice is a picture and not only a word. */
-@Composable
-private fun StyleThumb(kind: Int, on: Boolean) {
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        Modifier.fillMaxWidth().height(64.dp).clip(shape)
-            .then(if (on) Modifier.border(2.5.dp, cs.primary, shape) else Modifier.border(1.dp, cs.outline, shape))
-            .background(
-                when (kind) {
-                    0 -> Brush.linearGradient(listOf(Color(0xFF6A3FA0), Color(0xFF1C3D6B), Color(0xFF7A2450)))
-                    3 -> Brush.verticalGradient(listOf(Color(0xFFE7DDF7), Color(0xFFFBF8FE)))
-                    1 -> SolidColor(Color(0xFFFAF8F4))
-                    else -> SolidColor(Color(0xFFF2EFE8))
-                },
-            )
-            .padding(8.dp),
-    ) {
-        when (kind) {
-            0 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(3) {
-                    Box(
-                        Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))
-                            .background(Color.White.copy(alpha = 0.22f)).border(0.5.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(5.dp)),
-                    )
-                }
-            }
-            1 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(3) { k ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(if (k == 0) Color(0xFF74AE8F) else Color(0xFFDDDDDD)))
-                        Spacer(Modifier.width(5.dp))
-                        Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color(0xFF222222).copy(alpha = 0.7f)))
-                    }
-                }
-            }
-            else -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                listOf(Color(0xFFCF8793), Color(0xFFD4A06A), Color(0xFF74AE8F)).forEach { c ->
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF111111)))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(width = 9.dp, height = 7.dp).background(c))
-                        Spacer(Modifier.width(5.dp))
-                        Box(Modifier.weight(1f).height(5.dp).background(Color(0xFF111111)))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The main page's list of pages, drawn in the chosen look. */
-@Composable
-internal fun SettingsMainList(style: Int, onOpen: (SettingsCategory) -> Unit) {
+internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
     // Read so a new order redraws the list.
     @Suppress("UNUSED_VARIABLE") val order = SettingsOrder.names.collectAsStateWithLifecycle().value
     val rearranging by SettingsOrder.rearranging.collectAsStateWithLifecycle()
@@ -364,12 +181,7 @@ internal fun SettingsMainList(style: Int, onOpen: (SettingsCategory) -> Unit) {
         },
     ) {
         Column {
-            when (style) {
-                SETTINGS_STYLE_STEPS -> StepsList(onOpen)
-                SETTINGS_STYLE_MAGAZINE -> MagazineList(onOpen)
-                SETTINGS_STYLE_ORION -> OrionList(onOpen)
-                else -> GlassList(onOpen)
-            }
+            GlassList(onOpen)
         }
     }
     if (rearranging) {
@@ -417,190 +229,13 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     }
 }
 
-@Composable
-private fun StepsList(onOpen: (SettingsCategory) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val seen by Customize.settingsSeen.collectAsStateWithLifecycle()
-    Spacer(Modifier.height(12.dp))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).background(cs.surfaceVariant)) {
-        SETTINGS_PAGES.forEachIndexed { k, page ->
-            val done = seen and (1 shl k) != 0
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape)
-                        .then(if (done) Modifier.background(Color(0xFF74AE8F)) else Modifier.border(2.dp, cs.outline, CircleShape)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (done) Icon(AmxIcons.Check, null, tint = Color.White, modifier = Modifier.size(19.dp))
-                    else Text("${k + 1}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = cs.onSurfaceVariant)
-                }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(page.category.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = cs.onBackground, maxLines = 2)
-                    Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(page.icon, null, tint = page.color, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-    val next = SETTINGS_PAGES.indices.firstOrNull { seen and (1 shl it) == 0 }
-    Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(cs.onBackground)
-            .clickable { onOpen(SETTINGS_PAGES[next ?: 0].category) }
-            .padding(vertical = 16.dp, horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (next == null) "All done. Start again from Look & theme" else "Continue with ${SETTINGS_PAGES[next].category.label}",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = cs.background,
-            maxLines = 2,
-        )
-    }
-}
-
-@Composable
-private fun MagazineList(onOpen: (SettingsCategory) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val line = cs.onBackground
-    Spacer(Modifier.height(12.dp))
-    SETTINGS_PAGES.forEachIndexed { k, page ->
-        Row(
-            Modifier.fillMaxWidth()
-                .clickable { onOpen(page.category) }
-                .drawBehind { drawLine(line, Offset(20.dp.toPx(), 0f), Offset(size.width - 20.dp.toPx(), 0f), 1.5.dp.toPx()) }
-                .padding(horizontal = 20.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Text(
-                "%02d".format(k + 1),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                color = page.color,
-                modifier = Modifier.width(42.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(page.category.label, fontSize = 19.sp, fontWeight = FontWeight.Black, color = cs.onBackground, maxLines = 2)
-                Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-    Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.5.dp).background(line))
-}
-
 /** A live picture at the top of a page, for the pages whose changes show on screen. */
 @Composable
-internal fun SettingsPagePreview(style: Int, section: SettingsCategory) {
+internal fun SettingsPagePreview(section: SettingsCategory) {
     val live = section == SettingsCategory.THEMES || section == SettingsCategory.HOME_SCREEN ||
         section == SettingsCategory.NAVIGATION || section == SettingsCategory.WIDGET
     if (!live) return
-    val cs = MaterialTheme.colorScheme
-    when (style) {
-        SETTINGS_STYLE_MAGAZINE -> Column(Modifier.padding(horizontal = 12.dp)) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF111111)).padding(vertical = 4.dp)) { LiveLookPreview() }
-            Text(
-                "FIG. 1 — YOUR APP, LIVE",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, top = 6.dp),
-            )
-        }
-        SETTINGS_STYLE_STEPS -> Column {
-            LiveLookPreview()
-            Text(
-                "This picture changes as you pick",
-                style = MaterialTheme.typography.labelMedium,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
-        else -> Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(RoundedCornerShape(26.dp)).padding(vertical = 4.dp)) {
-            LiveLookPreview()
-        }
+    Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(RoundedCornerShape(26.dp)).padding(vertical = 4.dp)) {
+        LiveLookPreview()
     }
 }
-
-/** Steps look: the button to the next page at the bottom of each page. */
-@Composable
-internal fun SettingsStepsFooter(section: SettingsCategory, onOpen: (SettingsCategory) -> Unit) {
-    val i = indexOfPage(section)
-    if (i < 0) return
-    val cs = MaterialTheme.colorScheme
-    val next = SETTINGS_PAGES.getOrNull(i + 1)
-    Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 20.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(if (next != null) cs.onBackground else Color(0xFF74AE8F))
-            .then(if (next != null) Modifier.clickable { onOpen(next.category) } else Modifier)
-            .padding(vertical = 16.dp, horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (next != null) "Next: ${next.category.label}" else "All 12 steps done",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (next != null) cs.background else Color.White,
-            maxLines = 2,
-        )
-    }
-}
-
-
-/** Orion look: the page opens on a tinted hero, a shape turning slowly behind a big round-lobed icon. */
-@Composable
-private fun OrionPageHero(page: SettingsPageInfo, index: Int) {
-    val cs = MaterialTheme.colorScheme
-    androidx.compose.runtime.SideEffect { OrionPage.accent = page.color }
-    val (bg, fg) = com.music.bitchord.ui.components.tonal(page.color)
-    val shape = ORION_PAGE_SHAPES[index % ORION_PAGE_SHAPES.size]
-    Box(Modifier.fillMaxWidth().clipToBounds().background(Brush.verticalGradient(listOf(bg, cs.background)))) {
-        com.music.bitchord.ui.components.Spinner(shape, fg.copy(alpha = 0.08f), 260.dp, Modifier.align(Alignment.TopEnd).offset(70.dp, (-30).dp), periodMs = 40_000)
-        Column(Modifier.padding(bottom = 12.dp)) {
-            Box(Modifier.padding(start = 24.dp, top = 16.dp).size(72.dp), contentAlignment = Alignment.Center) {
-                com.music.bitchord.ui.components.Spinner(shape, fg.copy(alpha = 0.16f), 72.dp, periodMs = 18_000)
-                Icon(page.icon, null, Modifier.size(34.dp), tint = fg)
-            }
-            Text(page.category.label, Modifier.padding(start = 24.dp, top = 16.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = cs.onBackground)
-            Text(page.blurb, Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
-        }
-    }
-}
-
-/** Orion look: the Settings home as tinted tiles, two across, each with its own turning shape. */
-@Composable
-private fun OrionList(onOpen: (SettingsCategory) -> Unit) {
-    androidx.compose.runtime.SideEffect { OrionPage.accent = Color(0xFF6366F1) }
-    Spacer(Modifier.height(12.dp))
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SETTINGS_PAGES.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEachIndexed { k, page ->
-                    val i = row * 2 + k
-                    val (bg, fg) = com.music.bitchord.ui.components.tonal(page.color)
-                    Column(
-                        Modifier.weight(1f).height(150.dp).orionReveal(i).clip(RoundedCornerShape(28.dp)).background(bg)
-                            .orionSpringClick { onOpen(page.category) }
-                            .padding(16.dp),
-                    ) {
-                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            com.music.bitchord.ui.components.Spinner(ORION_PAGE_SHAPES[i % ORION_PAGE_SHAPES.size], fg.copy(alpha = 0.18f), 48.dp, periodMs = 20_000)
-                            Icon(page.icon, null, Modifier.size(24.dp), tint = fg)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(page.category.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
