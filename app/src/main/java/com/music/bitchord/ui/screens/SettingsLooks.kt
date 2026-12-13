@@ -2,6 +2,8 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.ui.drawBackdrop
 import com.music.bitchord.ui.Backdrops
@@ -98,6 +100,7 @@ internal fun SavedLooksCard() {
     var rename by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
     val cs = MaterialTheme.colorScheme
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     SettingsGroup(header = "Saved looks", footer = "Saved on this phone: design, player, colours, bar, icons, grain, font and theme.") {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -109,6 +112,16 @@ internal fun SavedLooksCard() {
                 }
             }
             note?.let { Text(it, fontSize = 12.5.sp, color = cs.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+            // Audiomix: about three looks show at once; the rest scroll inside this box
+            // instead of making the card grow down the page.
+            if (looks.size > 3) Text(
+                "${looks.size} looks · scroll for more", fontSize = 12.sp, color = cs.onSurfaceVariant,
+                fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp),
+            )
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 330.dp).clip(RoundedCornerShape(16.dp))
+                    .verticalScroll(rememberScrollState()),
+            ) {
             looks.forEach { look ->
                 val player = look.values["player_design"] ?: -1
                 val home = look.values["home_design"] ?: 0
@@ -150,10 +163,15 @@ internal fun SavedLooksCard() {
                         ) {
                             if (look.id != default) Pill("Set as default") { AppSettings.setDefaultLook(look.id) }
                             Pill("Replace with today's look") { AppSettings.updateLook(look.id); note = "Updated " + look.name }
+                            Pill("Copy look code") {
+                                clipboard.setText(androidx.compose.ui.text.AnnotatedString(AppSettings.lookCode(look.id)))
+                                note = "Copied " + look.name
+                            }
                             Pill("Delete") { AppSettings.deleteLook(look.id); open = 0L }
                         }
                     }
                 }
+            }
             }
             if (looks.any { it.id == default }) {
                 Row(Modifier.padding(top = 12.dp)) {

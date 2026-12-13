@@ -155,6 +155,10 @@ private fun TOld(text: String, color: Color, size: TextUnit, weight: FontWeight 
 
 private fun minutesText(m: Long) = "%,d".format(m)
 private fun greeting(): String = when (LocalTime.now().hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
+/** Audiomix: the big words over Tonight's cards follow the clock. */
+private fun timeGreeting(): String = when (LocalTime.now().hour) {
+    in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..20 -> "Good evening"; else -> "Good night"
+}
 private fun dateLine(): String {
     val d = LocalDate.now()
     return "${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} · ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}"
@@ -897,7 +901,7 @@ fun DesignHomeTop(d: ActiveDesign, data: DesignHomeData) {
             7 -> { YearCard(d, data, 3); Title(d, "Your day", caps = true); Timeline(d, data) }
             8 -> { Head(d, data, v); LiveLyrics(d, data); MiniContinue(d, data); Title(d, "Jump back in"); Shelf(d, data) }
             9 -> { HeaderBar(d, "For ${data.name?.substringBefore(' ') ?: "you"}", serif = true); Title(d, "Your artists"); Artists(d, data, arch = true); Fact(d, data); Title(d, "Quick picks"); Shelf(d, data, 110.dp) }
-            10 -> { val deck = remember { androidx.compose.runtime.mutableIntStateOf(0) }; HeaderCenter(d, dateLine(), "Tonight", italic = true); Fan(d, data, deck); YearCard(d, data, 2); Title(d, "Up next"); FanUpNext(d, data, deck) }
+            10 -> { val deck = remember { androidx.compose.runtime.mutableIntStateOf(0) }; HeaderCenter(d, dateLine(), timeGreeting(), italic = true); Fan(d, data, deck); YearCard(d, data, 2); Title(d, "Up next"); FanUpNext(d, data, deck) }
             11 -> { HeaderGreet(d, data, title = "What’s the mood?"); Moods(d, data, tiles = true); MiniContinue(d, data); Title(d, "Made for you"); Shelf(d, data) }
             12 -> { Head(d, data, v); YearCard(d, data, v); Title(d, "Quick picks"); QuickGrid(d, data); Title(d, "Your artists"); Artists(d, data) }
             13 -> { HeaderGreet(d, data, title = "Hi ${data.name?.substringBefore(' ') ?: "there"}"); Title(d, "Moods"); Moods(d, data); Title(d, "Recently played"); Shelf(d, data, 112.dp) }

@@ -3443,6 +3443,17 @@ internal fun SettingsPageTitle(text: String) {
 }
 
 /**
+ * Audiomix: Settings' small words (descriptions, headers, notes) drawn darker than the theme's own
+ * muted colour, so they read clearly on every theme and backdrop.
+ */
+@Composable
+fun SettingsInk(content: @Composable () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val ink = androidx.compose.ui.graphics.lerp(cs.onSurfaceVariant, cs.onBackground, 0.62f)
+    MaterialTheme(colorScheme = cs.copy(onSurfaceVariant = ink), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+}
+
+/**
  * One inset card of rows, with an uppercase header above and an optional
  * plain-language [footer] below. Rows are separated by [RowDivider].
  */

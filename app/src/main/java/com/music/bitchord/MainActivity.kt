@@ -3628,15 +3628,18 @@ private fun BitChordApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute is AppRoute.SettingsChoice) {
+                            com.music.bitchord.ui.screens.SettingsInk {
                             SettingsChoicePage(
                                 choice = pageRoute.choice,
                                 onChosen = { navigator.pop() },
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 contentPadding = listPadding,
                             )
+                            }
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
+                            com.music.bitchord.ui.screens.SettingsInk {
                             SettingsScreen(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
@@ -3668,6 +3671,7 @@ private fun BitChordApp(
                                 onConfirmFixedVolume = { confirmFixedVolume = true },
                                 contentPadding = listPadding,
                             )
+                            }
                         } else if (page != null) {
                             // Local Music, Downloads and the other device folders are
                             // this same release page: the header any playlist has, then

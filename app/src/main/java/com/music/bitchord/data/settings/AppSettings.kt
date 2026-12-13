@@ -1155,6 +1155,7 @@ object AppSettings {
         com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
         com.music.bitchord.ui.HomeEdits.load(prefs.getString("audiomix_home_hidden", null), prefs.getString("audiomix_home_order", null))
         com.music.bitchord.ui.screens.SettingsOrder.load(prefs.getString("audiomix_settings_order", null))
+        val existingUser = prefs.getBoolean("look_dial_v2", false)
         loadSavedLooks()
         // Audiomix 1.0.20: one-time move to the Dial look (heavy tight font, warm
         // light theme, brown accent). Later changes in Settings are kept.
@@ -1181,6 +1182,7 @@ object AppSettings {
                 .apply()
             appFont.value = AppFont.ALLO
         }
+        applyHouseLook(existingUser)
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
@@ -1800,16 +1802,7 @@ object AppSettings {
         val stored = prefs.getString("saved_looks", null)
         savedLooks.value = runCatching {
             val array = org.json.JSONArray(stored ?: "[]")
-            (0 until array.length()).map { i ->
-                val o = array.getJSONObject(i)
-                val v = o.getJSONObject("values")
-                SavedLook(
-                    id = o.getLong("id"), name = o.getString("name"),
-                    values = v.keys().asSequence().associateWith { v.getInt(it) },
-                    theme = o.optString("theme"), font = o.optString("font"),
-                    liquidGlass = o.optBoolean("liquidGlass", true), fullCover = o.optBoolean("fullCover", true),
-                )
-            }
+            (0 until array.length()).map { i -> lookFrom(array.getJSONObject(i)) }
         }.getOrDefault(emptyList())
         defaultLookId.value = prefs.getLong("default_look", 0L)
         // The single "my default" from before becomes the first saved look.
@@ -1829,18 +1822,51 @@ object AppSettings {
         }
     }
 
+    private fun lookFrom(o: org.json.JSONObject): SavedLook {
+        val v = o.getJSONObject("values")
+        return SavedLook(
+            id = o.optLong("id", System.currentTimeMillis()), name = o.optString("name", "Look"),
+            values = v.keys().asSequence().associateWith { v.getInt(it) },
+            theme = o.optString("theme"), font = o.optString("font"),
+            liquidGlass = o.optBoolean("liquidGlass", true), fullCover = o.optBoolean("fullCover", true),
+        )
+    }
+
+    private fun lookJson(look: SavedLook): org.json.JSONObject {
+        val values = org.json.JSONObject()
+        look.values.forEach { values.put(it.key, it.value) }
+        return org.json.JSONObject().put("id", look.id).put("name", look.name).put("values", values)
+            .put("theme", look.theme).put("font", look.font)
+            .put("liquidGlass", look.liquidGlass).put("fullCover", look.fullCover)
+    }
+
+    /** Saved look [id] written out as text, to copy and share. */
+    fun lookCode(id: Long): String = savedLooks.value.firstOrNull { it.id == id }?.let { lookJson(it).toString() }.orEmpty()
+
+    /**
+     * Audiomix: the look the app comes with — Vernon's own. On the first start of a build with a
+     * newer [HOUSE_LOOK_VERSION], anyone who already had the app keeps what they had as a saved
+     * look ("My look before the update"), then the house look is put on. Empty means not set yet.
+     */
+    // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), Player No. 48, light theme, Allo.
+    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":48,"colour_strength":45,"backdrop":0,"hd_palette":-1,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":-1,"hd_grain":-1,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"ALLO","liquidGlass":true,"fullCover":true}"""
+    private const val HOUSE_LOOK_VERSION = 1
+
+    private fun applyHouseLook(existingUser: Boolean) {
+        if (HOUSE_LOOK.isEmpty() || prefs.getInt("house_look_v", 0) >= HOUSE_LOOK_VERSION) return
+        val house = runCatching { lookFrom(org.json.JSONObject(HOUSE_LOOK)) }.getOrNull() ?: return
+        val now = System.currentTimeMillis()
+        val mine = if (existingUser) listOf(lookNow(now, "My look before the update")) else emptyList()
+        val audiomix = house.copy(id = now + 1, name = "Audiomix default")
+        keepLooks(listOf(audiomix) + mine + savedLooks.value.filterNot { it.name == "Audiomix default" })
+        applyLook(audiomix.id)
+        prefs.edit().putInt("house_look_v", HOUSE_LOOK_VERSION).apply()
+    }
+
     private fun keepLooks(looks: List<SavedLook>) {
         savedLooks.value = looks
         val array = org.json.JSONArray()
-        looks.forEach { look ->
-            val values = org.json.JSONObject()
-            look.values.forEach { values.put(it.key, it.value) }
-            array.put(
-                org.json.JSONObject().put("id", look.id).put("name", look.name).put("values", values)
-                    .put("theme", look.theme).put("font", look.font)
-                    .put("liquidGlass", look.liquidGlass).put("fullCover", look.fullCover),
-            )
-        }
+        looks.forEach { look -> array.put(lookJson(look)) }
         prefs.edit().putString("saved_looks", array.toString()).apply()
     }
 
