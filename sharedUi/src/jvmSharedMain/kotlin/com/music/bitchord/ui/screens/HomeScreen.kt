@@ -205,6 +205,7 @@ fun HomeScreen(
     deckYears: Map<String, Int> = emptyMap(),
     onDeckPlay: ((Int) -> Unit)? = null,
     onDeckMore: (() -> Unit)? = null,
+    onDeckWarm: ((Int) -> Unit)? = null,
     /** Audiomix: the big cards at the top — new finds with a few favourites. */
     aiPicks: List<Song>? = null,
     onAiPickPlay: ((Int) -> Unit)? = null,
@@ -309,6 +310,7 @@ fun HomeScreen(
                                 }
                             },
                             onMoreNew = if (deckSongs.isNotEmpty()) onDeckMore else onAiMixRefresh,
+                            onWarmNew = if (deckSongs.isNotEmpty()) onDeckWarm else null,
                         ),
                     )
                 }

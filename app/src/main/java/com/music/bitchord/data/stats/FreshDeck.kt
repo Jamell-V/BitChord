@@ -189,4 +189,29 @@ class FreshDeckHolder(private val scope: kotlinx.coroutines.CoroutineScope) {
             loading = false
         }
     }
+
+    private var warmJob: kotlinx.coroutines.Job? = null
+    private val warmed = HashSet<String>()
+
+    /**
+     * Gets the stream for the front card [front] and the one after it ready ahead of time, so a
+     * tap or a shuffle starts playing at once instead of waiting on the lookup. One at a time and
+     * after a short wait, so it never competes with the song that is starting now.
+     */
+    fun warm(front: Int) {
+        warmJob?.cancel()
+        warmJob = scope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(WARM_DELAY_MS)
+            for (i in front..front + 1) {
+                val id = songs.getOrNull(i)?.videoId ?: continue
+                if (id in warmed) continue
+                runCatching { com.music.bitchord.data.innertube.StreamResolver.resolve(id) }
+                    .onSuccess { warmed += id }
+            }
+        }
+    }
+
+    private companion object {
+        const val WARM_DELAY_MS = 4_000L
+    }
 }

@@ -102,6 +102,8 @@ class DesignHomeData(
     val newSongs: List<Song> = emptyList(),
     val onPlayNew: ((Int) -> Unit)? = null,
     val onMoreNew: (() -> Unit)? = null,
+    /** Audiomix: gets card [Int]'s song ready ahead of time, so it starts at once when it comes to the front. */
+    val onWarmNew: ((Int) -> Unit)? = null,
     /** Audiomix: the release year of each deck song, by video id. */
     val newYears: Map<String, Int> = emptyMap(),
 )
@@ -901,7 +903,7 @@ fun DesignHomeTop(d: ActiveDesign, data: DesignHomeData) {
             7 -> { YearCard(d, data, 3); Title(d, "Your day", caps = true); Timeline(d, data) }
             8 -> { Head(d, data, v); LiveLyrics(d, data); MiniContinue(d, data); Title(d, "Jump back in"); Shelf(d, data) }
             9 -> { HeaderBar(d, "For ${data.name?.substringBefore(' ') ?: "you"}", serif = true); Title(d, "Your artists"); Artists(d, data, arch = true); Fact(d, data); Title(d, "Quick picks"); Shelf(d, data, 110.dp) }
-            10 -> { val deck = remember { androidx.compose.runtime.mutableIntStateOf(0) }; HeaderCenter(d, dateLine(), timeGreeting(), italic = true); Fan(d, data, deck); YearCard(d, data, 2); Title(d, "Up next"); FanUpNext(d, data, deck) }
+            10 -> { val deck = remember { androidx.compose.runtime.mutableIntStateOf(0) }; HeaderCenter(d, dateLine(), timeGreeting(), italic = true); androidx.compose.runtime.LaunchedEffect(deck.intValue) { data.onWarmNew?.invoke(deck.intValue) }; Fan(d, data, deck); YearCard(d, data, 2); Title(d, "Up next"); FanUpNext(d, data, deck) }
             11 -> { HeaderGreet(d, data, title = "What’s the mood?"); Moods(d, data, tiles = true); MiniContinue(d, data); Title(d, "Made for you"); Shelf(d, data) }
             12 -> { Head(d, data, v); YearCard(d, data, v); Title(d, "Quick picks"); QuickGrid(d, data); Title(d, "Your artists"); Artists(d, data) }
             13 -> { HeaderGreet(d, data, title = "Hi ${data.name?.substringBefore(' ') ?: "there"}"); Title(d, "Moods"); Moods(d, data); Title(d, "Recently played"); Shelf(d, data, 112.dp) }
