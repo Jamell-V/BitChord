@@ -258,6 +258,12 @@ internal fun PlayerScrubber(
         val ink = sliderInk()
         // Audiomix: a player design draws its own bar over the seek bar, which stays for dragging.
         val barDesign = com.music.bitchord.ui.PlayerDesigns.rememberActive()
+        // The look picked in Settings → Widget → Progress bar draws the main player's
+        // bar too, the same one the widget card and the mini player show. "None" and
+        // "Design's own" leave the bar to the player design, as before.
+        val chosenBar by com.music.bitchord.ui.Customize.yearProgress.collectAsStateWithLifecycle()
+        val customBar = chosenBar.takeIf { it in 0..11 && it != 4 }
+        val ownBar = barDesign != null || customBar != null
         Box(Modifier.fillMaxWidth()) {
             ThinSlider(
                 value = shown,
@@ -267,12 +273,23 @@ internal fun PlayerScrubber(
                 mixing = mixing,
                 mixPulse = mixPulse,
                 transitionWindow = transitionWindow,
-                vibrant = ink != null && barDesign == null,
-                activeColor = if (barDesign != null) Color.Transparent else ink?.active ?: PlayerInk.color.copy(alpha = 0.92f),
-                inactiveColor = if (barDesign != null) Color.Transparent else ink?.inactive ?: PlayerInk.color.copy(alpha = 0.26f),
-                markerColor = if (barDesign != null) Color.Transparent else ink?.marker ?: PlayerInk.color.copy(alpha = 0.5f),
+                vibrant = ink != null && !ownBar,
+                activeColor = if (ownBar) Color.Transparent else ink?.active ?: PlayerInk.color.copy(alpha = 0.92f),
+                inactiveColor = if (ownBar) Color.Transparent else ink?.inactive ?: PlayerInk.color.copy(alpha = 0.26f),
+                markerColor = if (ownBar) Color.Transparent else ink?.marker ?: PlayerInk.color.copy(alpha = 0.5f),
             )
-            if (barDesign != null) {
+            if (customBar != null) {
+                // The picked look, over the invisible slider that still takes the drag.
+                Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                    com.music.bitchord.ui.screens.YearProgressBar(
+                        style = customBar,
+                        progress = { shown },
+                        color = barDesign?.colours?.accent ?: PlayerInk.color,
+                        track = PlayerInk.color.copy(alpha = 0.18f),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else if (barDesign != null) {
                 val barInk = PlayerInk.color
                 val barAccent = barDesign.colours.accent
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {

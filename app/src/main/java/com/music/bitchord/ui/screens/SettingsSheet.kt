@@ -1645,7 +1645,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Progress bar", "widget", "progress", "bar", "wave", "squiggle", "glow", "plain") {
-                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar", subtitle = "One look for the widget and the mini player")
+                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar", subtitle = "One look for the widget, the mini player and the main player")
                     WidgetProgressGrid(selected = pick("year_progress"), onSelect = { AppSettings.setCustom("year_progress", it) })
                 }
                 row("Fade", "widget", "fade", "gradient", "colours", "changing", "animated") {

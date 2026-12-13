@@ -82,7 +82,8 @@ object Customize {
     /** The mini player at the bottom: 1 shown. */
     val showMiniPlayer = MutableStateFlow(1)
 
-    /** Widget card's progress bar: 0 glow, 1 wave, 2 plain, 3 squiggle, 4 none. */
+    /** The progress bar: 0 glow, 1 wave, 2 plain, 3 squiggle, 4 none. 5..11 the newer looks.
+     *  Used by the widget card, the mini player and the main player; 12 is the design's own. */
     val yearProgress = MutableStateFlow(12)
 
     /** Widget card: playback buttons shown (1). */
