@@ -212,18 +212,55 @@ export function useLikeStatus(videoId: string | null) {
   });
 }
 
+/**
+ * Puts a rating straight into the lists a like fills, the way the phone does:
+ * the Library's Songs shelf and the Liked Music playlist. YouTube can take a
+ * moment to index the write, so waiting for the next fetch shows an old list.
+ */
+function patchLikedLists(videoId: string, liked: boolean, track?: Track) {
+  const rows = (tracks: Track[]) => {
+    const without = tracks.filter((t) => t.videoId !== videoId);
+    return liked && track && without.length === tracks.length ? [track, ...without] : without;
+  };
+  queryClient.setQueryData<InfiniteData<Paged<BrowsePage>>>(['music', 'library', 'songs'], (data) =>
+    data && {
+      ...data,
+      pages: data.pages.map((page, index) => ({
+        ...page,
+        data: { ...page.data, tracks: index === 0 ? rows(page.data.tracks) : page.data.tracks.filter((t) => t.videoId !== videoId) },
+      })),
+    },
+  );
+  for (const id of [LIKED_MUSIC_PLAYLIST, `VL${LIKED_MUSIC_PLAYLIST}`]) {
+    queryClient.setQueriesData<InfiniteData<PlaylistChunk>>({ queryKey: ['music', 'playlist', id] }, (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page, index) => ({
+          ...page,
+          tracks: index === 0 ? rows(page.tracks) : page.tracks.filter((t) => t.videoId !== videoId),
+        })),
+      },
+    );
+  }
+}
+
 /** Like or unlike, shown at once and put back if YouTube refuses. */
 export function useSetLiked() {
   return useMutation({
-    mutationFn: ({ videoId, liked }: { videoId: string; liked: boolean }) => setTrackLiked(videoId, liked),
-    onMutate: ({ videoId, liked }) => {
+    mutationFn: ({ videoId, liked }: { videoId: string; liked: boolean; track?: Track }) => setTrackLiked(videoId, liked),
+    onMutate: ({ videoId, liked, track }) => {
       const previous = queryClient.getQueryData<LikeStatus>(likeKey(videoId));
       queryClient.setQueryData<LikeStatus>(likeKey(videoId), liked ? 'LIKE' : 'INDIFFERENT');
+      patchLikedLists(videoId, liked, track);
       return { previous };
     },
-    onError: (_error, { videoId }, context) => queryClient.setQueryData(likeKey(videoId), context?.previous),
+    onError: (_error, { videoId, liked, track }, context) => {
+      queryClient.setQueryData(likeKey(videoId), context?.previous);
+      patchLikedLists(videoId, !liked, track);
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['music', 'library', 'songs'] });
+      void queryClient.invalidateQueries({ queryKey: ['music', 'library', 'sidebar-playlists'] });
       void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', LIKED_MUSIC_PLAYLIST] });
       void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', `VL${LIKED_MUSIC_PLAYLIST}`] });
     },
@@ -237,6 +274,8 @@ export function useSetDisliked() {
     onMutate: ({ videoId, disliked }) => {
       const previous = queryClient.getQueryData<LikeStatus>(likeKey(videoId));
       queryClient.setQueryData<LikeStatus>(likeKey(videoId), disliked ? 'DISLIKE' : 'INDIFFERENT');
+      // A disliked song leaves Liked Music at once.
+      if (disliked) patchLikedLists(videoId, false);
       return { previous };
     },
     onError: (_error, { videoId }, context) => queryClient.setQueryData(likeKey(videoId), context?.previous),

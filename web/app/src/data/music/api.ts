@@ -248,16 +248,27 @@ export async function fetchLikeStatus(videoId: string): Promise<LikeStatus> {
   return status === 'LIKE' || status === 'DISLIKE' ? status : 'INDIFFERENT';
 }
 
+/**
+ * A refused write arrives as HTTP 200 with an error in the body, so the status
+ * line alone would report a like that never happened (Innertube.rate).
+ */
+function refuse(response: { data?: unknown }): void {
+  const error = (response.data as { error?: { message?: string } } | undefined)?.error;
+  if (error) throw new Error(error.message ?? 'YouTube Music refused the change');
+}
+
 /** Likes a track (it joins Liked Music) or takes the like back. */
 export async function setTrackLiked(videoId: string, liked: boolean): Promise<void> {
   const yt = await getSignedInnertube();
-  await yt.actions.execute(liked ? '/like/like' : '/like/removelike', { target: { videoId }, client: 'YTMUSIC' });
+  const response = await yt.actions.execute(liked ? '/like/like' : '/like/removelike', { target: { videoId }, client: 'YTMUSIC' });
+  refuse(response);
 }
 
 /** Dislikes a track (YouTube Music then keeps it out of radios and mixes) or takes the dislike back. */
 export async function setTrackDisliked(videoId: string, disliked: boolean): Promise<void> {
   const yt = await getSignedInnertube();
-  await yt.actions.execute(disliked ? '/like/dislike' : '/like/removelike', { target: { videoId }, client: 'YTMUSIC' });
+  const response = await yt.actions.execute(disliked ? '/like/dislike' : '/like/removelike', { target: { videoId }, client: 'YTMUSIC' });
+  refuse(response);
 }
 
 /** Takes one entry out of an editable playlist, by the entry id its row's menu named. */

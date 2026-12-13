@@ -228,7 +228,7 @@ function createMainWindow(): void {
     height: 820,
     minWidth: 760,
     minHeight: 560,
-    title: 'BitChord',
+    title: 'Audiomix',
     show: false,
     backgroundColor: '#000000',
     autoHideMenuBar: true,

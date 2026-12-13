@@ -962,6 +962,7 @@ export function FullScreenPlayer() {
             </div>
             <FavoriteButton
               videoId={nowPlaying.videoId}
+              track={track}
               className={actionPillStyle}
               size={18}
             />

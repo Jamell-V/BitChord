@@ -240,7 +240,7 @@ function QuickActionsGroup({ track, signedIn, nowPlaying }: { track: Track; sign
           disabled={status.isPending || setLiked.isPending}
           onSelect={() =>
             setLiked.mutate(
-              { videoId: track.videoId, liked: !liked },
+              { videoId: track.videoId, liked: !liked, track },
               { onError: () => toast('Couldn’t update your likes') },
             )
           }

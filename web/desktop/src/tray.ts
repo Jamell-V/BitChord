@@ -61,12 +61,12 @@ function showWindow(window: BrowserWindow | null, create: () => void): void {
 
 function buildTray(getWindow: () => BrowserWindow | null, create: () => void): Tray {
   const icon = new Tray(trayImage());
-  icon.setToolTip('BitChord');
+  icon.setToolTip('Audiomix');
   icon.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Show BitChord', click: () => showWindow(getWindow(), create) },
+      { label: 'Show Audiomix', click: () => showWindow(getWindow(), create) },
       { type: 'separator' },
-      { label: 'Quit BitChord', click: () => app.quit() },
+      { label: 'Quit Audiomix', click: () => app.quit() },
     ]),
   );
   // Windows and most Linux trays: a click brings the window back. (macOS opens the menu.)
@@ -114,8 +114,8 @@ export function closeToTray(window: BrowserWindow, event: Electron.Event): void 
     if (seen || process.platform !== 'win32' || !tray) return;
     tray.displayBalloon({
       iconType: 'info',
-      title: 'BitChord is still running',
-      content: 'Music keeps playing. Click the tray icon to bring BitChord back, or right-click it to quit.',
+      title: 'Audiomix is still running',
+      content: 'Music keeps playing. Click the tray icon to bring Audiomix back, or right-click it to quit.',
     });
     await settingsStore().set({ trayHintShown: true });
   })();
