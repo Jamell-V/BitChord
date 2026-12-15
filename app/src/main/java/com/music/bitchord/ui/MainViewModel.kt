@@ -485,6 +485,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Fetches the playing track's lyrics again, from the top. */
+    fun reloadLyrics() {
+        val request = currentLyricsRequest ?: return
+        lyricsFor = null
+        loadLyrics(request.videoId, request.title, request.artist, request.durationMs, request.album)
+    }
+
     /**
      * Selects a provider from the player drawer. Completed hits are applied
      * from memory; misses are inert; only an untouched provider goes online.

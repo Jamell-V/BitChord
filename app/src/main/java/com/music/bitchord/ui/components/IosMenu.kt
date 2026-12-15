@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -140,22 +141,45 @@ data class GroupedMenuStyle(val card: Color, val divider: Color, val chevron: Co
 
 val LocalGroupedMenu = androidx.compose.runtime.compositionLocalOf<GroupedMenuStyle?> { null }
 
-private val GROUP_CORNER = 18.dp
+private val GROUP_CORNER = 26.dp
 private val GROUP_INSET = 14.dp
 
-/** The rounded top or bottom edge of a group's card. */
+/**
+ * One rounded card in a grouped menu: the rows inside draw no background of
+ * their own, and the hairlines between them are drawn here, inset to line up
+ * under the labels. There is no line under the last row.
+ */
 @Composable
-fun GroupedMenuCap(top: Boolean) {
+fun GroupedMenuCard(content: @Composable () -> Unit) {
     val g = LocalGroupedMenu.current ?: return
-    val r = GROUP_CORNER
-    Box(
-        Modifier
+    val dividerYs = remember { ArrayList<Float>() }
+    val density = LocalDensity.current
+    val insetPx = with(density) { (GROUP_INSET + 58.dp).toPx() }
+    Layout(
+        content = content,
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .height(8.dp)
-            .clip(if (top) RoundedCornerShape(topStart = r, topEnd = r) else RoundedCornerShape(bottomStart = r, bottomEnd = r))
-            .background(g.card),
-    )
+            .clip(RoundedCornerShape(GROUP_CORNER))
+            .background(g.card)
+            .drawBehind {
+                dividerYs.forEach { y ->
+                    drawLine(g.divider, Offset(insetPx, y), Offset(size.width - 16.dp.toPx(), y), 0.6.dp.toPx())
+                }
+            },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = constraints.maxWidth)) }
+        val height = placeables.sumOf { it.height }
+        layout(constraints.maxWidth, height) {
+            dividerYs.clear()
+            var y = 0
+            placeables.forEachIndexed { index, placeable ->
+                placeable.placeRelative(0, y)
+                y += placeable.height
+                if (index < placeables.lastIndex) dividerYs.add(y.toFloat())
+            }
+        }
+    }
 }
 
 /**
@@ -168,14 +192,14 @@ fun GroupedMenuSectionLabel(text: String) {
     val colors = iosMenuColors()
     Text(
         text = text.uppercase(),
-        color = colors.label.copy(alpha = 0.62f),
+        color = colors.label.copy(alpha = 0.72f),
         fontSize = 12.sp,
         lineHeight = 15.sp,
-        letterSpacing = 0.7.sp,
+        letterSpacing = 0.9.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = GROUP_INSET + 10.dp, end = GROUP_INSET, top = 20.dp, bottom = 9.dp),
+            .padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 22.dp, bottom = 10.dp),
     )
 }
 
@@ -188,7 +212,7 @@ fun GroupedMenuQuickCircles(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = GROUP_INSET + 2.dp, vertical = 8.dp),
+            .padding(horizontal = GROUP_INSET + 4.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         content = content,
     )
@@ -215,7 +239,7 @@ fun RowScope.GroupedMenuQuickCircle(
     ) {
         Box(
             modifier = Modifier
-                .size(54.dp)
+                .size(56.dp)
                 .clip(CircleShape)
                 .background(accent.copy(alpha = if (pressed) 0.30f else 0.18f)),
             contentAlignment = Alignment.Center,
@@ -376,10 +400,8 @@ private const val STILL_WAIT_MS = 150L
 @Composable
 fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
     if (LocalGroupedMenu.current != null) {
-        // Grouped cards: close this card, leave a gap, open the next.
-        GroupedMenuCap(top = false)
+        // Grouped cards: cards sit apart on their own.
         Spacer(Modifier.height(12.dp))
-        GroupedMenuCap(top = true)
         return
     }
     Box(
@@ -487,19 +509,7 @@ fun IosMenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (grouped != null) {
-                    Modifier
-                        .padding(horizontal = GROUP_INSET)
-                        .background(grouped.card)
-                        .drawBehind {
-                            // A hairline under each row, starting after the icon.
-                            val y = size.height - 0.5.dp.toPx()
-                            drawLine(grouped.divider, Offset(62.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), 0.6.dp.toPx())
-                        }
-                } else Modifier,
-            )
-            .padding(horizontal = if (grouped != null) 2.dp else 8.dp)
+            .padding(horizontal = if (grouped != null) 0.dp else 8.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
@@ -514,8 +524,13 @@ fun IosMenuRow(
                     Modifier
                 },
             )
-            .heightIn(min = 40.dp)
-            .padding(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            .heightIn(min = if (grouped != null) 60.dp else 40.dp)
+            .padding(
+                start = if (grouped != null) 18.dp else 12.dp,
+                end = if (grouped != null) 16.dp else 14.dp,
+                top = if (grouped != null) 16.dp else 8.dp,
+                bottom = if (grouped != null) 16.dp else 8.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val chip = MaterialTheme.colorScheme.primary
@@ -529,8 +544,8 @@ fun IosMenuRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = (iconTint ?: foreground.copy(alpha = 0.8f)).let { it.copy(alpha = it.alpha * alpha) },
-                    modifier = Modifier.size(20.dp),
+                    tint = (iconTint ?: foreground.copy(alpha = if (grouped != null) 1f else 0.8f)).let { it.copy(alpha = it.alpha * alpha) },
+                    modifier = Modifier.size(if (grouped != null) 22.dp else 20.dp),
                 )
             }
         }
@@ -540,10 +555,10 @@ fun IosMenuRow(
                 text = label,
                 color = foreground.copy(alpha = foreground.alpha * alpha),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
+                    fontSize = if (grouped != null) 17.sp else 15.sp,
+                    lineHeight = if (grouped != null) 22.sp else 19.sp,
                     letterSpacing = (-0.1).sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = if (grouped != null) FontWeight.Bold else FontWeight.Medium,
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -569,10 +584,6 @@ fun IosMenuRow(
             )
         }
         trailing?.invoke()
-        if (grouped != null && trailing == null && value == null && onClick != null) {
-            Spacer(Modifier.width(6.dp))
-            Text("›", color = grouped.chevron, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-        }
     }
 }
 

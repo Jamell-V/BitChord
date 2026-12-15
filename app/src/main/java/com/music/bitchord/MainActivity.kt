@@ -5375,6 +5375,31 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                onLyricsSource = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        showLyricsSources = true
+                    }
+                } else {
+                    null
+                },
+                onSyncLyrics = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        AppSettings.setSyncedLyrics(true)
+                        viewModel.reloadLyrics()
+                    }
+                } else {
+                    null
+                },
+                onReloadLyrics = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        viewModel.reloadLyrics()
+                    }
+                } else {
+                    null
+                },
                 // The popup lives in the player, so the menu only has to close
                 // and ask for it; it lays the next transition out on its own.
                 onAutomixOverview = if (fromPlayer && !fromQueue && automixOn) {

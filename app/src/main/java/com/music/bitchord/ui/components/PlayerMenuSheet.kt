@@ -64,17 +64,17 @@ private fun MenuCircleButton(
     val cs = MaterialTheme.colorScheme
     Box(
         Modifier
-            .size(46.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(if (active) cs.primary else cs.surface.copy(alpha = 0.92f))
+            .background(Color.White)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) cs.onPrimary else cs.onSurface,
-            modifier = Modifier.size(21.dp),
+            tint = if (active) cs.primary else Color(0xFF1A1A1A),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
