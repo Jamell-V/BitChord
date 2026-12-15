@@ -51,6 +51,33 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.ui.icons.SfIcons
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/** One round button in the sheet's header: the heart, and Share. */
+@Composable
+private fun MenuCircleButton(
+    icon: ImageVector,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(46.dp)
+            .clip(CircleShape)
+            .background(if (active) cs.primary else cs.surface.copy(alpha = 0.92f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (active) cs.onPrimary else cs.onSurface,
+            modifier = Modifier.size(21.dp),
+        )
+    }
+}
 
 /**
  * Audiomix: the player's song menu as a sheet that slides up from the bottom — a
@@ -65,6 +92,8 @@ fun PlayerMenuSheet(
     liked: Boolean,
     onToggleLike: (Song) -> Unit,
     onDismiss: () -> Unit,
+    /** Sends the song's link out; null hides the share button. */
+    onShare: ((Song) -> Unit)? = null,
     content: @Composable (Song) -> Unit,
 ) {
     // Kept after it closes, so the sheet can slide away still showing the song.
@@ -138,14 +167,14 @@ fun PlayerMenuSheet(
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
                         )
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AsyncImage(
                                 model = s.thumbnailUrl,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(14.dp)),
+                                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)),
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
@@ -154,7 +183,7 @@ fun PlayerMenuSheet(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
@@ -164,6 +193,15 @@ fun PlayerMenuSheet(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            MenuCircleButton(
+                                icon = if (liked) SfIcons.HeartFill else SfIcons.Heart,
+                                active = liked,
+                            ) { onToggleLike(s) }
+                            if (onShare != null) {
+                                Spacer(Modifier.width(8.dp))
+                                MenuCircleButton(icon = SfIcons.Share) { onShare(s) }
                             }
                         }
                     }
@@ -176,10 +214,10 @@ fun PlayerMenuSheet(
                         chevron = cs.onBackground.copy(alpha = 0.3f),
                     )
                     androidx.compose.runtime.CompositionLocalProvider(LocalGroupedMenu provides groupStyle) {
+                        // The cards, their caps and their headings are the
+                        // content's own — see SongActionsMenu.
                         Column(Modifier.weight(1f, fill = false).padding(bottom = 14.dp)) {
-                            GroupedMenuCap(top = true)
                             Box(Modifier.weight(1f, fill = false)) { content(s) }
-                            GroupedMenuCap(top = false)
                         }
                     }
                 }

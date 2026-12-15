@@ -854,6 +854,13 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
+    <string name="menu_this_song">This song</string>
+    <string name="menu_lyrics">Lyrics</string>
+    <string name="menu_not_for_me">Not for me</string>
+    <string name="menu_go_to_album">Go to album</string>
+    <string name="menu_go_to">Go to %1$s</string>
+    <string name="menu_playlist">Playlist</string>
+    <string name="menu_sleep">Sleep</string>
     <string name="replay_mostly_around">%1$s</string>
     <string name="replay_private_counting">Built privately from your listening history on this device.</string>
     <string name="replay_share_card_description">A polished card with your main listening highlights.</string>

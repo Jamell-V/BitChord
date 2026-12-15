@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -155,6 +156,88 @@ fun GroupedMenuCap(top: Boolean) {
             .clip(if (top) RoundedCornerShape(topStart = r, topEnd = r) else RoundedCornerShape(bottomStart = r, bottomEnd = r))
             .background(g.card),
     )
+}
+
+/**
+ * The small-caps heading over a group's card — "THIS SONG", "LYRICS" — as the
+ * player's menu has them. Drawn on the sheet itself, above the card.
+ */
+@Composable
+fun GroupedMenuSectionLabel(text: String) {
+    if (LocalGroupedMenu.current == null) return
+    val colors = iosMenuColors()
+    Text(
+        text = text.uppercase(),
+        color = colors.label.copy(alpha = 0.62f),
+        fontSize = 12.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.7.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = GROUP_INSET + 10.dp, end = GROUP_INSET, top = 20.dp, bottom = 9.dp),
+    )
+}
+
+/**
+ * The row of round shortcuts across the top of the player's menu: a tinted
+ * circle with its glyph, and the name under it.
+ */
+@Composable
+fun GroupedMenuQuickCircles(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET + 2.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        content = content,
+    )
+}
+
+/** One circle of [GroupedMenuQuickCircles]. */
+@Composable
+fun RowScope.GroupedMenuQuickCircle(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = iosMenuColors()
+    val accent = MaterialTheme.colorScheme.primary
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = if (pressed) 0.30f else 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = label,
+            color = colors.label,
+            fontSize = 13.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** The panel colours for the theme in force. */

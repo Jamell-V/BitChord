@@ -206,6 +206,8 @@ fun SongActionsMenu(
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
     val isOffline = song.localUri != null
+    // A local file or a download is rated against this device's own playlists.
+    val canRate = isOffline || signedIn
 
     val rows: @Composable ColumnScope.() -> Unit = {
         // Groups are drawn as they turn out to have something in them, and the
@@ -213,7 +215,6 @@ fun SongActionsMenu(
         // group is empty doesn't end on a stray line.
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
-        val canRate = isOffline || signedIn
         val shareAction = onShare?.takeIf { !isOffline }
 
         // Leads with the actions it is opened for most, as tiles: the rating
@@ -434,12 +435,192 @@ fun SongActionsMenu(
         }
     }
 
+    // The player's sheet draws the grouped layout: round shortcuts, then a
+    // titled card per group. Every other frame keeps the plain list.
+    val grouped = LocalGroupedMenu.current != null
+
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             // The player's menu has the sleep timer, and swaps its rows for
             // the picker in place.
             if (pickingSleepTimer) {
+                GroupedMenuCap(top = true)
                 SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+                GroupedMenuCap(top = false)
+            } else if (grouped) {
+                GroupedMenuQuickCircles {
+                    GroupedMenuQuickCircle(SfIcons.Radio, stringResource(R.string.radio)) { onStartRadio() }
+                    if (!isOffline) {
+                        GroupedMenuQuickCircle(SfIcons.Download, stringResource(R.string.download)) { onDownload() }
+                    }
+                    if (canRate) {
+                        GroupedMenuQuickCircle(SfIcons.AddToPlaylist, stringResource(R.string.menu_playlist)) { onAddToPlaylist() }
+                    }
+                    if (showSleepTimer) {
+                        GroupedMenuQuickCircle(SfIcons.SleepTimer, stringResource(R.string.menu_sleep)) { pickingSleepTimer = true }
+                    }
+                }
+
+                // This song: what it is, and where it goes.
+                GroupedMenuSectionLabel(stringResource(R.string.menu_this_song))
+                GroupedMenuCap(top = true)
+                if (canRate) {
+                    ActionRow(
+                        icon = SfIcons.AddToPlaylist,
+                        label = stringResource(R.string.add_to_playlist),
+                        accent = palette.accent,
+                        onClick = onAddToPlaylist,
+                    )
+                }
+                onRemoveFromPlaylist?.let {
+                    ActionRow(
+                        icon = SfIcons.RemoveFromPlaylist,
+                        label = stringResource(R.string.remove_from_playlist),
+                        accent = palette.accent,
+                        onClick = it,
+                    )
+                }
+                when (val id = song.albumId) {
+                    null -> if (resolvingLinks) {
+                        LoadingActionRow(SfIcons.Album, stringResource(R.string.menu_go_to_album), palette)
+                    }
+                    else -> ActionRow(
+                        SfIcons.Album,
+                        stringResource(R.string.menu_go_to_album),
+                        accent = palette.accent,
+                    ) { onOpenAlbum(id) }
+                }
+                when (val id = song.artistId) {
+                    null -> if (resolvingLinks) {
+                        LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+                    }
+                    else -> ActionRow(
+                        SfIcons.Artist,
+                        stringResource(R.string.menu_go_to, song.artist),
+                        accent = palette.accent,
+                    ) { onOpenArtist(id) }
+                }
+                ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
+                    showingSongInfo = true
+                }
+                if (signedIn && !isOffline) {
+                    ActionRow(
+                        icon = BrokenHeart.Outline,
+                        label = stringResource(R.string.menu_not_for_me),
+                        accent = palette.accent,
+                        onClick = onToggleDislike,
+                    )
+                }
+                GroupedMenuCap(top = false)
+
+                // Lyrics: the timing control the player alone offers.
+                onLyricsOffset?.let {
+                    GroupedMenuSectionLabel(stringResource(R.string.menu_lyrics))
+                    GroupedMenuCap(top = true)
+                    ActionRow(
+                        icon = SfIcons.Sliders,
+                        label = stringResource(R.string.lyrics_offset),
+                        accent = palette.accent,
+                        onClick = it,
+                    )
+                    GroupedMenuCap(top = false)
+                }
+
+                // Which recording is playing, and the AI DJ.
+                if (onRollbackToOriginal != null || onUpgradeQuality != null ||
+                    onToggleAudioVersion != null || onAiDj != null
+                ) {
+                    GroupedMenuSectionLabel(stringResource(R.string.playback))
+                    GroupedMenuCap(top = true)
+                    onAiDj?.let {
+                        ActionRow(
+                            icon = SfIcons.AutoAwesome,
+                            label = if (aiDjOn) "Stop AI DJ" else "AI DJ",
+                            accent = palette.accent,
+                            onClick = it,
+                        )
+                    }
+                    (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+                        ActionRow(
+                            icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
+                            label = stringResource(
+                                if (onRollbackToOriginal != null) R.string.revert_to_original else R.string.upgrade_quality,
+                            ),
+                            accent = palette.accent,
+                            enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
+                            onClick = it,
+                        )
+                    }
+                    onToggleAudioVersion?.let {
+                        ActionRow(
+                            icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+                            label = stringResource(
+                                when {
+                                    audioVersionMissing && isAudioVersion -> R.string.no_video_version
+                                    audioVersionMissing -> R.string.no_audio_version
+                                    isAudioVersion -> R.string.convert_to_video
+                                    else -> R.string.convert_to_audio
+                                },
+                            ),
+                            accent = palette.accent,
+                            enabled = !audioVersionMissing,
+                            onClick = it,
+                        )
+                    }
+                    GroupedMenuCap(top = false)
+                }
+
+                // Where the track goes next.
+                if (!fromQueue) {
+                    GroupedMenuSectionLabel(stringResource(R.string.queue))
+                    GroupedMenuCap(top = true)
+                    ActionRow(
+                        icon = SfIcons.PlayNext,
+                        label = stringResource(R.string.play_next),
+                        accent = palette.accent,
+                        onClick = onPlayNext,
+                    )
+                    ActionRow(
+                        icon = SfIcons.PlayLast,
+                        label = stringResource(R.string.add_to_queue),
+                        accent = palette.accent,
+                        onClick = onAddToQueue,
+                    )
+                    GroupedMenuCap(top = false)
+                }
+
+                // What is kept of it on this device.
+                if (!isOffline || onUploadToWebDav != null || onRemoveFromCache != null) {
+                    GroupedMenuSectionLabel(stringResource(R.string.download))
+                    GroupedMenuCap(top = true)
+                    DownloadRow(song, palette, isOffline, onDownload)
+                    onRemoveFromCache?.let {
+                        ActionRow(
+                            icon = SfIcons.Trash,
+                            label = stringResource(R.string.remove_from_cache),
+                            accent = palette.accent,
+                            onClick = it,
+                        )
+                    }
+                    WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
+                    GroupedMenuCap(top = false)
+                }
+
+                onRemoveFromHistory?.let {
+                    GroupedMenuSectionLabel(stringResource(R.string.history))
+                    GroupedMenuCap(top = true)
+                    ActionRow(
+                        icon = SfIcons.History,
+                        label = stringResource(R.string.remove_from_history),
+                        accent = palette.accent,
+                        onClick = it,
+                    )
+                    GroupedMenuCap(top = false)
+                }
+
+                // No separator here: in the grouped layout it would draw a
+                // pair of stray card edges.
+                onOpenSettings?.let { open -> SettingsShortcuts(open) }
             } else {
                 rows()
                 onOpenSettings?.let { open ->

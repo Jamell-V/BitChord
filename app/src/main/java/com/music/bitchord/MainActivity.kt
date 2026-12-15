@@ -5544,6 +5544,16 @@ private fun BitChordApp(
                         liked = playerMenuSong?.let { likeStatusOf(it) == LikeStatus.LIKE } ?: false,
                         onToggleLike = { toggleLikeOf(it) },
                         onDismiss = { songActions = null },
+                        onShare = { s ->
+                            if (s.videoId.isNotBlank()) {
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${s.videoId}")
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, s.title))
+                            }
+                            songActions = null
+                        },
                     ) { song ->
                         songMenuBody(song)
                     }
