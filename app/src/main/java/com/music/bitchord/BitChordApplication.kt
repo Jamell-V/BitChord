@@ -1,6 +1,8 @@
 package com.music.bitchord
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -192,6 +194,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // of live files — still sees a fully loaded one.
         val recordInit = thread(name = "startup-records") {
             Downloads.init(this)
+            // PlaylistSync reads that record, and registers a lifecycle
+            // observer, which Android allows only from the main thread. Posted
+            // from here when the record is loaded, rather than making the first
+            // frame wait for the decode.
+            Handler(Looper.getMainLooper()).post {
+                PlaylistSync.init(this@BitChordApplication)
+            }
         }
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and
@@ -219,17 +228,17 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // new build was installed. A build that really does change its keys or
         // its bytes says so through AudioCache's own cache format instead.
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+            // Deleting a whole disk cache is seconds of file I/O on a big one,
+            // and this runs on the launch right after an update — the one most
+            // likely to feel slow. Nothing reads the cache before the first
+            // frame, so the wipe gets its own thread.
+            thread(name = "image-cache-wipe") {
+                SingletonImageLoader.get(this).let { loader ->
+                    loader.memoryCache?.clear()
+                    loader.diskCache?.clear()
+                }
             }
         }
-        recordInit.join()
-        // Deliberately still on the main thread: init registers a lifecycle
-        // observer, and Android refuses addObserver off it. The join above is
-        // what lets it read a record that is already loaded rather than racing
-        // the decode.
-        PlaylistSync.init(this)
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
         com.music.bitchord.data.backup.DriveBackup.init(this)
@@ -237,15 +246,15 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         initLastfm()
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
-        backgroundInit.join()
         // Offline packages no record points at are reclaimed away from the
         // startup path: a save interrupted by process death, or a re-download
         // whose directory moved, leaves the whole package — segments, lyrics
         // and cover — with nothing that will ever read it. Deliberately after
-        // [Downloads.init] (the record is the reference) and off the joined
+        // [Downloads.init] (the record is the reference) and on a background
         // thread, because deleting files is not something the first frame should
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
+            recordInit.join()
             Downloads.reclaimOrphanedPackages(this@BitChordApplication)
             Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
         }

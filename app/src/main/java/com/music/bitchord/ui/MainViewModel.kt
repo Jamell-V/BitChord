@@ -162,6 +162,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val homeLoadGeneration = AtomicLong(0L)
 
     /**
+     * Whether Home is drawing the saved page rather than a live one.
+     *
+     * The saved page is what the last run left: a cold start paints it straight
+     * away instead of a skeleton. The first live page replaces it — merging
+     * would keep yesterday's shelves above today's. Declared ahead of [init]
+     * for the same reason as [homeContinuation]: [loadHome] reaches it before
+     * the first suspension point.
+     */
+    private var homeSnapshotShown = false
+    private var homeSnapshotJob: Job? = null
+    private var homeSnapshotSaveJob: Job? = null
+
+    /**
      * Home's "Top Picks for You" row: null until built, empty if there was
      * nothing to build it from. Declared ahead of [init] for the same reason
      * as [homeContinuation] — [loadHome] reaches it synchronously.
@@ -1886,6 +1899,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // one at the tail.
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
         loadTopPicks(identity, rebuild = false)
+        // The page as the last run left it, painted while the requests below
+        // are still on the wire. The live feed replaces it whole.
+        restoreHomeSnapshot(identity, generation)
         viewModelScope.launch {
             launch {
                 try {
@@ -1893,6 +1909,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { feed ->
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
+                            if (feed.shelves.isNotEmpty()) dropHomeSnapshot()
                             publishHomeShelves(feed.shelves)
                         }
                         .onFailure { failure ->
@@ -2032,6 +2049,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
 
+    private fun homeSnapshotFile() = File(getApplication<Application>().filesDir, HOME_SNAPSHOT_FILE)
+
+    private fun restoreHomeSnapshot(identity: String?, generation: Long) {
+        homeSnapshotJob?.cancel()
+        homeSnapshotShown = false
+        homeSnapshotJob = viewModelScope.launch {
+            val file = homeSnapshotFile()
+            val text = withContext(Dispatchers.IO) {
+                runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
+            } ?: return@launch
+            val cached = HomeSnapshot.decode(identity, text).orEmpty()
+            if (cached.isEmpty() || !isCurrentHomeLoad(identity, generation)) return@launch
+            homeSnapshotShown = true
+            homeSeenTitles.clear()
+            homeSeenTitles.addAll(cached.map { it.title.lowercase(Locale.ROOT) })
+            _home.value = UiState.Success(cached)
+        }
+    }
+
+    /** Hands the page back to the live feed, which [publishHomeShelves] then fills. */
+    private fun dropHomeSnapshot() {
+        if (!homeSnapshotShown) return
+        homeSnapshotShown = false
+        homeSeenTitles.clear()
+        _home.value = UiState.Success(emptyList())
+    }
+
+    /**
+     * Writes the page to disk shortly after it last changed.
+     *
+     * Debounced, because the first page arrives as a dozen shelves landing one
+     * by one: the file is worth writing only once nothing new has come for a
+     * moment, and the next launch is its only reader.
+     */
+    private fun scheduleHomeSnapshotSave() {
+        homeSnapshotSaveJob?.cancel()
+        homeSnapshotSaveJob = viewModelScope.launch {
+            delay(1_500)
+            val shelves = (_home.value as? UiState.Success)?.data.orEmpty()
+            if (shelves.isEmpty() || homeSnapshotShown) return@launch
+            val identity = listenerKey()
+            val text = HomeSnapshot.encode(identity, shelves)
+            val file = homeSnapshotFile()
+            withContext(Dispatchers.IO) { runCatching { file.writeText(text) } }
+        }
+    }
+
     private fun publishHomeShelves(shelves: List<HomeShelf>, prepend: Boolean = false) {
         val existing = (_home.value as? UiState.Success)?.data.orEmpty()
         if (prepend) {
@@ -2042,11 +2106,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _home.value = UiState.Success(shelves + existing.filterNot {
                 it.title.lowercase(Locale.ROOT) in replacing
             })
+            scheduleHomeSnapshotSave()
             return
         }
         val added = shelves.withoutRepeatsOf(existing)
             .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-        if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
+        if (added.isNotEmpty()) {
+            _home.value = UiState.Success(existing + added)
+            scheduleHomeSnapshotSave()
+        }
     }
 
     /** Refreshes the core feed without blanking the current Play page first. */
@@ -2061,7 +2129,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             homeSeenTitles.clear()
             val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-            if (shelves.isNotEmpty()) _home.value = UiState.Success(shelves)
+            if (shelves.isNotEmpty()) {
+                homeSnapshotShown = false
+                _home.value = UiState.Success(shelves)
+                scheduleHomeSnapshotSave()
+            }
         }
         recent?.await()?.onSuccess { shelf ->
             if (identity == listenerKey()) shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
@@ -2767,6 +2839,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Today's Top Picks row, kept so the next launch paints it before any request. */
         private const val TOP_PICKS_FILE = "top_picks_v4.json"
+
+        /** Home's last page, kept so the next launch paints it before any request. */
+        private const val HOME_SNAPSHOT_FILE = "home_feed_v1.json"
 
         /** Per-addon budget for the Addons search tab; a slow addon is left out, not waited on. */
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L

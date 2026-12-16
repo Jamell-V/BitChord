@@ -228,6 +228,11 @@ object AudioCache {
         val databaseProvider = StandaloneDatabaseProvider(context)
         migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
         cache = SimpleCache(dir, evictor, databaseProvider)
+        // Everything below walks the cache's keys: on a large library that is
+        // the slowest part of opening it, and none of it is needed before the
+        // first frame — opening the cache is. So it runs just off the main
+        // thread, and nothing is playing yet to race with it.
+        scope.launch {
         // Builds before album/explicit/video-aware and credit-aware matching
         // may have cached a completely different recording under a YouTube
         // track's `#alt` key.
@@ -256,6 +261,7 @@ object AudioCache {
         // Nothing is playing yet, so a partial addon file has nobody to finish
         // it — see [dropForeignEntries]. Whole ones stay.
         dropForeignEntries(keep = emptySet())
+        }
         // A SimpleCache can only be opened once per process, so the ceiling
         // moves by mutating this evictor rather than reopening the cache —
         // see [DynamicLruCacheEvictor].
