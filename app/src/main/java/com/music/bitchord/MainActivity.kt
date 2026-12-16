@@ -312,7 +312,6 @@ import com.music.bitchord.ui.components.TranslationLanguageDialog
 import com.music.bitchord.ui.components.LyricsSourcesDialog
 import com.music.bitchord.ui.components.ServerEditorHost
 import com.music.bitchord.ui.components.UpdateAvailableDialog
-import com.music.bitchord.ui.components.ambientWash
 import com.music.bitchord.ui.components.WebDavConflictAlert
 import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -3297,20 +3296,10 @@ private fun BitChordApp(
         androidx.compose.runtime.snapshotFlow { com.music.bitchord.ui.Customize.widgetModeKind.value }
             .collect { v -> AppSettings.setCustom("widget_mode_kind", v) }
     }
-    val washSoft by com.music.bitchord.ui.Customize.softBackground.collectAsStateWithLifecycle()
-    val washFall by com.music.bitchord.ui.Customize.fallingDots.collectAsStateWithLifecycle()
-    val washAccent = MaterialTheme.colorScheme.primary
-    val washPeach = androidx.compose.ui.graphics.lerp(Color(0xFFFFB08F), washAccent, 0.18f)
-    val washRose = androidx.compose.ui.graphics.lerp(Color(0xFFF08AA0), washAccent, 0.25f)
     Box(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .ambientWash(
-                primary = washPeach, secondary = washRose,
-                blobs = washSoft == 1, falling = washFall == 1,
-                animate = !showNowPlaying,
-            )
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -5367,6 +5356,21 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                // Audiomix: Sing takes the lead vocal out and leaves the band.
+                onSing = if (fromPlayer && !fromQueue) {
+                    {
+                        val on = com.music.bitchord.ui.Customize.karaoke.value == 1
+                        AppSettings.setCustom("karaoke", if (on) 0 else 1)
+                        Toast.makeText(
+                            context,
+                            if (on) R.string.menu_sing_off else R.string.menu_sing_on,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                } else {
+                    null
+                },
+                singing = com.music.bitchord.ui.Customize.karaoke.collectAsStateWithLifecycle().value == 1,
                 onLyricsOffset = if (fromPlayer && !fromQueue) {
                     {
                         songActions = null

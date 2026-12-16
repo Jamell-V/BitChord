@@ -6,6 +6,7 @@ import com.music.bitchord.playback.EqualizerProcessor
 import com.music.bitchord.playback.LoudnessProcessor
 import com.music.bitchord.playback.SpatialAudioProcessor
 import com.music.bitchord.playback.TransitionFilterProcessor
+import com.music.bitchord.playback.VocalRemover
 
 /**
  * Composite DSP chain executing BitChord's custom audio processors in their canonical sequence:
@@ -33,6 +34,7 @@ import com.music.bitchord.playback.TransitionFilterProcessor
  */
 class DspChain(
     val spatial: SpatialAudioProcessor = SpatialAudioProcessor(),
+    val karaoke: VocalRemover = VocalRemover(),
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
@@ -44,6 +46,7 @@ class DspChain(
     override fun configure(sampleRate: Int, channelCount: Int) {
         this.currentSampleRate = sampleRate
         spatial.configure(sampleRate, channelCount)
+        karaoke.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
@@ -78,6 +81,9 @@ class DspChain(
         }
 
         spatial.process(block)
+        // Sing mode goes first: it works on the mix as the artist recorded it,
+        // before width, tone and levelling change what the middle sounds like.
+        karaoke.process(block)
         equalizer.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
@@ -97,6 +103,7 @@ class DspChain(
     @Suppress("DEPRECATION")
     override fun flush() {
         spatial.flush()
+        karaoke.flush()
         equalizer.flush()
         transition.flush()
         loudness.flush()
@@ -105,6 +112,7 @@ class DspChain(
     override fun reset() {
         processCounter = 0L
         spatial.reset()
+        karaoke.reset()
         equalizer.reset()
         transition.reset()
         loudness.reset()

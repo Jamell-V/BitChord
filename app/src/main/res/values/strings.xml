@@ -873,7 +873,11 @@
     <string name="menu_sync_lyrics">Sync these lyrics</string>
     <string name="menu_report_lyrics">Report wrong lyrics</string>
     <string name="menu_download_lyrics_again">Download lyrics again</string>
-    <string name="menu_sing_soon">Sing mode is not in Audiomix yet</string>
+    <string name="menu_sing_soon">Sing mode works while a song plays</string>
+    <string name="menu_sing_on_value">On</string>
+    <string name="menu_sing_on">Sing mode on — vocals removed</string>
+    <string name="menu_sing_off">Sing mode off — vocals back</string>
+    <string name="menu_report_copied">Report copied. Paste it to the lyrics service.</string>
     <string name="menu_lyrics_source_soon">Lyrics sources are not available right now</string>
     <string name="menu_lyrics_timing_soon">Lyrics timing is not available right now</string>
     <string name="menu_sync_lyrics_soon">Synced lyrics are not available right now</string>

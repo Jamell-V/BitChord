@@ -112,6 +112,9 @@ object Customize {
     val softBackground = MutableStateFlow(1)
     val fallingDots = MutableStateFlow(1)
 
+    /** Sing mode: 1 takes the lead vocal out of the song, for karaoke. */
+    val karaoke = MutableStateFlow(0)
+
     /** Widget card size: height in dp, width as a percent of the page, corner radius in dp. */
     val widgetHeight = MutableStateFlow(430)
     val widgetWidth = MutableStateFlow(100)
@@ -335,6 +338,7 @@ object Customize {
         "widget_mode_kind" to widgetModeKind,
         "soft_background" to softBackground,
         "falling_dots" to fallingDots,
+        "karaoke" to karaoke,
         "widget_height" to widgetHeight,
         "widget_width" to widgetWidth,
         "widget_corner" to widgetCorner,

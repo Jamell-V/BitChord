@@ -127,6 +127,9 @@ fun PlayerMenuSheet(
             val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
             val s = shown
             if (s != null) {
+                // Audiomix: the menu wears the playing album's own colour, softly.
+                val albumColors = design?.palette?.let { dp -> listOf(dp.glow1, dp.covers[0].first, dp.covers[4].first) }
+                    ?: com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors
                 var drag by remember { mutableStateOf(0f) }
                 Column(
                     Modifier
@@ -134,7 +137,7 @@ fun PlayerMenuSheet(
                         .heightIn(max = maxHeight)
                         .clip(shape)
                         .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onBackground, 0.035f))
-                        .softMovingLight(design?.palette?.let { dp -> listOf(dp.glow1, dp.covers[0].first, dp.covers[4].first) } ?: com.music.bitchord.ui.player.rememberArtworkColors(s.thumbnailUrl).colors)
+                        .softMovingLight(albumColors)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { drag = 0f },
@@ -151,7 +154,7 @@ fun PlayerMenuSheet(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                        (albumColors.firstOrNull() ?: MaterialTheme.colorScheme.primary).copy(alpha = 0.30f),
                                         Color.Transparent,
                                     ),
                                 ),
@@ -208,8 +211,16 @@ fun PlayerMenuSheet(
                     // Audiomix: the actions as grouped cards (menu design 06).
                     val cs = MaterialTheme.colorScheme
                     val lightPage = cs.background.luminance() >= 0.5f
+                    // The cards take a soft shade of the album's colour rather
+                    // than plain white, so the sheet feels part of the song.
+                    val tint = albumColors.firstOrNull() ?: cs.primary
+                    val cardColor = if (lightPage) {
+                        androidx.compose.ui.graphics.lerp(Color.White, tint, 0.22f)
+                    } else {
+                        androidx.compose.ui.graphics.lerp(cs.surfaceVariant, tint, 0.30f)
+                    }
                     val groupStyle = GroupedMenuStyle(
-                        card = if (lightPage) Color.White.copy(alpha = 0.92f) else cs.surfaceVariant,
+                        card = cardColor.copy(alpha = 0.94f),
                         divider = cs.onBackground.copy(alpha = 0.07f),
                         chevron = cs.onBackground.copy(alpha = 0.3f),
                     )

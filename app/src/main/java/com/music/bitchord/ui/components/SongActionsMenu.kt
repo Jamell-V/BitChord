@@ -193,6 +193,10 @@ fun SongActionsMenu(
     fromQueue: Boolean = false,
     /** Audiomix: opens a Settings page from the menu's shortcuts; null hides them. */
     onOpenSettings: ((com.music.bitchord.ui.screens.SettingsCategory) -> Unit)? = null,
+    /** Sing mode: removes the lead vocal. Null outside the player. */
+    onSing: (() -> Unit)? = null,
+    /** True while the lead vocal is taken out, so the row can say so. */
+    singing: Boolean = false,
     /** Opens the lyrics sources picker from the player menu. */
     onLyricsSource: (() -> Unit)? = null,
     /** Turns on synced lyrics and fetches them again. */
@@ -456,8 +460,22 @@ fun SongActionsMenu(
                 }
             } else if (grouped) {
                 val context = LocalContext.current
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                 fun comingSoon(message: Int) {
                     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+                fun reportWrongLyrics() {
+                    val link = if (song.videoId.isNotBlank()) {
+                        "\nhttps://music.youtube.com/watch?v=${song.videoId}"
+                    } else {
+                        ""
+                    }
+                    clipboard.setText(
+                        androidx.compose.ui.text.AnnotatedString(
+                            "Wrong lyrics: ${song.title} — ${song.artist}$link",
+                        ),
+                    )
+                    Toast.makeText(context, R.string.menu_report_copied, Toast.LENGTH_SHORT).show()
                 }
                 GroupedMenuQuickCircles {
                     GroupedMenuQuickCircle(SfIcons.Radio, stringResource(R.string.menu_radio)) { onStartRadio() }
@@ -543,8 +561,10 @@ fun SongActionsMenu(
                     ActionRow(
                         icon = SfIcons.Artist,
                         label = stringResource(R.string.menu_sing),
+                        value = if (singing) stringResource(R.string.menu_sing_on_value) else null,
+                        tint = if (singing) palette.accent else null,
                         accent = palette.accent,
-                    ) { comingSoon(R.string.menu_sing_soon) }
+                    ) { onSing?.invoke() ?: comingSoon(R.string.menu_sing_soon) }
                     ActionRow(
                         icon = SfIcons.Notes,
                         label = stringResource(R.string.menu_lyrics_source),
@@ -564,7 +584,8 @@ fun SongActionsMenu(
                         icon = SfIcons.Pencil,
                         label = stringResource(R.string.menu_report_lyrics),
                         accent = palette.accent,
-                    ) { comingSoon(R.string.menu_report_lyrics_soon) }
+                        onClick = ::reportWrongLyrics,
+                    )
                     ActionRow(
                         icon = SfIcons.Cached,
                         label = stringResource(R.string.menu_download_lyrics_again),

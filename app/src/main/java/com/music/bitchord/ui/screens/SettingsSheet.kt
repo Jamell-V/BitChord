@@ -4042,8 +4042,15 @@ private fun ThemePresets() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         maxItemsInEachRow = 4,
     ) {
-        (0 until THEME_PRESETS.size).forEach { i ->
-            val p = THEME_PRESETS[i]
+        // Audiomix: a short last row keeps the same cell size as the full rows,
+        // so Midnight and Forest are no bigger than the rest.
+        val cells = ((THEME_PRESETS.size + 3) / 4) * 4
+        (0 until cells).forEach { i ->
+            val p = THEME_PRESETS.getOrNull(i)
+            if (p == null) {
+                Spacer(Modifier.weight(1f))
+                return@forEach
+            }
             val on = p.accent == accent && p.dark == dark && p.light == light
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Box(
