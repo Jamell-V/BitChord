@@ -305,6 +305,17 @@ private fun ExploreSkeletonRows(columns: Int) {
     }
 }
 
+/** Gap between category song cards, in both directions. */
+private val SONG_SPACING = 14.dp
+
+/** The narrowest a category song card is let get before the grid drops a column. */
+private val SONG_MIN_CARD_WIDTH = 132.dp
+
+private fun songColumns(available: Dp): Int {
+    val row = available - PAGE_GUTTER * 2
+    return ((row + SONG_SPACING) / (SONG_MIN_CARD_WIDTH + SONG_SPACING)).toInt().coerceIn(2, 6)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoodGenrePlaylistsScreen(
@@ -316,28 +327,70 @@ fun MoodGenrePlaylistsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        contentPadding = contentPadding,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-            )
-        }
-        when (state) {
-            UiState.Loading -> feedSkeleton()
-            is UiState.Error -> item {
-                MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val columns = songColumns(maxWidth)
+        LazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                )
             }
-            is UiState.Success -> items(state.data, key = { it.title }) { shelf ->
-                Shelf(shelf = shelf, onItemClick = onItemClick)
+            when (state) {
+                UiState.Loading -> item { ExploreSongSkeletonRows(columns) }
+                is UiState.Error -> item {
+                    MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
+                }
+                is UiState.Success -> {
+                    val songs = state.data.asSequence()
+                        .flatMap { it.items.asSequence() }
+                        .filter { it.videoId != null }
+                        .distinctBy { it.videoId }
+                        .toList()
+                    val rows = songs.chunked(columns)
+                    items(rows, key = { row -> row.first().videoId ?: row.first().title }) { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(SONG_SPACING),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PAGE_GUTTER)
+                                .padding(bottom = 18.dp),
+                        ) {
+                            row.forEach { item ->
+                                ShelfCard(
+                                    item = item,
+                                    onClick = { onItemClick(item) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExploreSongSkeletonRows(columns: Int) {
+    Column(Modifier.padding(horizontal = PAGE_GUTTER)) {
+        repeat(5) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(SONG_SPACING),
+                modifier = Modifier.padding(bottom = 18.dp),
+            ) {
+                repeat(columns) {
+                    ShimmerBox(Modifier.weight(1f).aspectRatio(1f), RoundedCornerShape(12.dp))
+                }
             }
         }
     }

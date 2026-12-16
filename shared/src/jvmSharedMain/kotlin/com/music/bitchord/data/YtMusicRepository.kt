@@ -331,6 +331,9 @@ object YtMusicRepository {
     private const val CATEGORY_REGION = "US"
     private const val CATEGORY_LANGUAGE = "en"
 
+    /** How many of the most popular category songs lead the list before new ones mix in. */
+    private const val TOP_SONGS_LEADING = 6
+
     /** Playlists from these labels or about these languages are left out of Explore. */
     private val INDIAN_MARKERS = listOf(
         "hindi", "bollywood", "punjabi", "marathi", "tamil", "telugu", "kannada",
@@ -379,48 +382,94 @@ object YtMusicRepository {
         }.also { result -> result.getOrNull()?.let { moodGenreShelfCache.putIfAbsent(key, it) } }
     }
 
-    private fun com.music.bitchord.data.model.BrowseItem.isIndianMusic(): Boolean {
-        val text = "$title $subtitle".lowercase(Locale.ROOT)
+    private fun isIndianMusic(vararg parts: String): Boolean {
+        val text = parts.joinToString(" ").lowercase(Locale.ROOT)
         return INDIAN_MARKERS.any { text.contains(it) }
     }
 
+    /** Songs for one category search: independent tracks, never playlists. */
+    private suspend fun categorySongs(query: String): List<ShelfItem> {
+        val page = InnertubeParser.parseSearchPage(
+            Innertube.search(
+                query = query,
+                params = SearchFilter.SONGS.params,
+                anonymous = true,
+                region = CATEGORY_REGION,
+                language = CATEGORY_LANGUAGE,
+            ),
+            includeVideos = false,
+        )
+        return page.rows.asSequence()
+            .mapNotNull { row ->
+                when (row) {
+                    is SearchResult.TopTrack -> row.song
+                    is SearchResult.Track -> row.song
+                    is SearchResult.Browse -> null
+                }
+            }
+            .filterNot { song -> isIndianMusic(song.title, song.artist) }
+            .distinctBy { it.videoId }
+            .take(30)
+            .map { song ->
+                ShelfItem(
+                    title = song.title,
+                    subtitle = song.artist,
+                    thumbnailUrl = song.thumbnailUrl,
+                    videoId = song.videoId,
+                    browseId = null,
+                    isVideo = song.isVideo,
+                )
+            }
+            .toList()
+    }
+
     /**
-     * The playlist shelves for one Explore category. Apple-named categories
-     * search the US storefront's playlist catalogue, so their covers are the
-     * global artwork rather than Indian playlists.
+     * Puts the most famous tracks on top, then mixes the rest of the popular
+     * ones with newly released tracks going down the list.
+     */
+    private fun mixCategorySongs(hot: List<ShelfItem>, fresh: List<ShelfItem>): List<ShelfItem> {
+        val out = ArrayList<ShelfItem>(hot.size + fresh.size)
+        val seen = HashSet<String>()
+        fun add(item: ShelfItem) {
+            val id = item.videoId ?: return
+            if (seen.add(id)) out += item
+        }
+        hot.take(TOP_SONGS_LEADING).forEach(::add)
+        val restHot = hot.drop(TOP_SONGS_LEADING).iterator()
+        val restNew = fresh.filter { it.videoId != null && it.videoId !in seen }.iterator()
+        while (restHot.hasNext() || restNew.hasNext()) {
+            if (restHot.hasNext()) add(restHot.next())
+            if (restNew.hasNext()) add(restNew.next())
+        }
+        return out
+    }
+
+    /**
+     * The song shelf behind one Explore category. Apple-named categories
+     * search the US storefront's song catalogue, so the list holds independent
+     * songs (no playlists) with popular tracks on top and new releases mixed in.
      */
     suspend fun moodGenreShelves(item: MoodGenre): Result<List<HomeShelf>> {
         val query = item.searchQuery ?: return moodGenreShelves(item.browseId, item.params)
         val key = "apple:${item.browseId}"
         moodGenreShelfCache[key]?.let { return Result.success(it) }
         return call("apple-category:${item.browseId}") {
-            val page = InnertubeParser.parseSearchPage(
-                Innertube.search(
-                    query = query,
-                    params = SearchFilter.PLAYLISTS.params,
-                    anonymous = true,
-                    region = CATEGORY_REGION,
-                    language = CATEGORY_LANGUAGE,
-                ),
-                includeVideos = false,
-            )
-            val items = page.rows.asSequence()
-                .mapNotNull { row -> (row as? SearchResult.Browse)?.item }
-                .filter { it.type != BrowseType.ARTIST }
-                .filterNot { it.isIndianMusic() }
-                .distinctBy { it.browseId }
-                .take(30)
-                .map { browse ->
-                    ShelfItem(
-                        title = browse.title,
-                        subtitle = browse.subtitle,
-                        thumbnailUrl = browse.thumbnailUrl,
-                        videoId = null,
-                        browseId = browse.browseId,
-                    )
+            coroutineScope {
+                val hotRequest = async {
+                    runCatching { categorySongs("$query songs") }
+                        .onFailure { if (it is CancellationException) throw it }
                 }
-                .toList()
-            if (items.isEmpty()) emptyList() else listOf(HomeShelf(title = item.title, items = items))
+                val freshRequest = async {
+                    runCatching { categorySongs("$query new songs") }
+                        .onFailure { if (it is CancellationException) throw it }
+                }
+                val hotResult = hotRequest.await()
+                val freshResult = freshRequest.await()
+                val hot = hotResult.getOrThrow()
+                val fresh = freshResult.getOrNull().orEmpty()
+                val items = mixCategorySongs(hot, fresh)
+                if (items.isEmpty()) emptyList() else listOf(HomeShelf(title = item.title, items = items))
+            }
         }.also { result ->
             result.getOrNull()?.takeIf { it.isNotEmpty() }?.let { moodGenreShelfCache.putIfAbsent(key, it) }
         }
