@@ -15,6 +15,7 @@ import com.music.bitchord.data.model.KeyedMix
 import com.music.bitchord.data.model.LibraryPage
 import com.music.bitchord.data.model.LibraryState
 import com.music.bitchord.data.model.LikeStatus
+import com.music.bitchord.data.model.MoodGenre
 import com.music.bitchord.data.model.MoodGenreSection
 import com.music.bitchord.data.model.playlistMoves
 import com.music.bitchord.data.model.PlaylistPrivacy
@@ -300,10 +301,70 @@ object YtMusicRepository {
     private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
         InnertubeParser.parseHome(Innertube.browse(browseId))
 
-    /** The server-defined mood and genre categories used by Explore. */
-    suspend fun moodAndGenres(): Result<List<MoodGenreSection>> = call("moods-and-genres") {
-        InnertubeParser.parseMoodAndGenres(Innertube.browse("FEmusic_moods_and_genres"))
+    /**
+     * Apple Music's own Browse categories, in Apple Music's order: its moods
+     * and activities, then its genres. A fixed list makes Explore appear at
+     * once, and keeps out the Indian-language shelves that YouTube Music's
+     * moods and genres page returns for an Indian network.
+     */
+    private val APPLE_MOODS = listOf(
+        "Chill", "Commute", "Energize", "Feel Good", "Focus", "Gaming",
+        "Party", "Romance", "Sad", "Sleep", "Workout",
+    )
+
+    private val APPLE_GENRES = listOf(
+        "African", "Alternative", "Ambient", "Anime", "Blues", "Brazilian",
+        "Children's Music", "Classical", "Comedy", "Country", "Dance", "Disney",
+        "Electronic", "French Pop", "German Pop", "Hip-Hop/Rap", "Holiday",
+        "Indie", "Instrumental", "J-Pop", "Jazz", "K-Pop", "Karaoke", "Kids",
+        "Latin", "Metal", "Musicals", "New Age", "Pop", "Punk", "R&B/Soul",
+        "Reggae", "Rock", "Singer/Songwriter", "Soundtrack", "Vocal", "World",
+    )
+
+    /** Soft card tones for the categories, used until their cover loads. */
+    private val CATEGORY_COLOURS = longArrayOf(
+        0xFF7C9BE0, 0xFFE0915C, 0xFFD9A441, 0xFF6BAE8A, 0xFF9B85D6, 0xFFD9789B,
+        0xFF5AA6B8, 0xFFC97B5A, 0xFFB06FB8, 0xFF7D9A6C, 0xFF8A8FD9, 0xFFD08A6E,
+    )
+
+    /** The storefront and language the Explore category covers are asked in. */
+    private const val CATEGORY_REGION = "US"
+    private const val CATEGORY_LANGUAGE = "en"
+
+    /** Playlists from these labels or about these languages are left out of Explore. */
+    private val INDIAN_MARKERS = listOf(
+        "hindi", "bollywood", "punjabi", "marathi", "tamil", "telugu", "kannada",
+        "malayalam", "gujarati", "bengali", "haryanvi", "bhojpuri", "odia", "assamese",
+        "indian", "desi", "ghazal", "sufi", "carnatic", "hindustani", "urdu",
+        "t-series", "tseries", "saregama", "zee music", "eros", "tips official",
+        "speed records", "naa songs", "aditya music", "sony music india", "she maria",
+    )
+
+    private fun appleCategory(title: String, index: Int): MoodGenre {
+        val slug = title.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+        return MoodGenre(
+            title = title,
+            browseId = "apple:$slug",
+            params = null,
+            stripeColor = CATEGORY_COLOURS[index % CATEGORY_COLOURS.size],
+            searchQuery = title.replace('/', ' '),
+        )
     }
+
+    /** Explore's category sections: Apple Music's list, ready with no network call. */
+    val appleCategories: List<MoodGenreSection> by lazy {
+        val moods = APPLE_MOODS.mapIndexed { index, title -> appleCategory(title, index) }
+        val genres = APPLE_GENRES.mapIndexed { index, title -> appleCategory(title, index + moods.size) }
+        listOf(
+            MoodGenreSection("Moods & activities", moods),
+            MoodGenreSection("Genres", genres),
+        )
+    }
+
+    /** The Apple Music categories used by Explore. */
+    suspend fun moodAndGenres(): Result<List<MoodGenreSection>> = Result.success(appleCategories)
 
     /**
      * The playlist shelves behind one mood/genre category. This result also
@@ -318,9 +379,64 @@ object YtMusicRepository {
         }.also { result -> result.getOrNull()?.let { moodGenreShelfCache.putIfAbsent(key, it) } }
     }
 
+    private fun com.music.bitchord.data.model.BrowseItem.isIndianMusic(): Boolean {
+        val text = "$title $subtitle".lowercase(Locale.ROOT)
+        return INDIAN_MARKERS.any { text.contains(it) }
+    }
+
+    /**
+     * The playlist shelves for one Explore category. Apple-named categories
+     * search the US storefront's playlist catalogue, so their covers are the
+     * global artwork rather than Indian playlists.
+     */
+    suspend fun moodGenreShelves(item: MoodGenre): Result<List<HomeShelf>> {
+        val query = item.searchQuery ?: return moodGenreShelves(item.browseId, item.params)
+        val key = "apple:${item.browseId}"
+        moodGenreShelfCache[key]?.let { return Result.success(it) }
+        return call("apple-category:${item.browseId}") {
+            val page = InnertubeParser.parseSearchPage(
+                Innertube.search(
+                    query = query,
+                    params = SearchFilter.PLAYLISTS.params,
+                    anonymous = true,
+                    region = CATEGORY_REGION,
+                    language = CATEGORY_LANGUAGE,
+                ),
+                includeVideos = false,
+            )
+            val items = page.rows.asSequence()
+                .mapNotNull { row -> (row as? SearchResult.Browse)?.item }
+                .filter { it.type != BrowseType.ARTIST }
+                .filterNot { it.isIndianMusic() }
+                .distinctBy { it.browseId }
+                .take(30)
+                .map { browse ->
+                    ShelfItem(
+                        title = browse.title,
+                        subtitle = browse.subtitle,
+                        thumbnailUrl = browse.thumbnailUrl,
+                        videoId = null,
+                        browseId = browse.browseId,
+                    )
+                }
+                .toList()
+            if (items.isEmpty()) emptyList() else listOf(HomeShelf(title = item.title, items = items))
+        }.also { result ->
+            result.getOrNull()?.takeIf { it.isNotEmpty() }?.let { moodGenreShelfCache.putIfAbsent(key, it) }
+        }
+    }
+
     /** A category card borrows the first real cover from the playlists it opens. */
     suspend fun moodGenreArtwork(browseId: String, params: String?): Result<String?> =
         moodGenreShelves(browseId, params).map { shelves ->
+            shelves.asSequence().flatMap { it.items.asSequence() }
+                .mapNotNull(ShelfItem::thumbnailUrl)
+                .firstOrNull()
+        }
+
+    /** The cover for an Explore category, from the first playlist it opens. */
+    suspend fun moodGenreArtwork(item: MoodGenre): Result<String?> =
+        moodGenreShelves(item).map { shelves ->
             shelves.asSequence().flatMap { it.items.asSequence() }
                 .mapNotNull(ShelfItem::thumbnailUrl)
                 .firstOrNull()

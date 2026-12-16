@@ -202,21 +202,29 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 PlaylistSync.init(this@BitChordApplication)
             }
         }
-        // The device's own listening record. Opened here rather than in
-        // PlaybackService because the Replay page reads it from the UI side and
-        // both live in this process — one owner, one directory.
-        ListeningStats.init(this)
-        com.music.bitchord.data.stats.TasteMemory.init(this)
-        // After AppSettings, whose switch decides whether half of it runs.
-        ArtistFacts.init(this)
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.
         AudioCache.init(this)
-        // The offscreen WebView that mints a Spotify access token from the
-        // listener's own session cookie needs a Context, and nothing in the
-        // suspend call chain that reaches it (a track's canvas lookup) has
-        // one to hand — see SpotifyToken's doc for why.
-        SpotifyToken.init(this)
+        // Read-only bookkeeping that nothing needs for the first frame: the
+        // listening record, taste memory, artist facts, the Spotify token's
+        // context and Last.fm's keys. Opened off the main thread so launch
+        // does not wait on any of them.
+        thread(name = "startup-light") {
+            // The device's own listening record. Opened here rather than in
+            // PlaybackService because the Replay page reads it from the UI
+            // side and both live in this process — one owner, one directory.
+            ListeningStats.init(this)
+            com.music.bitchord.data.stats.TasteMemory.init(this)
+            // After AppSettings, whose switch decides whether half of it runs.
+            ArtistFacts.init(this)
+            // The offscreen WebView that mints a Spotify access token from the
+            // listener's own session cookie needs a Context, and nothing in the
+            // suspend call chain that reaches it (a track's canvas lookup) has
+            // one to hand — see SpotifyToken's doc for why.
+            SpotifyToken.init(this)
+            // Initialize LastFM with saved settings if available
+            initLastfm()
+        }
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives
         // it untouched. Wipe that on the first launch of a higher versionCode so
@@ -242,8 +250,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
         com.music.bitchord.data.backup.DriveBackup.init(this)
-        // Initialize LastFM with saved settings if available
-        initLastfm()
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
         // Offline packages no record points at are reclaimed away from the

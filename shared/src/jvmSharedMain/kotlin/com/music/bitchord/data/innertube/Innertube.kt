@@ -712,14 +712,22 @@ object Innertube {
         put("params", Base64.getEncoder().encodeToString(bytes))
     }
 
-    suspend fun search(query: String, params: String? = null, anonymous: Boolean = true): JsonObject =
+    suspend fun search(
+        query: String,
+        params: String? = null,
+        anonymous: Boolean = true,
+        /** The storefront to ask, when a caller needs one fixed market. */
+        region: String? = searchRegion,
+        /** The `hl` to ask in, when a caller needs one fixed language. */
+        language: String? = null,
+    ): JsonObject =
         if (anonymous) {
-            postMusicAnonymous("search", region = searchRegion) {
+            postMusicAnonymous("search", region = region, language = language) {
                 put("query", query)
                 params?.let { put("params", it) }
             }
         } else {
-            postMusic("search", region = searchRegion) {
+            postMusic("search", region = region, language = language) {
                 put("query", query)
                 params?.let { put("params", it) }
             }
@@ -1285,12 +1293,15 @@ object Innertube {
         endpoint: String,
         /** The context's `gl`; null sends none. */
         region: String? = currentRegion,
+        /** The `hl` to ask in; the app's own language when null. */
+        language: String? = null,
         /** Which client to ask as; the web one unless a caller needs another. */
         clientId: String = WEB_REMIX_CLIENT_ID,
         clientName: String = "WEB_REMIX",
         clientVersion: String = webRemixVersion,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
+        val hl = language ?: currentLanguage
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)
@@ -1300,8 +1311,8 @@ object Innertube {
                 header("Referer", "$MUSIC_ORIGIN/")
                 header("X-YouTube-Client-Name", clientId)
                 header("X-YouTube-Client-Version", clientVersion)
-                header("Accept-Language", acceptLanguageHeader)
-                parameter("hl", currentLanguage)
+                header("Accept-Language", if (language != null) hl else acceptLanguageHeader)
+                parameter("hl", hl)
                 visitorData?.let { header("X-Goog-Visitor-Id", it) }
                 // No Cookie / Authorization headers — anonymous request.
                 setBody(
@@ -1310,7 +1321,7 @@ object Innertube {
                             putJsonObject("client") {
                                 put("clientName", clientName)
                                 put("clientVersion", clientVersion)
-                                put("hl", currentLanguage)
+                                put("hl", hl)
                                 region?.let { put("gl", it) }
                                 visitorData?.let { put("visitorData", it) }
                             }

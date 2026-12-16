@@ -1837,12 +1837,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun loadMoodGenreArtwork(sections: List<MoodGenreSection>) {
         viewModelScope.launch {
-            val limiter = Semaphore(4)
+            val limiter = Semaphore(6)
             coroutineScope {
                 sections.flatMap(MoodGenreSection::items).forEach { item ->
                     launch {
                         val artwork = limiter.withPermit {
-                            YtMusicRepository.moodGenreArtwork(item.browseId, item.params).getOrNull()
+                            YtMusicRepository.moodGenreArtwork(item).getOrNull()
                         } ?: return@launch
                         val current = (_explore.value as? UiState.Success)?.data ?: return@launch
                         _explore.value = UiState.Success(current.map { section ->
@@ -1864,7 +1864,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _selectedMoodGenre.value = item
         _moodGenreShelves.value = UiState.Loading
         viewModelScope.launch {
-            _moodGenreShelves.value = YtMusicRepository.moodGenreShelves(item.browseId, item.params).fold(
+            _moodGenreShelves.value = YtMusicRepository.moodGenreShelves(item).fold(
                 onSuccess = { shelves ->
                     if (shelves.isEmpty()) UiState.Error(text(R.string.nothing_to_explore))
                     else UiState.Success(shelves)

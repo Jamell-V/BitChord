@@ -41,7 +41,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.MoodGenre
 
 /** Names of the Explore card looks, in the order Settings lists them. */
-val ExploreStyleNames = listOf("Tall posters", "Neon night", "Aurora glass", "Soft pastel", "Outline and dot", "Story rings", "Neon photo", "Soft tile", "Arch window", "Colour wash", "Quiet line", "Polaroid", "Split card")
+val ExploreStyleNames = listOf("Tall posters", "Neon night", "Aurora glass", "Soft pastel", "Outline and dot", "Story rings", "Neon photo", "Soft tile", "Arch window", "Colour wash", "Quiet line", "Polaroid", "Split card", "Cover photo", "Photo title")
 
 private val Ink = Color(0xFF15100E)
 
@@ -100,6 +100,8 @@ private fun ExploreCardBody(item: MoodGenre, style: Int, modifier: Modifier) {
         5 -> StoryRing(item, a, b, modifier)
         6 -> NeonPhoto(item, a, modifier)
         in 7..12 -> DrawnCard(item, style, a, modifier)
+        13 -> CoverPhoto(item, a, modifier)
+        14 -> CoverPhotoTitle(item, a, modifier)
         else -> Poster(item, a, b, modifier)
     }
 }
@@ -182,15 +184,42 @@ private fun OutlineDot(item: MoodGenre, a: Color, modifier: Modifier) {
 @Composable
 private fun StoryRing(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // A thin, clean single-colour ring instead of a thick sweep gradient.
         Box(
-            Modifier.fillMaxWidth(0.86f).aspectRatio(1f)
-                .drawBehind { drawCircle(Brush.sweepGradient(listOf(a, b, a), center = Offset(size.width / 2f, size.height / 2f))) }
-                .padding(5.dp),
+            Modifier.fillMaxWidth(0.80f).aspectRatio(1f)
+                .clip(CircleShape)
+                .border(2.5.dp, a, CircleShape)
+                .padding(3.5.dp),
         ) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(b).border(3.dp, Color.White, CircleShape)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(b)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
         }
         Spacer(Modifier.height(6.dp))
         FitText(item.title, 14.sp, Ink, FontWeight.Black, 1, Modifier.fillMaxWidth(0.9f))
+    }
+}
+
+/** Just the cover photo, with the category name under it. */
+@Composable
+private fun CoverPhoto(item: MoodGenre, a: Color, modifier: Modifier) {
+    val fg = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+    Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp)).background(lerp(a, Color.Black, 0.25f))) {
+            Cover(item.thumbnailUrl, Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.height(8.dp))
+        FitText(item.title, 14.sp, fg, FontWeight.Bold, 1, Modifier.fillMaxWidth())
+    }
+}
+
+/** The cover photo fills the card, with the category name over the bottom. */
+@Composable
+private fun CoverPhotoTitle(item: MoodGenre, a: Color, modifier: Modifier) {
+    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(24.dp)).background(lerp(a, Color.Black, 0.25f))) {
+        Cover(item.thumbnailUrl, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
+        Box(Modifier.align(Alignment.BottomStart).padding(12.dp).fillMaxWidth()) {
+            FitText(item.title, 16.sp, Color.White, FontWeight.Black, 2, Modifier.fillMaxWidth())
+        }
     }
 }
 

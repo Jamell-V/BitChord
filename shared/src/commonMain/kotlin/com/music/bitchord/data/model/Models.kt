@@ -618,6 +618,11 @@ data class MoodGenre(
     val thumbnailUrl: String? = null,
     /** YouTube Music's own stripe colour for the button, as ARGB; null when the button carries none. */
     val stripeColor: Long? = null,
+    /**
+     * The YouTube Music playlists search behind an Apple Music category, when
+     * the category has no native browse page; null for native YT buttons.
+     */
+    val searchQuery: String? = null,
 )
 
 /**
