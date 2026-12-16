@@ -517,35 +517,20 @@ object StreamResolver {
         playRefusedUpload: Boolean = false,
     ): Stream? {
         val skip = mutableSetOf<String>()
-        repeat(INNERTUBEX_ATTEMPTS) { attempt ->
-            val found = try {
-                InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premiumAudio())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                TrackLog.w(TAG, "InnerTubeX failed for $videoId: ${e.javaClass.simpleName}: ${e.message}")
-                return null
-            } ?: return null
-            val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") { probe(found.url) }
-            if (verdict == Probe.OK) {
-                TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps")
-                return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
-            }
-            TrackLog.w(TAG, "InnerTubeX ${found.profileId} minted an unusable URL for $videoId: $verdict")
-
-            if (playRefusedUpload && uploaded && verdict == Probe.REFUSED) {
-                TrackLog.w(TAG, "playing $videoId's upload stream despite the probe: it is the only copy")
-                return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
-            }
-            skip += found.profileId
-
-            if (escalateToUpload && attempt == 0 && !uploaded &&
-                verdict == Probe.REFUSED && !Innertube.cookie.isNullOrBlank()
-            ) {
-                askAsUpload(videoId, maxKbps, requireM4a)?.let { return it }
-            }
-        }
-        return null
+        // Start audio on the same fetch as the URL test: trust the minted URL and
+        // let playback validate it, instead of spending a separate probe round trip
+        // on every resolve. A refused URL is still retired by [onPlaybackRefused]
+        // during the real fetch, and the client that minted it excluded then.
+        val found = try {
+            InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premiumAudio())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            TrackLog.w(TAG, "InnerTubeX failed for $videoId: ${e.javaClass.simpleName}: ${e.message}")
+            return null
+        } ?: return null
+        TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps")
+        return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
     }
 
     /** One ask for [videoId] as the user's own upload; a hit is remembered in [UploadedTracks]. */

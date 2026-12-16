@@ -10600,7 +10600,7 @@ class PlaybackService : MediaLibraryService() {
         const val DISCORD_TEARDOWN_TIMEOUT_MS = 3_000L
 
         /** Upper bound per range; [PlayerClient.rangeBytesFor] narrows it per client. */
-        const val STREAM_CHUNK_BYTES = 1L * 1024 * 1024
+        const val STREAM_CHUNK_BYTES = 512L * 1024
 
         /** Shortest gap "skip silence" is allowed to touch. */
         const val MIN_SILENCE_US = 1_000_000L
@@ -10621,7 +10621,7 @@ class PlaybackService : MediaLibraryService() {
         const val BACK_BUFFER_MS = 30 * 1000
 
         /** Enough to cover the decoder's own latency, not seconds of dead air. */
-        const val START_PLAYBACK_MS = 500
+        const val START_PLAYBACK_MS = 300
 
         /** More room after a stall than at the start — see the load control. */
         const val RESUME_PLAYBACK_MS = 2_000

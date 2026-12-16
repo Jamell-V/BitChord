@@ -1864,8 +1864,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _selectedMoodGenre.value = item
         _moodGenreShelves.value = UiState.Loading
         viewModelScope.launch {
-            _moodGenreShelves.value = YtMusicRepository.moodGenreShelves(item).fold(
+            val result = YtMusicRepository.moodGenreShelves(item)
+            _moodGenreShelves.value = result.fold(
                 onSuccess = { shelves ->
+                    // Warm the first songs' stream URLs (and bytes) so the first tap
+                    // starts quickly instead of resolving cold.
+                    val upcoming = shelves.flatMap { it.items }
+                        .filter { !it.videoId.isNullOrBlank() }
+                        .take(6)
+                        .map { shelf ->
+                            val song = Song(
+                                videoId = shelf.videoId!!,
+                                title = shelf.title,
+                                artist = com.music.bitchord.data.innertube.InnertubeParser.artistFromSubtitle(shelf.subtitle),
+                                thumbnailUrl = shelf.thumbnailUrl,
+                                isVideo = shelf.isVideo,
+                            )
+                            AudioCache.Upcoming(
+                                mediaId = shelf.videoId!!,
+                                target = com.music.bitchord.data.sources.TrackMatcher.targetOf(song),
+                            )
+                        }
+                    if (upcoming.isNotEmpty()) AudioCache.prefetchQueue(upcoming)
                     if (shelves.isEmpty()) UiState.Error(text(R.string.nothing_to_explore))
                     else UiState.Success(shelves)
                 },
