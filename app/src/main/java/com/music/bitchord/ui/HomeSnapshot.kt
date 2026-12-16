@@ -57,45 +57,50 @@ internal object HomeSnapshot {
     }
 
     /** The shelves [text] holds for [identity], or null when it holds none or another listener's. */
-    fun decode(identity: String?, text: String): List<HomeShelf>? = runCatching {
-        val root = JSONObject(text)
-        if (root.optInt("v", 0) != VERSION) return@runCatching null
-        if (root.optString("listener") != (identity ?: "")) return@runCatching null
-        val array = root.optJSONArray("shelves") ?: return@runCatching null
-        buildList {
+    fun decode(identity: String?, text: String): List<HomeShelf>? {
+        return try {
+            val root = JSONObject(text)
+            if (root.optInt("v", 0) != VERSION) return null
+            if (root.optString("listener") != (identity ?: "")) return null
+            val array = root.optJSONArray("shelves") ?: return null
+            val shelves = ArrayList<HomeShelf>()
             for (index in 0 until array.length()) {
                 val shelf = array.optJSONObject(index) ?: continue
                 val items = shelf.optJSONArray("items") ?: JSONArray()
-                val parsed = buildList {
-                    for (itemIndex in 0 until items.length()) {
-                        val item = items.optJSONObject(itemIndex) ?: continue
-                        add(
-                            ShelfItem(
-                                title = item.optString("title"),
-                                subtitle = item.optString("subtitle"),
-                                thumbnailUrl = item.stringOrNull("thumb"),
-                                videoId = item.stringOrNull("video"),
-                                browseId = item.stringOrNull("browse"),
-                                isVideo = item.optBoolean("isVideo"),
-                            ),
-                        )
-                    }
+                val parsed = ArrayList<ShelfItem>()
+                for (itemIndex in 0 until items.length()) {
+                    val item = items.optJSONObject(itemIndex) ?: continue
+                    parsed.add(
+                        ShelfItem(
+                            title = item.optString("title"),
+                            subtitle = item.optString("subtitle"),
+                            thumbnailUrl = item.stringOrNull("thumb"),
+                            videoId = item.stringOrNull("video"),
+                            browseId = item.stringOrNull("browse"),
+                            isVideo = item.optBoolean("isVideo"),
+                        ),
+                    )
                 }
                 if (parsed.isEmpty()) continue
-                add(
+                shelves.add(
                     HomeShelf(
                         title = shelf.optString("title"),
                         items = parsed,
                         subtitle = shelf.optString("subtitle"),
                         moreBrowseId = shelf.stringOrNull("moreBrowse"),
                         moreParams = shelf.stringOrNull("moreParams"),
-                        layout = runCatching { ShelfLayout.valueOf(shelf.optString("layout")) }
-                            .getOrDefault(ShelfLayout.CARDS),
+                        layout = layoutOf(shelf.optString("layout")),
                     ),
                 )
             }
+            shelves
+        } catch (e: Exception) {
+            null
         }
-    }.getOrNull()
+    }
+
+    private fun layoutOf(name: String): ShelfLayout =
+        ShelfLayout.values().firstOrNull { it.name == name } ?: ShelfLayout.CARDS
 
     private fun JSONObject.putOrNull(key: String, value: String?) {
         if (value == null) put(key, JSONObject.NULL) else put(key, value)
