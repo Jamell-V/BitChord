@@ -891,7 +891,8 @@ internal fun PlayerActionRow(
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
-    onOpenMenu: () -> Unit = {},
+    /** Switches this track to its music video, where one exists. */
+    onOpenVideo: () -> Unit = {},
     /** Whether this track has a picture to show; the camera is faint without one. */
     videoAvailable: Boolean = true,
 ) {
@@ -911,7 +912,7 @@ internal fun PlayerActionRow(
             d = capPlayer, lyricsOpen = lyricsOpen, shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
             videoAvailable = videoAvailable, onToggleLyrics = onToggleLyrics, onToggleQueue = onToggleQueue,
             onToggleShuffle = onToggleShuffle, onCycleRepeat = onCycleRepeat, onOpenOutput = onOpenOutput,
-            onOpenVideo = onOpenMenu,
+            onOpenVideo = onOpenVideo,
         )
     ) return
     // The usual row, exactly as drawn: speech bubble, camera and queue in one glass pill.
@@ -938,8 +939,8 @@ internal fun PlayerActionRow(
                     )
                     1 -> BottomGlyph(
                         icon = BitChordIcons.VideoCamera,
-                        contentDescription = stringResource(Res.string.more),
-                        onClick = onOpenMenu,
+                        contentDescription = "Video",
+                        onClick = onOpenVideo,
                         vibrant = true,
                         faded = !videoAvailable,
                     )
@@ -1067,12 +1068,11 @@ internal fun PlayerActionRow(
                         onOpenMembers = onOpenListenTogetherMembers,
                     )
                 } else {
-                    // The video camera. Its choice (video or audio only) lives in the
-                    // ⋯ menu, so it opens that; a long press is not needed.
+                    // The video camera turns the playing song into its music video.
                     BottomGlyph(
                         icon = BitChordIcons.VideoCamera,
-                        contentDescription = stringResource(Res.string.more),
-                        onClick = onOpenMenu,
+                        contentDescription = "Video",
+                        onClick = onOpenVideo,
                         vibrant = true,
                     )
                 }

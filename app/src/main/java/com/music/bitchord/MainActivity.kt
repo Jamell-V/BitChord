@@ -3150,6 +3150,13 @@ private fun BitChordApp(
                 // rather than on one of its spring's.
                 if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
+            // The camera turns the playing song into its music video where
+            // YouTube Music has one. A video already shows its own picture.
+            onOpenVideo = {
+                if (!displayedSong.isVideo) {
+                    scope.launch { switchToVideo(displayedSong, pauseWhileResolving = false) }
+                }
+            },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
             onOpenAlbum = { id ->

@@ -199,6 +199,8 @@ object Customize {
     val playerMoving = MutableStateFlow(1)
     /** 1: the classic player also gets the soft, rich background made from the artwork. */
     val playerSoftBg = MutableStateFlow(1)
+    /** Cover entrance: 0 off, 1 soft, 2 deep. The cover starts large in the upper half and settles down with a fade. */
+    val playerCoverDrop = MutableStateFlow(1)
     /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
     /** The little bar at the top of the main player: 1 shown. */
@@ -252,6 +254,7 @@ object Customize {
         "player_softness" to playerSoftness,
         "player_moving" to playerMoving,
         "player_soft_bg" to playerSoftBg,
+        "player_cover_drop" to playerCoverDrop,
         "screen_grain" to screenGrain,
         "player_handle" to playerHandle,
         "hold_to_edit" to holdToEdit,

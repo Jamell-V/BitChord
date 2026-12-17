@@ -203,11 +203,13 @@ internal fun PlayerBackgroundSettings() {
     val handle by Customize.playerHandle.collectAsStateWithLifecycle()
     val holdEdit by Customize.holdToEdit.collectAsStateWithLifecycle()
     val quality by Customize.showQualityBadge.collectAsStateWithLifecycle()
+    val coverDrop by Customize.playerCoverDrop.collectAsStateWithLifecycle()
     SettingsGroup(header = "On the player") {
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
             Choices("Hold anything to edit it", listOf("On", "Off"), listOf(1, 0), holdEdit) { AppSettings.setCustom("hold_to_edit", it) }
             Choices("Little bar at the top", listOf("Hide", "Show"), listOf(0, 1), handle) { AppSettings.setCustom("player_handle", it) }
             Choices("Audio quality under the progress bar", listOf("Hide", "Show"), listOf(0, 1), quality) { AppSettings.setCustom("quality_badge", it) }
+            Choices("Cover comes down", listOf("Off", "Soft", "Deep"), listOf(0, 1, 2), coverDrop) { AppSettings.setCustom("player_cover_drop", it) }
         }
     }
     SettingsGroup(header = "Player background", footer = "A soft, rich colour behind the main player.") {

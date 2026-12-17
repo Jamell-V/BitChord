@@ -930,6 +930,8 @@ fun NowPlayingScreen(
     onQueueRemoveEntries: suspend (List<QueueEntryIdentity>) -> Unit = {},
     onQueueAddAllToPlaylist: (List<Song>) -> Unit = {},
     onOpenMenu: () -> Unit,
+    /** Switches the playing audio track to its music video, where one exists. */
+    onOpenVideo: () -> Unit = onOpenMenu,
     onOpenAlbum: (String) -> Unit,
     /**
      * Opens an artist's page. [browseId] is null for anyone but the lead credit:
@@ -1063,6 +1065,24 @@ fun NowPlayingScreen(
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
         coverOccurrence(song, queue, queueIndex)
     }
+    // Audiomix: the cover fills the upper half, then comes down and fades into place.
+    val coverDrop by com.music.bitchord.ui.Customize.playerCoverDrop.collectAsStateWithLifecycle()
+    val coverDropAnim = remember { Animatable(0f) }
+    LaunchedEffect(coverEntry, coverDrop, videoMode) {
+        if (coverDrop == 0 || videoMode) {
+            coverDropAnim.snapTo(1f)
+        } else {
+            coverDropAnim.snapTo(0f)
+            coverDropAnim.animateTo(
+                1f,
+                tween(
+                    durationMillis = if (coverDrop >= 2) 1150 else 900,
+                    easing = FastOutSlowInEasing,
+                ),
+            )
+        }
+    }
+    fun coverDropT(): Float = if (coverDrop > 0 && !videoMode) coverDropAnim.value.coerceIn(0f, 1f) else 1f
     // Whether the picture has a frame on screen; the still frame shows until then.
     var videoRendered by remember(song.videoId) { mutableStateOf(false) }
     // The picture's shape, read only at layout (see the sleeve's card rect), so
@@ -1909,7 +1929,7 @@ fun NowPlayingScreen(
             onOpenOutput = openAudioOutput,
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
-            onOpenMenu = onOpenMenu,
+            onOpenVideo = onOpenVideo,
             videoAvailable = song.isVideoOrigin,
         )
       }
@@ -3704,9 +3724,16 @@ fun NowPlayingScreen(
                                     val t = dockT()
                                     val open = idle + (1f - idle) * share
                                     val scale = if (t >= 1f) open else 1f + (open - 1f) * t
-                                    scaleX = scale
-                                    scaleY = scale
+                                    val dropT = coverDropT()
+                                    val dropOut = (1f - dropT) * t
+                                    val grow = when { coverDrop >= 2 -> 0.34f; coverDrop == 1 -> 0.18f; else -> 0f }
+                                    val dropScale = 1f + grow * dropOut
+                                    scaleX = scale * dropScale
+                                    scaleY = scale * dropScale
                                     translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
+                                    // From the upper half of the player down into its place.
+                                    translationY = -playerBounds.height *
+                                        (if (coverDrop >= 2) 0.22f else 0.14f) * dropOut
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -3733,7 +3760,8 @@ fun NowPlayingScreen(
                                         // picture box stands in, still frame first.
                                         // The sleeve is only the collapsed header's
                                         // thumbnail, and what flies to the mini player.
-                                        (if (!videoMode || docking()) 1f else (p() * 2f - 1f).coerceIn(0f, 1f))
+                                        (if (!videoMode || docking()) 1f else (p() * 2f - 1f).coerceIn(0f, 1f)) *
+                                        (if (docking()) 1f else (coverDropT() + (1f - dockT())).coerceAtMost(1f))
                                 }
                                 .graphicsLayer {
                                     val shown = sleeveShown()
