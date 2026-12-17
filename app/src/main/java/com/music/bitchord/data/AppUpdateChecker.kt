@@ -16,8 +16,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.delay
+import okhttp3.Dns
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.security.MessageDigest
 
 /**
@@ -44,6 +49,8 @@ object AppUpdateChecker {
         val notes: String?,
         /** Audiomix: real screenshots attached to the release, in order. */
         val pictures: List<String> = emptyList(),
+        /** GitHub API asset link. Works when github.com itself does not resolve. */
+        val apkFallbackUrl: String? = null,
     )
 
     internal data class UpdateAsset(
@@ -51,6 +58,7 @@ object AppUpdateChecker {
         val url: String,
         val sha256: String?,
         val size: Long?,
+        val apiUrl: String? = null,
     )
 
     private const val CACHE_SUBDIR = "updates"
@@ -59,6 +67,54 @@ object AppUpdateChecker {
         "https://api.github.com/repos/Jamell-V/BitChord/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    /**
+     * Resolves GitHub hosts through the system DNS first, then falls back to
+     * DNS-over-HTTPS when the carrier DNS cannot answer (for example, when
+     * github.com is blocked or temporarily unresolvable on a mobile network).
+     */
+    private val updateDns = Dns { hostname ->
+        try {
+            Dns.SYSTEM.lookup(hostname)
+        } catch (e: UnknownHostException) {
+            resolveViaDoh(hostname).ifEmpty { throw e }
+        }
+    }
+
+    private val dohEndpoints = listOf(
+        "https://cloudflare-dns.com/dns-query?type=A&name=",
+        "https://dns.google/resolve?type=A&name=",
+    )
+
+    private fun resolveViaDoh(hostname: String): List<InetAddress> {
+        for (base in dohEndpoints) {
+            val addresses = runCatching {
+                val req = Request.Builder()
+                    .url(base + hostname)
+                    .header("Accept", "application/dns-json")
+                    .build()
+                Http.transportClient.newCall(req).execute().use { response ->
+                    if (!response.isSuccessful) return@use emptyList()
+                    val root = json.parseToJsonElement(response.body?.string().orEmpty()) as? JsonObject
+                        ?: return@use emptyList()
+                    if (root["Status"]?.jsonPrimitive?.contentOrNull != "0") return@use emptyList()
+                    root["Answer"]?.jsonArray?.mapNotNull { element ->
+                        val answer = element as? JsonObject ?: return@mapNotNull null
+                        val type = answer["type"]?.jsonPrimitive?.contentOrNull
+                        val data = answer["data"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        if (type != "1") return@mapNotNull null
+                        runCatching { InetAddress.getByName(data) }.getOrNull()
+                    }.orEmpty()
+                }
+            }.getOrDefault(emptyList())
+            if (addresses.isNotEmpty()) return addresses
+        }
+        return emptyList()
+    }
+
+    private val updateClient: OkHttpClient by lazy {
+        Http.transportClient.newBuilder().dns(updateDns).build()
+    }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
@@ -86,7 +142,7 @@ object AppUpdateChecker {
             // The pictures are of the app itself, not of an update offer popping over it.
             if (ShotMode.request != null) return@runCatching
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
-            val body = Http.client.newCall(request).execute().use { response ->
+            val body = updateClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
             } ?: return@runCatching checkWithoutApi()
             val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
@@ -104,6 +160,7 @@ object AppUpdateChecker {
                     apkSize = asset?.size,
                     notes = notes,
                     pictures = pictureUrls(release),
+                    apkFallbackUrl = asset?.apiUrl,
                 )
             }
         }
@@ -116,7 +173,7 @@ object AppUpdateChecker {
      * file names never change, so the update can still be offered.
      */
     private fun checkWithoutApi() {
-        val client = Http.client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+        val client = updateClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
         val req = Request.Builder().url("https://github.com/Jamell-V/BitChord/releases/latest").build()
         val location = client.newCall(req).execute().use { it.header("Location") } ?: return
         val tag = location.substringAfterLast("/tag/", "").takeIf { it.startsWith("v") } ?: return
@@ -191,6 +248,7 @@ object AppUpdateChecker {
             ?.mapNotNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val apiUrl = asset["url"]?.jsonPrimitive?.contentOrNull
                 val ours = name.startsWith(prefix, ignoreCase = true) &&
                     name.endsWith(".apk", ignoreCase = true) &&
                     asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
@@ -199,7 +257,7 @@ object AppUpdateChecker {
                     ?.removePrefix("sha256:")
                     ?.takeIf { it.length == 64 }
                 val size = asset["size"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
-                UpdateAsset(name, url, digest, size)
+                UpdateAsset(name, url, digest, size, apiUrl)
             }
             .orEmpty()
 
@@ -230,37 +288,65 @@ object AppUpdateChecker {
             dir.listFiles()?.forEach { it.delete() }
             val target = File(dir, "bitchord-${info.version}.apk")
 
-            val request = Request.Builder().url(url).build()
-            val digest = MessageDigest.getInstance("SHA-256")
+            // Try the normal release link first, then GitHub's API asset link.
+            // The API link avoids github.com and goes straight to the download
+            // CDN, so it still works when only github.com fails to resolve.
+            val candidates = buildList {
+                add(url to false)
+                info.apkFallbackUrl?.takeIf { it != url }?.let { add(it to true) }
+            }
+            var lastError: Throwable? = null
             var readTotal = 0L
-            Http.client.newCall(request).execute().use { response ->
-                check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
-                val body = response.body ?: error("Empty download body")
-                val total = body.contentLength().takeIf { it > 0 }
+            var actual = ""
+            for ((candidate, viaApi) in candidates) {
+                var attempt = 0
+                while (attempt < 2) {
+                    attempt++
+                    target.delete()
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    readTotal = 0L
+                    val request = Request.Builder().url(candidate)
+                        .apply { if (viaApi) header("Accept", "application/octet-stream") }
+                        .build()
+                    try {
+                        updateClient.newCall(request).execute().use { response ->
+                            check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
+                            val body = response.body ?: error("Empty download body")
+                            val total = body.contentLength().takeIf { it > 0 }
 
-                body.byteStream().use { input ->
-                    target.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            if (downloadCancelled) {
-                                target.delete()
-                                _download.value = DownloadState.Idle
-                                return@withContext
-                            }
-                            val read = input.read(buffer)
-                            if (read == -1) break
-                            output.write(buffer, 0, read)
-                            digest.update(buffer, 0, read)
-                            readTotal += read
-                            total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                            body.byteStream().use { input ->
+                                target.outputStream().use { output ->
+                                    val buffer = ByteArray(64 * 1024)
+                                    while (true) {
+                                        if (downloadCancelled) {
+                                            target.delete()
+                                            _download.value = DownloadState.Idle
+                                            return@withContext
+                                        }
+                                        val read = input.read(buffer)
+                                        if (read == -1) break
+                                        output.write(buffer, 0, read)
+                                        digest.update(buffer, 0, read)
+                                        readTotal += read
+                                        total?.let {
+                                            _download.value =
+                                                DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                                        }
+                                    }
+                                }
                             }
                         }
+                        actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+                        lastError = null
+                        break
+                    } catch (e: java.io.IOException) {
+                        lastError = e
+                        if (attempt < 2 && !downloadCancelled) delay(600)
                     }
                 }
+                if (lastError == null) break
             }
-            val actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+            if (lastError != null) throw lastError!!
             val expectedSize = info.apkSize
             val failure = when {
                 expectedSize != null && readTotal != expectedSize -> "Downloaded APK size does not match the release"
@@ -279,8 +365,18 @@ object AppUpdateChecker {
             _download.value = if (downloadCancelled) {
                 DownloadState.Idle
             } else {
-                DownloadState.Failed(error.message ?: "Download failed")
+                DownloadState.Failed(friendlyDownloadError(error))
             }
+        }
+    }
+
+    /** Turns a raw DNS error into something the user can act on. */
+    private fun friendlyDownloadError(error: Throwable): String {
+        val message = error.message ?: "Download failed"
+        return if (error is UnknownHostException || message.contains("Unable to resolve host", ignoreCase = true)) {
+            "Cannot reach GitHub. Check your internet connection or switch network, then try again."
+        } else {
+            message
         }
     }
 
