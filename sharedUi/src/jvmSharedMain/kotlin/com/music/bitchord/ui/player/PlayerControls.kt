@@ -2559,14 +2559,15 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
  * with fully round ends. A narrow glyph's pill reaches past its own box sideways.
  */
 private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
-    // Sized off the reference: a little wider than tall, nearly filling the ring's height.
-    val h = size.height - 4.dp.toPx()
-    val w = 52.dp.toPx()
-    val r = h * 0.45f
+    // Measured off the reference: a pill with fully round ends, a little wider than tall,
+    // leaving a clear gap to the ring and to its neighbours. White at about 15%, the
+    // reference's own lift over the ring.
+    val h = size.height - 2.dp.toPx()
+    val w = 54.dp.toPx()
     drawRoundRect(
-        color = PlayerInk.color.copy(alpha = 0.16f),
+        color = PlayerInk.color.copy(alpha = 0.155f),
         topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
         size = Size(w, h),
-        cornerRadius = CornerRadius(r, r),
+        cornerRadius = CornerRadius(h / 2f, h / 2f),
     )
 }
