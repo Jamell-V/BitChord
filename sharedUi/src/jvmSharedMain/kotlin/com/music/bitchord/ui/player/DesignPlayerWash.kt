@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.Customize
+import com.music.bitchord.ui.drawMovingGrain
 import com.music.bitchord.ui.GRAIN_ON_DARK
 import com.music.bitchord.ui.GRAIN_ON_LIGHT
 import com.music.bitchord.ui.grainBrush
@@ -120,7 +121,7 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
         glow(lerp(deep, Color(0xFF6F7886), 0.5f), if (light) 0.55f else 0.35f, w * 1.02f, h * 0.98f, w * 1.1f)
         // With a grain chosen for every page, that one is the player's too.
         if (screenGrain == 0) {
-            if (grainMotion == 1) com.music.bitchord.ui.drawMovingGrain(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK, 2, sand.value)
+            if (grainMotion == 1) drawMovingGrain(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK, 2, sand.value)
             else drawRect(grain)
         }
     }
