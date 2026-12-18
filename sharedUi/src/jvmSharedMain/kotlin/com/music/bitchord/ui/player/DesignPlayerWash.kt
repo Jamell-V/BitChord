@@ -51,7 +51,9 @@ import kotlin.math.sin
 internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modifier: Modifier = Modifier) {
     val d = PlayerDesigns.rememberActive()
     val softBg by Customize.playerSoftBg.collectAsStateWithLifecycle()
-    if (d == null && softBg == 0) {
+    // A Player theme picked in Settings shows as itself: Default, Legacy or Simple.
+    val themeChosen by Customize.playerThemeChosen.collectAsStateWithLifecycle()
+    if ((d == null && softBg == 0) || themeChosen == 1) {
         SideEffect { PlayerInk.color = Color.White; LyricGlow.color = null }
         return
     }

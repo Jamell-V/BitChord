@@ -1920,6 +1920,10 @@ object AppSettings {
     fun setCustom(name: String, value: Int) {
         com.music.bitchord.ui.Customize.all[name]?.value = value
         prefs.edit().putInt("custom_$name", value).apply()
+        // Audiomix: picking a player design or the soft background hands the backdrop back to it.
+        if ((name == "player_design" || name == "player_soft_bg") && com.music.bitchord.ui.Customize.playerThemeChosen.value != 0) {
+            setCustom("player_theme_chosen", 0)
+        }
         // Audiomix: changing your card or widget while a Home design is on brings that card onto
         // Home (under the design's own top), so every change is seen rather than hidden.
         val c = com.music.bitchord.ui.Customize

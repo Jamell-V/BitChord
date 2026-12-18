@@ -1986,7 +1986,7 @@ fun SettingsScreen(
                 SegmentedControl(
                     options = PlayerTheme.entries.map { it.localizedLabel() },
                     selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
+                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]); AppSettings.setCustom("player_theme_chosen", 1) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
