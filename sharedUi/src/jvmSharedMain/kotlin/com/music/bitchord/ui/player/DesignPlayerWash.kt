@@ -27,7 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.Customize
-import com.music.bitchord.ui.drawMovingGrain
+import com.music.bitchord.ui.drawGrainMovingIn
 import com.music.bitchord.ui.GRAIN_ON_DARK
 import com.music.bitchord.ui.GRAIN_ON_LIGHT
 import com.music.bitchord.ui.grainBrush
@@ -120,9 +120,17 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
         // A slate patch low in one corner, as in a soft photograph, then the grain over it all.
         glow(lerp(deep, Color(0xFF6F7886), 0.5f), if (light) 0.55f else 0.35f, w * 1.02f, h * 0.98f, w * 1.1f)
         // With a grain chosen for every page, that one is the player's too.
+        // The zone where a full-screen cover fades away: from a little above the cover's
+        // lower part to just past its bottom edge. Only there does the grain drift.
+        val bandTop = w * 0.55f
+        val bandBottom = (w * 1.12f).coerceAtMost(h)
+        val g = if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK
         if (screenGrain == 0) {
-            if (grainMotion == 1) drawMovingGrain(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK, 2, sand.value)
+            if (grainMotion == 1) drawGrainMovingIn(g, 2, sand.value, bandTop, bandBottom)
             else drawRect(grain)
+        } else if (grainMotion == 1) {
+            // The page grain is drawn over everything already; add the drift in the band only.
+            drawGrainMovingIn(g * 0.8f, 2, sand.value, bandTop, bandBottom, still = false)
         }
     }
 }

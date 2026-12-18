@@ -62,6 +62,40 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMovingGrain(strength: F
  * Audiomix: film grain. One small tile of light and dark specks covering every pixel,
  * made once per [strength] (0..1, the most any speck shows) and [speck] size, and repeated.
  */
+
+/**
+ * Audiomix: still grain everywhere, except in the band from [top] to [bottom] (the zone
+ * where the cover fades away), where it drifts like sand. The band's edges are feathered
+ * so the moving grain eases out into the still grain with no line between them.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGrainMovingIn(
+    strength: Float, speck: Int, t: Float, top: Float, bottom: Float, still: Boolean = true,
+) {
+    val feather = (bottom - top) * 0.3f
+    val mask = Brush.verticalGradient(
+        0f to Color.Transparent,
+        (top / size.height).coerceIn(0f, 1f) to Color.Transparent,
+        ((top + feather) / size.height).coerceIn(0f, 1f) to Color.Black,
+        ((bottom - feather) / size.height).coerceIn(0f, 1f) to Color.Black,
+        (bottom / size.height).coerceIn(0f, 1f) to Color.Transparent,
+        1f to Color.Transparent,
+        startY = 0f, endY = size.height,
+    )
+    val bounds = androidx.compose.ui.geometry.Rect(Offset.Zero, size)
+    if (still) {
+        // The still grain, with the band cut out of it.
+        drawContext.canvas.saveLayer(bounds, Paint())
+        drawRect(grainBrush(strength, speck))
+        drawRect(mask, blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+        drawContext.canvas.restore()
+    }
+    // The moving grain, only inside the band.
+    drawContext.canvas.saveLayer(bounds, Paint())
+    drawMovingGrain(strength, speck, t)
+    drawRect(mask, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    drawContext.canvas.restore()
+}
+
 fun grainBrush(strength: Float, speck: Int = 2, seed: Int = 11): ShaderBrush = grainCache.getOrPut(Triple(strength, speck, seed)) {
     val size = 256 - 256 % speck
     val bitmap = ImageBitmap(size, size)
@@ -110,19 +144,6 @@ fun ScreenTexture(content: @Composable () -> Unit) {
         }
     }
     val brush = remember(grainSpec) { grainSpec?.let { grainBrush(it.first, it.second) } }
-    // Audiomix: the grain drifting like sand on the wind, unless switched off in Settings.
-    val grainMotion by Customize.grainMotion.collectAsState()
-    val sand = remember { mutableFloatStateOf(0f) }
-    if (grainSpec != null && grainMotion == 1) {
-        LaunchedEffect(Unit) {
-            val cycle = 18_000_000_000L
-            val start = withFrameNanos { it }
-            while (true) {
-                val now = withFrameNanos { it }
-                sand.floatValue = ((now - start) % cycle) / cycle.toFloat()
-            }
-        }
-    }
     // Audiomix: the soft drifting colours and the falling dots are laid over the
     // whole app, so they show on every page and in every theme, light or dark.
     val soft by Customize.softBackground.collectAsState()
@@ -183,8 +204,8 @@ fun ScreenTexture(content: @Composable () -> Unit) {
                 }
             }
             if (grey > 0) drawRect(Color(0xFF8C8C8C), alpha = if (grey == 1) 0.12f else 0.24f)
-            if (grainSpec != null && grainMotion == 1) drawMovingGrain(grainSpec.first, grainSpec.second, sand.floatValue)
-            else if (brush != null) drawRect(brush)
+            // Still on every page: only the player's fade zone moves (see the player wash).
+            if (brush != null) drawRect(brush)
         },
         propagateMinConstraints = true,
     ) { content() }

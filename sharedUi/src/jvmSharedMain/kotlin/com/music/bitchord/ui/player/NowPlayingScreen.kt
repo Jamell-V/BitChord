@@ -291,8 +291,8 @@ private val VERSION_PILL_ART_INSET = 12.dp
  * short enough to still be reading as artwork where it ends reads as a picture
  * that was cut off rather than one that ran out.
  */
-// Audiomix: longer, so the cover melts slowly into the background instead of stopping.
-private const val HERO_FADE_FRACTION = 0.58f
+// Audiomix: low on the cover, so more of the picture shows, and thinning evenly.
+private const val HERO_FADE_FRACTION = 0.38f
 /** Kept transparent so the cover remains edge-to-edge, while aiding icon contrast. */
 /** A modest floor while a subview replaces the hero with its blurred artwork backdrop. */
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
