@@ -642,6 +642,8 @@ object AppSettings {
      * [NowPlayingScreen][com.music.bitchord.ui.player.NowPlayingScreen].
      */
     val fullBleedArtwork = MutableStateFlow(true)
+    /** Audiomix: set once the listener flips full-screen cover art in Settings; then it beats the player design. */
+    val fullBleedChosen = MutableStateFlow(false)
 
     /**
      * The album and playlist page's answer to [fullBleedArtwork]: the sleeve
@@ -1203,6 +1205,7 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
+        fullBleedChosen.value = prefs.getBoolean("full_bleed_chosen", false)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         // The old legacy mesh switch answers until a theme has been picked.
@@ -2081,6 +2084,13 @@ object AppSettings {
     fun setFullBleedArtwork(value: Boolean) {
         fullBleedArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
+    }
+
+    /** The Settings switch: the listener's own choice, which then wins over the player design. */
+    fun chooseFullBleedArtwork(value: Boolean) {
+        setFullBleedArtwork(value)
+        fullBleedChosen.value = true
+        prefs.edit().putBoolean("full_bleed_chosen", true).apply()
     }
 
     fun setFullBleedDetailArtwork(value: Boolean) {

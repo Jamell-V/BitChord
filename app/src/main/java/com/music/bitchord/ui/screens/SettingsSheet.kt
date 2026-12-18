@@ -1936,10 +1936,10 @@ fun SettingsScreen(
                         trailing = {
                             IosSwitch(
                                 checked = fullBleedArtwork,
-                                onCheckedChange = AppSettings::setFullBleedArtwork,
+                                onCheckedChange = AppSettings::chooseFullBleedArtwork,
                             )
                         },
-                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
+                        onClick = { AppSettings.chooseFullBleedArtwork(!fullBleedArtwork) },
                     )
                 }
             }

@@ -267,6 +267,8 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** Audiomix: whether the listener set full-screen cover art themselves, so it wins over the player design. */
+    val fullBleedChosen: StateFlow<Boolean> get() = NotChosen
     val showTotalDuration: StateFlow<Boolean>
     val hideSongStatus: StateFlow<Boolean>
     /** Hides the lyrics preview strip on the main and mini player screens. */
@@ -325,6 +327,8 @@ interface PlayerSettingsSource {
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
 }
+
+private val NotChosen: StateFlow<Boolean> = MutableStateFlow(false)
 
 /** The player's name for the installed host's settings, read where AppSettings used to be. */
 internal val PlayerSettings: PlayerSettingsSource

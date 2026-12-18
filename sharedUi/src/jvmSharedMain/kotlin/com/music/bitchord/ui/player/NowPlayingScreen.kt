@@ -1059,7 +1059,10 @@ fun NowPlayingScreen(
     val fullBleedArtSetting by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     // Audiomix: a player design says itself whether the cover fills the top of the screen.
     val playerDesign = com.music.bitchord.ui.PlayerDesigns.rememberActive()
-    val fullBleedArt = playerDesign?.let { it.cover == 0 } ?: fullBleedArtSetting
+    // Once the listener flips the Settings switch themselves, it wins over the design.
+    val fullBleedChosen by PlayerSettings.fullBleedChosen.collectAsStateWithLifecycle()
+    val fullBleedArt = if (fullBleedChosen) fullBleedArtSetting
+        else playerDesign?.let { it.cover == 0 } ?: fullBleedArtSetting
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
