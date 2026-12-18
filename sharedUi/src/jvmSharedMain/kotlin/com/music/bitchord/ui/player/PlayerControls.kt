@@ -896,6 +896,8 @@ internal fun PlayerActionRow(
     onOpenVideo: () -> Unit = {},
     /** Whether this track has a picture to show; the camera is faint without one. */
     videoAvailable: Boolean = true,
+    /** Audiomix: the music video is showing, so the camera is lit. */
+    videoActive: Boolean = false,
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
@@ -942,8 +944,9 @@ internal fun PlayerActionRow(
                         icon = BitChordIcons.VideoCamera,
                         contentDescription = "Video",
                         onClick = onOpenVideo,
+                        highlighted = videoActive,
                         vibrant = true,
-                        faded = !videoAvailable,
+                        faded = !videoAvailable && !videoActive,
                     )
                     else -> BottomGlyph(
                         icon = BitChordIcons.QueuePlay,
@@ -1072,6 +1075,7 @@ internal fun PlayerActionRow(
                         icon = BitChordIcons.VideoCamera,
                         contentDescription = "Video",
                         onClick = onOpenVideo,
+                        highlighted = videoActive,
                         vibrant = true,
                     )
                 }
@@ -2555,13 +2559,14 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
  * with fully round ends. A narrow glyph's pill reaches past its own box sideways.
  */
 private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
-    val inset = 2.dp.toPx()
-    val h = size.height - inset * 2
-    val w = maxOf(size.width - inset * 2, 58.dp.toPx())
+    // Sized off the reference: a little wider than tall, nearly filling the ring's height.
+    val h = size.height - 4.dp.toPx()
+    val w = 52.dp.toPx()
+    val r = h * 0.45f
     drawRoundRect(
-        color = PlayerInk.color.copy(alpha = 0.18f),
-        topLeft = Offset((size.width - w) / 2f, inset),
+        color = PlayerInk.color.copy(alpha = 0.16f),
+        topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
         size = Size(w, h),
-        cornerRadius = CornerRadius(h / 2f, h / 2f),
+        cornerRadius = CornerRadius(r, r),
     )
 }
