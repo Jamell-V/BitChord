@@ -1853,9 +1853,10 @@ object AppSettings {
      * newer [HOUSE_LOOK_VERSION], anyone who already had the app keeps what they had as a saved
      * look ("My look before the update"), then the house look is put on. Empty means not set yet.
      */
-    // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), Player No. 48, light theme, Allo.
-    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":48,"colour_strength":45,"backdrop":0,"hd_palette":-1,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":-1,"hd_grain":-1,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"ALLO","liquidGlass":true,"fullCover":true}"""
-    private const val HOUSE_LOOK_VERSION = 1
+    // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), the Classic player
+    // with its cover-coloured backdrop and full-screen cover, light theme, Allo.
+    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":-1,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":-1,"hd_grain":-1,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"ALLO","liquidGlass":true,"fullCover":true}"""
+    private const val HOUSE_LOOK_VERSION = 2
 
     private fun applyHouseLook(existingUser: Boolean) {
         if (HOUSE_LOOK.isEmpty() || prefs.getInt("house_look_v", 0) >= HOUSE_LOOK_VERSION) return
@@ -1865,6 +1866,8 @@ object AppSettings {
         val audiomix = house.copy(id = now + 1, name = "Audiomix default")
         keepLooks(listOf(audiomix) + mine + savedLooks.value.filterNot { it.name == "Audiomix default" })
         applyLook(audiomix.id)
+        // The Classic player's own backdrop: the cover's colours, with the cover fading into them.
+        setPlayerTheme(PlayerTheme.DEFAULT)
         prefs.edit().putInt("house_look_v", HOUSE_LOOK_VERSION).apply()
     }
 
