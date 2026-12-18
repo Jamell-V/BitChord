@@ -3,6 +3,7 @@ package com.music.bitchord.ui.player
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
@@ -1678,7 +1679,7 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) PlayerInk.color.copy(alpha = 0.14f) else Color.Transparent)
+            .softActive(highlighted)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1887,46 +1888,12 @@ private fun BottomGlyph(
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileChrome = LocalPlayerChrome.current
-    // The lit tile dodged like the glyphs around it, so lyrics or the queue
-    // being up reads in the cover's colour rather than as a white patch.
-    val tileDodged = tileChrome && vibrant && BOTTOM_ROW_BRIGHT
-    val tileColor = if (tileDodged) brightRowInk() else chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
-            // artwork showing through. The glyph is drawn first and the tile over
-            // it with SrcOut, which keeps the tile only where the glyph is not.
-            // Offscreen only while lit, so an unlit glyph costs no extra layer.
-            // The blend's own layer serves as that offscreen when it is on.
-            .then(
-                if (highlighted) {
-                    (
-                        if (tileDodged) {
-                            Modifier.vibrantChrome(true)
-                        } else if (tileChrome) {
-                            Modifier.additiveChrome(true)
-                        } else {
-                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        }
-                    )
-                        .drawWithContent {
-                            drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
-                                color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
-                                blendMode = BlendMode.SrcOut,
-                            )
-                        }
-                } else {
-                    Modifier
-                },
-            )
+            // Audiomix: lit, as a soft see-through rounded tile behind the glyph, with a
+            // short green line under it.
+            .softActive(highlighted)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1941,9 +1908,7 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
-        // layer above, which is blended as a whole.
-        val chrome = LocalPlayerChrome.current && !highlighted
+        val chrome = LocalPlayerChrome.current
         val tint = when {
             faded -> PlayerInk.color.copy(alpha = 0.28f)
             vibrant && chrome -> brightRowInk()
@@ -2586,3 +2551,28 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
     TrackAnalysisState.WAITING -> stringResource(Res.string.waiting)
     TrackAnalysisState.FAILED -> stringResource(Res.string.failed)
 }
+
+
+/** Audiomix: a lit control: a soft see-through rounded tile, and a short green line under the glyph. */
+private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
+    val inset = 3.dp.toPx()
+    val w = size.width - inset * 2
+    val h = size.height - inset * 2
+    val r = minOf(w, h) * 0.38f
+    drawRoundRect(
+        color = PlayerInk.color.copy(alpha = 0.16f),
+        topLeft = Offset(inset, inset),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(r, r),
+    )
+    val dash = 14.dp.toPx()
+    val thick = 2.5.dp.toPx()
+    drawRoundRect(
+        color = SoftActiveGreen,
+        topLeft = Offset((size.width - dash) / 2f, size.height - inset - thick - 3.dp.toPx()),
+        size = Size(dash, thick),
+        cornerRadius = CornerRadius(thick / 2f, thick / 2f),
+    )
+}
+
+private val SoftActiveGreen = Color(0xFF3FC07A)
