@@ -1029,7 +1029,6 @@ internal fun PlayerActionRow(
                             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
                         )
-                        PillDivider()
                         PillSegment(
                             icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
                             label = if (repeatMode == RepeatModes.ONE) "1" else null,
@@ -1050,7 +1049,6 @@ internal fun PlayerActionRow(
                                 else -> Haptic.Select
                             },
                         )
-                        PillDivider()
                         PillSegment(
                             icon = BitChordIcons.Infinity,
                             contentDescription = stringResource(
@@ -2552,17 +2550,18 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
 }
 
 
-/** Audiomix: a lit control: a soft see-through rounded tile behind the glyph. */
+/**
+ * Audiomix: a lit control: a soft whitish pill behind the glyph, wider than it is tall,
+ * with fully round ends. A narrow glyph's pill reaches past its own box sideways.
+ */
 private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
-    val inset = 3.dp.toPx()
-    val w = size.width - inset * 2
+    val inset = 2.dp.toPx()
     val h = size.height - inset * 2
-    val r = minOf(w, h) * 0.38f
+    val w = maxOf(size.width - inset * 2, 58.dp.toPx())
     drawRoundRect(
-        color = PlayerInk.color.copy(alpha = 0.16f),
-        topLeft = Offset(inset, inset),
+        color = PlayerInk.color.copy(alpha = 0.18f),
+        topLeft = Offset((size.width - w) / 2f, inset),
         size = Size(w, h),
-        cornerRadius = CornerRadius(r, r),
+        cornerRadius = CornerRadius(h / 2f, h / 2f),
     )
 }
-
