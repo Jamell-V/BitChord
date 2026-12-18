@@ -291,7 +291,8 @@ private val VERSION_PILL_ART_INSET = 12.dp
  * short enough to still be reading as artwork where it ends reads as a picture
  * that was cut off rather than one that ran out.
  */
-private const val HERO_FADE_FRACTION = 0.42f
+// Audiomix: longer, so the cover melts slowly into the background instead of stopping.
+private const val HERO_FADE_FRACTION = 0.58f
 /** Kept transparent so the cover remains edge-to-edge, while aiding icon contrast. */
 /** A modest floor while a subview replaces the hero with its blurred artwork backdrop. */
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
@@ -616,7 +617,9 @@ private fun Modifier.artworkBottomFade(shown: () -> Float, fraction: () -> Float
             brush = Brush.verticalGradient(
                 colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                     val t = i / FADE_CURVE_STOPS.toFloat()
-                    t to Color.Black.copy(alpha = 1f - share * smootherStep(t))
+                    // Audiomix: half straight, half eased, so it thins evenly all the
+                    // way down with no quick drop in the middle.
+                    t to Color.Black.copy(alpha = 1f - share * (0.5f * t + 0.5f * smootherStep(t)))
                 },
                 startY = size.height * (1f - fraction()),
                 endY = size.height,

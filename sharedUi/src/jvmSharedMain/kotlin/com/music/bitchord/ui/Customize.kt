@@ -203,6 +203,8 @@ object Customize {
     val playerCoverDrop = MutableStateFlow(1)
     /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
+    /** Audiomix: the grain drifts like sand in the wind: 1 on, 0 still. */
+    val grainMotion = MutableStateFlow(1)
     /** The little bar at the top of the main player: 1 shown. */
     val playerHandle = MutableStateFlow(0)
     /** Hold something to edit it — mark songs, change pictures: 1 on. */
@@ -256,6 +258,7 @@ object Customize {
         "player_soft_bg" to playerSoftBg,
         "player_cover_drop" to playerCoverDrop,
         "screen_grain" to screenGrain,
+        "grain_motion" to grainMotion,
         "player_handle" to playerHandle,
         "hold_to_edit" to holdToEdit,
         "nav_order" to navOrder,

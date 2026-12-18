@@ -34,18 +34,40 @@ import kotlin.random.Random
 const val GRAIN_ON_LIGHT = 0.12f
 const val GRAIN_ON_DARK = 0.10f
 
-private val grainCache = HashMap<Pair<Float, Int>, ShaderBrush>()
+private val grainCache = HashMap<Triple<Float, Int, Int>, ShaderBrush>()
+
+/**
+ * Audiomix: grain that drifts like sand on the wind. Two layers of specks slide past each
+ * other at different speeds and angles, so the grain shimmers and flows rather than the
+ * whole texture sliding as one sheet. [t] runs 0..1 and loops seamlessly: every offset is
+ * a whole number of tiles by the end of the loop.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMovingGrain(strength: Float, speck: Int, t: Float) {
+    val tile = (256 - 256 % speck).toFloat()
+    val a = 2f * PI.toFloat() * t
+    fun layer(brush: ShaderBrush, dx: Float, dy: Float) {
+        val x = dx % tile
+        val y = dy % tile
+        drawContext.transform.translate(x, y)
+        drawRect(brush, topLeft = Offset(-x - tile, -y - tile), size = androidx.compose.ui.geometry.Size(size.width + tile * 2, size.height + tile * 2))
+        drawContext.transform.translate(-x, -y)
+    }
+    // The wind: across and a little down, with a gentle sway.
+    layer(grainBrush(strength * 0.8f, speck), t * tile * 2f, t * tile + sin(a) * 10f)
+    // A finer drift crossing it, so specks seem to tumble past one another.
+    layer(grainBrush(strength * 0.5f, speck, seed = 29), -t * tile, t * tile * 2f + cos(a) * 8f)
+}
 
 /**
  * Audiomix: film grain. One small tile of light and dark specks covering every pixel,
  * made once per [strength] (0..1, the most any speck shows) and [speck] size, and repeated.
  */
-fun grainBrush(strength: Float, speck: Int = 2): ShaderBrush = grainCache.getOrPut(strength to speck) {
+fun grainBrush(strength: Float, speck: Int = 2, seed: Int = 11): ShaderBrush = grainCache.getOrPut(Triple(strength, speck, seed)) {
     val size = 256 - 256 % speck
     val bitmap = ImageBitmap(size, size)
     val canvas = Canvas(bitmap)
     val paint = Paint()
-    val random = Random(11)
+    val random = Random(seed)
     var y = 0
     while (y < size) {
         var x = 0
@@ -75,16 +97,30 @@ fun ScreenTexture(content: @Composable () -> Unit) {
     val theme = (home + maxOf(player, 0) * 3 + backdrop).mod(THEME_GRAINS.size)
     // Audiomix: the chosen background sits under every page, so it shows on all of them.
     val quiet = Backdrops.all.getOrNull(backdrop - 1)
-    val brush = remember(grain, theme) {
+    val grainSpec = remember(grain, theme) {
         when (grain) {
-            1 -> grainBrush(0.15f)
-            2 -> grainBrush(0.24f)
-            3 -> grainBrush(0.36f)
-            4 -> grainBrush(GRAIN_ON_LIGHT)
-            5 -> grainBrush(0.22f, 1)
-            6 -> grainBrush(0.18f, 3)
-            7 -> THEME_GRAINS[theme].let { grainBrush(it.first, it.second) }
+            1 -> 0.15f to 2
+            2 -> 0.24f to 2
+            3 -> 0.36f to 2
+            4 -> GRAIN_ON_LIGHT to 2
+            5 -> 0.22f to 1
+            6 -> 0.18f to 3
+            7 -> THEME_GRAINS[theme]
             else -> null
+        }
+    }
+    val brush = remember(grainSpec) { grainSpec?.let { grainBrush(it.first, it.second) } }
+    // Audiomix: the grain drifting like sand on the wind, unless switched off in Settings.
+    val grainMotion by Customize.grainMotion.collectAsState()
+    val sand = remember { mutableFloatStateOf(0f) }
+    if (grainSpec != null && grainMotion == 1) {
+        LaunchedEffect(Unit) {
+            val cycle = 18_000_000_000L
+            val start = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                sand.floatValue = ((now - start) % cycle) / cycle.toFloat()
+            }
         }
     }
     // Audiomix: the soft drifting colours and the falling dots are laid over the
@@ -147,7 +183,8 @@ fun ScreenTexture(content: @Composable () -> Unit) {
                 }
             }
             if (grey > 0) drawRect(Color(0xFF8C8C8C), alpha = if (grey == 1) 0.12f else 0.24f)
-            if (brush != null) drawRect(brush)
+            if (grainSpec != null && grainMotion == 1) drawMovingGrain(grainSpec.first, grainSpec.second, sand.floatValue)
+            else if (brush != null) drawRect(brush)
         },
         propagateMinConstraints = true,
     ) { content() }

@@ -98,6 +98,10 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
         .animateFloat(0f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Restart), label = "pwT")
     val screenGrain by Customize.screenGrain.collectAsStateWithLifecycle()
     val grain = remember(light) { grainBrush(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK) }
+    // Audiomix: the grain drifting like sand on the wind, unless switched off in Settings.
+    val grainMotion by Customize.grainMotion.collectAsStateWithLifecycle()
+    val sand = rememberInfiniteTransition(label = "pwSand")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart), label = "pwSandT")
     Canvas(modifier) {
         val t = if (moving != 0) drift.value else 0.12f
         if (fromArt) {
@@ -115,7 +119,10 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
         // A slate patch low in one corner, as in a soft photograph, then the grain over it all.
         glow(lerp(deep, Color(0xFF6F7886), 0.5f), if (light) 0.55f else 0.35f, w * 1.02f, h * 0.98f, w * 1.1f)
         // With a grain chosen for every page, that one is the player's too.
-        if (screenGrain == 0) drawRect(grain)
+        if (screenGrain == 0) {
+            if (grainMotion == 1) com.music.bitchord.ui.drawMovingGrain(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK, 2, sand.value)
+            else drawRect(grain)
+        }
     }
 }
 

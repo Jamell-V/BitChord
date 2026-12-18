@@ -1458,7 +1458,7 @@ private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
  */
 // The count reserve is kept on both halves, so entering a party never makes
 // the capsule lopsided or shifts the queue control beside it.
-private val PILL_SEGMENT_WIDTH = 64.dp
+private val PILL_SEGMENT_WIDTH = 56.dp
 
 /**
  * Optical sizes, not equal ones.
@@ -2559,11 +2559,11 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
  * with fully round ends. A narrow glyph's pill reaches past its own box sideways.
  */
 private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
-    // Measured off the reference: a pill with fully round ends, a little wider than tall,
-    // leaving a clear gap to the ring and to its neighbours. White at about 15%, the
-    // reference's own lift over the ring.
-    val h = size.height - 2.dp.toPx()
-    val w = 54.dp.toPx()
+    // A pill with fully round ends, a little wider than tall, with a clear gap all
+    // round: 7dp to the ring above and below, and at least 6dp to a neighbour.
+    // White at about 15%, the reference's own lift over the ring.
+    val h = size.height - 6.dp.toPx()
+    val w = 48.dp.toPx()
     drawRoundRect(
         color = PlayerInk.color.copy(alpha = 0.155f),
         topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
