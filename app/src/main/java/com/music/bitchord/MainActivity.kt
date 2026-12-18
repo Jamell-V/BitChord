@@ -3152,9 +3152,39 @@ private fun BitChordApp(
             },
             // The camera turns the playing song into its music video where
             // YouTube Music has one. A video already shows its own picture.
-            onOpenVideo = {
-                if (!displayedSong.isVideo) {
-                    scope.launch { switchToVideo(displayedSong, pauseWhileResolving = false) }
+            // Audiomix: a second tap goes back to the audio version.
+            onOpenVideo = video@{
+                if (partyState.inParty) {
+                    showQueueNotice(versionContext.getString(R.string.version_switch_in_party))
+                    return@video
+                }
+                if (switchingAudioVersion) return@video
+                val c = controller ?: return@video
+                val s = displayedSong
+                val backToAudio = convertedFromAudio
+                val backToVideo = convertedFromVideo
+                when {
+                    backToAudio != null && (convertedVideoId == s.videoId || convertedVideoId == optimisticVersionSong?.videoId) -> {
+                        convertedFromAudio = null
+                        convertedVideoId = null
+                        optimisticVersionSong = backToAudio
+                        c.swapToVersion(backToAudio)
+                    }
+                    backToVideo != null && (convertedAudioId == s.videoId || convertedAudioId == optimisticVersionSong?.videoId) -> {
+                        keepVideoId = backToVideo.videoId
+                        convertedFromVideo = null
+                        convertedAudioId = null
+                        optimisticVersionSong = backToVideo
+                        c.swapToVersion(backToVideo)
+                    }
+                    s.isVideo -> scope.launch { switchToMusicOnly(s, pauseWhileResolving = false) }
+                    else -> {
+                        // Already looked up while the player was open: the picture shows at once.
+                        YtMusicRepository.cachedVideoVersion(s.videoId)
+                            ?.takeIf { it.videoId != s.videoId && !AppSettings.smartVersionAlignment.value }
+                            ?.let { optimisticVersionSong = it.copy(queueTier = s.queueTier, queueEntryId = s.queueEntryId, radioName = s.radioName, playbackSource = s.playbackSource, playbackSourceType = s.playbackSourceType, playbackSourceId = s.playbackSourceId) }
+                        scope.launch { switchToVideo(s, pauseWhileResolving = false) }
+                    }
                 }
             },
             // Pushed over whatever page is under the player, so back from it

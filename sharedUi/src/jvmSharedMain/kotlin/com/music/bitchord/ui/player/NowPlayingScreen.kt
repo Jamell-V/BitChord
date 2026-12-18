@@ -1083,6 +1083,18 @@ fun NowPlayingScreen(
         }
     }
     fun coverDropT(): Float = if (coverDrop > 0 && !videoMode) coverDropAnim.value.coerceIn(0f, 1f) else 1f
+    // Audiomix: look up this song's music video while the player is open, so the camera
+    // button switches to it at once. Waits a moment so it never slows the song starting.
+    LaunchedEffect(song.videoId) {
+        if (!song.isVideo) {
+            kotlinx.coroutines.delay(3_000)
+            runCatching {
+                com.music.bitchord.data.YtMusicRepository.resolveVideo(song)
+                    ?.takeIf { it.videoId != song.videoId }
+                    ?.let { com.music.bitchord.data.innertube.StreamResolver.resolve(it.videoId) }
+            }
+        }
+    }
     // Whether the picture has a frame on screen; the still frame shows until then.
     var videoRendered by remember(song.videoId) { mutableStateOf(false) }
     // The picture's shape, read only at layout (see the sleeve's card rect), so

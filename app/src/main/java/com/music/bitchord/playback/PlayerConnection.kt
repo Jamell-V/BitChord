@@ -184,6 +184,12 @@ suspend fun MediaController.playBoundedContext(
 
 /** Clears the previous queue's service and restart state before starting radio. */
 suspend fun MediaController.beginRadioQueue() {
+    // Audiomix: a radio or a mix is new songs, and repeat would keep playing one song over and
+    // over (or stop the radio adding more), so it goes off.
+    if (repeatMode != Player.REPEAT_MODE_OFF) {
+        com.music.bitchord.data.settings.AppSettings.setRepeatMode(Player.REPEAT_MODE_OFF)
+        repeatMode = Player.REPEAT_MODE_OFF
+    }
     sendCustomCommand(
         SessionCommand(ACTION_BEGIN_RADIO_QUEUE, Bundle.EMPTY),
         Bundle.EMPTY,
