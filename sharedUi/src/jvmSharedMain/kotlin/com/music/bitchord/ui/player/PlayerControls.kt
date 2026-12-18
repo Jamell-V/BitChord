@@ -1891,8 +1891,7 @@ private fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Audiomix: lit, as a soft see-through rounded tile behind the glyph, with a
-            // short green line under it.
+            // Audiomix: lit, as a soft see-through rounded tile behind the glyph.
             .softActive(highlighted)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -2553,7 +2552,7 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
 }
 
 
-/** Audiomix: a lit control: a soft see-through rounded tile, and a short green line under the glyph. */
+/** Audiomix: a lit control: a soft see-through rounded tile behind the glyph. */
 private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else drawBehind {
     val inset = 3.dp.toPx()
     val w = size.width - inset * 2
@@ -2565,14 +2564,5 @@ private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else draw
         size = Size(w, h),
         cornerRadius = CornerRadius(r, r),
     )
-    val dash = 14.dp.toPx()
-    val thick = 2.5.dp.toPx()
-    drawRoundRect(
-        color = SoftActiveGreen,
-        topLeft = Offset((size.width - dash) / 2f, size.height - inset - thick - 3.dp.toPx()),
-        size = Size(dash, thick),
-        cornerRadius = CornerRadius(thick / 2f, thick / 2f),
-    )
 }
 
-private val SoftActiveGreen = Color(0xFF3FC07A)
