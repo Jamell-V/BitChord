@@ -265,41 +265,44 @@ internal fun GoalGlassCard(
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4_200, easing = androidx.compose.animation.core.FastOutSlowInEasing)),
         label = "sheen",
     )
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0A1630))) {
-        val w = maxWidth
-        val h = maxHeight
-        var n = 0
-        @Composable fun blob(c: Color, size: Float, x: Float, y: Float) = Box(
-            Modifier
-                .offset(w * (x + 0.06f * kotlin.math.cos(drift + n * 2.1f)), h * (y + 0.08f * kotlin.math.sin(drift * (1f + n * 0.3f) + n)))
-                .also { n++ }
-                .size(w * size)
-                .blur(28.dp)
-                .background(c.copy(alpha = 0.9f), androidx.compose.foundation.shape.CircleShape),
-        )
-        blob(saturate(c1), 0.45f, -0.06f, -0.18f)
-        blob(saturate(c2), 0.40f, 0.62f, 0.40f)
-        blob(saturate(c3), 0.24f, 0.38f, 0.58f)
-        // The pane of glass, with light sweeping across it.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(10.dp)
-                .background(Color.White.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                .drawBehind {
-                    val x = size.width * sheen
-                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent), start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)))
-                },
-        )
+    // Clean and see-through: a frosted white card with soft pools of the cover's colours
+    // drifting slowly across it, drawn as gradients so their edges melt away.
+    val pageLight = androidx.compose.material3.MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue > 1.5f }
+    val ink = if (pageLight) Color(0xFF17171C) else Color.White
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(if (pageLight) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f))
+            .drawBehind {
+                val cw = size.width
+                val ch = size.height
+                fun pool(c: Color, r: Float, x: Float, y: Float, k: Int) {
+                    val center = Offset(
+                        cw * (x + 0.10f * kotlin.math.cos(drift + k * 2.1f)),
+                        ch * (y + 0.16f * kotlin.math.sin(drift * (1f + k * 0.25f) + k)),
+                    )
+                    drawCircle(
+                        Brush.radialGradient(listOf(soften(c).copy(alpha = 0.55f), soften(c).copy(alpha = 0f)), center, cw * r),
+                        radius = cw * r, center = center,
+                    )
+                }
+                pool(c1, 0.55f, 0.15f, 0.20f, 0)
+                pool(c2, 0.50f, 0.85f, 0.70f, 1)
+                pool(c3, 0.40f, 0.50f, 1.00f, 2)
+                // Light sweeping across the glass.
+                val x = cw * sheen
+                drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent), start = Offset(x - cw * 0.2f, 0f), end = Offset(x + cw * 0.2f, ch)))
+            }
+            .border(1.dp, Color.White.copy(alpha = 0.7f), androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
+    ) {
         val mono = androidx.compose.ui.text.TextStyle(
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
             fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
-            fontSize = 11.sp, letterSpacing = 1.6.sp, color = Color.White,
+            fontSize = 11.sp, letterSpacing = 1.6.sp, color = ink,
         )
         val cap = androidx.compose.ui.text.TextStyle(
             fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
-            fontSize = 8.5.sp, letterSpacing = 1.8.sp, color = Color.White.copy(alpha = 0.82f),
+            fontSize = 8.5.sp, letterSpacing = 1.8.sp, color = ink.copy(alpha = 0.7f),
         )
         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 22.dp)) {
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -325,27 +328,27 @@ internal fun GoalGlassCard(
                 val pct = (goalMinutes * 100f / GOAL).coerceIn(0f, 100f)
                 val pctText = if (pct < 10f) "%.1f%%".format(pct).replace(".0%", "%") else "${pct.toInt()}%"
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.material3.Text(pctText, color = Color.White, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, letterSpacing = (-1).sp)
+                    androidx.compose.material3.Text(pctText, color = ink, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, letterSpacing = (-1).sp)
                     androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
                     androidx.compose.material3.Text(
                         "${"%,d".format(goalMinutes)} done\n${"%,d".format((GOAL - goalMinutes).coerceAtLeast(0))} to go",
-                        color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = 14.sp,
+                        color = ink.copy(alpha = 0.75f), fontSize = 11.sp, lineHeight = 14.sp,
                     )
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth().height(10.dp).background(Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape)) {
+                Box(Modifier.fillMaxWidth().height(10.dp).background(ink.copy(alpha = 0.10f), androidx.compose.foundation.shape.CircleShape)) {
                     Box(
                         Modifier
                             .fillMaxWidth((pct / 100f).coerceAtLeast(0.05f))
                             .fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Color.White, lerp(c3, Color.White, 0.5f))), androidx.compose.foundation.shape.CircleShape),
+                            .background(Brush.horizontalGradient(listOf(saturate(c1), saturate(c2))), androidx.compose.foundation.shape.CircleShape),
                     )
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.Text(paceLine(goalMinutes, memberSince).uppercase(), style = cap)
             } else {
-                androidx.compose.material3.Text(value, color = Color.White, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, maxLines = 2)
-                if (detail != null) androidx.compose.material3.Text(detail, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
+                androidx.compose.material3.Text(value, color = ink, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, maxLines = 2)
+                if (detail != null) androidx.compose.material3.Text(detail, color = ink.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1)
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             androidx.compose.foundation.layout.Row {
@@ -357,6 +360,9 @@ internal fun GoalGlassCard(
 }
 
 private const val GOAL = 60_000L
+
+/** A cover colour, made light and airy for the glass. */
+private fun soften(c: Color): Color = lerp(saturate(c), Color.White, 0.15f)
 
 private fun saturate(c: Color): Color {
     val max = maxOf(c.red, c.green, c.blue)

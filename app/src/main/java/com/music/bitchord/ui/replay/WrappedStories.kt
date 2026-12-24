@@ -138,8 +138,10 @@ fun WrappedStories(
         if (current == pages.lastIndex) onClose() else pager.animateScrollToPage(current + 1)
     }
 
-    // The soundtrack follows the page on screen.
-    val track = pages[current].song
+    // The soundtrack follows the page on screen, or the card on top of a stack.
+    var picked by remember { mutableStateOf<Song?>(null) }
+    LaunchedEffect(current) { picked = null }
+    val track = picked ?: pages[current].song
     LaunchedEffect(track?.videoId, muted) { onSoundtrack?.invoke(if (muted) null else track) }
     DisposableEffect(Unit) { onDispose { onSoundtrack?.invoke(null) } }
 
@@ -157,25 +159,8 @@ fun WrappedStories(
                 i < current -> 99_999f
                 else -> 0f
             }
-            Box(Modifier.fillMaxSize()) {
-                Rings(p.rings, clockMs, still = reduceMotion)
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 28.dp)
-                        .padding(top = 72.dp, bottom = 96.dp),
-                ) { p.draw(this, t) }
-            }
-        }
-
-        // Hold anywhere to pause; a tap moves on.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(top = 90.dp, bottom = 110.dp)
-                .pointerInput(Unit) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(
                         onPress = { held = true; tryAwaitRelease(); held = false },
                         onLongPress = {},
@@ -186,7 +171,23 @@ fun WrappedStories(
                         },
                     )
                 },
-        )
+            ) {
+                Aura(p.rings, clockMs, still = reduceMotion)
+                Rings(p.rings, clockMs, still = reduceMotion)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 28.dp)
+                        .padding(top = 72.dp, bottom = 96.dp),
+                ) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPickTrack provides { song -> if (i == pager.currentPage) picked = song }) {
+                        p.draw(this, t)
+                    }
+                }
+            }
+        }
 
         // Top: back, the song playing (or the Audiomix mark), the speaker.
         Row(
@@ -214,6 +215,10 @@ fun WrappedStories(
                 }
             }
             Icon(
+                androidx.compose.material.icons.Icons.Rounded.Share, "Share", tint = Color.White,
+                modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onShare(pages[current].share) }.padding(11.dp),
+            )
+            Icon(
                 if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, "Sound", tint = Color.White,
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable { muted = !muted }.padding(10.dp),
             )
@@ -229,12 +234,6 @@ fun WrappedStories(
                         .clickable { scope.launch { if (pager.currentPage == pages.lastIndex) onClose() else pager.animateScrollToPage(pager.currentPage + 1) } }
                         .padding(9.dp),
                 )
-            }
-            if (pages[current].shareable) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).clip(CircleShape).background(Color.White)
-                        .clickable { onShare(pages[current].share) }.padding(horizontal = 22.dp, vertical = 12.dp),
-                ) { Text("Share this story", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 14.sp) }
             }
             Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))) {
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color.White))
@@ -314,14 +313,9 @@ private fun buildPages(s: ReplaySummary, holder: String): List<Page> = buildList
     // The crate of albums.
     if (s.albums.isNotEmpty()) {
         add(Page(5_000f, RingAt.Both, songOf(s.albums.first().subtitle) ?: top, ReplayStoryPage.ALBUMS) { t -> Crate(s.distinctAlbums, s.albums.first().artworkUrl, t) })
-        val n = s.albums.size.coerceAtMost(3)
-        for (rank in n downTo 1) {
-            val a = s.albums[rank - 1]
-            val label = if (rank == 1) "Your top album" else "Your #$rank album"
-            add(Page(5_500f, RingAt.Both, songs.firstOrNull { it.song.albumName.equals(a.title, true) }?.song ?: songOf(a.subtitle) ?: top, ReplayStoryPage.ALBUMS, shareable = rank == 1) { t ->
-                CoverReveal(label, a.artworkUrl, a.title, a.subtitle.orEmpty(), "You listened to it for ${grouped(a.ms / 60_000)} minutes.", Lavender, t)
-            })
-        }
+        add(Page(30_000f, RingAt.Both, songOf(s.albums.first().subtitle) ?: top, ReplayStoryPage.ALBUMS, shareable = true) { t ->
+            AlbumStack(s.albums.take(5).reversed(), songs.map { it.song }, t)
+        })
         add(Page(8_000f, RingAt.Top, top, ReplayStoryPage.ALBUMS, shareable = true) { t -> RankedList("Your top albums", s.albums.take(5).map { Row4(it.artworkUrl, it.title, it.subtitle.orEmpty()) }, Lavender, t) })
     }
 
@@ -336,10 +330,11 @@ private fun buildPages(s: ReplaySummary, holder: String): List<Page> = buildList
     // The artists, sealed in a trading card pack.
     if (s.artists.isNotEmpty()) {
         add(Page(6_000f, RingAt.Bottom, songOf(s.artists.first().title) ?: top, ReplayStoryPage.ARTISTS) { t -> CardPack(s.distinctArtists, t) })
-        val n = s.artists.size.coerceAtMost(5)
-        for (rank in n downTo 2) {
-            val a = s.artists[rank - 1]
-            add(Page(5_500f, RingAt.Bottom, songOf(a.title) ?: top, ReplayStoryPage.ARTISTS) { t -> ArtistCard(a, rank, songOf(a.title), t, s.totalMs) })
+        val stack = s.artists.take(5).drop(1).reversed()
+        if (stack.isNotEmpty()) {
+            add(Page(30_000f, RingAt.Bottom, songOf(stack.first().title) ?: top, ReplayStoryPage.ARTISTS) { t ->
+                ArtistStack(stack, s.artists.size.coerceAtMost(5), ::songOf, t, s.totalMs)
+            })
         }
         val a1 = s.artists.first()
         add(Page(7_500f, RingAt.Bottom, songOf(a1.title) ?: top, ReplayStoryPage.ARTISTS, shareable = true) { t -> TopArtist(a1, songOf(a1.title), t, s.totalMs) })
@@ -590,7 +585,7 @@ private fun BoxScope.CoverReveal(kicker: String, art: String?, title: String, su
         val p = pop(t, 0f, 900f)
         AsyncImage(
             art, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(if (big) 250.dp else 230.dp)
+            modifier = Modifier.size(if (big) 310.dp else 290.dp)
                 .graphicsLayer { scaleX = p; scaleY = p; rotationZ = (1f - enter(t, 0f, 900f)) * -12f; alpha = p.coerceIn(0f, 1f) }
                 .clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.08f)),
         )
@@ -630,12 +625,12 @@ private fun BoxScope.RankedList(head: String, rows: List<Row4>, color: Color, t:
 @Composable
 private fun BoxScope.Crate(albums: Int, art: String?, t: Float) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(290.dp), contentAlignment = Alignment.Center) {
             // Sleeves stacked in a crate, the front one carrying a record.
             for (k in 3 downTo 0) {
                 val p = enter(t, k * 160f, 700f)
                 Box(
-                    Modifier.size(200.dp).offset(x = (k * 6).dp, y = (-k * 8).dp)
+                    Modifier.size(250.dp).offset(x = (k * 6).dp, y = (-k * 8).dp)
                         .graphicsLayer { alpha = p; translationY = (1f - p) * 160f }
                         .clip(RoundedCornerShape(6.dp))
                         .background(Brush.linearGradient(listOf(Color(0xFF2A1F6B), Color(0xFF0E0B22))))
@@ -644,7 +639,7 @@ private fun BoxScope.Crate(albums: Int, art: String?, t: Float) {
             }
             val spin = t / 10f
             Box(
-                Modifier.size(150.dp).graphicsLayer { rotationZ = spin; alpha = enter(t, 800f) }.clip(CircleShape)
+                Modifier.size(190.dp).graphicsLayer { rotationZ = spin; alpha = enter(t, 800f) }.clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF6A3BFF), Color(0xFF1A1450), Color(0xFF6A3BFF), Color(0xFF0B0A1E)))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -697,10 +692,10 @@ private fun BoxScope.CardPack(artists: Int, t: Float) {
         val drop = pop(t, 900f, 900f)
         val tear = enter(t, 3600f, 700f)
         val sheen = ((t / 1600f) % 1f)
-        Box(Modifier.width(210.dp).aspectRatio(0.7f).graphicsLayer { scaleX = drop; scaleY = drop; alpha = drop.coerceIn(0f, 1f) }) {
+        Box(Modifier.width(270.dp).aspectRatio(0.7f).graphicsLayer { scaleX = drop; scaleY = drop; alpha = drop.coerceIn(0f, 1f) }) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Holo).padding(14.dp)) {
                 Column {
-                    Text("Your\nTop 5\nArtists", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 38.sp, lineHeight = 36.sp, letterSpacing = (-1.5).sp)
+                    Text("Your\nTop 5\nArtists", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 50.sp, lineHeight = 46.sp, letterSpacing = (-1.5).sp)
                     Spacer(Modifier.weight(1f))
                     Row {
                         Text("TRADING CARD PACK", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 10.sp, modifier = Modifier.weight(1f))
@@ -795,12 +790,12 @@ private fun BoxScope.TopArtist(a: RankedEntry, topSong: Song?, t: Float, totalMs
         Spacer(Modifier.height(18.dp))
         val p = pop(t, 900f, 1000f)
         Column(
-            Modifier.width(250.dp).graphicsLayer { scaleX = p; scaleY = p; alpha = p.coerceIn(0f, 1f) }
+            Modifier.width(310.dp).graphicsLayer { scaleX = p; scaleY = p; alpha = p.coerceIn(0f, 1f) }
                 .clip(RoundedCornerShape(22.dp)).background(Holo).padding(4.dp)
                 .clip(RoundedCornerShape(19.dp)).background(Brush.verticalGradient(listOf(Color(0xFF7B6CF6), Color(0xFF4B3FC4)))).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AsyncImage(a.artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(150.dp).clip(CircleShape).border(3.dp, Color.White.copy(alpha = 0.6f), CircleShape))
+            AsyncImage(a.artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(200.dp).clip(CircleShape).border(3.dp, Color.White.copy(alpha = 0.6f), CircleShape))
             Spacer(Modifier.height(12.dp))
             Text(a.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 30.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${(a.ms * 100f / totalMs.coerceAtLeast(1)).toInt()}% of everything you played", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -879,5 +874,218 @@ private fun BoxScope.Summary(s: ReplaySummary, name: String, t: Float) {
                 }
             }
         }
+    }
+}
+
+// ── Soundtrack from inside a page ───────────────────────────────────────────
+
+/** Lets a page change the song, for the card on top of a stack. */
+private val LocalPickTrack = androidx.compose.runtime.staticCompositionLocalOf<(Song?) -> Unit> { {} }
+
+// ── The aura: big soft pools of colour drifting under the rings ─────────────
+
+@Composable
+private fun Aura(at: RingAt, ms: Float, still: Boolean) {
+    val time = if (still) 0f else ms / 1000f
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val pools = when (at) {
+            RingAt.Top -> listOf(Heat[0] to Offset(0.2f, 0.05f), Heat[2] to Offset(0.85f, 0.15f), Heat[5] to Offset(0.5f, 0.35f))
+            RingAt.Bottom -> listOf(Heat[3] to Offset(0.2f, 0.95f), Heat[0] to Offset(0.85f, 0.85f), Heat[6] to Offset(0.5f, 0.65f))
+            RingAt.Side -> listOf(Heat[5] to Offset(0.05f, 0.2f), Heat[4] to Offset(0.95f, 0.8f), Heat[1] to Offset(0.5f, 0.5f))
+            RingAt.Oval -> listOf(Heat[6] to Offset(0.5f, 0.1f), Heat[2] to Offset(0.5f, 0.9f), Heat[4] to Offset(0.1f, 0.5f))
+            RingAt.Both -> listOf(Heat[0] to Offset(0.25f, 0.08f), Heat[3] to Offset(0.75f, 0.92f), Heat[5] to Offset(0.85f, 0.25f), Heat[2] to Offset(0.15f, 0.75f))
+        }
+        pools.forEachIndexed { k, (c, o) ->
+            val cx = w * (o.x + 0.12f * sin(time * 0.35f + k * 1.7f))
+            val cy = h * (o.y + 0.06f * sin(time * 0.27f + k * 2.3f))
+            val r = w * (0.75f + 0.12f * sin(time * 0.5f + k))
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.42f), c.copy(alpha = 0f)), Offset(cx, cy), r), r, Offset(cx, cy))
+        }
+    }
+}
+
+// ── A stack of cards: swipe the top one away, tap to flip it ───────────────
+
+@Composable
+private fun SwipeStack(
+    count: Int,
+    width: Dp,
+    ratio: Float,
+    onTop: (Int) -> Unit,
+    front: @Composable (Int) -> Unit,
+    back: @Composable (Int) -> Unit,
+) {
+    var top by remember { mutableStateOf(0) }
+    val drag = remember { androidx.compose.animation.core.Animatable(0f) }
+    var flipped by remember(top) { mutableStateOf(false) }
+    val flip by androidx.compose.animation.core.animateFloatAsState(
+        if (flipped) 180f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 260f), label = "flip",
+    )
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(top) { if (top < count) onTop(top) }
+    Box(Modifier.width(width).aspectRatio(ratio), contentAlignment = Alignment.Center) {
+        // Drawn back to front: the cards under the top one peek out, tilted.
+        for (k in (count - 1) downTo top) {
+            val depth = k - top
+            val isTop = depth == 0
+            val pull = (kotlin.math.abs(drag.value) / 600f).coerceIn(0f, 1f)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        if (isTop) {
+                            translationX = drag.value
+                            rotationZ = drag.value / 22f
+                            rotationY = flip
+                            cameraDistance = 16f * density
+                        } else {
+                            // The next cards rise up as the top one leaves.
+                            val d = depth - pull
+                            scaleX = 1f - 0.05f * d; scaleY = 1f - 0.05f * d
+                            translationY = 26.dp.toPx() * d
+                            rotationZ = (if (k % 2 == 0) 3f else -3f) * d
+                        }
+                    }
+                    .then(
+                        if (isTop) Modifier.pointerInput(top) {
+                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                onHorizontalDrag = { c, amount -> c.consume(); scope.launch { drag.snapTo(drag.value + amount) } },
+                                onDragEnd = {
+                                    scope.launch {
+                                        if (kotlin.math.abs(drag.value) > 220f) {
+                                            drag.animateTo(if (drag.value > 0) 1600f else -1600f, tween(260))
+                                            top++
+                                            drag.snapTo(0f)
+                                        } else {
+                                            drag.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 300f))
+                                        }
+                                    }
+                                },
+                            )
+                        }.pointerInput(top) { detectTapGestures(onTap = { flipped = !flipped }) } else Modifier,
+                    ),
+            ) {
+                if (isTop && flip > 90f) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }) { back(k) }
+                } else front(k)
+            }
+        }
+        if (top >= count) {
+            Text("That's the pack. Swipe up.", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+        }
+    }
+}
+
+// ── Top artists, as a stack of cards ───────────────────────────────────────
+
+@Composable
+private fun BoxScope.ArtistStack(stack: List<RankedEntry>, first: Int, songOf: (String?) -> Song?, t: Float, totalMs: Long) {
+    val pick = LocalPickTrack.current
+    var shown by remember { mutableStateOf(0) }
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("#${first - shown.coerceAtMost(stack.lastIndex)}", color = Lavender, fontWeight = FontWeight.Black, fontSize = 26.sp, modifier = Modifier.rise(enter(t, 0f)))
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.rise(enter(t, 200f, 900f), by = 200.dp)) {
+            SwipeStack(
+                count = stack.size, width = 300.dp, ratio = 0.74f,
+                onTop = { i -> shown = i; pick(songOf(stack[i].title)) },
+                front = { i -> ArtistFront(stack[i], first - i, songOf(stack[i].title)) },
+                back = { i -> ArtistBack(stack[i], first - i, songOf(stack[i].title), totalMs) },
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Tap to flip\nSwipe sideways for the next card", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.rise(enter(t, 900f)))
+    }
+}
+
+private val CardFace = Brush.verticalGradient(listOf(Color(0xFF8E80FF), Color(0xFF5B4BE0), Color(0xFF3F31B8)))
+
+@Composable
+private fun ArtistFront(a: RankedEntry, rank: Int, topSong: Song?) {
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Holo).padding(5.dp).clip(RoundedCornerShape(22.dp)).background(CardFace)) {
+        Column(Modifier.fillMaxSize().padding(18.dp)) {
+            AsyncImage(
+                a.artworkUrl, null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape).border(3.dp, Color.White.copy(alpha = 0.5f), CircleShape).background(Color.White.copy(alpha = 0.1f)),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(a.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 32.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 8.dp)) {
+                Stat("RANK", "#$rank", Modifier.weight(1f))
+                Stat("MINUTES", grouped(a.ms / 60_000), Modifier.weight(1f))
+            }
+        }
+        Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(24.dp).clip(RoundedCornerShape(7.dp)))
+    }
+}
+
+@Composable
+private fun ArtistBack(a: RankedEntry, rank: Int, topSong: Song?, totalMs: Long) {
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Holo).padding(5.dp).clip(RoundedCornerShape(22.dp)).background(CardFace)) {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Text(a.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 30.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.5f)))
+            Spacer(Modifier.height(14.dp))
+            Row { Stat("MINUTES", grouped(a.ms / 60_000), Modifier.weight(1f)); Stat("TRACKS PLAYED", grouped(a.plays.toLong()), Modifier.weight(1f)) }
+            Spacer(Modifier.height(14.dp))
+            Row {
+                Stat("SHARE OF TIME", "${(a.ms * 100f / totalMs.coerceAtLeast(1)).toInt()}%", Modifier.weight(1f))
+                Stat("LISTENING POWER", "${(1000 - rank * 37).coerceAtLeast(500)}/1000", Modifier.weight(1f))
+            }
+            Spacer(Modifier.weight(1f))
+            if (topSong != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(topSong.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("TOP SONG", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(topSong.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+// ── Top albums, a crate to flip through ────────────────────────────────────
+
+@Composable
+private fun BoxScope.AlbumStack(albums: List<RankedEntry>, songs: List<Song>, t: Float) {
+    val pick = LocalPickTrack.current
+    var shown by remember { mutableStateOf(0) }
+    val n = albums.size
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        val a = albums[shown.coerceAtMost(n - 1)]
+        val rank = n - shown.coerceAtMost(n - 1)
+        Text(if (rank == 1) "Your top album" else "Your #$rank album", color = Lavender, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.rise(enter(t, 0f, 900f), by = 200.dp)) {
+            SwipeStack(
+                count = n, width = 290.dp, ratio = 1f,
+                onTop = { i ->
+                    shown = i
+                    val al = albums[i]
+                    pick(songs.firstOrNull { it.albumName.equals(al.title, true) } ?: songs.firstOrNull { s -> al.subtitle?.let { s.artist.contains(it, true) } == true })
+                },
+                front = { i ->
+                    AsyncImage(albums[i].artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A1F6B)))
+                },
+                back = { i ->
+                    Column(
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(CardFace).padding(20.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(albums[i].title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(albums[i].subtitle.orEmpty(), color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(16.dp))
+                        Row { Stat("MINUTES", grouped(albums[i].ms / 60_000), Modifier.weight(1f)); Stat("PLAYS", grouped(albums[i].plays.toLong()), Modifier.weight(1f)) }
+                    }
+                },
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(a.title, color = Lavender, fontWeight = FontWeight.Black, fontSize = 26.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(a.subtitle.orEmpty(), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("← Swipe to browse →   ·   Tap to flip", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
     }
 }

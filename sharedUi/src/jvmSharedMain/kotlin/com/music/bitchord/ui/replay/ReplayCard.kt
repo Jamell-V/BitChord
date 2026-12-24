@@ -120,10 +120,10 @@ fun ReplayCreditCard(
     }
     val valueFont = if (look.serif) FontFamily.Serif else null
     if (look.bg == 6) {
+        // No drop shadow: on the soft page it read as a dark rim round the glass.
         Box(
             modifier = modifier
                 .aspectRatio(CARD_RATIO)
-                .shadow(16.dp, CardShape, clip = false)
                 .clip(CardShape)
                 .clickable(onClick = onClick),
         ) {

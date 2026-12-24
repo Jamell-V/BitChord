@@ -4354,9 +4354,10 @@ private fun BitChordApp(
                                         loading = replay.loading,
                                         holder = account?.name.orEmpty(),
                                         memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
+                                        // Audiomix: the card opens this year's Replay story straight away.
+                                        onOpenReplay = { _ ->
+                                            setReplayPeriod(com.music.bitchord.data.stats.ReplayPeriod.THIS_YEAR)
+                                            replayStory = ReplayStoryPage.INTRO
                                         },
                                     )
                                 },
@@ -5660,7 +5661,8 @@ private fun BitChordApp(
         // row, and a story laid out inside it would run alongside the player
         // instead of over it.
         replayStory?.let { start ->
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
+            // Only once the numbers asked for have arrived, so it never opens on the wrong period.
+            replay.summary?.takeUnless { it.isEmpty }?.takeIf { it.period == replay.period }?.let { summary ->
                 // Audiomix: the rebuilt, Wrapped-style story.
                 com.music.bitchord.ui.replay.WrappedStories(
                     summary = summary,

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import java.util.Locale
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -191,9 +193,19 @@ fun ReplayScreen(
                             onCardClick = onOpenStory,
                         )
                     }
+                    item("streaks") { Streaks(dark) }
                     item("open") {
                         ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
                             onOpenStory(ReplayStoryPage.INTRO)
+                        }
+                    }
+                    item("period") {
+                        Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp).padding(top = 4.dp, bottom = 10.dp)) {
+                            Text(
+                                "Showing", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.W700,
+                                color = textVariant, modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            PeriodPicker(state.period, onPeriodChange, dark)
                         }
                     }
 
@@ -280,8 +292,6 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
             style = MaterialTheme.typography.titleMedium,
             color = textColor.copy(alpha = 0.6f),
         )
-        Spacer(Modifier.height(14.dp))
-        PeriodPicker(state.period, onPeriodChange, dark)
         Spacer(Modifier.height(18.dp))
     }
 }
@@ -298,39 +308,91 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
-    // Four equal shares of the full width, each held to one line. Sized to
-    // their labels instead, the chips ran past the edge on a narrow phone and
-    // the last was squeezed into whatever was left, one letter to a line.
+    // Audiomix: separate soft pills under the charts' heading, the chosen one filled.
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ReplayPeriod.entries.forEach { period ->
             val active = period == selected
             val background by animateColorAsState(
-                if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
-                tween(160),
+                if (active) textColor else textColor.copy(alpha = 0.07f),
+                tween(180),
                 label = "periodChip",
             )
             Text(
                 text = period.localizedTab(context),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.W700,
-                color = if (active) if (dark) Color.Black else Color.White else textColor.copy(alpha = 0.75f),
-                textAlign = TextAlign.Center,
+                color = if (active) if (dark) Color.Black else Color.White else textColor.copy(alpha = 0.8f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(background)
                     .clickable { onSelect(period) }
-                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
             )
+        }
+    }
+}
+
+/**
+ * Audiomix: your listening streaks. The days in a row you have pressed play up to today,
+ * your longest run this year, and how many days of the year had music, with the last
+ * seven days as dots.
+ */
+@Composable
+private fun Streaks(dark: Boolean) {
+    val textColor = if (dark) Color.White else Color.Black
+    val days by androidx.compose.runtime.produceState<Map<String, Long>?>(null) {
+        value = runCatching {
+            val y = java.time.LocalDate.now().year
+            com.music.bitchord.data.stats.ListeningStats.year(y - 1).dayMs + com.music.bitchord.data.stats.ListeningStats.year(y).dayMs
+        }.getOrNull() ?: emptyMap()
+    }
+    val map = days ?: return
+    val today = java.time.LocalDate.now()
+    fun on(d: java.time.LocalDate) = (map[d.toString()] ?: 0L) > 0L
+    // The current run: up to today, or up to yesterday if today has nothing yet.
+    var cur = 0
+    var d = if (on(today)) today else today.minusDays(1)
+    while (on(d)) { cur++; d = d.minusDays(1) }
+    var best = 0
+    var run = 0
+    var x = java.time.LocalDate.of(today.year, 1, 1)
+    while (!x.isAfter(today)) { if (on(x)) { run++; if (run > best) best = run } else run = 0; x = x.plusDays(1) }
+    val daysOn = map.keys.count { it.startsWith("${today.year}-") && (map[it] ?: 0) > 0 }
+    Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER + 4.dp).padding(top = 18.dp, bottom = 6.dp)) {
+        Text("Streaks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.W800, color = textColor)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            @Composable fun tile(emoji: String, value: String, label: String, modifier: Modifier) = Column(
+                modifier.clip(RoundedCornerShape(18.dp)).background(textColor.copy(alpha = 0.06f)).padding(14.dp),
+            ) {
+                Text(emoji, style = MaterialTheme.typography.titleLarge)
+                Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.W900, color = textColor, modifier = Modifier.padding(top = 4.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium, color = textColor.copy(alpha = 0.6f), maxLines = 2)
+            }
+            tile("🔥", "$cur", if (cur == 1) "day in a row" else "days in a row", Modifier.weight(1f))
+            tile("🏆", "$best", "longest this year", Modifier.weight(1f))
+            tile("📅", "$daysOn", "days with music", Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (k in 6 downTo 0) {
+                val day = today.minusDays(k.toLong())
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(if (on(day)) Color(0xFFFF7A45) else textColor.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center,
+                    ) { if (on(day)) Text("✓", color = Color.White, fontWeight = FontWeight.W900) }
+                    Text(
+                        day.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()),
+                        style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
