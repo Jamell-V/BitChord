@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -98,8 +101,20 @@ fun ReplayCreditCard(
     memberSince: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Audiomix: shows this design instead of the one picked in Settings (the picker's previews). */
+    lookIndex: Int? = null,
 ) {
     val palette = rememberArtworkColors(artworkUrl)
+    val picked by com.music.bitchord.ui.Customize.replayCardLook.collectAsState()
+    val look = CardLooks.getOrElse(lookIndex ?: picked) { CardLooks[0] }
+    val ink = look.ink
+    val inkBrush = if (look.darkInk || look.ink != Color.White) Brush.verticalGradient(listOf(ink, ink)) else PolishedInk
+    val inkShadow = when {
+        look.glow != null -> Shadow(look.glow, Offset.Zero, 18f)
+        look.darkInk -> null
+        else -> EmbossShadow
+    }
+    val valueFont = if (look.serif) FontFamily.Serif else null
     Box(
         modifier = modifier
             .aspectRatio(CARD_RATIO)
@@ -107,26 +122,7 @@ fun ReplayCreditCard(
             .clip(CardShape)
             .clickable(onClick = onClick),
     ) {
-        MeshGradientBackground(
-            palette = palette,
-            trackKey = artworkUrl ?: label,
-            blurRadius = 34.dp,
-            animated = false,
-        )
-        // Deepened towards the foot, where the embossed lines are: the mesh is
-        // built to be bright and those lines are pale, and without this the
-        // cardholder name lands on whichever blob happened to drift under it.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.18f),
-                        0.55f to Color.Black.copy(alpha = 0.30f),
-                        1.0f to Color.Black.copy(alpha = 0.55f),
-                    ),
-                ),
-        )
+        CardLookBackdrop(look, palette, artworkUrl, trackKey = artworkUrl ?: label)
 
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
             // The two things a card says about itself, at the two corners a card
@@ -141,14 +137,14 @@ fun ReplayCreditCard(
                     fontWeight = FontWeight.W700,
                     letterSpacing = 1.4.sp,
                     lineHeight = 13.sp,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = ink.copy(alpha = 0.72f),
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
                 Icon(
                     painter = painterResource(Res.drawable.ic_logo),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = ink,
                     modifier = Modifier.size(width = 34.dp, height = 22.dp),
                 )
             }
@@ -158,21 +154,26 @@ fun ReplayCreditCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 27.sp,
-                    lineHeight = 30.sp,
+                    fontSize = if (look.centred) 34.sp else 27.sp,
+                    lineHeight = if (look.centred) 38.sp else 30.sp,
                     fontWeight = FontWeight.W800,
-                    brush = PolishedInk,
-                    shadow = EmbossShadow,
+                    fontFamily = valueFont,
+                    brush = inkBrush,
+                    shadow = inkShadow,
+                    textAlign = if (look.centred) TextAlign.Center else TextAlign.Start,
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = if (look.centred) Modifier.fillMaxWidth() else Modifier,
             )
             Text(
                 text = label.uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.W700,
                 letterSpacing = 1.8.sp,
-                color = Color.White.copy(alpha = 0.65f),
+                color = ink.copy(alpha = 0.65f),
+                textAlign = if (look.centred) TextAlign.Center else TextAlign.Start,
+                modifier = if (look.centred) Modifier.fillMaxWidth() else Modifier,
             )
 
             // Weighted either side rather than pinned to the foot, so the figure
@@ -185,12 +186,15 @@ fun ReplayCreditCard(
                         text = holder.ifBlank { stringResource(Res.string.default_replay_holder) }
                             .uppercase(Locale.getDefault()),
                         size = 13.sp,
+                        brush = inkBrush,
+                        shadow = if (look.darkInk) null else EmbossShadow,
+                        serif = look.serif,
                     )
                     if (detail != null) {
                         Text(
                             text = detail,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = ink.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -205,7 +209,7 @@ fun ReplayCreditCard(
                             fontSize = 7.sp,
                             lineHeight = 8.sp,
                             letterSpacing = 0.8.sp,
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = ink.copy(alpha = 0.55f),
                             // Both lines to the right edge, not just the block.
                             // Column alignment places the text *box*; inside it
                             // the two lines still set from the left, which left
@@ -214,7 +218,7 @@ fun ReplayCreditCard(
                             // catches the eye every time.
                             textAlign = TextAlign.End,
                         )
-                        Embossed(text = memberSince, size = 12.sp)
+                        Embossed(text = memberSince, size = 12.sp, brush = inkBrush, shadow = if (look.darkInk) null else EmbossShadow, serif = look.serif)
                     }
                 }
             }
@@ -232,16 +236,22 @@ fun ReplayCreditCard(
  * above.
  */
 @Composable
-private fun Embossed(text: String, size: TextUnit) {
+private fun Embossed(
+    text: String,
+    size: TextUnit,
+    brush: Brush = PolishedInk,
+    shadow: Shadow? = EmbossShadow,
+    serif: Boolean = false,
+) {
     Text(
         text = text,
         style = TextStyle(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = if (serif) FontFamily.Serif else FontFamily.Monospace,
             fontWeight = FontWeight.W600,
             fontSize = size,
             letterSpacing = 1.6.sp,
-            brush = PolishedInk,
-            shadow = EmbossShadow,
+            brush = brush,
+            shadow = shadow,
         ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

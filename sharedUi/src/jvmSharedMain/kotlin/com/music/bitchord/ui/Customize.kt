@@ -139,6 +139,8 @@ object Customize {
     val navLabels = MutableStateFlow(1)
     /** Replay cards and the widget as glass, and how opaque. */
     val replayGlass = MutableStateFlow(1)
+    /** Audiomix: the Library card's design: 0 the original, 1..20 the others. */
+    val replayCardLook = MutableStateFlow(0)
     val glassOpacity = MutableStateFlow(60)
     /** Buttons on the widget. */
     val widgetButtons = MutableStateFlow(1)
@@ -335,6 +337,7 @@ object Customize {
         "nav_dynamic" to navDynamic,
         "nav_labels" to navLabels,
         "replay_glass" to replayGlass,
+        "replay_card_look" to replayCardLook,
         "glass_opacity" to glassOpacity,
         "widget_buttons" to widgetButtons,
         "year_page" to yearPage,

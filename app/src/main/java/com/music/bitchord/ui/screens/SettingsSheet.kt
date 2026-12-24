@@ -1288,6 +1288,54 @@ fun SettingsScreen(
                         )
                     }
                 }
+                row("Library card design", "library", "card", "replay", "design", "listening experience", "style") {
+                    val chosen = pick("replay_card_look")
+                    val names = com.music.bitchord.ui.replay.ReplayCardLookNames
+                    // Your most played song's cover, so the previews look like your own card.
+                    val previewArt by androidx.compose.runtime.produceState<String?>(null) {
+                        value = runCatching {
+                            com.music.bitchord.data.stats.ListeningStats.summary(com.music.bitchord.data.stats.ReplayPeriod.ALL_TIME)
+                                .songs.firstOrNull()?.song?.thumbnailUrl
+                        }.getOrNull()
+                    }
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "Library card design",
+                        subtitle = "${names.getOrElse(chosen) { names[0] }} · swipe to see all ${names.size}",
+                    )
+                    androidx.compose.foundation.lazy.LazyRow(
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(bottom = 14.dp),
+                    ) {
+                        items(names.size) { i ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                com.music.bitchord.ui.replay.ReplayCreditCard(
+                                    label = "Minutes listened",
+                                    value = "3,448",
+                                    detail = "993 plays · All time",
+                                    artworkUrl = previewArt,
+                                    holder = "",
+                                    memberSince = "12/26",
+                                    onClick = { AppSettings.setCustom("replay_card_look", i) },
+                                    lookIndex = i,
+                                    modifier = Modifier
+                                        .width(210.dp)
+                                        .then(
+                                            if (i == chosen) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                                            else Modifier,
+                                        ),
+                                )
+                                Text(
+                                    names[i],
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (i == chosen) FontWeight.Bold else FontWeight.Normal,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
+                        }
+                    }
+                }
                 row("Glass effect", "glass", "replay", "cards", "widget", "opacity", "transparent") {
                     val on = pick("replay_glass") == 1
                     SettingsRow(
