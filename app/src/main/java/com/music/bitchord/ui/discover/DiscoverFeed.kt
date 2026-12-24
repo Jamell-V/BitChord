@@ -74,6 +74,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -238,7 +239,7 @@ private fun DiscoverFeed(
         feeds.getOrNull(hPager.currentPage + 1)?.let { if (it.songs.isEmpty()) load(it) }
     }
 
-    val feed = feeds.getOrNull(hPager.currentPage)
+    val feed = feeds.getOrNull(hPager.settledPage)
     val active = feed?.songs?.getOrNull(feed.index)
     // What happens on each card teaches the recommender: away in under five seconds is
     // a skip, listened through is a like. Every card shown is never shown again.
@@ -289,11 +290,14 @@ private fun DiscoverFeed(
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {
-        HorizontalPager(state = hPager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+        HorizontalPager(
+            state = hPager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+            flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = hPager, snapAnimationSpec = SoftSnap),
+        ) { page ->
             val f = feeds[page]
             FeedColumn(
                 feed = f,
-                current = page == hPager.currentPage,
+                current = page == hPager.settledPage,
                 playing = playing,
                 loading = buffering,
                 progress = { snippet.progress },
@@ -377,19 +381,23 @@ private fun FeedColumn(
         return
     }
     val vPager = rememberPagerState(initialPage = feed.index.coerceIn(0, feed.songs.lastIndex)) { feed.songs.size }
-    LaunchedEffect(vPager) { snapshotFlow { vPager.currentPage }.collect { feed.index = it } }
+    // The song changes once the swipe has settled, so nothing loads mid-swipe.
+    LaunchedEffect(vPager) { snapshotFlow { vPager.settledPage }.collect { feed.index = it } }
     LaunchedEffect(feed.advance) {
-        if (feed.advance > 0 && vPager.currentPage < feed.songs.lastIndex) vPager.animateScrollToPage(vPager.currentPage + 1, animationSpec = tween(520))
+        if (feed.advance > 0 && vPager.currentPage < feed.songs.lastIndex) {
+            vPager.animateScrollToPage(vPager.currentPage + 1, animationSpec = tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
     }
     VerticalPager(
         state = vPager,
+        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = vPager, snapAnimationSpec = SoftSnap),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 34.dp),
         pageSpacing = 10.dp,
         beyondViewportPageCount = 1,
     ) { i ->
         val song = feed.songs[i]
-        val here = current && i == vPager.currentPage
+        val here = current && i == vPager.settledPage
         SongCard(
             song = song,
             tag = feed.tag,
@@ -433,6 +441,9 @@ private fun SkeletonCard(empty: Boolean) {
 private class ArtistInfo(val picture: String?, val followers: String?, val channelId: String?, val following: Boolean)
 
 private val artistInfo = ConcurrentHashMap<String, ArtistInfo>()
+
+/** The pages' snap: a soft, settled spring, so swipes glide in rather than snap. */
+private val SoftSnap = spring<Float>(dampingRatio = 0.92f, stiffness = 260f)
 
 @Composable
 private fun SongCard(
@@ -555,8 +566,13 @@ private fun SongCard(
                 }
                 Spacer(Modifier.height(12.dp))
                 // The song, in its own bar: tap it for the whole song, ⊕ to save it.
+                // A soft white fill grows across the bar as the snippet plays, showing where it is.
+                val fill = rememberProgress(progress)
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f))
+                        .drawBehind {
+                            drawRect(Color.White.copy(alpha = 0.22f), size = Size(size.width * fill(), size.height))
+                        }
                         .clickable(onClick = onPlayFull).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -572,21 +588,28 @@ private fun SongCard(
                         modifier = Modifier.size(40.dp).clip(CircleShape).clickable { added = !added; onAdd() }.padding(6.dp),
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                // How far into the snippet.
-                ProgressLine(progress)
             }
         }
     }
 }
 
+/**
+ * The snippet's progress, read every frame and eased between readings so the fill glides
+ * rather than steps. Read only in drawing, so nothing else recomposes as it moves.
+ */
 @Composable
-private fun ProgressLine(progress: () -> Float) {
-    var p by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) { while (true) { p = progress(); delay(120) } }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
-        Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
+private fun rememberProgress(progress: () -> Float): () -> Float {
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { }
+            val target = progress().coerceIn(0f, 1f)
+            // Back to the start at once (a new song); forward smoothly.
+            if (target < shown.value - 0.05f) shown.snapTo(target)
+            else shown.snapTo(shown.value + (target - shown.value) * 0.18f)
+        }
     }
+    return { shown.value }
 }
 
 /**
@@ -652,6 +675,7 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
     private var job: Job? = null
     private var ticker: Job? = null
     private var released = false
+    @Volatile private var endSent = false
 
     private val exo: ExoPlayer = ExoPlayer.Builder(context)
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(CLIP_MS.toInt(), CLIP_MS.toInt(), 400, 1_000).build())
@@ -664,7 +688,7 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
                 override fun onIsPlayingChanged(isPlaying: Boolean) { playing.value = isPlaying }
                 override fun onPlaybackStateChanged(state: Int) {
                     buffering.value = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
-                    if (state == Player.STATE_ENDED) { progress = 1f; ended.tryEmit(Unit) }
+                    if (state == Player.STATE_ENDED && !endSent) { progress = 1f; endSent = true; ended.tryEmit(Unit) }
                 }
             })
         }
@@ -685,6 +709,7 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         exo.stop()
         buffering.value = true
         progress = 0f
+        endSent = false
         job = scope.launch {
             val start = withContext(Dispatchers.IO) { DiscoverSongs.startOf(context, song) }
             val source = withContext(Dispatchers.IO) { sourceFor(song.videoId) }
@@ -697,7 +722,11 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         ticker?.cancel()
         ticker = scope.launch {
             while (true) {
-                if (exo.playbackState == Player.STATE_READY) progress = (exo.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
+                if (exo.playbackState == Player.STATE_READY) {
+                    progress = (exo.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
+                    // The clip is done even if the player has not said so yet: on to the next.
+                    if (exo.currentPosition >= CLIP_MS - 150 && !endSent) { endSent = true; ended.tryEmit(Unit) }
+                }
                 delay(120)
             }
         }
