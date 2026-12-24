@@ -1872,10 +1872,11 @@ object AppSettings {
      */
     // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), the Classic player
     // with its cover-coloured backdrop and full-screen cover, light theme, Allo.
-    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":31,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":0,"hd_grain":0,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"PRISM","liquidGlass":false,"fullCover":true}"""
+    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"app_look":4,"home_design":0,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":31,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":0,"hd_grain":0,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"PRISM","liquidGlass":false,"fullCover":true}"""
     // 3: Prism's look (Outfit, Prism's ink and soft shapes) becomes the default.
     // 4: Prism's page under the Home design too (the "Prism" palette, plain background, no extra grain).
-    private const val HOUSE_LOOK_VERSION = 4
+    // 5: Spotify's layout on Prism's page (look 4), no Home design painting over it.
+    private const val HOUSE_LOOK_VERSION = 5
 
     private fun applyHouseLook(existingUser: Boolean) {
         if (HOUSE_LOOK.isEmpty() || prefs.getInt("house_look_v", 0) >= HOUSE_LOOK_VERSION) return

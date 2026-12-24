@@ -321,6 +321,8 @@ fun HomeScreen(
                 // The design's top is switched off in Settings; nothing in its place.
             } else if (com.music.bitchord.ui.Customize.appLook.value == 1) {
                 item(key = "spotify-chips") { SpotifyChips() }
+            } else if (com.music.bitchord.ui.Customize.appLook.value == 4) {
+                // Spotify's Home opens on its chips, with no heading above them.
             } else if (title != null && com.music.bitchord.ui.Customize.showGreeting.value == 1) {
                 item { HomeTitle(title, replayYear) }
             }
@@ -332,7 +334,10 @@ fun HomeScreen(
                 item(key = "home-chips") { HomeFilterChips() }
                 if (homeFilter <= 1) {
                     item(key = "home-quick") {
-                        HomeQuickGrid(feedShelves.filterNot(HomeFilter::isPodcast), onItemClick, onItemLongPress)
+                        HomeQuickGrid(feedShelves.filterNot(HomeFilter::isPodcast), onItemClick, onItemLongPress, onDj = onAiDj)
+                    }
+                    if (com.music.bitchord.ui.Customize.appLook.value == 4 && onAiDj != null) {
+                        item(key = "home-dj") { SpotifyDjCard(on = aiDjOn, busy = aiDjBusy, onClick = onAiDj) }
                     }
                     if (onPlaySongs != null) {
                         val mixes = buildHomeMixes(aiPicks.orEmpty() + aiMixSongs.orEmpty() + deckSongs)
@@ -358,7 +363,7 @@ fun HomeScreen(
                 }
             }
             val custom = com.music.bitchord.ui.Customize
-            val homeLayoutMode = if (homeDesign != null) com.music.bitchord.ui.HomeDesigns.sectionsFor(homeDesign.design) else if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
+            val homeLayoutMode = if (homeDesign != null) com.music.bitchord.ui.HomeDesigns.sectionsFor(homeDesign.design) else if (custom.appLook.value == 1 || custom.appLook.value == 3 || custom.appLook.value == 4) 4 else homeLayoutState
             if (homeFilter <= 1 && (if (homeDesign == null) custom.showYear.value == 1 else designCard == 1 || designCard == 2) && yearInMusic != null && onYearClick != null) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.

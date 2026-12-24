@@ -131,7 +131,7 @@ object Customize {
     /** Lyric animation: 0 classic, 1 zoom, 2 slide, 3 focus fade, 4 rise, 5 tilt, 6 bounce, 7 soft blur. */
     val lyricsAnim = MutableStateFlow(0)
 
-    /** Whole-app look: 0 Audiomix, 1 Spotify, 2 Apple Music, 3 Tidal. */
+    /** Whole-app look: 0 Audiomix, 1 Spotify, 2 Apple Music, 3 Tidal, 4 Spotify on Prism's light page (the default). */
     val appLook = MutableStateFlow(0)
 
     /** 1: the bottom bar slides away while scrolling down; 0 keeps it in place. */

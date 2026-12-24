@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -89,7 +90,7 @@ internal fun SpotifyQuickGrid(
                             .weight(1f)
                             .height(56.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(SpotTile)
+                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f))
                             .longPressMenuClickable(onClick = { onClick(item) }, onLongClick = onLongPress?.let { lp -> { lp(item) } }, markId = item.videoId)
                             .contextClick(onLongPress?.let { lp -> { lp(item) } }),
                         verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +99,7 @@ internal fun SpotifyQuickGrid(
                         Text(
                             item.title,
                             modifier = Modifier.padding(horizontal = 10.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
@@ -115,7 +116,11 @@ internal fun SpotifyQuickGrid(
 
 @Composable
 private fun SpotCover(item: ShelfItem, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape) {
-    Box(modifier.clip(shape).background(Color(0xFF3A3A3A))) {
+    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))) {
+        if (com.music.bitchord.ui.components.isLikedMusicId(item.browseId)) {
+            com.music.bitchord.ui.components.LikedMusicArt(Modifier.fillMaxWidth().aspectRatio(1f))
+            return@Box
+        }
         AsyncImage(
             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
             contentDescription = null,
@@ -137,7 +142,7 @@ internal fun SpotifyShelf(
         Text(
             localizeShelfTitle(shelf.title) + if (tidal) "  \u203A" else "",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            color = if (tidal) Color(0xFF00FFFF) else Color.White,
+            color = if (tidal) Color(0xFF00FFFF) else MaterialTheme.colorScheme.onBackground,
             fontSize = if (tidal) 20.sp else 22.sp,
             fontWeight = if (tidal) FontWeight.Bold else FontWeight.ExtraBold,
             maxLines = 2,
@@ -159,7 +164,7 @@ internal fun SpotifyShelf(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         item.title,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -168,7 +173,7 @@ internal fun SpotifyShelf(
                     )
                     val sub = localizeCardSubtitle(item.subtitle)
                     if (sub.isNotBlank()) {
-                        Text(sub, color = SpotGrey, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

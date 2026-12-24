@@ -394,7 +394,7 @@ fun MiniPlayer(
     // directly below it, so the two shapes are the same family.
     // Audiomix: the Spotify look turns the pill into a rounded card tinted with the cover's colour.
     val spotifyLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
-    val spotify = spotifyLook == 1 || spotifyLook == 3
+    val spotify = spotifyLook == 1 || spotifyLook == 3 || spotifyLook == 4
     val coverTint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
     val navStyle by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
     // Audiomix: the mini player wears the same look as the navigation bar.
