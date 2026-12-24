@@ -167,7 +167,7 @@ private fun DrawScope.drawCardPattern(look: CardLook, accent: Color) {
             // Thin bands across the middle, in the gap between the figure and the name.
             val bh = h * 0.034f
             bands.forEachIndexed { i, c ->
-                val y = h * 0.575f + i * bh
+                val y = h * 0.615f + i * bh
                 drawRect(c, topLeft = Offset(0f, y), size = Size(w, bh * 0.8f))
             }
         }
