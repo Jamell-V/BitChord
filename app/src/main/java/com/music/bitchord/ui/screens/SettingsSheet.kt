@@ -3109,6 +3109,14 @@ private fun AppFont.localizedLabel(): String = when (this) {
     AppFont.CONDENSED -> "Condensed"
     AppFont.SERIF -> "Classic Serif"
     AppFont.MONO -> "Typewriter"
+    AppFont.PRISM -> "Prism (Outfit)"
+    AppFont.MANROPE -> "Clean (Manrope)"
+    AppFont.JAKARTA -> "Geometric (Plus Jakarta)"
+    AppFont.URBANIST -> "Airy (Urbanist)"
+    AppFont.NUNITO -> "Rounded (Nunito)"
+    AppFont.FRAUNCES -> "Book (Fraunces)"
+    AppFont.GEIST -> "Code (Geist Mono)"
+    AppFont.ATKINSON -> "Easy to read (Atkinson)"
 }
 
 /** The typeface each [AppFont] sets, named under its label. */
@@ -3121,6 +3129,14 @@ private fun AppFont.description(): String = when (this) {
     AppFont.CONDENSED -> "Narrow letters, fits more on each line"
     AppFont.SERIF -> "Elegant letters with small feet, like a book"
     AppFont.MONO -> "Every letter the same width"
+    AppFont.PRISM -> "Prism\u2019s own: thin, large titles and soft, calm text"
+    AppFont.MANROPE -> "Prism\u2019s clean, modern sans"
+    AppFont.JAKARTA -> "Prism\u2019s crisp, round geometric letters"
+    AppFont.URBANIST -> "Prism\u2019s light, open, airy letters"
+    AppFont.NUNITO -> "Prism\u2019s soft, rounded ends"
+    AppFont.FRAUNCES -> "Prism\u2019s warm book serif"
+    AppFont.GEIST -> "Prism\u2019s coder font, every letter the same width"
+    AppFont.ATKINSON -> "Prism\u2019s font made to be easy to read"
 }
 
 @Composable

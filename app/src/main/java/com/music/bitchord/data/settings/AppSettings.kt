@@ -137,7 +137,14 @@ enum class ThemeMode(val label: String) {
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
-enum class AppFont { ALLO, DEFAULT, LEGACY, ANDROID, CONDENSED, SERIF, MONO }
+enum class AppFont {
+    ALLO, DEFAULT, LEGACY, ANDROID, CONDENSED, SERIF, MONO,
+    // Audiomix: Prism's typefaces (Prism, GPL-3.0; the fonts SIL Open Font License 1.1).
+    PRISM, MANROPE, JAKARTA, URBANIST, NUNITO, FRAUNCES, GEIST, ATKINSON;
+
+    /** One of Prism's, set in Prism's type scale. */
+    val isPrism: Boolean get() = ordinal >= PRISM.ordinal
+}
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -1861,8 +1868,9 @@ object AppSettings {
      */
     // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), the Classic player
     // with its cover-coloured backdrop and full-screen cover, light theme, Allo.
-    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":-1,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":-1,"hd_grain":-1,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"ALLO","liquidGlass":true,"fullCover":true}"""
-    private const val HOUSE_LOOK_VERSION = 2
+    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":-1,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":-1,"hd_grain":-1,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"PRISM","liquidGlass":true,"fullCover":true}"""
+    // 3: Prism's look (Outfit, Prism's ink and soft shapes) becomes the default.
+    private const val HOUSE_LOOK_VERSION = 3
 
     private fun applyHouseLook(existingUser: Boolean) {
         if (HOUSE_LOOK.isEmpty() || prefs.getInt("house_look_v", 0) >= HOUSE_LOOK_VERSION) return

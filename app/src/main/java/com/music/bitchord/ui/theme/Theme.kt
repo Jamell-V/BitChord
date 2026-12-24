@@ -19,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
@@ -143,6 +144,92 @@ val AlloFamily = FontFamily(
     },
 )
 
+// ── Audiomix: Prism's look ─────────────────────────────────────────────────
+// Ported from Prism (github.com/Yigder/Prism, GPL-3.0-or-later): its typefaces,
+// its type scale, its ink and its soft corners.
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun prismFamily(res: Int, lighten: Int = 0, vararg extra: androidx.compose.ui.text.font.FontVariation.Setting) = FontFamily(
+    listOf(200, 300, 400, 500, 600, 700, 800, 900).map { w ->
+        Font(
+            res, FontWeight(w), androidx.compose.ui.text.font.FontStyle.Normal,
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+                androidx.compose.ui.text.font.FontVariation.weight((w - lighten).coerceAtLeast(100)), *extra,
+            ),
+        )
+    },
+)
+
+private val prismFamilies = HashMap<AppFont, FontFamily>()
+
+/** The typeface for one of Prism's [AppFont]s, made once. */
+fun prismFontFamily(font: AppFont): FontFamily = synchronized(prismFamilies) {
+    prismFamilies.getOrPut(font) {
+        when (font) {
+            AppFont.MANROPE -> prismFamily(R.font.prism_manrope)
+            AppFont.JAKARTA -> prismFamily(R.font.prism_plus_jakarta_sans)
+            AppFont.URBANIST -> prismFamily(R.font.prism_urbanist)
+            AppFont.NUNITO -> prismFamily(R.font.prism_nunito)
+            // Fraunces at a middle optical size, without its wonky letters, a step lighter so it sits with the rest.
+            AppFont.FRAUNCES -> prismFamily(
+                R.font.prism_fraunces, 100,
+                androidx.compose.ui.text.font.FontVariation.Setting("opsz", 48f),
+                androidx.compose.ui.text.font.FontVariation.Setting("WONK", 0f),
+            )
+            AppFont.GEIST -> prismFamily(R.font.prism_geist_mono)
+            AppFont.ATKINSON -> prismFamily(R.font.prism_atkinson_hyperlegible_next)
+            else -> prismFamily(R.font.prism_outfit)
+        }
+    }
+}
+
+/**
+ * Prism's type scale: thin and large at the top, calm in the middle, firm only for
+ * the small labels. Nothing under 400 below 21sp, so thin strokes never blur.
+ */
+private fun prismTypography(family: FontFamily): Typography {
+    fun style(size: Float, line: Float, weight: Int, trk: Float = 0f) = TextStyle(
+        fontFamily = family, fontSize = size.sp, lineHeight = line.sp,
+        fontWeight = FontWeight(weight), letterSpacing = androidx.compose.ui.unit.TextUnit(trk, androidx.compose.ui.unit.TextUnitType.Em),
+    )
+    return Typography(
+        displayLarge = style(56f, 60f, 200, -0.03f),
+        displayMedium = style(44f, 50f, 200, -0.025f),
+        displaySmall = style(36f, 42f, 200, -0.02f),
+        headlineLarge = style(36f, 42f, 200, -0.02f),
+        headlineMedium = style(28f, 34f, 300, -0.015f),
+        headlineSmall = style(24f, 30f, 300, -0.01f),
+        titleLarge = style(22f, 28f, 300, -0.01f),
+        titleMedium = style(16f, 22f, 500, -0.003f),
+        titleSmall = style(14f, 20f, 500),
+        bodyLarge = style(16f, 22f, 400),
+        bodyMedium = style(14.5f, 20f, 400),
+        bodySmall = style(13f, 18f, 400, 0.003f),
+        labelLarge = style(14f, 18f, 500, 0.01f),
+        labelMedium = style(12.5f, 16f, 500, 0.02f),
+        labelSmall = style(11.5f, 14f, 500, 0.05f),
+    )
+}
+
+/** Prism's soft corners, for dialogs, sheets, menus, cards and fields. */
+private val PrismShapes = androidx.compose.material3.Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+)
+
+/** Prism's ink: near-black words and calm grey notes on a light page, soft white on a dark one. */
+private fun androidx.compose.material3.ColorScheme.withPrismInk(dark: Boolean): androidx.compose.material3.ColorScheme =
+    if (!dark) copy(
+        onBackground = Color(0xFF141414), onSurface = Color(0xFF141414),
+        onSurfaceVariant = Color(0xFF575757), outline = Color(0xFF858585), outlineVariant = Color(0xFFD1D1D1),
+    ) else copy(
+        onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
+        onSurfaceVariant = Color(0xFFBDBDBD), outline = Color(0xFF737373), outlineVariant = Color(0xFF424242),
+    )
+
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
@@ -233,6 +320,10 @@ fun BitChordTheme(
         val soft = Color(0xFFEEEBEA)
         scheme = scheme.copy(background = soft, surface = soft)
     }
+    // Prism's ink, wherever the page is the plain one (no design or backdrop painting its own).
+    if (font.isPrism && backdropPick == 0 && (scheme.background.luminance() > 0.5f) == !darkTheme) {
+        scheme = scheme.withPrismInk(darkTheme)
+    }
     MaterialTheme(
         colorScheme = scheme,
         typography = (when (font) {
@@ -246,7 +337,9 @@ fun BitChordTheme(
             )
             AppFont.SERIF -> BitChordTypography.withFamily(FontFamily.Serif)
             AppFont.MONO -> BitChordTypography.withFamily(FontFamily.Monospace)
+            else -> prismTypography(prismFontFamily(font))
         }).let { if (boldText == 1) it.bolder() else it },
+        shapes = if (font.isPrism) PrismShapes else MaterialTheme.shapes,
         content = content,
     )
 }
