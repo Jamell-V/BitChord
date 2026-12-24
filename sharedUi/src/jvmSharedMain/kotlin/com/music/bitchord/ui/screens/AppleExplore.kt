@@ -297,3 +297,14 @@ private fun BoxScope.DiscoverText(ready: Boolean) {
         }
     }
 }
+
+/**
+ * Audiomix: Spotify's "Browse all" under the search box: every genre and decade as a colour
+ * tile with its cover; a tap searches for it.
+ */
+internal fun LazyListScope.browseAll(onPick: (String) -> Unit) {
+    item(key = "browse-all-title") { SectionTitle("Browse all") }
+    val open: (ExploreTile) -> Unit = { t -> onPick("${t.query} music") }
+    items((ExploreGenres + ExploreDecades).chunked(2), key = { "ba-" + it.first().title }) { row -> TileRow(row, 2, 0, open) }
+    item(key = "browse-all-end") { Spacer(Modifier.height(24.dp)) }
+}

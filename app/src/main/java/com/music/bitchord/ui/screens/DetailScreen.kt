@@ -959,6 +959,16 @@ private fun ReleaseHeader(
     onDownloadAll: (() -> Unit)? = null,
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
+    // Audiomix: on the default look, Spotify's playlist top on Prism's page.
+    if (com.music.bitchord.ui.Customize.appLook.value == 4) {
+        SpotifyReleaseHeader(
+            page = page, palette = palette, songs = songs, credit = credit, meta = meta,
+            onPlay = onPlay, onShuffle = onShuffle,
+            saved = page.library?.saved, onToggleLibrary = onToggleLibrary.takeIf { page.library != null },
+            onDownloadAll = onDownloadAll,
+        )
+        return
+    }
     // Every row on a release carries the same credit — see [pageCredit] — so
     // the first one speaks for the whole page, the same source the rows'
     // own long-press "Open artist" already reads from.

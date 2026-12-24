@@ -1,0 +1,140 @@
+package com.music.bitchord.ui.screens
+
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.DetailPage
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.components.LikedMusicArt
+import com.music.bitchord.ui.components.isLikedMusicId
+import com.music.bitchord.ui.theme.ArtworkPalette
+
+/**
+ * Audiomix: a playlist, album or Liked Songs page's top as Spotify draws it, on Prism's page:
+ * the cover's colour washing down into the page, the cover in the middle, the name and its
+ * lines on the left, then the row of small buttons with Shuffle and the big green Play.
+ */
+@Composable
+internal fun SpotifyReleaseHeader(
+    page: DetailPage,
+    palette: ArtworkPalette,
+    songs: List<Song>,
+    credit: String,
+    meta: String,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    saved: Boolean?,
+    onToggleLibrary: (() -> Unit)?,
+    onDownloadAll: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    val ink = MaterialTheme.colorScheme.onBackground
+    val page0 = MaterialTheme.colorScheme.background
+    val wash = lerp(palette.accent, page0, 0.45f)
+    val liked = isLikedMusicId(page.browseId)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.verticalGradient(0f to wash, 0.75f to page0, 1f to page0)),
+    ) {
+        Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(236.dp).shadow(20.dp, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.08f))) {
+                if (liked) LikedMusicArt(Modifier.size(236.dp))
+                else AsyncImage(page.thumbnailUrl.artworkAt(544), page.title, contentScale = ContentScale.Crop, modifier = Modifier.size(236.dp))
+            }
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp)) {
+            Text(page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
+            if (credit.isNotBlank()) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF1ED760)), contentAlignment = Alignment.Center) {
+                        Text(credit.take(1).uppercase(), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(credit, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            if (meta.isNotBlank()) {
+                Text(meta, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp), maxLines = 2)
+            }
+            // The small buttons on the left, Shuffle and Play on the right.
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!liked) {
+                    Box(Modifier.size(width = 30.dp, height = 38.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.08f))) {
+                        AsyncImage(page.thumbnailUrl.artworkAt(120), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.width(14.dp))
+                }
+                if (saved != null && onToggleLibrary != null) {
+                    Icon(
+                        if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Saved" else "Save",
+                        tint = if (saved) Color(0xFF1ED760) else ink.copy(alpha = 0.75f),
+                        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onToggleLibrary).padding(7.dp),
+                    )
+                }
+                if (onDownloadAll != null) {
+                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDownloadAll).padding(7.dp))
+                }
+                Icon(
+                    Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable {
+                        val id = page.browseId.removePrefix("VL")
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "${page.title}\nhttps://music.youtube.com/playlist?list=$id")
+                                },
+                                page.title,
+                            ),
+                        )
+                    }.padding(9.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onShuffle).padding(9.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.size(56.dp).clip(CircleShape).background(Color(0xFF1ED760)).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.Black, modifier = Modifier.size(32.dp)) }
+            }
+        }
+    }
+}

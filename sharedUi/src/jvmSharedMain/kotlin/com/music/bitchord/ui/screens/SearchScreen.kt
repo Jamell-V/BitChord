@@ -305,6 +305,23 @@ fun SearchScreen(
                         )
                     }
                 }
+                // Audiomix: on the default look, Spotify's search page: your last few searches,
+                // then "Browse all", a tile for every genre and decade.
+                results == null && com.music.bitchord.ui.Customize.appLook.value == 4 -> {
+                    if (history.isNotEmpty()) {
+                        recentSearches(
+                            history = history.take(6),
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            onClick = onHistoryClick,
+                            onSongLongPress = onSongLongPress,
+                            onRemove = onHistoryRemove,
+                            onClear = onHistoryClear,
+                            onSongSwipe = onSongSwipe,
+                        )
+                    }
+                    browseAll { term -> onQueryChange(term); onSubmit() }
+                }
                 results == null -> if (history.isEmpty()) {
                     item { MessageState(stringResource(Res.string.search_empty)) }
                 } else {
