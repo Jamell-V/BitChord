@@ -10,6 +10,8 @@ import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 
 /** Most AutoPlay-suggested tracks kept queued ahead of the current one at once. */
 const val MAX_QUEUED_AUTOPLAY = 10
@@ -105,7 +107,27 @@ suspend fun loadAutoplayTracks(
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
     val videos = seedSong.isVideo && seed == seedSong.videoId && !MusicOnlyPlayback.isActive()
-    val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
+    var related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
+    // Audiomix: only songs this listener has never heard, picked by their taste. When
+    // the station runs short of new ones, dig one step further: the stations of the best
+    // new finds. If nothing at all is new, the station plays as it is, so music never stops.
+    if (com.music.bitchord.ui.Customize.newOnlyRadio.value == 0) {
+        runCatching {
+            val idx = com.music.bitchord.data.stats.NewToYou.index()
+            val queued = existing.map { it.videoId }.toHashSet()
+            var fresh = com.music.bitchord.data.stats.NewToYou.rank(related, idx).filter { it.videoId !in queued }
+            if (fresh.size < limit) {
+                val hops = (fresh.take(2).ifEmpty { related.take(2) }).map { it.videoId }
+                val more = kotlinx.coroutines.coroutineScope {
+                    hops.map { id -> async { YtMusicRepository.radio(id, preferVideo = videos).getOrNull().orEmpty() } }.awaitAll()
+                }.flatten()
+                fresh = (fresh + com.music.bitchord.data.stats.NewToYou.rank(more, idx))
+                    .filter { it.videoId !in queued && it.videoId != seed }
+                    .distinctBy { it.videoId }
+            }
+            if (fresh.isNotEmpty()) related = fresh
+        }.onFailure { if (it is CancellationException) throw it }
+    }
     val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
     if (extra.isEmpty()) return Result.success(emptyList())
 

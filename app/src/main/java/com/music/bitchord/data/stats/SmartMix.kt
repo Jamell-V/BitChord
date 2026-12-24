@@ -166,7 +166,7 @@ object SmartMix {
                 .map { it.title.lowercase() }
                 .toSet()
 
-            val seeds = pickSeeds(liked, 8)
+            val seeds = pickSeeds(liked, 12)
             // Songs YouTube already put in front of the listener are not new finds either.
             val shownIds = account.map { it.videoId }.toSet()
             val stations = coroutineScope {
@@ -185,10 +185,25 @@ object SmartMix {
                     score.merge(s.videoId, 0.6 * (1.0 - i.toDouble() / size), Double::plus)
                 }
             }
+            // Audiomix: a second step, the stations of the strongest new finds, so the mix
+            // reaches songs a little further from the listener's usual ones, still in their taste.
+            val hop = agreement.entries.sortedByDescending { it.value }.take(4).map { it.key }
+            val second = coroutineScope {
+                hop.map { id -> async { YtMusicRepository.radio(id).getOrNull().orEmpty() } }.awaitAll()
+            }
+            second.forEach { station ->
+                val size = station.size.coerceAtLeast(1)
+                station.forEachIndexed { i, s ->
+                    if (s.videoId in heardIds || s.videoId in shownIds || songKey(s) in heardKeys) return@forEachIndexed
+                    found.putIfAbsent(s.videoId, s)
+                    score.merge(s.videoId, 0.35 * (1.0 - i.toDouble() / size), Double::plus)
+                    if (s.videoId !in agreement) agreement[s.videoId] = 0
+                }
+            }
             val ranked = found.values.mapNotNull { s ->
                 val skips = TasteMemory.skips(s.videoId)
                 if (skips >= 1) return@mapNotNull null
-                val agree = agreement[s.videoId] ?: 1
+                val agree = (agreement[s.videoId] ?: 1).coerceAtLeast(0)
                 var sc = (score[s.videoId] ?: 0.0) + 1.6 * agree
                 if (TasteMemory.artistKey(s) in favouriteArtists) sc += 0.6
                 sc -= 0.4 * TasteMemory.artistSkips(s)

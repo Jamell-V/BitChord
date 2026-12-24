@@ -34,6 +34,9 @@ object Customize {
     /** 0 only songs never played, 1 mostly new with some favourites. */
     val discovery = MutableStateFlow(0)
 
+    /** Audiomix: radio and AutoPlay play 0 only songs never heard, 1 any. */
+    val newOnlyRadio = MutableStateFlow(0)
+
     /** Album art corners: 0 square, 1 rounded, 2 very round. */
     val coverCorners = MutableStateFlow(1)
 
@@ -299,6 +302,7 @@ object Customize {
         "picks_across" to picksAcross,
         "song_mix_size" to songMixSize,
         "discovery" to discovery,
+        "new_only_radio" to newOnlyRadio,
         "cover_corners" to coverCorners,
         "lyrics_size" to lyricsSize,
         "lyrics_spacing" to lyricsSpacing,

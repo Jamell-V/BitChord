@@ -1759,6 +1759,15 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
+                row("New songs in radio", "radio", "autoplay", "new", "heard", "discover", "ai") {
+                    SettingsRow(icon = Icons.Rounded.Explore, title = "Radio and AutoPlay", subtitle = "Only songs you have never heard, picked from what you like")
+                    SegmentedControl(
+                        options = listOf("Only new", "Any song"),
+                        selectedIndex = pick("new_only_radio"),
+                        onSelect = { AppSettings.setCustom("new_only_radio", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
             }
             if (shows(SettingsCategory.COVERS_LYRICS)) SearchableSettingsGroup(search, header = "Album covers") {
                 row("Cover corners", "corners", "round", "square", "covers") {
