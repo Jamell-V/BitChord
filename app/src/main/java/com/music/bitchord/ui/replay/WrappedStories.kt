@@ -98,6 +98,11 @@ fun WrappedStories(
     onClose: () -> Unit,
     onShare: (ReplayStoryPage) -> Unit,
     paused: Boolean = false,
+    /**
+     * Plays a slide's soundtrack: one of your own top songs, from its chorus, for each
+     * slide in turn. Null when the story closes, so the music stops with it.
+     */
+    onSoundtrack: ((com.music.bitchord.data.model.Song?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -134,6 +139,10 @@ fun WrappedStories(
     }
 
     val slide = slides[index]
+    // The soundtrack: a top song per slide, changing only when the song does.
+    val track = remember(index, summary) { soundtrackFor(slide.kind, summary, index) }
+    LaunchedEffect(track?.videoId) { onSoundtrack?.invoke(track) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onSoundtrack?.invoke(null) } }
     // How far into this slide we are, in milliseconds: every entrance is timed off it.
     val t = if (reduceMotion) 99_999f else progress * SLIDE_MS
 
@@ -755,5 +764,24 @@ private fun BoxScope.PosterSlide(s: ReplaySummary, label: String, th: Theme, t: 
                 }
             }
         }
+    }
+}
+
+
+/** Which of your own songs plays under each slide. */
+private fun soundtrackFor(kind: SlideKind, s: ReplaySummary, index: Int): com.music.bitchord.data.model.Song? {
+    val songs = s.songs.map { it.song }
+    if (songs.isEmpty()) return null
+    fun pick(i: Int) = songs[i.coerceIn(0, songs.lastIndex)]
+    return when (kind) {
+        SlideKind.Intro, SlideKind.Songs, SlideKind.TopSong, SlideKind.Poster -> pick(0)
+        SlideKind.Minutes -> pick(1)
+        SlideKind.Status -> pick(2)
+        SlideKind.Genre -> pick(3)
+        // The top artist's own most played song.
+        SlideKind.Artists -> s.artists.firstOrNull()?.title?.let { a -> songs.firstOrNull { it.artist.contains(a, ignoreCase = true) } } ?: pick(1)
+        SlideKind.Albums -> s.albums.firstOrNull()?.title?.let { a -> songs.firstOrNull { it.albumName.equals(a, ignoreCase = true) } } ?: pick(2)
+        SlideKind.Time -> pick(4)
+        SlideKind.Receipt -> pick(1)
     }
 }

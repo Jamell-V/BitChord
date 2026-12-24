@@ -5671,6 +5671,18 @@ private fun BitChordApp(
                         showReplayShare = true
                     },
                     paused = showReplayShare,
+                    // Audiomix: your top songs play under the slides, each from its chorus.
+                    onSoundtrack = { song ->
+                        scope.launch {
+                            val c = controller ?: return@launch
+                            if (song == null) { c.pause(); return@launch }
+                            if (c.currentMediaItem?.mediaId != song.videoId) {
+                                c.playSongs(listOf(song), 0)
+                                c.seekTo(45_000L)
+                            }
+                            c.play()
+                        }
+                    },
                 )
             }
         }
