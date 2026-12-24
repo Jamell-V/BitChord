@@ -193,40 +193,49 @@ private fun DiscoverFeed(
         }.also { list -> shown += list.map { it.videoId } }
     }
 
+    // The feeds found ahead of time ([DiscoverSongs.preload]), so cards are on screen at
+    // once; if they are still being found, Discover waits for them rather than starting
+    // over. Each feed still finds more as it runs low.
     val feeds = remember {
-        mutableStateListOf(
-            Feed("#made for you") {
-                val ready = DiscoverSongs.take()
-                val more = if (ready.size < 15) SmartMix.build(80).getOrDefault(emptyList()) else emptyList()
-                fresh(ready + more)
-            },
-        )
+        mutableStateListOf(Feed("#made for you") { fresh(withTimeoutOrNull(30_000) { SmartMix.build(80).getOrNull() }.orEmpty()) })
     }
-    // More feeds, one for each of a few of the listener's favourite artists: the songs
-    // YouTube Music plays around that artist, still only ones new to them.
+    var settled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val top = withContext(Dispatchers.IO) { runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull() } ?: return@LaunchedEffect
-        val artists = top.artists.take(10).shuffled().take(4)
-        artists.forEach { a ->
-            val seed = top.songs.firstOrNull { it.song.artist.contains(a.title, ignoreCase = true) }?.song ?: return@forEach
-            feeds += Feed("#like ${a.title.lowercase()}") {
-                fresh(YtMusicRepository.radio(seed.videoId).getOrDefault(emptyList()).drop(1))
+        val ready = DiscoverSongs.awaitReady(context.applicationContext)
+        fun usable(list: List<Song>) = list.filter { !isLiked(it.videoId) && it.videoId !in shown }.also { l -> shown += l.map { it.videoId } }
+        ready.firstOrNull { it.seed == null }?.songs?.let { feeds[0].songs.addAll(usable(it)) }
+        val others = ready.filter { it.seed != null }.ifEmpty { DiscoverSongs.artistFeeds() }
+        others.forEach { r ->
+            val f = Feed(r.tag) {
+                val from = feeds.firstOrNull { it.tag == r.tag }?.songs?.lastOrNull()?.videoId ?: r.seed!!
+                fresh(withTimeoutOrNull(20_000) { YtMusicRepository.radio(from).getOrNull() }.orEmpty())
             }
+            f.songs.addAll(usable(r.songs))
+            feeds += f
         }
+        settled = true
     }
 
     val hPager = rememberPagerState { feeds.size }
-    suspend fun load(f: Feed) {
+    // Each load runs on its own, so moving between feeds never cuts one off halfway
+    // (which left a feed loading for ever).
+    fun load(f: Feed) {
         if (f.loading) return
         f.loading = true
-        val got = withContext(Dispatchers.IO) { runCatching { f.find() }.getOrDefault(emptyList()) }
-        f.songs.addAll(got.filter { s -> f.songs.none { it.videoId == s.videoId } })
-        f.loading = false
-        f.tried = true
+        scope.launch {
+            try {
+                val got = withContext(Dispatchers.IO) { runCatching { f.find() }.getOrDefault(emptyList()) }
+                f.songs.addAll(got.filter { s -> f.songs.none { it.videoId == s.videoId } })
+            } finally {
+                f.loading = false
+                f.tried = true
+            }
+        }
     }
-    LaunchedEffect(hPager.currentPage, feeds.size) {
-        feeds.getOrNull(hPager.currentPage)?.let { if (!it.tried) load(it) }
-        feeds.getOrNull(hPager.currentPage + 1)?.let { if (!it.tried) load(it) }
+    LaunchedEffect(hPager.currentPage, feeds.size, settled) {
+        if (!settled) return@LaunchedEffect
+        feeds.getOrNull(hPager.currentPage)?.let { if (it.songs.isEmpty()) load(it) }
+        feeds.getOrNull(hPager.currentPage + 1)?.let { if (it.songs.isEmpty()) load(it) }
     }
 
     val feed = feeds.getOrNull(hPager.currentPage)
@@ -248,7 +257,7 @@ private fun DiscoverFeed(
         snippet.play(song)
         f.songs.getOrNull(f.index + 1)?.let(snippet::prefetch)
         f.songs.getOrNull(f.index + 2)?.let(snippet::prefetch)
-        if (f.index >= f.songs.size - 5) scope.launch { load(f) }
+        if (f.index >= f.songs.size - 5) load(f)
     }
     // When the snippet ends, on to the next song (or the next feed).
     LaunchedEffect(Unit) {
@@ -778,8 +787,11 @@ fun warmLinks(songs: List<Song>) {
  * songs on screen and the first one playing at once. Songs already shown are left out.
  */
 object DiscoverSongs {
+    /** One feed found ahead of time: its tag, the song it grew from (none for the main one), and its songs. */
+    class Ready(val tag: String, val seed: String?, val songs: List<Song>)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    @Volatile private var ready: List<Song> = emptyList()
+    @Volatile private var ready: List<Ready> = emptyList()
     private var job: Job? = null
     /** Where each song's snippet starts, worked out once. */
     val starts = ConcurrentHashMap<String, Long>()
@@ -789,27 +801,59 @@ object DiscoverSongs {
         ms.coerceAtLeast(0L).also { starts[song.videoId] = it }
     }
 
+    /** Up to four feeds of songs around the listener's favourite artists, each with its seed song, unfilled. */
+    suspend fun artistFeeds(): List<Ready> = withContext(Dispatchers.IO) {
+        val top = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull() ?: return@withContext emptyList()
+        top.artists.take(10).shuffled().mapNotNull { a ->
+            top.songs.firstOrNull { it.song.artist.contains(a.title, ignoreCase = true) }?.song
+                ?.let { Ready("#like ${a.title.lowercase()}", it.videoId, emptyList()) }
+        }.take(4)
+    }
+
+    /**
+     * Finds every feed in the background: the main one from [SmartMix] and one for each of
+     * a few favourite artists, all songs never played and never shown in Discover. The first
+     * songs' links and best parts are fetched too.
+     */
     fun preload(context: Context, fresh: Boolean = false) {
         if (job?.isActive == true) return
         if (ready.isNotEmpty() && !fresh) return
         DiscoverEntry.ready.value = false
         job = scope.launch {
-            DiscoverSeen.init(context)
-            SmartMix.build(80).onSuccess { found ->
-                val unseen = found.filterNot { DiscoverSeen.has(it.videoId) }
-                ready = unseen
-                DiscoverEntry.covers.value = unseen.mapNotNull { it.thumbnailUrl.artworkAt(800) }.take(12)
-                unseen.take(2).forEach { s ->
-                    launch { runCatching { StreamResolver.resolve(s.videoId) } }
-                    launch { startOf(context, s) }
+            try {
+                DiscoverSeen.init(context)
+                val idx = runCatching { NewToYou.index() }.getOrNull()
+                val taken = HashSet<String>()
+                fun keep(list: List<Song>) = list.distinctBy { it.videoId }.filter { s ->
+                    !DiscoverSeen.has(s.videoId) && s.videoId !in taken && (idx == null || !NewToYou.isHeard(s, idx))
+                }.also { l -> taken += l.map { it.videoId } }
+                val artistJob = async {
+                    artistFeeds().map { r ->
+                        async { r to withTimeoutOrNull(20_000) { YtMusicRepository.radio(r.seed!!).getOrNull() }.orEmpty() }
+                    }.map { it.await() }
                 }
+                val main = keep(withTimeoutOrNull(30_000) { SmartMix.build(80).getOrNull() }.orEmpty())
+                if (main.isNotEmpty()) {
+                    DiscoverEntry.covers.value = main.mapNotNull { it.thumbnailUrl.artworkAt(800) }.take(12)
+                    main.take(2).forEach { s ->
+                        launch { runCatching { StreamResolver.resolve(s.videoId) } }
+                        launch { startOf(context, s) }
+                    }
+                }
+                val others = artistJob.await().map { (r, songs) -> Ready(r.tag, r.seed, keep(songs.drop(1))) }
+                ready = listOf(Ready("#made for you", null, main)) + others
+            } finally {
+                DiscoverEntry.ready.value = true
             }
-            DiscoverEntry.ready.value = true
         }
     }
 
-    /** The songs found, handed to the feed once. */
-    fun take(): List<Song> = ready.also { ready = emptyList() }
+    /** The feeds found, handed to Discover once; waits for them if they are still being found. */
+    suspend fun awaitReady(context: Context): List<Ready> {
+        if (ready.isEmpty() && job?.isActive != true) preload(context)
+        job?.join()
+        return ready.also { ready = emptyList() }
+    }
 
     /** After a visit: the next set is found, so it is new songs next time. */
     fun used() {
