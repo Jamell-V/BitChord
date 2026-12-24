@@ -108,10 +108,50 @@ internal val ExploreDecades = listOf(
     ExploreTile("2020s", "2020s hits", 0xFF1B998B, listOf("2020")),
 )
 
-/** The album covers found for each category this run, and how many times Explore was refreshed. */
+/**
+ * The album cover each category shows, picked once a day and kept on the phone, so
+ * Explore paints them at once and they change the next day rather than on every visit.
+ * Kept in the app's cache folder (Android points java.io.tmpdir there).
+ */
 internal object ExploreCovers {
     private val found = ConcurrentHashMap<String, List<String>>()
+    private val today = ConcurrentHashMap<String, String>()
     private val gate = Semaphore(4)
+    private val file by lazy { java.io.File(System.getProperty("java.io.tmpdir") ?: ".", "audiomix_explore_covers.txt") }
+    private fun day() = java.time.LocalDate.now().toString()
+    @Volatile private var loadedDay: String? = null
+
+    @Synchronized
+    private fun loadToday() {
+        val d = day()
+        if (loadedDay == d) return
+        today.clear()
+        runCatching {
+            val lines = file.readLines()
+            if (lines.firstOrNull() == d) lines.drop(1).forEach { l ->
+                val i = l.indexOf('\t')
+                if (i > 0) today[l.substring(0, i)] = l.substring(i + 1)
+            }
+        }
+        loadedDay = d
+    }
+
+    @Synchronized
+    private fun save() {
+        runCatching { file.writeText(day() + "\n" + today.entries.joinToString("\n") { "${it.key}\t${it.value}" }) }
+    }
+
+    /** Today's cover for [t] if it is already known, without asking anything. */
+    fun cached(t: ExploreTile): String? { loadToday(); return today[t.query] }
+
+    /** Today's cover for [t]: the kept one, or a new one picked at random from what YouTube Music finds. */
+    suspend fun pick(t: ExploreTile): String? {
+        cached(t)?.let { return it }
+        val cover = of(t).randomOrNull() ?: return null
+        today[t.query] = cover
+        save()
+        return cover
+    }
 
     suspend fun of(t: ExploreTile): List<String> = found[t.query] ?: withContext(Dispatchers.IO) {
         gate.withPermit {
@@ -171,9 +211,9 @@ private fun TileRow(row: List<ExploreTile>, columns: Int, tick: Int, onClick: (E
  */
 @Composable
 private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifier, onClick: () -> Unit) {
-    var covers by remember(t.query) { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(t.query) { covers = ExploreCovers.of(t) }
-    val cover = remember(covers, tick) { covers.takeIf { it.isNotEmpty() }?.let { it[Random.nextInt(it.size)] } }
+    // Today's cover: shown at once when it is already kept, else found and kept for the day.
+    var cover by remember(t.query) { mutableStateOf(ExploreCovers.cached(t)) }
+    LaunchedEffect(t.query) { if (cover == null) cover = ExploreCovers.pick(t) }
     val color = Color(t.color)
     val small = columns >= 3
     Box(

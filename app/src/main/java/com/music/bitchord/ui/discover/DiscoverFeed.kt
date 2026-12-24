@@ -255,9 +255,12 @@ private fun DiscoverFeed(
         last = song
         since = System.currentTimeMillis()
         DiscoverSeen.add(song.videoId)
-        snippet.play(song)
-        f.songs.getOrNull(f.index + 1)?.let(snippet::prefetch)
+        // The next song down and the next feed's song are loaded now, ready to play the
+        // moment they are swiped to; the one after that has its link and best part ready.
+        val nextFeed = feeds.getOrNull(hPager.settledPage + 1)?.let { nf -> nf.songs.getOrNull(nf.index) }
+        snippet.show(song, listOfNotNull(f.songs.getOrNull(f.index + 1), nextFeed))
         f.songs.getOrNull(f.index + 2)?.let(snippet::prefetch)
+        f.songs.getOrNull(f.index + 3)?.let(snippet::prefetch)
         if (f.index >= f.songs.size - 5) load(f)
     }
     // When the snippet ends, on to the next song (or the next feed).
@@ -600,10 +603,13 @@ private fun SongCard(
 @Composable
 private fun rememberProgress(progress: () -> Float): () -> Float {
     val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    // The latest reading: a card set up before it came on screen was handed "nothing
+    // playing" and kept it, so its bar never filled.
+    val read by androidx.compose.runtime.rememberUpdatedState(progress)
     LaunchedEffect(Unit) {
         while (true) {
             withFrameNanos { }
-            val target = progress().coerceIn(0f, 1f)
+            val target = read().coerceIn(0f, 1f)
             // Back to the start at once (a new song); forward smoothly.
             if (target < shown.value - 0.05f) shown.snapTo(target)
             else shown.snapTo(shown.value + (target - shown.value) * 0.18f)
@@ -659,10 +665,12 @@ private fun SoundBars(playing: Boolean, coverWidth: androidx.compose.ui.unit.Dp,
 }
 
 /**
- * One small player for the feed: plays a song as a 30-second clip from its best part,
- * then says it [ended] so the feed moves on. The best part is YouTube's "Most replayed"
- * peak or the chorus in synced lyrics ([BestParts]); the next cards' links and best parts
- * are fetched while this one plays, so a swipe starts the next song at once.
+ * The feed's players: one small ExoPlayer for the card on screen and one for each card
+ * next to it (the next song down, and the next feed's), each already loaded and paused at
+ * its best part. A swipe only presses play on a player that is ready, so the next snippet
+ * starts at once. Cards that leave the window have their players released, so there are
+ * never more than three. The best part is YouTube's "Most replayed" peak or the chorus in
+ * synced lyrics ([BestParts]). After Prism's swipe feed (github.com/Yigder/Prism, GPL-3.0).
  */
 @OptIn(UnstableApi::class)
 private class SnippetPlayer(private val context: Context, private val scope: CoroutineScope) {
@@ -672,29 +680,59 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
     val ended = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     var progress = 0f
         private set
-    private var job: Job? = null
     private var ticker: Job? = null
     private var released = false
+    private var muted = false
+    private var currentId: String? = null
     @Volatile private var endSent = false
 
-    private val exo: ExoPlayer = ExoPlayer.Builder(context)
-        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(CLIP_MS.toInt(), CLIP_MS.toInt(), 400, 1_000).build())
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
-        .setHandleAudioBecomingNoisy(true)
-        .build()
-        .apply {
-            repeatMode = Player.REPEAT_MODE_OFF
-            addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) { playing.value = isPlaying }
-                override fun onPlaybackStateChanged(state: Int) {
-                    buffering.value = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
-                    if (state == Player.STATE_ENDED && !endSent) { progress = 1f; endSent = true; ended.tryEmit(Unit) }
-                }
-            })
+    private inner class Slot(val song: Song) {
+        var failed = false
+        val player: ExoPlayer = ExoPlayer.Builder(context)
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(CLIP_MS.toInt(), CLIP_MS.toInt(), 400, 1_000).build())
+            // Only the one on screen takes audio focus, when it plays.
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+            .apply {
+                repeatMode = Player.REPEAT_MODE_OFF
+                volume = if (muted) 0f else 1f
+                playWhenReady = false
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) { if (isCurrent()) playing.value = isPlaying }
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (!isCurrent()) return
+                        buffering.value = state == Player.STATE_BUFFERING || (state == Player.STATE_IDLE && !failed)
+                        if (state == Player.STATE_ENDED && !endSent) { progress = 1f; endSent = true; ended.tryEmit(Unit) }
+                    }
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        failed = true
+                        if (isCurrent() && !endSent) { endSent = true; ended.tryEmit(Unit) }
+                    }
+                })
+            }
+        val loading: Job = scope.launch {
+            val start = withContext(Dispatchers.IO) { DiscoverSongs.startOf(context, song) }
+            val source = withContext(Dispatchers.IO) { sourceFor(song.videoId) }
+            if (released) return@launch
+            if (source == null) {
+                failed = true
+                if (isCurrent() && !endSent) { endSent = true; ended.tryEmit(Unit) }
+                return@launch
+            }
+            player.setMediaSource(ClippingMediaSource(source, start * 1_000, (start + CLIP_MS) * 1_000))
+            player.prepare()
         }
 
+        fun isCurrent() = currentId == song.videoId
+        fun release() { loading.cancel(); player.release() }
+    }
+
+    private val slots = LinkedHashMap<String, Slot>()
+
+    /** Gets [song]'s link and best part ready, without a player, for a card further away. */
     fun prefetch(song: Song) {
-        if (warmed.containsKey(song.videoId)) return
+        if (released || warmed.containsKey(song.videoId)) return
         warmed[song.videoId] = scope.launch(Dispatchers.IO) {
             coroutineScope {
                 async { runCatching { StreamResolver.resolve(song.videoId) } }
@@ -703,31 +741,34 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         }
     }
 
-    fun play(song: Song) {
+    /**
+     * [song] is on screen now and [upcoming] are the cards next to it: their players are made
+     * and loaded now, paused, and every other player is let go.
+     */
+    fun show(song: Song, upcoming: List<Song>) {
         if (released) return
-        job?.cancel()
-        exo.stop()
-        buffering.value = true
-        progress = 0f
+        val keep = (listOf(song) + upcoming).map { it.videoId }.toSet()
+        slots.keys.filter { it !in keep }.forEach { id -> slots.remove(id)?.release() }
+        // The card swiped away (and still held) starts from its best part again next time.
+        slots[currentId]?.takeIf { currentId != song.videoId }?.player?.let { it.playWhenReady = false; it.seekTo(0) }
+        currentId = song.videoId
         endSent = false
-        job = scope.launch {
-            val start = withContext(Dispatchers.IO) { DiscoverSongs.startOf(context, song) }
-            val source = withContext(Dispatchers.IO) { sourceFor(song.videoId) }
-            if (released) return@launch
-            if (source == null) { ended.tryEmit(Unit); return@launch }
-            exo.setMediaSource(ClippingMediaSource(source, start * 1_000, (start + CLIP_MS) * 1_000))
-            exo.prepare()
-            exo.play()
-        }
+        progress = 0f
+        (listOf(song) + upcoming).distinctBy { it.videoId }.forEach { s -> if (!slots.containsKey(s.videoId)) slots[s.videoId] = Slot(s) }
+        val now = slots.getValue(song.videoId)
+        slots.values.forEach { it.player.playWhenReady = it === now }
+        playing.value = now.player.isPlaying
+        buffering.value = now.player.playbackState != Player.STATE_READY
         ticker?.cancel()
         ticker = scope.launch {
             while (true) {
-                if (exo.playbackState == Player.STATE_READY) {
-                    progress = (exo.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
+                val p = now.player
+                if (p.playbackState == Player.STATE_READY) {
+                    progress = (p.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
                     // The clip is done even if the player has not said so yet: on to the next.
-                    if (exo.currentPosition >= CLIP_MS - 150 && !endSent) { endSent = true; ended.tryEmit(Unit) }
+                    if (p.currentPosition >= CLIP_MS - 150 && !endSent) { endSent = true; ended.tryEmit(Unit) }
                 }
-                delay(120)
+                delay(100)
             }
         }
     }
@@ -744,19 +785,22 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
     }
 
     fun toggle() {
-        if (released) return
-        if (exo.isPlaying) exo.pause() else exo.play()
+        val p = slots[currentId]?.player ?: return
+        if (p.isPlaying) p.pause() else p.play()
     }
 
-    fun setMuted(muted: Boolean) { if (!released) exo.volume = if (muted) 0f else 1f }
+    fun setMuted(value: Boolean) {
+        muted = value
+        slots.values.forEach { it.player.volume = if (value) 0f else 1f }
+    }
 
     fun release() {
         if (released) return
         released = true
-        job?.cancel()
         ticker?.cancel()
         warmed.values.forEach { it.cancel() }
-        exo.release()
+        slots.values.forEach { it.release() }
+        slots.clear()
         playing.value = false
     }
 

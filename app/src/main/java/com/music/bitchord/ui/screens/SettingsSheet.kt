@@ -1490,16 +1490,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Glass") {
-                row("Glass style", "glass", "liquid", "frost", "frosted", "dark", "clear", "blur", "bar", "nav") {
-                    SettingsRow(
-                        icon = Icons.Rounded.Contrast,
-                        title = "Glass style",
-                        subtitle = "The bottom bar, player and buttons. Needs Android 12 or newer",
-                    )
-                    GlassStylePicker(selected = pick("glass_style"), onSelect = { AppSettings.setCustom("glass_style", it) })
-                }
-            }
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Colour") {
                 row("Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
@@ -1933,53 +1923,7 @@ fun SettingsScreen(
                 )
             }
         }
-        if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Liquid glass") {
-            val liquidGlassTitle = stringResource(R.string.liquid_glass)
-            row(liquidGlassTitle, "glass", "blur") {
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = liquidGlassTitle,
-                    subtitle = stringResource(
-                        if (liquidGlassSupported) {
-                            R.string.liquid_glass_subtitle
-                        } else {
-                            R.string.liquid_glass_unavailable
-                        },
-                    ),
-                    enabled = liquidGlassSupported,
-                    trailing = {
-                        IosSwitch(
-                            checked = liquidGlass,
-                            onCheckedChange = AppSettings::setLiquidGlass,
-                            enabled = liquidGlassSupported,
-                        )
-                    },
-                    onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
-                )
-            }
-            // One line each, like Direct Source Stream under Sources, and only
-            // while Liquid Glass is on: they qualify the glass rather than standing
-            // on their own. Progressive Blur has its own switch because it costs
-            // frames of its own. Reduce dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
-                val glassPerformanceTitle = stringResource(R.string.glass_performance)
-                row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
-                    SettingsSubRow(
-                        title = glassPerformanceTitle,
-                        checked = glassPerformance,
-                        onCheckedChange = AppSettings::setGlassPerformance,
-                    )
-                }
-                val progressiveBlurTitle = stringResource(R.string.progressive_blur)
-                row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
-                    SettingsSubRow(
-                        title = progressiveBlurTitle,
-                        checked = progressiveBlur,
-                        onCheckedChange = AppSettings::setProgressiveBlur,
-                    )
-                }
-            }
-        }
+        // Audiomix: no Liquid Glass — the app is plain and solid everywhere, so its switch and options are gone.
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps

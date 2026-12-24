@@ -248,6 +248,7 @@ fun HomeScreen(
     }
     // Audiomix: read the Customize choices here so Home redraws when one changes.
     com.music.bitchord.ui.Customize.all.values.forEach { it.collectAsState().value }
+    HomeFilter.chosen.collectAsState().value
     val homeLayoutState = com.music.bitchord.ui.Customize.homeLayout.value
     // Audiomix: a chosen Home design draws the top of Home in its own layout.
     val homeDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
@@ -323,6 +324,28 @@ fun HomeScreen(
             } else if (title != null && com.music.bitchord.ui.Customize.showGreeting.value == 1) {
                 item { HomeTitle(title, replayYear) }
             }
+            // Audiomix: Spotify's chips, quick grid and "Made for you", in Home's own colours.
+            val spotifyParts = com.music.bitchord.ui.Customize.appLook.value != 1
+            val homeFilter = HomeFilter.chosen.value
+            val feedShelves = (state as? UiState.Success)?.data.orEmpty()
+            if (spotifyParts) {
+                item(key = "home-chips") { HomeFilterChips() }
+                if (homeFilter <= 1) {
+                    item(key = "home-quick") {
+                        HomeQuickGrid(feedShelves.filterNot(HomeFilter::isPodcast), onItemClick, onItemLongPress)
+                    }
+                    if (onPlaySongs != null) {
+                        val mixes = buildHomeMixes(aiPicks.orEmpty() + aiMixSongs.orEmpty() + deckSongs)
+                        item(key = "home-made-for-you") { MadeForYouRow(mixes, onPlaySongs) }
+                    }
+                }
+                if (homeFilter == 3 && onPlaySongs != null) {
+                    item(key = "home-new") { NewToYouList(aiMixSongs.orEmpty() + deckSongs + aiPicks.orEmpty(), onPlaySongs) }
+                }
+                if (homeFilter == 2 && feedShelves.none(HomeFilter::isPodcast)) {
+                    item(key = "home-no-podcasts") { NoPodcasts() }
+                }
+            }
             if (!signedIn && onSignIn != null) {
                 item {
                     // Read in this item, so a scroll starting or ending
@@ -336,7 +359,7 @@ fun HomeScreen(
             }
             val custom = com.music.bitchord.ui.Customize
             val homeLayoutMode = if (homeDesign != null) com.music.bitchord.ui.HomeDesigns.sectionsFor(homeDesign.design) else if (custom.appLook.value == 1 || custom.appLook.value == 3) 4 else homeLayoutState
-            if ((if (homeDesign == null) custom.showYear.value == 1 else designCard == 1 || designCard == 2) && yearInMusic != null && onYearClick != null) {
+            if (homeFilter <= 1 && (if (homeDesign == null) custom.showYear.value == 1 else designCard == 1 || designCard == 2) && yearInMusic != null && onYearClick != null) {
                 item(key = "year-in-music") {
                     // Swipe it sideways to put it away; it comes back from Settings.
                     val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -402,10 +425,10 @@ fun HomeScreen(
             // so the shelf they came from is not shown a second time.
             val designUsesPicks = homeDesign != null && designCard != 2 && designCard != 3 && !aiPicks.isNullOrEmpty()
             val designUsesMix = homeDesign != null && designCard != 2 && designCard != 3 && aiPicks.isNullOrEmpty() && !aiMixSongs.isNullOrEmpty()
-            if (!designUsesPicks && onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
+            if (homeFilter <= 1 && !designUsesPicks && onAiPickPlay != null && !aiPicks.isNullOrEmpty() && custom.showPicks.value == 1) {
                 item(key = "ai-picks") { AiPicksShelf(aiPicks, onAiPickPlay, currentSong, isPlaying) }
             }
-            if (!designUsesMix && onAiMixPlay != null && custom.showSongMix.value == 1) {
+            if (homeFilter <= 1 && !designUsesMix && onAiMixPlay != null && custom.showSongMix.value == 1) {
                 item(key = "ai-mix") {
                     AiMixShelf(
                         songs = aiMixSongs,
@@ -454,6 +477,10 @@ fun HomeScreen(
                                 (aiPicks.orEmpty() + aiMixSongs.orEmpty() + yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()).map { it.videoId }.toSet()
                             val ids = shelf.items.mapNotNull { it.videoId }
                             if (designIds.isNotEmpty() && ids.isNotEmpty() && ids.count { it in designIds } * 2 >= ids.size) return@filterNot true
+                            // The chips: Music hides podcasts, Podcasts shows only them, New to you hides the feed.
+                            if (spotifyParts && homeFilter == 1 && HomeFilter.isPodcast(shelf)) return@filterNot true
+                            if (spotifyParts && homeFilter == 2 && !HomeFilter.isPodcast(shelf)) return@filterNot true
+                            if (spotifyParts && homeFilter == 3) return@filterNot true
                             (onAiMixPlay != null && t == "song mixes") ||
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
                                 (custom.showListenAgain.value == 0 && t.contains("listen again")) ||
