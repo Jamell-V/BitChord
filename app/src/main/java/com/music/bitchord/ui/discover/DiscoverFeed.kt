@@ -1,40 +1,60 @@
 package com.music.bitchord.ui.discover
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,19 +63,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -76,17 +101,23 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaController
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.stats.ListeningStats
+import com.music.bitchord.data.stats.NewToYou
+import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.SmartMix
 import com.music.bitchord.data.stats.TasteMemory
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.ChunkedDataSource
 import com.music.bitchord.ui.replay.year.BestParts
+import com.music.bitchord.ui.theme.rememberArtworkPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -95,15 +126,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
+import kotlin.math.sin
 
 /**
- * Audiomix Discover: a swipe feed of songs the listener has never heard, picked from their
- * taste ([SmartMix]), each playing its best 30 seconds on a loop. Swipe up for the next.
+ * Audiomix Discover, laid out after Spotify's song feed: rounded colour cards that take
+ * their colour from the cover, the cover in the middle with live sound bars either side,
+ * the artist with Follow and Share, tags, and the song in a bar with its add button.
+ * Swipe up for the next song, sideways for another feed. Every song is one the listener
+ * has never played, never seen in Discover and not liked; each plays its best 30 seconds
+ * and then the feed moves on by itself.
  *
- * The idea and the clip player follow Prism's swipe feed (github.com/Yigder/Prism,
- * GPL-3.0-or-later): one small player of its own, nothing in history, the main player
- * paused while the feed is open. What happens on each card teaches the recommender:
- * swiped away in under five seconds counts as a skip, listened through counts as liked.
+ * The clip player follows Prism's swipe feed (github.com/Yigder/Prism, GPL-3.0-or-later).
  */
 @Composable
 fun DiscoverHost(
@@ -116,15 +150,24 @@ fun DiscoverHost(
     val open by DiscoverEntry.open.collectAsState()
     val refresh by DiscoverEntry.refresh.collectAsState()
     val context = LocalContext.current
-    // Ready before it is opened: the songs are found in the background as the app starts,
-    // again on each refresh of Explore and after each visit, and the first cards' links and
-    // best parts are fetched too, so Discover opens and plays at once.
+    LaunchedEffect(Unit) { DiscoverSeen.init(context.applicationContext) }
+    // Ready before it is opened: found in the background as the app starts, again on each
+    // refresh of Explore and after each visit, with the first cards' links and best parts.
     LaunchedEffect(refresh, open) { if (!open) DiscoverSongs.preload(context.applicationContext, fresh = refresh > 0) }
     if (!open) return
     val close = { DiscoverEntry.open.value = false; DiscoverSongs.used() }
     BackHandler(onBack = close)
     LaunchedEffect(Unit) { controller?.pause() }
     DiscoverFeed(close, isLiked, onLike, onQueue) { list, i -> close(); onPlayFull(list, i) }
+}
+
+/** One feed: a tag, and its songs as they are found. */
+private class Feed(val tag: String, val find: suspend () -> List<Song>) {
+    val songs = mutableStateListOf<Song>()
+    var index by mutableIntStateOf(0)
+    var loading by mutableStateOf(false)
+    var tried by mutableStateOf(false)
+    var advance by mutableIntStateOf(0)
 }
 
 @Composable
@@ -137,208 +180,474 @@ private fun DiscoverFeed(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val songs = remember { mutableStateListOf<Song>() }
-    var note by remember { mutableStateOf<String?>(null) }
-    var loadingMore by remember { mutableStateOf(false) }
     val snippet = remember { SnippetPlayer(context.applicationContext, scope) }
     DisposableEffect(Unit) { onDispose { snippet.release() } }
+    val shown = remember { HashSet<String>() }
 
-    suspend fun loadMore() {
-        if (loadingMore) return
-        loadingMore = true
-        SmartMix.build(40)
-            .onSuccess { found ->
-                val have = songs.map { it.videoId }.toHashSet()
-                songs.addAll(found.filter { it.videoId !in have })
-                if (songs.isEmpty()) note = "No new songs right now. Play some music first, then come back."
-            }
-            .onFailure {
-                if (songs.isEmpty()) note = if (it is SmartMix.NoHistory) {
-                    "Play a few songs first, so Discover can learn what you like."
-                } else "Couldn't load new songs. Check your connection."
-            }
-        loadingMore = false
+    // Only songs never played, never shown in Discover, not liked, and not in another feed.
+    suspend fun fresh(found: List<Song>): List<Song> {
+        val idx = runCatching { NewToYou.index() }.getOrNull()
+        return found.distinctBy { it.videoId }.filter { s ->
+            s.videoId !in shown && !DiscoverSeen.has(s.videoId) && !isLiked(s.videoId) &&
+                (idx == null || !NewToYou.isHeard(s, idx)) && TasteMemory.skips(s.videoId) == 0
+        }.also { list -> shown += list.map { it.videoId } }
     }
+
+    val feeds = remember {
+        mutableStateListOf(
+            Feed("#made for you") {
+                val ready = DiscoverSongs.take()
+                val more = if (ready.size < 15) SmartMix.build(80).getOrDefault(emptyList()) else emptyList()
+                fresh(ready + more)
+            },
+        )
+    }
+    // More feeds, one for each of a few of the listener's favourite artists: the songs
+    // YouTube Music plays around that artist, still only ones new to them.
     LaunchedEffect(Unit) {
-        val ready = DiscoverSongs.take()
-        if (ready.isNotEmpty()) songs.addAll(ready) else loadMore()
+        val top = withContext(Dispatchers.IO) { runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull() } ?: return@LaunchedEffect
+        val artists = top.artists.take(10).shuffled().take(4)
+        artists.forEach { a ->
+            val seed = top.songs.firstOrNull { it.song.artist.contains(a.title, ignoreCase = true) }?.song ?: return@forEach
+            feeds += Feed("#like ${a.title.lowercase()}") {
+                fresh(YtMusicRepository.radio(seed.videoId).getOrDefault(emptyList()).drop(1))
+            }
+        }
     }
 
-    val pager = rememberPagerState { songs.size }
+    val hPager = rememberPagerState { feeds.size }
+    suspend fun load(f: Feed) {
+        if (f.loading) return
+        f.loading = true
+        val got = withContext(Dispatchers.IO) { runCatching { f.find() }.getOrDefault(emptyList()) }
+        f.songs.addAll(got.filter { s -> f.songs.none { it.videoId == s.videoId } })
+        f.loading = false
+        f.tried = true
+    }
+    LaunchedEffect(hPager.currentPage, feeds.size) {
+        feeds.getOrNull(hPager.currentPage)?.let { if (!it.tried) load(it) }
+        feeds.getOrNull(hPager.currentPage + 1)?.let { if (!it.tried) load(it) }
+    }
+
+    val feed = feeds.getOrNull(hPager.currentPage)
+    val active = feed?.songs?.getOrNull(feed.index)
+    // What happens on each card teaches the recommender: away in under five seconds is
+    // a skip, listened through is a like. Every card shown is never shown again.
+    var since by remember { mutableStateOf(System.currentTimeMillis()) }
+    var last by remember { mutableStateOf<Song?>(null) }
+    LaunchedEffect(active?.videoId) {
+        val song = active ?: return@LaunchedEffect
+        val f = feed ?: return@LaunchedEffect
+        last?.takeIf { it.videoId != song.videoId }?.let { prev ->
+            val heard = System.currentTimeMillis() - since
+            if (heard < 5_000) TasteMemory.skipped(prev) else if (heard >= 25_000) TasteMemory.finished(prev)
+        }
+        last = song
+        since = System.currentTimeMillis()
+        DiscoverSeen.add(song.videoId)
+        snippet.play(song)
+        f.songs.getOrNull(f.index + 1)?.let(snippet::prefetch)
+        f.songs.getOrNull(f.index + 2)?.let(snippet::prefetch)
+        if (f.index >= f.songs.size - 5) scope.launch { load(f) }
+    }
+    // When the snippet ends, on to the next song (or the next feed).
+    LaunchedEffect(Unit) {
+        snippet.ended.collect {
+            val f = feeds.getOrNull(hPager.currentPage) ?: return@collect
+            if (f.index < f.songs.lastIndex) f.advance++
+            else if (hPager.currentPage < feeds.lastIndex) hPager.animateScrollToPage(hPager.currentPage + 1)
+        }
+    }
+
     val playing by snippet.playing.collectAsState()
     val buffering by snippet.buffering.collectAsState()
-    // What the listener did with each card is what teaches the recommender.
-    var cardSince by remember { mutableStateOf(System.currentTimeMillis()) }
-    var lastCard by remember { mutableStateOf<Song?>(null) }
-    LaunchedEffect(pager.currentPage, songs.size) {
-        val song = songs.getOrNull(pager.currentPage) ?: return@LaunchedEffect
-        lastCard?.takeIf { it.videoId != song.videoId }?.let { prev ->
-            val heard = System.currentTimeMillis() - cardSince
-            when {
-                heard < 5_000 -> TasteMemory.skipped(prev)
-                heard >= 25_000 -> TasteMemory.finished(prev)
-            }
-        }
-        lastCard = song
-        cardSince = System.currentTimeMillis()
-        snippet.play(song)
-        songs.getOrNull(pager.currentPage + 1)?.let(snippet::prefetch)
-        songs.getOrNull(pager.currentPage + 2)?.let(snippet::prefetch)
-        if (pager.currentPage >= songs.size - 6) loadMore()
+    var muted by remember { mutableStateOf(false) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { delay(2_000); toast = null } }
+    var hint by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(4_500); hint = false }
+
+    val share: (Song) -> Unit = { s ->
+        context.startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "${s.title} · ${s.artist}\nhttps://music.youtube.com/watch?v=${s.videoId}")
+                },
+                s.title,
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F))) {
-        if (songs.isEmpty()) {
-            Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (note == null) {
-                    CircularProgressIndicator(color = Color.White)
-                    Spacer(Modifier.height(16.dp))
-                    Text("Finding songs you've never heard…", color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp)
-                } else {
-                    Text(note!!, color = Color.White, fontSize = 16.sp)
-                }
-            }
-        } else {
-            VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
-                val song = songs[i]
-                val here = i == pager.currentPage
-                DiscoverCardPage(
-                    song = song,
-                    active = here,
-                    playing = here && playing,
-                    loading = here && buffering,
-                    progress = if (here) snippet.progress else 0f,
-                    liked = isLiked(song.videoId),
-                    onToggle = snippet::toggle,
-                    onLike = { onLike(song) },
-                    onQueue = { onQueue(song) },
-                    onPlayFull = {
-                        snippet.release()
-                        onPlayFull(songs.drop(i).take(40), 0)
-                    },
-                )
-            }
+    Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {
+        HorizontalPager(state = hPager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+            val f = feeds[page]
+            FeedColumn(
+                feed = f,
+                current = page == hPager.currentPage,
+                playing = playing,
+                loading = buffering,
+                progress = { snippet.progress },
+                hint = hint && page == 0 && feeds.size > 1,
+                isLiked = isLiked,
+                onToggle = snippet::toggle,
+                onAdd = { s ->
+                    if (!isLiked(s.videoId)) { onLike(s); toast = "Added to Liked Songs." } else { onLike(s); toast = "Removed from Liked Songs." }
+                },
+                onQueue = { s -> onQueue(s); toast = "Added to queue." },
+                onShare = share,
+                onPlayFull = { i ->
+                    snippet.release()
+                    onPlayFull(f.songs.drop(i).take(40), 0)
+                },
+            )
         }
-        // Top bar.
+
+        // Top bar: back, the feeds as dots over the feed's tag, and the sound.
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Discover", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            Icon(
-                Icons.Rounded.Close, "Close", tint = Color.White,
-                modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose).padding(10.dp),
+            TopIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClose)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    feeds.indices.forEach { i ->
+                        val on = i == hPager.currentPage
+                        Box(
+                            Modifier.height(5.dp).width(if (on) 22.dp else 5.dp).clip(CircleShape)
+                                .background(Color.White.copy(alpha = if (on) 1f else 0.45f)),
+                        )
+                    }
+                }
+                Text(
+                    feed?.tag.orEmpty(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            TopIcon(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, "Sound") {
+                muted = !muted
+                snippet.setMuted(muted)
+            }
+        }
+
+        AnimatedVisibility(
+            visible = toast != null,
+            enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        ) {
+            Text(
+                toast.orEmpty(), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
             )
         }
     }
 }
 
 @Composable
-private fun DiscoverCardPage(
-    song: Song,
-    active: Boolean,
+private fun TopIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Icon(icon, label, tint = Color.White, modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick).padding(12.dp))
+}
+
+@Composable
+private fun FeedColumn(
+    feed: Feed,
+    current: Boolean,
     playing: Boolean,
     loading: Boolean,
-    progress: Float,
+    progress: () -> Float,
+    hint: Boolean,
+    isLiked: (String) -> Boolean,
+    onToggle: () -> Unit,
+    onAdd: (Song) -> Unit,
+    onQueue: (Song) -> Unit,
+    onShare: (Song) -> Unit,
+    onPlayFull: (Int) -> Unit,
+) {
+    if (feed.songs.isEmpty()) {
+        SkeletonCard(empty = feed.tried && !feed.loading)
+        return
+    }
+    val vPager = rememberPagerState(initialPage = feed.index.coerceIn(0, feed.songs.lastIndex)) { feed.songs.size }
+    LaunchedEffect(vPager) { snapshotFlow { vPager.currentPage }.collect { feed.index = it } }
+    LaunchedEffect(feed.advance) {
+        if (feed.advance > 0 && vPager.currentPage < feed.songs.lastIndex) vPager.animateScrollToPage(vPager.currentPage + 1, animationSpec = tween(520))
+    }
+    VerticalPager(
+        state = vPager,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 34.dp),
+        pageSpacing = 10.dp,
+        beyondViewportPageCount = 1,
+    ) { i ->
+        val song = feed.songs[i]
+        val here = current && i == vPager.currentPage
+        SongCard(
+            song = song,
+            tag = feed.tag,
+            here = here,
+            playing = here && playing,
+            loading = here && loading,
+            progress = if (here) progress else { { 0f } },
+            hint = hint && i == 0,
+            liked = isLiked(song.videoId),
+            onToggle = onToggle,
+            onAdd = { onAdd(song) },
+            onQueue = { onQueue(song) },
+            onShare = { onShare(song) },
+            onPlayFull = { onPlayFull(i) },
+        )
+    }
+}
+
+/** Spotify's waiting card: the card's shape in grey, with a spinning circle. */
+@Composable
+private fun SkeletonCard(empty: Boolean) {
+    Box(
+        Modifier.fillMaxSize().padding(bottom = 34.dp).clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
+            .background(Color(0xFF242424)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (empty) {
+            Text("No new songs here right now.\nSwipe for another feed.", color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        } else {
+            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+            Box(Modifier.width(180.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.08f)))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)))
+        }
+    }
+}
+
+/** The artist on a card: picture, followers, and their channel for Follow. */
+private class ArtistInfo(val picture: String?, val followers: String?, val channelId: String?, val following: Boolean)
+
+private val artistInfo = ConcurrentHashMap<String, ArtistInfo>()
+
+@Composable
+private fun SongCard(
+    song: Song,
+    tag: String,
+    here: Boolean,
+    playing: Boolean,
+    loading: Boolean,
+    progress: () -> Float,
+    hint: Boolean,
     liked: Boolean,
     onToggle: () -> Unit,
-    onLike: () -> Unit,
+    onAdd: () -> Unit,
     onQueue: () -> Unit,
+    onShare: () -> Unit,
     onPlayFull: () -> Unit,
 ) {
-    val grow by animateFloatAsState(if (active) 1f else 0.9f, spring(dampingRatio = 0.7f, stiffness = 220f), label = "grow")
-    var likedNow by remember(song.videoId, liked) { mutableStateOf(liked) }
-    Box(Modifier.fillMaxSize()) {
-        // The cover, blurred and soft, filling the card behind everything.
-        AsyncImage(
-            song.thumbnailUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.75f }.blur(60.dp),
-        )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.85f)))))
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 76.dp, bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(0.6f))
-            AsyncImage(
-                song.thumbnailUrl.artworkAt(800) ?: song.thumbnailUrl, song.title, contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth(0.86f)
-                    .aspectRatio(1f)
-                    .graphicsLayer { scaleX = grow; scaleY = grow }
-                    .shadow(24.dp, RoundedCornerShape(22.dp))
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0xFF222228))
-                    .clickable(onClick = onToggle),
-            )
-            if (loading) {
-                Spacer(Modifier.height(14.dp))
-                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("NEW TO YOU", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    Text(song.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp)
-                    Text(song.artist, color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Action(if (likedNow) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (likedNow) Color(0xFFFF5D8F) else Color.White, "Like") {
-                        likedNow = !likedNow
-                        onLike()
-                    }
-                    Action(Icons.Rounded.Add, Color.White, "Queue", onQueue)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            // The snippet's progress, and the play/pause and play-the-whole-song buttons.
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
-                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Play",
-                    tint = Color.Black,
-                    modifier = Modifier.size(52.dp).clip(CircleShape).background(Color.White).clickable(onClick = onToggle).padding(12.dp),
-                )
-                Spacer(Modifier.width(12.dp))
+    val cover = song.thumbnailUrl.artworkAt(800) ?: song.thumbnailUrl
+    val palette = rememberArtworkPalette(cover, dark = true)
+    // The card's colour: the cover's own, muted to a calm mid tone as Spotify does.
+    val target = lerp(lerp(palette.background, palette.accent, 0.45f), Color(0xFF3A3A3A), 0.18f)
+    val color by animateColorAsState(target, tween(450), label = "card")
+    val scale by animateFloatAsState(if (here) 1f else 0.94f, spring(dampingRatio = 0.8f, stiffness = 300f), label = "cover")
+    var added by remember(song.videoId, liked) { mutableStateOf(liked) }
+    var menu by remember { mutableStateOf(false) }
+
+    val artistId = song.artistId ?: song.artists.firstOrNull()?.browseId
+    var artist by remember(artistId) { mutableStateOf(artistId?.let { artistInfo[it] }) }
+    LaunchedEffect(artistId) {
+        if (artistId == null || artist != null) return@LaunchedEffect
+        val page = withContext(Dispatchers.IO) { YtMusicRepository.artistLanding(artistId).getOrNull() } ?: return@LaunchedEffect
+        val info = ArtistInfo(page.thumbnailUrl, page.subscriberCountText?.replace("subscribers", "followers"), page.subscription?.channelId, page.subscription?.subscribed == true)
+        artistInfo[artistId] = info
+        artist = info
+    }
+    val scope = rememberCoroutineScope()
+    var following by remember(artist) { mutableStateOf(artist?.following == true) }
+
+    Box(
+        Modifier.fillMaxSize()
+            .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp, topStart = 0.dp, topEnd = 0.dp))
+            .background(color),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            val coverSize = maxWidth * 0.64f
+            // The cover in the middle, with the sound bars running out to both edges.
+            Box(Modifier.fillMaxWidth().align(Alignment.Center).offset(y = (-48).dp), contentAlignment = Alignment.Center) {
+                SoundBars(playing = playing, coverWidth = coverSize, modifier = Modifier.fillMaxWidth().height(coverSize * 0.42f))
                 Box(
-                    Modifier.weight(1f).height(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable(onClick = onPlayFull),
+                    Modifier.size(coverSize).graphicsLayer { scaleX = scale; scaleY = scale }
+                        .shadow(18.dp, RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.2f))
+                        .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
-                ) { Text("Play full song", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) {
+                    AsyncImage(cover, song.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    if (loading) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+                    else if (here && !playing) {
+                        Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(10.dp))
+                    }
+                }
+                if (hint) {
+                    Row(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 34.dp).offset(y = (-coverSize * 0.22f))
+                            .clip(RoundedCornerShape(6.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                        Text("Swipe for more feeds", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            Text("Swipe up for the next song", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp)) {
+                // The chip Spotify uses for tickets and releases: here, what this is.
+                Row(
+                    Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Text("New to you", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                // The artist: picture, name and followers, Follow, Share.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        artist?.picture ?: cover, null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.3f)),
+                    )
+                    Column(Modifier.padding(start = 10.dp).weight(1f, fill = false)) {
+                        Text(song.artist, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        artist?.followers?.let { Text(it, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1) }
+                    }
+                    if (artist?.channelId != null) {
+                        Text(
+                            if (following) "Following" else "Follow", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                            modifier = Modifier.padding(start = 10.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape)
+                                .clickable {
+                                    val channel = artist?.channelId ?: return@clickable
+                                    val target2 = !following
+                                    following = target2
+                                    scope.launch {
+                                        if (YtMusicRepository.setSubscribed(channel, target2).isFailure) following = !target2
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Rounded.Share, "Share", tint = Color.White, modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onShare).padding(9.dp))
+                }
+                Spacer(Modifier.height(10.dp))
+                // Tags, and the menu.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val tags = listOfNotNull(tag.removePrefix("#like "), "new to you", song.albumName?.lowercase()?.take(18))
+                        .map { "#" + it.removePrefix("#") }.distinct()
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        tags.forEach { Text(it, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1) }
+                    }
+                    Box {
+                        Icon(Icons.Rounded.MoreVert, "More", tint = Color.White, modifier = Modifier.size(36.dp).clip(CircleShape).clickable { menu = true }.padding(7.dp))
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Add to queue") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }, onClick = { menu = false; onQueue() })
+                            DropdownMenuItem(text = { Text("Play full song") }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, onClick = { menu = false; onPlayFull() })
+                            DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; onShare() })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                // The song, in its own bar: tap it for the whole song, ⊕ to save it.
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f))
+                        .clickable(onClick = onPlayFull).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(song.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(song.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.artist, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(
+                        if (added) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline,
+                        if (added) "Saved" else "Save",
+                        tint = if (added) Color(0xFF1ED760) else Color.White,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).clickable { added = !added; onAdd() }.padding(6.dp),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                // How far into the snippet.
+                ProgressLine(progress)
+            }
         }
     }
 }
 
 @Composable
-private fun Action(icon: ImageVector, tint: Color, label: String, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(
-            icon, label, tint = tint,
-            modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(onClick = onClick).padding(12.dp),
-        )
-        Text(label, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+private fun ProgressLine(progress: () -> Float) {
+    var p by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { while (true) { p = progress(); delay(120) } }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
+        Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
     }
 }
 
 /**
- * One small player for the feed: plays a song as a 30-second clip from its best part, looped.
- * The best part is YouTube's "Most replayed" peak or the chorus in synced lyrics
- * ([BestParts]); the next cards' links and best parts are fetched while this one plays, so
- * a swipe starts the next song at once.
+ * The sound bars either side of the cover: white rounded bars from the screen's edge to
+ * the cover, each rising and falling at its own pace while the snippet plays, and
+ * settling low when it is paused.
+ */
+@Composable
+private fun SoundBars(playing: Boolean, coverWidth: androidx.compose.ui.unit.Dp, modifier: Modifier) {
+    var time by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        if (!playing) return@LaunchedEffect
+        var lastNanos = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            time += (now - lastNanos) / 1_000_000_000f
+            lastNanos = now
+        }
+    }
+    val level by animateFloatAsState(if (playing) 1f else 0.25f, tween(400), label = "level")
+    Canvas(modifier) {
+        val barW = 4.dp.toPx()
+        val gap = 11.dp.toPx()
+        val coverHalf = coverWidth.toPx() / 2f
+        val cx = size.width / 2f
+        val maxH = size.height
+        fun side(fromX: Float, toX: Float, dir: Int) {
+            var x = fromX
+            var k = 0
+            while ((dir > 0 && x < toX) || (dir < 0 && x > toX)) {
+                val phase = k * 1.7f + if (dir > 0) 0f else 3.1f
+                val wave = 0.25f + 0.75f * abs(sin(time * (2.2f + (k % 4) * 0.55f) + phase))
+                val h = (maxH * (0.18f + 0.82f * wave * level)).coerceAtLeast(barW * 2)
+                drawRoundRect(
+                    Color.White,
+                    topLeft = Offset(x - barW / 2, (maxH - h) / 2),
+                    size = Size(barW, h),
+                    cornerRadius = CornerRadius(barW / 2),
+                )
+                x += dir * (barW + gap)
+                k++
+            }
+        }
+        side(cx - coverHalf - gap, 8.dp.toPx(), -1)
+        side(cx + coverHalf + gap, size.width - 8.dp.toPx(), 1)
+    }
+}
+
+/**
+ * One small player for the feed: plays a song as a 30-second clip from its best part,
+ * then says it [ended] so the feed moves on. The best part is YouTube's "Most replayed"
+ * peak or the chorus in synced lyrics ([BestParts]); the next cards' links and best parts
+ * are fetched while this one plays, so a swipe starts the next song at once.
  */
 @OptIn(UnstableApi::class)
 private class SnippetPlayer(private val context: Context, private val scope: CoroutineScope) {
-    private val starts = DiscoverSongs.starts
     private val warmed = ConcurrentHashMap<String, Job>()
     val playing = MutableStateFlow(false)
-    /** True while the clip is still loading: the card shows a spinning circle. */
     val buffering = MutableStateFlow(true)
-    var progress by mutableFloatStateOf(0f)
+    val ended = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    var progress = 0f
         private set
     private var job: Job? = null
     private var ticker: Job? = null
@@ -350,22 +659,22 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         .setHandleAudioBecomingNoisy(true)
         .build()
         .apply {
-            repeatMode = Player.REPEAT_MODE_ONE
+            repeatMode = Player.REPEAT_MODE_OFF
             addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { playing.value = isPlaying }
-                override fun onPlaybackStateChanged(state: Int) { buffering.value = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE }
+                override fun onPlaybackStateChanged(state: Int) {
+                    buffering.value = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
+                    if (state == Player.STATE_ENDED) { progress = 1f; ended.tryEmit(Unit) }
+                }
             })
         }
 
-    private suspend fun startOf(song: Song): Long = DiscoverSongs.startOf(context, song)
-
-    /** Gets [song]'s link and best part ready while another card plays. */
     fun prefetch(song: Song) {
         if (warmed.containsKey(song.videoId)) return
         warmed[song.videoId] = scope.launch(Dispatchers.IO) {
             coroutineScope {
                 async { runCatching { StreamResolver.resolve(song.videoId) } }
-                async { startOf(song) }
+                async { DiscoverSongs.startOf(context, song) }
             }
         }
     }
@@ -377,19 +686,19 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         buffering.value = true
         progress = 0f
         job = scope.launch {
-            val start = withContext(Dispatchers.IO) { startOf(song) }
-            val source = withContext(Dispatchers.IO) { sourceFor(song.videoId) } ?: return@launch
+            val start = withContext(Dispatchers.IO) { DiscoverSongs.startOf(context, song) }
+            val source = withContext(Dispatchers.IO) { sourceFor(song.videoId) }
             if (released) return@launch
-            val clip = ClippingMediaSource(source, start * 1_000, (start + CLIP_MS) * 1_000)
-            exo.setMediaSource(clip)
+            if (source == null) { ended.tryEmit(Unit); return@launch }
+            exo.setMediaSource(ClippingMediaSource(source, start * 1_000, (start + CLIP_MS) * 1_000))
             exo.prepare()
             exo.play()
         }
         ticker?.cancel()
         ticker = scope.launch {
             while (true) {
-                progress = (exo.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
-                delay(200)
+                if (exo.playbackState == Player.STATE_READY) progress = (exo.currentPosition.toFloat() / CLIP_MS).coerceIn(0f, 1f)
+                delay(120)
             }
         }
     }
@@ -406,8 +715,11 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
     }
 
     fun toggle() {
+        if (released) return
         if (exo.isPlaying) exo.pause() else exo.play()
     }
+
+    fun setMuted(muted: Boolean) { if (!released) exo.volume = if (muted) 0f else 1f }
 
     fun release() {
         if (released) return
@@ -424,12 +736,36 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
     }
 }
 
-private val linkScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+/** Every song Discover has shown, kept on the phone, so it never shows one twice. */
+object DiscoverSeen {
+    private const val LIMIT = 6_000
+    private var prefs: android.content.SharedPreferences? = null
+    private val ids = LinkedHashSet<String>()
+
+    @Synchronized
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.getSharedPreferences("audiomix_discover_seen", Context.MODE_PRIVATE)
+        prefs = p
+        p.getString("ids", null)?.split(',')?.filter { it.isNotBlank() }?.let(ids::addAll)
+    }
+
+    @Synchronized
+    fun has(id: String) = id in ids
+
+    @Synchronized
+    fun add(id: String) {
+        if (!ids.add(id)) return
+        while (ids.size > LIMIT) ids.remove(ids.first())
+        prefs?.edit()?.putString("ids", ids.joinToString(","))?.apply()
+    }
+}
+
+private val linkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 /**
  * Audiomix: looks up these songs' stream links ahead of time, as Prism does for what is
  * likely to be tapped next, so a tap starts the song at once instead of waiting for it.
- * The resolver keeps each link for a while and never looks one up twice at once.
  */
 fun warmLinks(songs: List<Song>) {
     songs.distinctBy { it.videoId }.forEach { s ->
@@ -439,10 +775,10 @@ fun warmLinks(songs: List<Song>) {
 
 /**
  * Discover's next set of songs, found ahead of time ([preload]) so the feed opens with
- * songs on screen and the first one playing at once.
+ * songs on screen and the first one playing at once. Songs already shown are left out.
  */
 object DiscoverSongs {
-    private val scope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var ready: List<Song> = emptyList()
     private var job: Job? = null
     /** Where each song's snippet starts, worked out once. */
@@ -458,10 +794,12 @@ object DiscoverSongs {
         if (ready.isNotEmpty() && !fresh) return
         DiscoverEntry.ready.value = false
         job = scope.launch {
-            SmartMix.build(40).onSuccess { found ->
-                ready = found
-                DiscoverEntry.covers.value = found.mapNotNull { it.thumbnailUrl.artworkAt(800) }.take(12)
-                found.take(2).forEach { s ->
+            DiscoverSeen.init(context)
+            SmartMix.build(80).onSuccess { found ->
+                val unseen = found.filterNot { DiscoverSeen.has(it.videoId) }
+                ready = unseen
+                DiscoverEntry.covers.value = unseen.mapNotNull { it.thumbnailUrl.artworkAt(800) }.take(12)
+                unseen.take(2).forEach { s ->
                     launch { runCatching { StreamResolver.resolve(s.videoId) } }
                     launch { startOf(context, s) }
                 }
