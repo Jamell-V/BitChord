@@ -103,6 +103,10 @@ fun ReplayCreditCard(
     modifier: Modifier = Modifier,
     /** Audiomix: shows this design instead of the one picked in Settings (the picker's previews). */
     lookIndex: Int? = null,
+    /** Audiomix: the minutes so far, on the minutes card, for the Goal glass design's road to 60,000. */
+    goalMinutes: Long? = null,
+    /** Audiomix: the app's logo, for the designs that show it. */
+    logo: androidx.compose.ui.graphics.painter.Painter? = null,
 ) {
     val palette = rememberArtworkColors(artworkUrl)
     val picked by com.music.bitchord.ui.Customize.replayCardLook.collectAsState()
@@ -115,6 +119,22 @@ fun ReplayCreditCard(
         else -> EmbossShadow
     }
     val valueFont = if (look.serif) FontFamily.Serif else null
+    if (look.bg == 6) {
+        Box(
+            modifier = modifier
+                .aspectRatio(CARD_RATIO)
+                .shadow(16.dp, CardShape, clip = false)
+                .clip(CardShape)
+                .clickable(onClick = onClick),
+        ) {
+            GoalGlassCard(
+                label = label, value = value, detail = detail, palette = palette,
+                holder = holder.ifBlank { stringResource(Res.string.default_replay_holder) },
+                memberSince = memberSince, goalMinutes = goalMinutes, logo = logo,
+            )
+        }
+        return
+    }
     Box(
         modifier = modifier
             .aspectRatio(CARD_RATIO)

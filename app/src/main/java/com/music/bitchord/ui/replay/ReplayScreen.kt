@@ -377,6 +377,8 @@ internal fun ReplayCardRow(
                 memberSince = memberSince,
                 onClick = { onCardClick(card.page) },
                 modifier = Modifier.width(cardWidth),
+                goalMinutes = if (card.page == ReplayStoryPage.MINUTES) card.value.filter { it.isDigit() }.toLongOrNull() else null,
+                logo = androidx.compose.ui.res.painterResource(com.music.bitchord.R.drawable.ic_audiomix_logo),
             )
         }
     }

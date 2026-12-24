@@ -1319,6 +1319,8 @@ fun SettingsScreen(
                                     memberSince = "12/26",
                                     onClick = { AppSettings.setCustom("replay_card_look", i) },
                                     lookIndex = i,
+                                    goalMinutes = 3448,
+                                    logo = androidx.compose.ui.res.painterResource(com.music.bitchord.R.drawable.ic_audiomix_logo),
                                     modifier = Modifier
                                         .width(210.dp)
                                         .then(

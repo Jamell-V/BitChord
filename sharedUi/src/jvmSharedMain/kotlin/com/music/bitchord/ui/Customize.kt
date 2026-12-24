@@ -140,7 +140,7 @@ object Customize {
     /** Replay cards and the widget as glass, and how opaque. */
     val replayGlass = MutableStateFlow(1)
     /** Audiomix: the Library card's design: 0 the original, 1..20 the others. */
-    val replayCardLook = MutableStateFlow(0)
+    val replayCardLook = MutableStateFlow(21)
     val glassOpacity = MutableStateFlow(60)
     /** Buttons on the widget. */
     val widgetButtons = MutableStateFlow(1)

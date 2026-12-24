@@ -4,6 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -70,6 +78,7 @@ internal val CardLooks: List<CardLook> = listOf(
     CardLook("Cover Duotone", bg = 5, centred = true),
     CardLook("Lavender Dream", bg = 1, colors = listOf(Color(0xFFA18CD1), Color(0xFFFBC2EB)), pattern = 4),
     CardLook("Midnight Blue", bg = 1, colors = listOf(Color(0xFF0B1A3A), Color(0xFF13285A), Color(0xFF0B1A3A)), pattern = 1, ink = Color(0xFFC9D6FF), serif = true, border = Color(0x33C9D6FF)),
+    CardLook("Goal Glass", bg = 6),
 )
 
 /** The background, pattern and frame of one design, behind the card's lettering. */
@@ -218,3 +227,136 @@ private fun DrawScope.drawCardPattern(look: CardLook, accent: Color) {
 
 /** The designs' names, in order, for the Settings picker. */
 val ReplayCardLookNames: List<String> get() = CardLooks.map { it.name }
+
+/** Audiomix: the Goal glass design's index in [CardLooks]; the default card. */
+const val GOAL_GLASS_LOOK = 21
+
+/**
+ * Audiomix: the Goal glass card. Colour blobs from the cover behind a pane of frosted
+ * glass; on the minutes card, the road to 60,000 minutes with a progress bar and how long
+ * the rest would take at this pace; on the others, the card's own figure.
+ */
+@Composable
+internal fun GoalGlassCard(
+    label: String,
+    value: String,
+    detail: String?,
+    palette: MeshPalette,
+    holder: String,
+    memberSince: String?,
+    goalMinutes: Long?,
+    logo: androidx.compose.ui.graphics.painter.Painter?,
+) {
+    val cs = palette.colors
+    val c1 = cs.getOrElse(0) { Color(0xFF60A5FA) }
+    val c2 = cs.getOrElse(1) { Color(0xFFF472B6) }
+    val c3 = cs.getOrElse(2) { Color(0xFFA5F3FC) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0A1630))) {
+        val w = maxWidth
+        val h = maxHeight
+        @Composable fun blob(c: Color, size: Float, x: Float, y: Float) = Box(
+            Modifier
+                .offset(w * x, h * y)
+                .size(w * size)
+                .blur(28.dp)
+                .background(c.copy(alpha = 0.9f), androidx.compose.foundation.shape.CircleShape),
+        )
+        blob(saturate(c1), 0.45f, -0.06f, -0.18f)
+        blob(saturate(c2), 0.40f, 0.62f, 0.40f)
+        blob(saturate(c3), 0.24f, 0.38f, 0.58f)
+        // The pane of glass.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(10.dp)
+                .background(Color.White.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+        )
+        val mono = androidx.compose.ui.text.TextStyle(
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.W700,
+            fontSize = 11.sp, letterSpacing = 1.6.sp, color = Color.White,
+        )
+        val cap = androidx.compose.ui.text.TextStyle(
+            fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
+            fontSize = 8.5.sp, letterSpacing = 1.8.sp, color = Color.White.copy(alpha = 0.82f),
+        )
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 22.dp)) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Text(
+                    (if (goalMinutes != null) "ROAD TO ${"%,d".format(GOAL)} MINUTES" else label.uppercase()),
+                    style = cap, modifier = Modifier.weight(1f),
+                )
+                if (logo != null) {
+                    // The Audiomix mark on a small glass chip of its own.
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .background(Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.4f), androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                            .padding(4.dp),
+                    ) {
+                        androidx.compose.foundation.Image(logo, contentDescription = "Audiomix", modifier = Modifier.fillMaxSize())
+                    }
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(0.6f))
+            if (goalMinutes != null) {
+                val pct = (goalMinutes * 100f / GOAL).coerceIn(0f, 100f)
+                val pctText = if (pct < 10f) "%.1f%%".format(pct).replace(".0%", "%") else "${pct.toInt()}%"
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Text(pctText, color = Color.White, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, letterSpacing = (-1).sp)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                    androidx.compose.material3.Text(
+                        "${"%,d".format(goalMinutes)} done\n${"%,d".format((GOAL - goalMinutes).coerceAtLeast(0))} to go",
+                        color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = 14.sp,
+                    )
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().height(10.dp).background(Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth((pct / 100f).coerceAtLeast(0.05f))
+                            .fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(Color.White, lerp(c3, Color.White, 0.5f))), androidx.compose.foundation.shape.CircleShape),
+                    )
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.Text(paceLine(goalMinutes, memberSince).uppercase(), style = cap)
+            } else {
+                androidx.compose.material3.Text(value, color = Color.White, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900, maxLines = 2)
+                if (detail != null) androidx.compose.material3.Text(detail, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            androidx.compose.foundation.layout.Row {
+                androidx.compose.material3.Text(holder.uppercase(), style = mono, maxLines = 1, modifier = Modifier.weight(1f))
+                if (memberSince != null) androidx.compose.material3.Text(memberSince, style = mono)
+            }
+        }
+    }
+}
+
+private const val GOAL = 60_000L
+
+private fun saturate(c: Color): Color {
+    val max = maxOf(c.red, c.green, c.blue)
+    if (max <= 0.01f) return Color(0xFF6D7DFF)
+    // Lifted to full brightness so the blobs glow, whatever the cover.
+    return Color(c.red / max, c.green / max, c.blue / max)
+}
+
+/** "About 4 years at your pace", from the minutes so far and the month listening began. */
+private fun paceLine(minutes: Long, memberSince: String?): String {
+    val parts = memberSince?.split("/")
+    val start = runCatching { java.time.LocalDate.of(2000 + parts!![1].toInt(), parts[0].toInt(), 1) }.getOrNull()
+    val days = start?.let { java.time.temporal.ChronoUnit.DAYS.between(it, java.time.LocalDate.now()).coerceAtLeast(1) } ?: 30L
+    val perDay = minutes.toFloat() / days
+    if (perDay <= 0f) return "Press play to start the road"
+    val left = (GOAL - minutes).coerceAtLeast(0) / perDay
+    return when {
+        left <= 0f -> "Goal reached"
+        left < 60f -> "About ${left.toInt().coerceAtLeast(1)} days at your pace"
+        left < 700f -> "About ${(left / 30f).toInt().coerceAtLeast(1)} months at your pace"
+        else -> "About ${(left / 365f).toInt()} years at your pace"
+    }
+}

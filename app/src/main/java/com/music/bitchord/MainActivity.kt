@@ -5661,7 +5661,8 @@ private fun BitChordApp(
         // instead of over it.
         replayStory?.let { start ->
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ReplayStories(
+                // Audiomix: the rebuilt, Wrapped-style story.
+                com.music.bitchord.ui.replay.WrappedStories(
                     summary = summary,
                     start = start,
                     onClose = { replayStory = null },
