@@ -164,11 +164,11 @@ private fun DrawScope.drawCardPattern(look: CardLook, accent: Color) {
         }
         5 -> { // Retro bands.
             val bands = listOf(Color(0xFFE85D24), Color(0xFFF29E38), Color(0xFFF6C85F), Color(0xFF9C4A1A))
-            // Upright stripes down the right-hand edge, clear of the lettering.
-            val bw = w * 0.045f
+            // Thin bands across the middle, in the gap between the figure and the name.
+            val bh = h * 0.034f
             bands.forEachIndexed { i, c ->
-                val x = w * 0.74f + i * bw
-                drawRect(c, topLeft = Offset(x, 0f), size = Size(bw * 0.82f, h))
+                val y = h * 0.575f + i * bh
+                drawRect(c, topLeft = Offset(0f, y), size = Size(w, bh * 0.8f))
             }
         }
         6 -> { // Carbon weave.
