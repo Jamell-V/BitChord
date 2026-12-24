@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
@@ -251,12 +252,26 @@ internal fun GoalGlassCard(
     val c1 = cs.getOrElse(0) { Color(0xFF60A5FA) }
     val c2 = cs.getOrElse(1) { Color(0xFFF472B6) }
     val c3 = cs.getOrElse(2) { Color(0xFFA5F3FC) }
+    // Audiomix: alive: the blobs drift and breathe behind the glass, and a sheen sweeps across it.
+    val live = androidx.compose.animation.core.rememberInfiniteTransition(label = "goalGlass")
+    val drift by live.animateFloat(
+        0f, (2 * PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(14_000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "drift",
+    )
+    val sheen by live.animateFloat(
+        -0.6f, 1.6f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4_200, easing = androidx.compose.animation.core.FastOutSlowInEasing)),
+        label = "sheen",
+    )
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0A1630))) {
         val w = maxWidth
         val h = maxHeight
+        var n = 0
         @Composable fun blob(c: Color, size: Float, x: Float, y: Float) = Box(
             Modifier
-                .offset(w * x, h * y)
+                .offset(w * (x + 0.06f * kotlin.math.cos(drift + n * 2.1f)), h * (y + 0.08f * kotlin.math.sin(drift * (1f + n * 0.3f) + n)))
+                .also { n++ }
                 .size(w * size)
                 .blur(28.dp)
                 .background(c.copy(alpha = 0.9f), androidx.compose.foundation.shape.CircleShape),
@@ -264,13 +279,17 @@ internal fun GoalGlassCard(
         blob(saturate(c1), 0.45f, -0.06f, -0.18f)
         blob(saturate(c2), 0.40f, 0.62f, 0.40f)
         blob(saturate(c3), 0.24f, 0.38f, 0.58f)
-        // The pane of glass.
+        // The pane of glass, with light sweeping across it.
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(10.dp)
                 .background(Color.White.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .drawBehind {
+                    val x = size.width * sheen
+                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent), start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)))
+                },
         )
         val mono = androidx.compose.ui.text.TextStyle(
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
