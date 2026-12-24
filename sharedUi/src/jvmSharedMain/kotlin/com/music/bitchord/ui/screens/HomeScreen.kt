@@ -334,10 +334,7 @@ fun HomeScreen(
                 item(key = "home-chips") { HomeFilterChips() }
                 if (homeFilter <= 1) {
                     item(key = "home-quick") {
-                        HomeQuickGrid(feedShelves.filterNot(HomeFilter::isPodcast), onItemClick, onItemLongPress, onDj = onAiDj)
-                    }
-                    if (com.music.bitchord.ui.Customize.appLook.value == 4 && onAiDj != null) {
-                        item(key = "home-dj") { SpotifyDjCard(on = aiDjOn, busy = aiDjBusy, onClick = onAiDj) }
+                        HomeQuickGrid(aiMixSongs.orEmpty() + deckSongs, onItemClick, onPlaySongs)
                     }
                     if (onPlaySongs != null) {
                         val mixes = buildHomeMixes(aiPicks.orEmpty() + aiMixSongs.orEmpty() + deckSongs)

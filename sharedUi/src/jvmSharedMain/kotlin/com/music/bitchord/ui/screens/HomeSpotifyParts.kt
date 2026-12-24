@@ -2,6 +2,7 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -94,51 +95,52 @@ internal fun HomeFilterChips() {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeQuickGrid(
-    shelves: List<HomeShelf>,
+    newSongs: List<Song>,
     onItemClick: (ShelfItem, String) -> Unit,
-    onItemLongPress: ((ShelfItem) -> Unit)?,
-    onDj: (() -> Unit)? = null,
+    onPlaySongs: ((List<Song>, Int) -> Unit)?,
 ) {
-    val ordered = shelves.sortedByDescending { s ->
-        val t = s.title.lowercase()
-        when { "listen again" in t -> 3; "recent" in t -> 2; "quick picks" in t || "mix" in t -> 1; else -> 0 }
-    }
+    // Liked Songs and Downloaded on top; under them, six songs never played, liked or seen.
     val liked = ShelfItem(title = "Liked Songs", subtitle = "Playlist", thumbnailUrl = null, videoId = null, browseId = "VLLM")
-    val found = ordered.flatMap { s -> s.items.map { it to s.title } }
-        .filterNot { (it, _) -> com.music.bitchord.ui.components.isLikedMusicId(it.browseId) }
-        .sortedByDescending { (it, _) -> if (it.browseId != null) 1 else 0 }
-        .distinctBy { (it, _) -> it.browseId ?: it.videoId ?: it.title }
-    // Liked Songs first; the DJ takes the second place when there is one.
-    val picks = (listOf(liked to "Home") + found).take(if (onDj != null) 7 else 8)
-    if (picks.size < 4) return
+    val downloaded = ShelfItem(title = "Downloaded", subtitle = "Songs on this phone", thumbnailUrl = null, videoId = null, browseId = "local:downloads")
+    val songs = newSongs.distinctBy { it.videoId }.take(6)
     val ink = MaterialTheme.colorScheme.onBackground
-    val tiles: List<Pair<ShelfItem, String>?> = if (onDj != null) listOf(picks.first(), null) + picks.drop(1) else picks
+    @Composable
+    fun Tile(modifier: Modifier, title: String, onClick: () -> Unit, art: @Composable () -> Unit) {
+        Row(
+            modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(ink.copy(alpha = 0.07f)).clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(56.dp)) { art() }
+            Text(
+                title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp),
+            )
+        }
+    }
     Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(Modifier.weight(1f), liked.title, { onItemClick(liked, "Home") }) {
+                com.music.bitchord.ui.components.LikedMusicArt(Modifier.size(56.dp))
+            }
+            Tile(Modifier.weight(1f), downloaded.title, { onItemClick(downloaded, "Home") }) {
+                Box(
+                    Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFF148A08), Color(0xFF1ED760)))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Rounded.DownloadForOffline, null,
+                        tint = Color.White, modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+        }
+        songs.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { pair ->
-                    if (pair == null) {
-                        DjTile(Modifier.weight(1f), onDj!!)
-                        return@forEach
-                    }
-                    val (item, shelf) = pair
-                    Row(
-                        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(6.dp))
-                            .background(ink.copy(alpha = 0.07f))
-                            .combinedClickable(onClick = { onItemClick(item, shelf) }, onLongClick = onItemLongPress?.let { { it(item) } }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (com.music.bitchord.ui.components.isLikedMusicId(item.browseId)) {
-                            com.music.bitchord.ui.components.LikedMusicArt(Modifier.size(56.dp))
-                        } else {
-                            AsyncImage(
-                                item.thumbnailUrl.artworkAt(226), null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(56.dp).background(ink.copy(alpha = 0.08f)),
-                            )
-                        }
-                        Text(
-                            item.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp),
+                row.forEach { song ->
+                    Tile(Modifier.weight(1f), song.title, { onPlaySongs?.invoke(songs, songs.indexOf(song)) }) {
+                        AsyncImage(
+                            song.thumbnailUrl.artworkAt(226), null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(56.dp).background(ink.copy(alpha = 0.08f)),
                         )
                     }
                 }
