@@ -821,12 +821,14 @@ fun DetailScreen(
                             downloadedTint = downloadedTint,
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
-                            activeTint = palette.accent,
+                            // Audiomix: Spotify marks the playing song in its green.
+                            activeTint = if (com.music.bitchord.ui.Customize.appLook.value == 4) Color(0xFF1ED760) else palette.accent,
                             searchPlayingStyle = true,
                         )
                         }
                         }
-                        if (position < matches.lastIndex) {
+                        // Spotify's song list has no lines between the songs.
+                        if (position < matches.lastIndex && com.music.bitchord.ui.Customize.appLook.value != 4) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(
                                     start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,

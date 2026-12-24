@@ -323,17 +323,31 @@ internal fun SpotifyBottomBar(
     onActiveTabTap: () -> Unit,
     /** Tidal: a flat black bar with a cyan chosen tab. */
     tidal: Boolean = false,
+    /** Audiomix: Spotify's bar on Prism's light page: the page's own colour, its ink, labels always. */
+    onPage: Boolean = false,
 ) {
+    val page = androidx.compose.material3.MaterialTheme.colorScheme.background
+    val ink = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (tidal) Brush.verticalGradient(listOf(Color.Black, Color.Black)) else Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000))))
+            .background(
+                when {
+                    onPage -> Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = 0.92f), page))
+                    tidal -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                    else -> Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000)))
+                },
+            )
             .windowInsetsPadding(floatingBarInsets)
             .padding(top = 14.dp, bottom = 6.dp),
     ) {
         tabs.forEachIndexed { i, tab ->
             val on = i == selectedIndex
-            val color = if (on) (if (tidal) Color(0xFF00FFFF) else Color.White) else Color(0xFFB3B3B3)
+            val color = when {
+                onPage -> if (on) ink else ink.copy(alpha = 0.55f)
+                on -> if (tidal) Color(0xFF00FFFF) else Color.White
+                else -> Color(0xFFB3B3B3)
+            }
             Column(
                 Modifier
                     .weight(1f)
@@ -345,7 +359,7 @@ internal fun SpotifyBottomBar(
             ) {
                 Icon(templateIcon(i, tabs.size) ?: tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(26.dp))
                 val labels by com.music.bitchord.ui.Customize.navLabels.collectAsStateWithLifecycle()
-                if (labels == 1) {
+                if (labels == 1 || onPage) {
                     Spacer(Modifier.height(3.dp))
                     Text(
                         tab.label,
