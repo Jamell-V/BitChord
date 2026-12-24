@@ -508,15 +508,6 @@ private fun SongCard(
             }
 
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp)) {
-                // The chip Spotify uses for tickets and releases: here, what this is.
-                Row(
-                    Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                    Text("New to you", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
-                }
-                Spacer(Modifier.height(14.dp))
                 // The artist: picture, name and followers, Follow, Share.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
@@ -548,7 +539,7 @@ private fun SongCard(
                 Spacer(Modifier.height(10.dp))
                 // Tags, and the menu.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val tags = listOfNotNull(tag.removePrefix("#like "), "new to you", song.albumName?.lowercase()?.take(18))
+                    val tags = listOfNotNull(tag.removePrefix("#like "), song.albumName?.lowercase()?.take(18))
                         .map { "#" + it.removePrefix("#") }.distinct()
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         tags.forEach { Text(it, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1) }

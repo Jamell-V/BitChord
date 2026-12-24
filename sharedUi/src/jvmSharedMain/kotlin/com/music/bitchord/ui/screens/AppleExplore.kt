@@ -136,13 +136,9 @@ internal fun LazyListScope.appleExplore(
 ) {
     item(key = "discover") { ExploreDiscover(refreshTick) }
     item(key = "genres-title") { SectionTitle("Browse by genre") }
-    val open: (ExploreTile) -> Unit = { t ->
-        val yt = categories.firstOrNull { c -> t.match.any { c.title.contains(it, ignoreCase = true) } }
-        when {
-            yt != null -> onCategoryClick(yt)
-            onSearch != null -> onSearch("${t.query} music")
-        }
-    }
+    // A tile searches YouTube Music for its genre or decade. Its own mood pages matched
+    // loosely ("Pop" opened "French Pop") and were often refused, so they are not used.
+    val open: (ExploreTile) -> Unit = { t -> onSearch?.invoke("${t.query} music") }
     items(ExploreGenres.chunked(2), key = { "g-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
     item(key = "decades-title") { SectionTitle("By decade") }
     items(ExploreDecades.chunked(3), key = { "d-" + it.first().title }) { row -> TileRow(row, 3, refreshTick, open) }

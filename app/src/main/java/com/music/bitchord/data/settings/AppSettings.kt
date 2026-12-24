@@ -554,7 +554,7 @@ object AppSettings {
     val disableBlendEffects = MutableStateFlow(false)
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
-    val liquidGlass = MutableStateFlow(true)
+    val liquidGlass = MutableStateFlow(false)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
@@ -1153,7 +1153,11 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        // Audiomix: liquid glass is off across the app, once for everyone, and off by default.
+        if (!prefs.getBoolean("no_liquid_glass_v1", false)) {
+            prefs.edit().putBoolean(KEY_LIQUID_GLASS, false).putBoolean("no_liquid_glass_v1", true).apply()
+        }
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         com.music.bitchord.ui.Customize.liquidAll.value = if (liquidGlass.value) 1 else 0
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
@@ -1868,7 +1872,7 @@ object AppSettings {
      */
     // Vernon's look: Home design No. 18 (Rose clay · Fan of three, the "Tonight" cards), the Classic player
     // with its cover-coloured backdrop and full-screen cover, light theme, Allo.
-    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":31,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":0,"hd_grain":0,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"PRISM","liquidGlass":true,"fullCover":true}"""
+    private const val HOUSE_LOOK = """{"name":"Audiomix default","values":{"home_design":18,"player_design":0,"colour_strength":45,"backdrop":0,"hd_palette":31,"hd_nav":-1,"hd_icons":-1,"hd_shape":-1,"hd_mini":-1,"hd_background":0,"hd_grain":0,"hd_accent":-1,"hd_layout":-1,"hd_explore":-1,"hd_sections":-1,"hd_card":-1},"theme":"LIGHT","font":"PRISM","liquidGlass":false,"fullCover":true}"""
     // 3: Prism's look (Outfit, Prism's ink and soft shapes) becomes the default.
     // 4: Prism's page under the Home design too (the "Prism" palette, plain background, no extra grain).
     private const val HOUSE_LOOK_VERSION = 4

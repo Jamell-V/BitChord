@@ -239,7 +239,8 @@ fun Modifier.liquidGlass(
 ): Modifier {
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    if (reduceDynamicBlur) {
+    // Audiomix: with Liquid Glass off, every surface that asks for it is plain and solid.
+    if (reduceDynamicBlur || !LocalLiquidGlassEnabled.current) {
         return background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
