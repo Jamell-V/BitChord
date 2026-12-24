@@ -60,7 +60,7 @@ internal val CardLooks: List<CardLook> = listOf(
     CardLook("Emerald", bg = 1, colors = listOf(Color(0xFF062A20), Color(0xFF0E4D3A), Color(0xFF1E6F50)), pattern = 1, ink = Color(0xFFF0D28A), serif = true),
     CardLook("Cover Photo", bg = 2),
     CardLook("Frosted Glass", bg = 3, border = Color.White.copy(alpha = 0.45f)),
-    CardLook("Vinyl", bg = 1, colors = listOf(Color(0xFF0A0A0A), Color(0xFF161616), Color(0xFF0A0A0A)), pattern = 3, centred = true),
+    CardLook("Vinyl", bg = 1, colors = listOf(Color(0xFF0A0A0A), Color(0xFF161616), Color(0xFF0A0A0A)), pattern = 3),
     CardLook("Neon Night", bg = 1, colors = listOf(Color(0xFF0D0221), Color(0xFF1A0540), Color(0xFF0D0221)), border = Color(0xFFFF2BD6), glow = Color(0xFF00E5FF), centred = true),
     CardLook("Ticket", bg = 1, colors = listOf(Color(0xFFF6EEDF), Color(0xFFF1E6D2), Color(0xFFEADCC2)), pattern = 7, ink = Color(0xFF3A2A1A), serif = true),
     CardLook("Minimal White", bg = 1, colors = listOf(Color(0xFFFFFFFF), Color(0xFFF6F6F6), Color(0xFFEDEDED)), ink = Color(0xFF111111), border = Color(0x22000000), centred = true),
@@ -141,7 +141,7 @@ private fun DrawScope.drawCardPattern(look: CardLook, accent: Color) {
             }
         }
         3 -> { // Vinyl grooves, with a label in the cover's colour.
-            val c = Offset(w * 0.86f, h * 0.5f)
+            val c = Offset(w * 0.98f, h * 0.5f)
             var r = h * 0.18f
             while (r < h * 0.95f) {
                 drawCircle(Color.White.copy(alpha = 0.05f), radius = r, center = c, style = Stroke(1f))
@@ -164,10 +164,11 @@ private fun DrawScope.drawCardPattern(look: CardLook, accent: Color) {
         }
         5 -> { // Retro bands.
             val bands = listOf(Color(0xFFE85D24), Color(0xFFF29E38), Color(0xFFF6C85F), Color(0xFF9C4A1A))
-            val bw = h * 0.07f
+            // Upright stripes down the right-hand edge, clear of the lettering.
+            val bw = w * 0.045f
             bands.forEachIndexed { i, c ->
-                val y = h * 0.62f + i * bw
-                drawRect(c, topLeft = Offset(0f, y), size = Size(w, bw * 0.82f))
+                val x = w * 0.74f + i * bw
+                drawRect(c, topLeft = Offset(x, 0f), size = Size(bw * 0.82f, h))
             }
         }
         6 -> { // Carbon weave.
