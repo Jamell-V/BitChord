@@ -82,7 +82,7 @@ internal fun SpotifyReleaseHeader(
             }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp)) {
-            Text(page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
+            Text(if (liked) "Liked Songs" else page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
             if (credit.isNotBlank()) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF1ED760)), contentAlignment = Alignment.Center) {

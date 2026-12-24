@@ -362,7 +362,8 @@ internal fun SpotifyBottomBar(
                 if (labels == 1 || onPage) {
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        tab.label,
+                        // Spotify's names for the tabs.
+                        if (onPage) when (tab.label) { "Library" -> "Your Library"; "Explore" -> "Browse"; else -> tab.label } else tab.label,
                         color = color,
                         fontSize = 11.sp,
                         fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,

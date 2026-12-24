@@ -483,6 +483,8 @@ fun HomeScreen(
                             if (spotifyParts && homeFilter == 1 && HomeFilter.isPodcast(shelf)) return@filterNot true
                             if (spotifyParts && homeFilter == 2 && !HomeFilter.isPodcast(shelf)) return@filterNot true
                             if (spotifyParts && homeFilter == 3) return@filterNot true
+                            // Spotify has no YouTube-only sections: no videos, live sets or listening together.
+                            if (custom.appLook.value == 4 && isYouTubeOnlyShelf(t)) return@filterNot true
                             (onAiMixPlay != null && t == "song mixes") ||
                                 (custom.showRecents.value == 0 && t.contains("recent")) ||
                                 (custom.showListenAgain.value == 0 && t.contains("listen again")) ||
@@ -868,6 +870,8 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
 @Composable
 internal fun localizeShelfTitle(title: String): String {
     val trimmed = title.trim()
+    // Audiomix: on the default look every section carries Spotify's name for it.
+    if (com.music.bitchord.ui.Customize.appLook.value == 4) spotifyShelfName(trimmed)?.let { return it }
     return when {
         trimmed.equals("Recents", ignoreCase = true) ||
             trimmed.equals("Recently played", ignoreCase = true) ||
@@ -997,7 +1001,12 @@ internal fun localizeShelfSubtitle(subtitle: String): String {
 internal fun localizeCardSubtitle(subtitle: String): String {
     if (subtitle.isBlank()) return subtitle
     val delimiter = " • "
-    val parts = subtitle.split(delimiter)
+    val parts = subtitle.split(delimiter).let { all ->
+        if (com.music.bitchord.ui.Customize.appLook.value != 4) all
+        // Spotify shows who made it, not YouTube's view counts, nor "YouTube Music".
+        else all.filterNot { p -> val l = p.lowercase(); "view" in l || "subscriber" in l || "youtube" in l || "plays" in l }
+            .ifEmpty { all.take(1) }
+    }
     val songLabel = stringResource(Res.string.shelf_song_item)
     val singleLabel = stringResource(Res.string.shelf_single)
     val chartLabel = stringResource(Res.string.shelf_chart)
@@ -2508,4 +2517,42 @@ private object SlideOrder {
 private fun newToYou(mix: List<Song>?, year: com.music.bitchord.ui.YearInMusic?): List<Song> {
     val heard = year?.songList?.mapNotNull { it.song?.videoId }.orEmpty().toSet()
     return mix.orEmpty().filter { it.videoId !in heard }
+}
+
+
+/** Audiomix: sections only YouTube Music has, left off Home on the Spotify look. */
+internal fun isYouTubeOnlyShelf(title: String): Boolean {
+    val t = title.lowercase()
+    return listOf(
+        "listen together", "video", "live performance", "shorts", "cover", "remix", "from the community",
+        "community", "long listening", "music for kids", "karaoke", "speed dial",
+    ).any { it in t }
+}
+
+/** Audiomix: Spotify's name for a YouTube Music section, or null to keep its own. */
+internal fun spotifyShelfName(title: String): String? {
+    val t = title.lowercase()
+    return when {
+        t == "listen again" || t == "keep listening" || "recently played" in t || t == "recents" -> "Recents"
+        t == "quick picks" || "start radio" in t -> "Recommended for today"
+        "mixed for you" in t || "your mixes" in t || "mixes for you" in t || t == "song mixes" -> "Made For You"
+        "forgotten favorites" in t || "forgotten favourites" in t -> "Throwbacks"
+        "new release" in t -> "New releases for you"
+        "recommended albums" in t || "albums for you" in t -> "Albums featuring songs you like"
+        "recommended radio" in t || "radios" in t || "station" in t -> "Recommended Stations"
+        "favorite artists" in t || "favourite artists" in t || "artists for you" in t -> "Your favorite artists"
+        "featured playlists" in t || "playlists for you" in t -> "Popular playlists"
+        "trending" in t -> "Trending now"
+        "charts" in t || "top songs" in t -> "Charts"
+        "episodes for you" in t || "podcast episodes" in t -> "Episodes you might like"
+        "podcasts for you" in t || "shows for you" in t -> "Shows you might like"
+        t.startsWith("similar to ") -> "More like " + title.substring(11)
+        t.startsWith("more from ") -> "Best of " + title.substring(10)
+        t.startsWith("because you listened to ") -> "Based on your recent listening"
+        "today's hits" in t || "today\u2019s hits" in t -> "Today's biggest hits"
+        "energy" in t || "workout" in t -> "Energy boosters"
+        "relax" in t || "chill" in t -> "Chill"
+        "throwback" in t -> "Throwbacks"
+        else -> null
+    }
 }
