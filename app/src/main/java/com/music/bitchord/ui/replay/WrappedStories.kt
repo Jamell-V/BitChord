@@ -5,6 +5,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -215,7 +217,7 @@ fun WrappedStories(
                 }
             }
             Icon(
-                androidx.compose.material.icons.Icons.Rounded.Share, "Share", tint = Color.White,
+                Icons.Rounded.Share, "Share", tint = Color.White,
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onShare(pages[current].share) }.padding(11.dp),
             )
             Icon(
@@ -950,7 +952,7 @@ private fun SwipeStack(
                     }
                     .then(
                         if (isTop) Modifier.pointerInput(top) {
-                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                            detectHorizontalDragGestures(
                                 onHorizontalDrag = { c, amount -> c.consume(); scope.launch { drag.snapTo(drag.value + amount) } },
                                 onDragEnd = {
                                     scope.launch {
