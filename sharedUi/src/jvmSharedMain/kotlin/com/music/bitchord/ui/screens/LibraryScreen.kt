@@ -137,6 +137,20 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
+            // Audiomix: Spotify's Your Library, on the default look.
+            if (com.music.bitchord.ui.Customize.appLook.value == 4 && signedIn && state is UiState.Success) {
+                spotifyLibrary(
+                    shelves = state.data.shelves,
+                    likedCount = state.data.likedSongs.size,
+                    links = links,
+                    deviceItems = deviceItems,
+                    replay = replay,
+                    onItemClick = onShelfItemClick,
+                    onItemLongPress = onShelfItemLongPress,
+                    onNewPlaylist = onNewPlaylist,
+                )
+                return@LazyColumn
+            }
             if (showTitle) {
                 item {
                     Text(
