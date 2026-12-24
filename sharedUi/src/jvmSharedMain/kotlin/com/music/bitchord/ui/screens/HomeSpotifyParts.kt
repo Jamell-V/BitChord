@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.DownloadForOffline
@@ -51,9 +55,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * colours: the filter chips on top, the quick grid of eight, and "Made for you" mixes.
  */
 object HomeFilter {
-    /** 0 All, 1 Music, 2 Podcasts, 3 New to you. */
+    /** 0 All, 1 Music, 2 Podcasts, 3 Audiobooks, 4 New to you. */
     val chosen = MutableStateFlow(0)
-    val names = listOf("All", "Music", "Podcasts", "New to you")
+    val names = listOf("All", "Music", "Podcasts", "Audiobooks", "New to you")
 
     /** A shelf of podcasts or episodes, by its title. */
     fun isPodcast(shelf: HomeShelf): Boolean {
@@ -107,13 +111,23 @@ internal fun HomeQuickGrid(
     @Composable
     fun Tile(modifier: Modifier, title: String, onClick: () -> Unit, art: @Composable () -> Unit) {
         Row(
-            modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(ink.copy(alpha = 0.07f)).clickable(onClick = onClick),
+            modifier.heightIn(min = 58.dp)
+                .shadow(7.dp, RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.verticalGradient(
+                        if (MaterialTheme.colorScheme.background.luminance() > 0.5f) listOf(Color.White, Color(0xFFEDE3E0))
+                        else listOf(Color(0xFF353535), Color(0xFF232323)),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(56.dp)) { art() }
             Text(
                 title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
     }
@@ -263,23 +277,22 @@ internal fun NewToYouList(songs: List<Song>, onPlay: (List<Song>, Int) -> Unit) 
     }
 }
 
-/** What the Podcasts chip shows when Home has no podcasts on it. */
-@Composable
-internal fun NoPodcasts() {
-    val ink = MaterialTheme.colorScheme.onBackground
-    Column(Modifier.fillMaxWidth().padding(PAGE_GUTTER).aspectRatio(2.2f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("No podcasts on your Home right now.", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Text("Search for a show to start one.", color = ink.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-    }
-}
-
-
 /** The DJ in the quick grid: Spotify's blue tile with its green ring. */
 @Composable
 private fun DjTile(modifier: Modifier, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     Row(
-        modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(ink.copy(alpha = 0.07f)).clickable(onClick = onClick),
+        modifier.heightIn(min = 58.dp)
+                .shadow(7.dp, RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.verticalGradient(
+                        if (MaterialTheme.colorScheme.background.luminance() > 0.5f) listOf(Color.White, Color(0xFFEDE3E0))
+                        else listOf(Color(0xFF353535), Color(0xFF232323)),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).background(Color(0xFF1E57D6)), contentAlignment = Alignment.Center) {

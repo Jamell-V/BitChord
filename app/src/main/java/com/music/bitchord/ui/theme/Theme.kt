@@ -324,6 +324,15 @@ fun BitChordTheme(
     if (font.isPrism && backdropPick == 0 && (scheme.background.luminance() > 0.5f) == !darkTheme) {
         scheme = scheme.withPrismInk(darkTheme)
     }
+    // Audiomix: Prism's warm page and brown-black words on the Spotify look in light.
+    if (!darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
+        val page = Color(0xFFF4EBE9)
+        val ink = Color(0xFF140D0A)
+        scheme = scheme.copy(
+            background = page, surface = page, onBackground = ink, onSurface = ink,
+            onSurfaceVariant = Color(0xFF6B5D58),
+        )
+    }
     MaterialTheme(
         colorScheme = scheme,
         typography = (when (font) {

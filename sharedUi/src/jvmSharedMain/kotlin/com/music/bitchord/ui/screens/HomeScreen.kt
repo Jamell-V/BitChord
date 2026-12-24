@@ -341,11 +341,18 @@ fun HomeScreen(
                         item(key = "home-made-for-you") { MadeForYouRow(mixes, onPlaySongs) }
                     }
                 }
-                if (homeFilter == 3 && onPlaySongs != null) {
+                if (homeFilter == 4 && onPlaySongs != null) {
                     item(key = "home-new") { NewToYouList(aiMixSongs.orEmpty() + deckSongs + aiPicks.orEmpty(), onPlaySongs) }
                 }
-                if (homeFilter == 2 && feedShelves.none(HomeFilter::isPodcast)) {
-                    item(key = "home-no-podcasts") { NoPodcasts() }
+                if (onPlaySongs != null && (homeFilter == 0 || homeFilter == 2)) {
+                    item(key = "home-podcasts") {
+                        SpokenShelf("Episodes you might like", "podcast full episode", if (homeFilter == 2) 10 else 3, onPlaySongs)
+                    }
+                }
+                if (onPlaySongs != null && (homeFilter == 0 || homeFilter == 3)) {
+                    item(key = "home-audiobooks") {
+                        SpokenShelf("Audiobooks for you", "full audiobook", if (homeFilter == 3) 10 else 3, onPlaySongs)
+                    }
                 }
             }
             if (!signedIn && onSignIn != null) {
@@ -482,7 +489,7 @@ fun HomeScreen(
                             // The chips: Music hides podcasts, Podcasts shows only them, New to you hides the feed.
                             if (spotifyParts && homeFilter == 1 && HomeFilter.isPodcast(shelf)) return@filterNot true
                             if (spotifyParts && homeFilter == 2 && !HomeFilter.isPodcast(shelf)) return@filterNot true
-                            if (spotifyParts && homeFilter == 3) return@filterNot true
+                            if (spotifyParts && homeFilter >= 3) return@filterNot true
                             // Spotify has no YouTube-only sections: no videos, live sets or listening together.
                             if (custom.appLook.value == 4 && isYouTubeOnlyShelf(t)) return@filterNot true
                             (onAiMixPlay != null && t == "song mixes") ||

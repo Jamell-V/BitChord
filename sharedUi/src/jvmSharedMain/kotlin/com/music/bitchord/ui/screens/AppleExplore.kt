@@ -167,7 +167,7 @@ internal object ExploreCovers {
     }
 }
 
-/** Adds Discover, the genres and the decades to Explore's list. */
+/** Adds Discover and the Browse sections to Explore's list. */
 internal fun LazyListScope.appleExplore(
     categories: List<MoodGenre>,
     refreshTick: Int,
@@ -175,13 +175,12 @@ internal fun LazyListScope.appleExplore(
     onSearch: ((String) -> Unit)?,
 ) {
     item(key = "discover") { ExploreDiscover(refreshTick) }
-    item(key = "genres-title") { SectionTitle("Browse by genre") }
-    // A tile searches YouTube Music for its genre or decade. Its own mood pages matched
-    // loosely ("Pop" opened "French Pop") and were often refused, so they are not used.
-    val open: (ExploreTile) -> Unit = { t -> onSearch?.invoke("${t.query} music") }
-    items(ExploreGenres.chunked(2), key = { "g-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
-    item(key = "decades-title") { SectionTitle("By decade") }
-    items(ExploreDecades.chunked(3), key = { "d-" + it.first().title }) { row -> TileRow(row, 3, refreshTick, open) }
+    // Audiomix: Podcasts, Audiobooks and the rest of Browse; no genre or year tiles.
+    val open: (ExploreTile) -> Unit = { t -> onSearch?.invoke(t.query) }
+    BrowseSections.forEach { (heading, tiles) ->
+        item(key = "explore-title-$heading") { SectionTitle(heading) }
+        items(tiles.chunked(2), key = { "ex-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
+    }
     item(key = "end") { Spacer(Modifier.height(24.dp)) }
 }
 
@@ -225,7 +224,7 @@ private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifie
     ) {
         Text(
             t.title, color = Color.White, fontWeight = FontWeight.Bold,
-            fontSize = if (small) 16.sp else 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            fontSize = if (small) 16.sp else 18.sp, lineHeight = 21.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
         )
         Box(
@@ -299,12 +298,46 @@ private fun BoxScope.DiscoverText(ready: Boolean) {
 }
 
 /**
- * Audiomix: Spotify's "Browse all" under the search box: every genre and decade as a colour
- * tile with its cover; a tap searches for it.
+ * Audiomix: Spotify's Browse sections under the search box, each a colour tile with a cover;
+ * a tap searches for it. Podcasts and Audiobooks come first; there are no genre or year tiles.
  */
+private fun browseTile(title: String, query: String, color: Long) = ExploreTile(title, query, color, emptyList())
+
+private val BrowseSections = listOf(
+    "Browse all" to listOf(
+        browseTile("Podcasts", "podcast", 0xFF006450),
+        browseTile("Audiobooks", "audiobook", 0xFF1E3264),
+    ),
+    "More for you" to listOf(
+        browseTile("Made For You", "daily mix", 0xFF8D67AB),
+        browseTile("New Releases", "new releases", 0xFFD84000),
+        browseTile("Fresh Finds", "fresh finds", 0xFFE8008C),
+        browseTile("Upcoming Releases", "upcoming releases", 0xFF006450),
+        browseTile("Charts", "top charts", 0xFF8D67AB),
+        browseTile("Trending", "trending", 0xFFAF2896),
+    ),
+    "Moods & Activities" to listOf(
+        browseTile("Mood", "mood", 0xFFE1118C),
+        browseTile("Workout Music", "workout", 0xFF777777),
+        browseTile("Chill", "chill", 0xFFBA6A3C),
+        browseTile("Sleep", "sleep", 0xFF1E3264),
+        browseTile("Party", "party", 0xFF8D67AB),
+        browseTile("At Home", "at home", 0xFF477D95),
+    ),
+    "Explore" to listOf(
+        browseTile("Discover", "discover weekly", 0xFF8D67AB),
+        browseTile("Radio", "radio", 0xFFE1118C),
+        browseTile("Surround Sound", "surround sound", 0xFFE91429),
+        browseTile("Educational", "educational", 0xFF477D95),
+        browseTile("Documentary", "documentary", 0xFF503750),
+    ),
+)
+
 internal fun LazyListScope.browseAll(onPick: (String) -> Unit) {
-    item(key = "browse-all-title") { SectionTitle("Browse all") }
-    val open: (ExploreTile) -> Unit = { t -> onPick("${t.query} music") }
-    items((ExploreGenres + ExploreDecades).chunked(2), key = { "ba-" + it.first().title }) { row -> TileRow(row, 2, 0, open) }
+    val open: (ExploreTile) -> Unit = { t -> onPick(t.query) }
+    BrowseSections.forEach { (heading, tiles) ->
+        item(key = "browse-title-$heading") { SectionTitle(heading) }
+        items(tiles.chunked(2), key = { "ba-" + it.first().title }) { row -> TileRow(row, 2, 0, open) }
+    }
     item(key = "browse-all-end") { Spacer(Modifier.height(24.dp)) }
 }
