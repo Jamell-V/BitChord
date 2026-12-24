@@ -333,6 +333,14 @@ fun BitChordTheme(
             onSurfaceVariant = Color(0xFF6B5D58),
         )
     }
+    // Audiomix: in dark, the Spotify look's near-black page, white words and grey second lines.
+    if (darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
+        val page = Color(0xFF121212)
+        scheme = scheme.copy(
+            background = page, surface = page, onBackground = Color.White, onSurface = Color.White,
+            onSurfaceVariant = Color(0xFFB3B3B3),
+        )
+    }
     MaterialTheme(
         colorScheme = scheme,
         typography = (when (font) {

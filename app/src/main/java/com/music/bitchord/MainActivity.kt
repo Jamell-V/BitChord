@@ -3947,6 +3947,27 @@ private fun BitChordApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeScreen(
+                                avatarUrl = account?.thumbnailUrl,
+                                onProfile = {
+                                    if (signedIn) {
+                                        viewModel.loadChannels()
+                                        showAccountSelector = true
+                                    } else navigator.push(AppRoute.Settings)
+                                },
+                                onShowRecents = {
+                                    navigator.push(AppRoute.History)
+                                    viewModel.loadHistory()
+                                },
+                                headerExtra = {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                                        updateNotice?.let { update ->
+                                            IconButton(onClick = { showUpdateDialog = true }) {
+                                                Icon(Icons.Rounded.Upgrade, contentDescription = stringResource(R.string.update_available, update.version), tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                        TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
+                                    }
+                                },
                                 state = visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
@@ -4441,13 +4462,17 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
+                // Audiomix: Spotify's Home has its own header (photo and chips), so the bar stays off it.
+                val ownHomeHeader = route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME &&
+                    com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle().value == 4 &&
+                    com.music.bitchord.ui.HomeDesigns.rememberActive() == null
                 if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = if (ownHomeHeader) 0f else topFadeAlpha },
                     )
                 } else {
                     TopFadeBlur(
@@ -4455,11 +4480,11 @@ private fun BitChordApp(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = if (ownHomeHeader) 0f else topFadeAlpha },
                     )
                 }
 
-                FrostedTopBar(
+                if (!ownHomeHeader) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)

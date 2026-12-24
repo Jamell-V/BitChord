@@ -225,6 +225,11 @@ fun HomeScreen(
     djHostPhase: Int = 0,
     onDjHost: (() -> Unit)? = null,
     onDjHostMic: () -> Unit = {},
+    /** Audiomix: the Spotify look's own header — photo, what tapping it opens, and Recents' Show all. */
+    avatarUrl: String? = null,
+    onProfile: () -> Unit = {},
+    onShowRecents: () -> Unit = {},
+    headerExtra: @Composable () -> Unit = {},
 ) {
     // Audiomix: sections you've hidden or moved by holding their title.
     val homeHidden by com.music.bitchord.ui.HomeEdits.hidden.collectAsState()
@@ -269,6 +274,37 @@ fun HomeScreen(
         modifier = modifier,
     ) {
         // Audiomix: a soft wash in the playing cover's colour behind the top of Home.
+        if (com.music.bitchord.ui.Customize.appLook.value == 4 && homeDesign == null && onPlaySongs != null) {
+            val custom = com.music.bitchord.ui.Customize
+            val adult = custom.hideAdult.value == 1
+            fun List<Song>.clean() = if (adult) filterNot { AdultWords.containsMatchIn(it.title) } else this
+            SpotifyHomePage(
+                listState = listState,
+                bottomPadding = contentPadding.calculateBottomPadding(),
+                refreshing = refreshing,
+                feed = (state as? UiState.Success)?.data.orEmpty().withoutAdult(adult),
+                pool = aiMixSongs.orEmpty().clean(),
+                picks = aiPicks.orEmpty().clean(),
+                newReleases = deckSongs.clean(),
+                newToYou = (newToYou(aiMixSongs, yearInMusic) + aiMixSongs.orEmpty()).distinctBy { it.videoId }.clean(),
+                yearInMusic = yearInMusic,
+                listenerName = listenerName,
+                signedIn = signedIn,
+                avatarUrl = avatarUrl,
+                onProfile = onProfile,
+                headerExtra = headerExtra,
+                onItemClick = onItemClick,
+                onItemLongPress = onItemLongPress,
+                onPlaySongs = onPlaySongs,
+                onShowRecents = onShowRecents,
+                signIn = if (!signedIn && onSignIn != null) {
+                    { SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 16.dp), motion = false) }
+                } else null,
+                yearCard = if (custom.showYear.value == 1 && yearInMusic != null && onYearClick != null) {
+                    { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer) }
+                } else null,
+            )
+        } else {
         com.music.bitchord.ui.components.TimeOfDaySky(listState, currentSong?.thumbnailUrl)
         LazyColumn(
             state = listState,
@@ -508,6 +544,7 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
+        }
         }
     }
 
