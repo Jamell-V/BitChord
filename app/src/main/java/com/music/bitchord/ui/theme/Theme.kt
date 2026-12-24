@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -225,6 +226,12 @@ fun BitChordTheme(
             background = b.page, onBackground = b.fg, surface = b.card, onSurface = b.fg,
             surfaceVariant = b.card, onSurfaceVariant = b.mute,
         )
+    }
+    // Audiomix: the Soft light look is the page itself, warm grey #EEEBEA, under every design.
+    // Only the page changes: a design's accent, ink and card colours stay its own.
+    if (!darkTheme && lightStyle == 5 && backdropPick == 0 && scheme.background.luminance() > 0.5f) {
+        val soft = Color(0xFFEEEBEA)
+        scheme = scheme.copy(background = soft, surface = soft)
     }
     MaterialTheme(
         colorScheme = scheme,
