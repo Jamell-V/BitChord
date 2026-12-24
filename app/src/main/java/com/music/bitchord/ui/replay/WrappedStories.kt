@@ -289,7 +289,6 @@ private fun Kick(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(text.uppercase(), color = color, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 2.5.sp, modifier = modifier)
 }
 
-private fun grouped(n: Long) = "%,d".format(n)
 
 // ── The backdrop: a pulsing aura with contour lines rippling through it ─────
 
