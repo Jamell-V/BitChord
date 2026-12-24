@@ -1525,11 +1525,11 @@ fun SettingsScreen(
                 row("Light mode look", "light", "white", "warm", "theme", "look") {
                     SettingsRow(icon = Icons.Rounded.LightMode, title = "Light mode look", subtitle = "The background in light mode")
                     SegmentedControl(
-                        options = listOf("White", "Warm", "Cool", "Grey", "Peach"),
+                        options = listOf("White", "Warm", "Cool", "Grey", "Peach", "Soft"),
                         selectedIndex = pick("light_style"),
                         onSelect = {
                             AppSettings.setCustom("light_style", it)
-                            if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) AppSettings.setCustom("hd_palette", listOf(28, 1, 14, 29, 0)[it])
+                            if (com.music.bitchord.ui.Customize.homeDesign.value in 1..200) AppSettings.setCustom("hd_palette", listOf(28, 1, 14, 29, 0, 29)[it])
                         },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )

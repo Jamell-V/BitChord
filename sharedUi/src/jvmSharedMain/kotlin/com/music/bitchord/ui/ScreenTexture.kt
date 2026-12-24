@@ -140,6 +140,8 @@ fun ScreenTexture(content: @Composable () -> Unit) {
             5 -> 0.22f to 1
             6 -> 0.18f to 3
             7 -> THEME_GRAINS[theme]
+            // Audiomix: barely there, one pixel per speck, about 2% light either way. You feel it more than see it.
+            8 -> 0.065f to 1
             else -> null
         }
     }

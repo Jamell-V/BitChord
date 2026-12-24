@@ -1187,6 +1187,12 @@ object AppSettings {
             appFont.value = AppFont.ALLO
         }
         applyHouseLook(existingUser)
+        // Audiomix: once, the soft warm grey background with its paper-fine grain.
+        if (!prefs.getBoolean("soft_paper_bg_v1", false)) {
+            setCustom("light_style", 5)
+            setCustom("screen_grain", 8)
+            prefs.edit().putBoolean("soft_paper_bg_v1", true).apply()
+        }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)

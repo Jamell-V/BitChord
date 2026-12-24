@@ -247,7 +247,7 @@ internal fun ScreenGrainSettings() {
     val motion by Customize.grainMotion.collectAsStateWithLifecycle()
     SettingsGroup(header = "Grain and grey", footer = "The grain you pick is laid over every page: home, profiles, artists, the player and the rest.") {
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            Choices("Grain on every page", listOf("Off", "Like the player", "Theme's own", "Fine", "Soft", "Coarse", "Film", "Heavy"), listOf(0, 4, 7, 5, 1, 6, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
+            Choices("Grain on every page", listOf("Off", "Paper", "Like the player", "Theme's own", "Fine", "Soft", "Coarse", "Film", "Heavy"), listOf(0, 8, 4, 7, 5, 1, 6, 2, 3), grain) { AppSettings.setCustom("screen_grain", it) }
             Choices("Grey screen", listOf("Off", "Light grey", "Deep grey"), listOf(0, 1, 2), grey) { AppSettings.setCustom("screen_grey", it) }
             Choices("Moving grain", listOf("On", "Off"), listOf(1, 0), motion) { AppSettings.setCustom("grain_motion", it) }
         }

@@ -188,6 +188,8 @@ fun BitChordTheme(
             // Prism: soft grey-white page, white cards.
             3 -> LightColors.copy(background = Color(0xFFEDECEF), surface = Color(0xFFF6F5F8), surfaceVariant = Color(0xFFFFFFFF))
             4 -> LightColors.copy(background = Color(0xFFFFF1EC), surface = Color(0xFFFFF7F3), surfaceVariant = Color(0xFFFFE6DC))
+            // Audiomix: a soft warm grey with white cards, measured from Prism's own screens.
+            5 -> LightColors.copy(background = Color(0xFFEEEBEA), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFF5F3F2))
             else -> LightColors
         }
     }
