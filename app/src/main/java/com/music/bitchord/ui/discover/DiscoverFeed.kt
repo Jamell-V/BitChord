@@ -78,6 +78,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.stats.SmartMix
 import com.music.bitchord.data.stats.TasteMemory
 import com.music.bitchord.playback.AudioCache
@@ -113,8 +114,14 @@ fun DiscoverHost(
     onPlayFull: (List<Song>, Int) -> Unit,
 ) {
     val open by DiscoverEntry.open.collectAsState()
+    val refresh by DiscoverEntry.refresh.collectAsState()
+    val context = LocalContext.current
+    // Ready before it is opened: the songs are found in the background as the app starts,
+    // again on each refresh of Explore and after each visit, and the first cards' links and
+    // best parts are fetched too, so Discover opens and plays at once.
+    LaunchedEffect(refresh, open) { if (!open) DiscoverSongs.preload(context.applicationContext, fresh = refresh > 0) }
     if (!open) return
-    val close = { DiscoverEntry.open.value = false }
+    val close = { DiscoverEntry.open.value = false; DiscoverSongs.used() }
     BackHandler(onBack = close)
     LaunchedEffect(Unit) { controller?.pause() }
     DiscoverFeed(close, isLiked, onLike, onQueue) { list, i -> close(); onPlayFull(list, i) }
@@ -152,10 +159,14 @@ private fun DiscoverFeed(
             }
         loadingMore = false
     }
-    LaunchedEffect(Unit) { loadMore() }
+    LaunchedEffect(Unit) {
+        val ready = DiscoverSongs.take()
+        if (ready.isNotEmpty()) songs.addAll(ready) else loadMore()
+    }
 
     val pager = rememberPagerState { songs.size }
     val playing by snippet.playing.collectAsState()
+    val buffering by snippet.buffering.collectAsState()
     // What the listener did with each card is what teaches the recommender.
     var cardSince by remember { mutableStateOf(System.currentTimeMillis()) }
     var lastCard by remember { mutableStateOf<Song?>(null) }
@@ -195,6 +206,7 @@ private fun DiscoverFeed(
                     song = song,
                     active = here,
                     playing = here && playing,
+                    loading = here && buffering,
                     progress = if (here) snippet.progress else 0f,
                     liked = isLiked(song.videoId),
                     onToggle = snippet::toggle,
@@ -226,6 +238,7 @@ private fun DiscoverCardPage(
     song: Song,
     active: Boolean,
     playing: Boolean,
+    loading: Boolean,
     progress: Float,
     liked: Boolean,
     onToggle: () -> Unit,
@@ -248,7 +261,7 @@ private fun DiscoverCardPage(
         ) {
             Spacer(Modifier.weight(0.6f))
             AsyncImage(
-                song.thumbnailUrl, song.title, contentScale = ContentScale.Crop,
+                song.thumbnailUrl.artworkAt(800) ?: song.thumbnailUrl, song.title, contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
                     .aspectRatio(1f)
@@ -258,6 +271,10 @@ private fun DiscoverCardPage(
                     .background(Color(0xFF222228))
                     .clickable(onClick = onToggle),
             )
+            if (loading) {
+                Spacer(Modifier.height(14.dp))
+                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+            }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
@@ -316,9 +333,11 @@ private fun Action(icon: ImageVector, tint: Color, label: String, onClick: () ->
  */
 @OptIn(UnstableApi::class)
 private class SnippetPlayer(private val context: Context, private val scope: CoroutineScope) {
-    private val starts = ConcurrentHashMap<String, Long>()
+    private val starts = DiscoverSongs.starts
     private val warmed = ConcurrentHashMap<String, Job>()
     val playing = MutableStateFlow(false)
+    /** True while the clip is still loading: the card shows a spinning circle. */
+    val buffering = MutableStateFlow(true)
     var progress by mutableFloatStateOf(0f)
         private set
     private var job: Job? = null
@@ -334,13 +353,11 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
             repeatMode = Player.REPEAT_MODE_ONE
             addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { playing.value = isPlaying }
+                override fun onPlaybackStateChanged(state: Int) { buffering.value = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE }
             })
         }
 
-    private suspend fun startOf(song: Song): Long = starts[song.videoId] ?: run {
-        val ms = withTimeoutOrNull(4_000) { runCatching { BestParts.startFor(context, song).startMs }.getOrNull() } ?: 45_000L
-        ms.coerceAtLeast(0L).also { starts[song.videoId] = it }
-    }
+    private suspend fun startOf(song: Song): Long = DiscoverSongs.startOf(context, song)
 
     /** Gets [song]'s link and best part ready while another card plays. */
     fun prefetch(song: Song) {
@@ -357,6 +374,7 @@ private class SnippetPlayer(private val context: Context, private val scope: Cor
         if (released) return
         job?.cancel()
         exo.stop()
+        buffering.value = true
         progress = 0f
         job = scope.launch {
             val start = withContext(Dispatchers.IO) { startOf(song) }
@@ -416,5 +434,48 @@ private val linkScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Disp
 fun warmLinks(songs: List<Song>) {
     songs.distinctBy { it.videoId }.forEach { s ->
         linkScope.launch { runCatching { StreamResolver.resolve(s.videoId) } }
+    }
+}
+
+/**
+ * Discover's next set of songs, found ahead of time ([preload]) so the feed opens with
+ * songs on screen and the first one playing at once.
+ */
+object DiscoverSongs {
+    private val scope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    @Volatile private var ready: List<Song> = emptyList()
+    private var job: Job? = null
+    /** Where each song's snippet starts, worked out once. */
+    val starts = ConcurrentHashMap<String, Long>()
+
+    suspend fun startOf(context: Context, song: Song): Long = starts[song.videoId] ?: run {
+        val ms = withTimeoutOrNull(2_500) { runCatching { BestParts.startFor(context, song).startMs }.getOrNull() } ?: 45_000L
+        ms.coerceAtLeast(0L).also { starts[song.videoId] = it }
+    }
+
+    fun preload(context: Context, fresh: Boolean = false) {
+        if (job?.isActive == true) return
+        if (ready.isNotEmpty() && !fresh) return
+        DiscoverEntry.ready.value = false
+        job = scope.launch {
+            SmartMix.build(40).onSuccess { found ->
+                ready = found
+                DiscoverEntry.covers.value = found.mapNotNull { it.thumbnailUrl.artworkAt(800) }.take(12)
+                found.take(2).forEach { s ->
+                    launch { runCatching { StreamResolver.resolve(s.videoId) } }
+                    launch { startOf(context, s) }
+                }
+            }
+            DiscoverEntry.ready.value = true
+        }
+    }
+
+    /** The songs found, handed to the feed once. */
+    fun take(): List<Song> = ready.also { ready = emptyList() }
+
+    /** After a visit: the next set is found, so it is new songs next time. */
+    fun used() {
+        ready = emptyList()
+        DiscoverEntry.ready.value = false
     }
 }

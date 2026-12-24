@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,10 +71,18 @@ fun ExploreScreen(
     modifier: Modifier = Modifier,
     /** The big "Explore" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
+    /** Audiomix: a genre or decade YouTube Music has no page for is searched instead. */
+    onSearch: ((String) -> Unit)? = null,
 ) {
+    // Audiomix: each pull to refresh picks new covers and a new set of Discover songs.
+    var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     PullToRefresh(
         refreshing = refreshing,
-        onRefresh = onRefresh,
+        onRefresh = {
+            tick++
+            com.music.bitchord.ui.discover.DiscoverEntry.refresh.value++
+            onRefresh()
+        },
         state = pullState,
         modifier = modifier,
     ) {
@@ -103,22 +112,12 @@ fun ExploreScreen(
                         )
                     }
                 }
-                when (state) {
-                    UiState.Loading -> item { ExploreSkeletonRows(columns) }
-                    is UiState.Error -> item {
-                        MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
-                    }
-                    is UiState.Success -> {
-                        // Moods and genres read as one grid; the server's
-                        // grouping only decides the order.
-                        val rows = state.data.flatMap(MoodGenreSection::items)
-                            .distinctBy { it.browseId to it.params }
-                            .chunked(columns)
-                        items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
-                            MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
-                        }
-                    }
-                }
+                // Audiomix: Discover on top, then every genre and decade as bold colour
+                // tiles with a real cover each (design 01, "Apple classic"). YouTube
+                // Music's own moods are no longer listed; a tile opens its page when
+                // there is one, and searches otherwise.
+                val categories = (state as? UiState.Success)?.data?.flatMap(MoodGenreSection::items).orEmpty()
+                appleExplore(categories, tick, onCategoryClick, onSearch)
             }
         }
     }

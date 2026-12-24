@@ -4128,6 +4128,7 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
+                                onSearch = { q -> selectedTab = TAB_SEARCH; viewModel.searchFor(q) },
                             )
                             TAB_SEARCH -> SearchScreen(
                                 query = query,

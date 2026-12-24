@@ -1,0 +1,263 @@
+package com.music.bitchord.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.model.MoodGenre
+import com.music.bitchord.data.model.SearchFilter
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.discover.DiscoverEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
+
+/**
+ * Audiomix Explore, design 01 "Apple classic": Discover on top, then bold colour tiles for
+ * every genre and every decade, each carrying a real, uncropped album cover from that
+ * genre or decade. The covers are picked at random from what YouTube Music finds for the
+ * category, so they change each time Explore is refreshed.
+ */
+internal class ExploreTile(val title: String, val query: String, val color: Long, val match: List<String>)
+
+internal val ExploreGenres = listOf(
+    ExploreTile("Country", "country", 0xFFC9762A, listOf("country")),
+    ExploreTile("Hip-Hop", "hip hop", 0xFF2A2A33, listOf("hip-hop", "hip hop", "rap")),
+    ExploreTile("R&B", "r&b", 0xFF6A2CB0, listOf("r&b")),
+    ExploreTile("Soul", "soul", 0xFF8E2B2B, listOf("soul")),
+    ExploreTile("Jazz", "jazz", 0xFF1D3557, listOf("jazz")),
+    ExploreTile("Afrobeats", "afrobeats", 0xFF1F8A7E, listOf("afro", "african")),
+    ExploreTile("Amapiano", "amapiano", 0xFF3F7D20, listOf("amapiano")),
+    ExploreTile("Zambian", "zambian music", 0xFF198754, listOf("zambia")),
+    ExploreTile("Gospel", "gospel", 0xFF8C6D1F, listOf("gospel", "christian")),
+    ExploreTile("Reggae", "reggae", 0xFF2D6A4F, listOf("reggae")),
+    ExploreTile("Dancehall", "dancehall", 0xFFD1495B, listOf("dancehall")),
+    ExploreTile("Pop", "pop", 0xFFE4407A, listOf("pop")),
+    ExploreTile("Rock", "rock", 0xFF3A3A3A, listOf("rock")),
+    ExploreTile("Blues", "blues", 0xFF1E4D8C, listOf("blues")),
+    ExploreTile("Classical", "classical music", 0xFF6B4E3D, listOf("classical")),
+    ExploreTile("Electronic", "electronic dance", 0xFF3D2C8D, listOf("electronic", "dance")),
+    ExploreTile("House", "house music", 0xFF0F6E8C, listOf("house")),
+    ExploreTile("Latin", "latin", 0xFFD9482B, listOf("latin")),
+    ExploreTile("K-Pop", "k-pop", 0xFFE05297, listOf("k-pop", "korean")),
+    ExploreTile("Bongo Flava", "bongo flava", 0xFFB5501E, listOf("bongo")),
+    ExploreTile("Kalindula", "kalindula", 0xFF7A5C14, listOf("kalindula")),
+    ExploreTile("Rhumba", "congolese rumba", 0xFFA4243B, listOf("rumba", "rhumba")),
+    ExploreTile("Gqom", "gqom", 0xFF22223B, listOf("gqom")),
+    ExploreTile("Funk", "funk", 0xFFCC5A1E, listOf("funk")),
+    ExploreTile("Disco", "disco", 0xFFB83280, listOf("disco")),
+    ExploreTile("Metal", "metal", 0xFF2B2B2B, listOf("metal")),
+    ExploreTile("Indie", "indie", 0xFF4F772D, listOf("indie", "alternative")),
+    ExploreTile("Lo-fi", "lofi", 0xFF5E548E, listOf("lo-fi", "lofi")),
+    ExploreTile("Folk", "folk", 0xFF8A6A3B, listOf("folk")),
+    ExploreTile("Afro-soul", "afro soul", 0xFF7B3F61, listOf("afro soul")),
+)
+
+internal val ExploreDecades = listOf(
+    ExploreTile("1950s", "1950s hits", 0xFF7D5A50, listOf("1950", "50s")),
+    ExploreTile("1960s", "1960s hits", 0xFFD9603F, listOf("1960", "60s")),
+    ExploreTile("1970s", "1970s hits", 0xFF9C5A1E, listOf("1970", "70s")),
+    ExploreTile("1980s", "1980s hits", 0xFFE0006A, listOf("1980", "80s")),
+    ExploreTile("1990s", "1990s hits", 0xFF2F6BD9, listOf("1990", "90s")),
+    ExploreTile("2000s", "2000s hits", 0xFF0E9AA7, listOf("2000s")),
+    ExploreTile("2010s", "2010s hits", 0xFF7B2CBF, listOf("2010")),
+    ExploreTile("2020s", "2020s hits", 0xFF1B998B, listOf("2020")),
+)
+
+/** The album covers found for each category this run, and how many times Explore was refreshed. */
+internal object ExploreCovers {
+    private val found = ConcurrentHashMap<String, List<String>>()
+    private val gate = Semaphore(4)
+
+    suspend fun of(t: ExploreTile): List<String> = found[t.query] ?: withContext(Dispatchers.IO) {
+        gate.withPermit {
+            found[t.query] ?: run {
+                val covers = YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty()
+                    .filterIsInstance<SearchResult.Browse>()
+                    .mapNotNull { it.item.thumbnailUrl.artworkAt(544) }
+                    .distinct()
+                if (covers.isNotEmpty()) found[t.query] = covers
+                covers
+            }
+        }
+    }
+}
+
+/** Adds Discover, the genres and the decades to Explore's list. */
+internal fun LazyListScope.appleExplore(
+    categories: List<MoodGenre>,
+    refreshTick: Int,
+    onCategoryClick: (MoodGenre) -> Unit,
+    onSearch: ((String) -> Unit)?,
+) {
+    item(key = "discover") { ExploreDiscover(refreshTick) }
+    item(key = "genres-title") { SectionTitle("Browse by genre") }
+    val open: (ExploreTile) -> Unit = { t ->
+        val yt = categories.firstOrNull { c -> t.match.any { c.title.contains(it, ignoreCase = true) } }
+        when {
+            yt != null -> onCategoryClick(yt)
+            onSearch != null -> onSearch("${t.query} music")
+        }
+    }
+    items(ExploreGenres.chunked(2), key = { "g-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
+    item(key = "decades-title") { SectionTitle("By decade") }
+    items(ExploreDecades.chunked(3), key = { "d-" + it.first().title }) { row -> TileRow(row, 3, refreshTick, open) }
+    item(key = "end") { Spacer(Modifier.height(24.dp)) }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 22.dp, bottom = 10.dp),
+    )
+}
+
+@Composable
+private fun TileRow(row: List<ExploreTile>, columns: Int, tick: Int, onClick: (ExploreTile) -> Unit) {
+    Row(
+        Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        row.forEach { t -> GenreTile(t, columns, tick, Modifier.weight(1f)) { onClick(t) } }
+        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * A bold colour tile: the name at the top, a whole album cover tilted in the corner. The
+ * cover sits fully inside the tile with room to spare, so nothing of it is ever cut off.
+ */
+@Composable
+private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifier, onClick: () -> Unit) {
+    var covers by remember(t.query) { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(t.query) { covers = ExploreCovers.of(t) }
+    val cover = remember(covers, tick) { covers.takeIf { it.isNotEmpty() }?.let { it[Random.nextInt(it.size)] } }
+    val color = Color(t.color)
+    val small = columns >= 3
+    Box(
+        modifier
+            .aspectRatio(if (small) 0.82f else 1.25f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(color, lerpDark(color))))
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            t.title, color = Color.White, fontWeight = FontWeight.Bold,
+            fontSize = if (small) 16.sp else 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 12.dp)
+                .fillMaxWidth(if (small) 0.62f else 0.48f)
+                .aspectRatio(1f)
+                .rotate(8f)
+                .shadow(10.dp, RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White.copy(alpha = 0.18f)),
+        ) {
+            if (cover != null) {
+                AsyncImage(cover, t.title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+private fun lerpDark(c: Color): Color = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.25f)
+
+/** The Discover card: a cover picture behind it that changes with each refresh. */
+@Composable
+private fun ExploreDiscover(tick: Int) {
+    val preview by DiscoverEntry.covers.collectAsState()
+    val ready by DiscoverEntry.ready.collectAsState()
+    var genreCover by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tick) {
+        if (preview.isEmpty()) genreCover = ExploreCovers.of(ExploreGenres.random()).randomOrNull()
+    }
+    val picture = remember(preview, tick, genreCover) { preview.randomOrNull() ?: genreCover }
+    Box(
+        Modifier
+            .padding(horizontal = PAGE_GUTTER)
+            .fillMaxWidth()
+            .height(176.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF15131C))
+            .clickable { DiscoverEntry.open.value = true },
+    ) {
+        if (picture != null) {
+            AsyncImage(picture, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.72f)))))
+        DiscoverText(ready)
+    }
+}
+
+@Composable
+private fun BoxScope.DiscoverText(ready: Boolean) {
+    Text(
+        "NEW TO YOU", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+        modifier = Modifier.align(Alignment.TopStart).padding(18.dp),
+    )
+    Column(Modifier.align(Alignment.BottomStart).padding(18.dp).fillMaxWidth(0.68f)) {
+        Text("Discover", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Swipe through songs you've never heard. Each plays its best part.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp)
+    }
+    Box(
+        Modifier.align(Alignment.BottomEnd).padding(18.dp).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (ready) Text("Start", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Start", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+    }
+}

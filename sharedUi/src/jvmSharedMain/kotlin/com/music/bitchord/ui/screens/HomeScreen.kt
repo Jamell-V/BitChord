@@ -315,8 +315,6 @@ fun HomeScreen(
                     )
                 }
             }
-            // Audiomix: Discover, the snippet feed of songs new to you, right under the top.
-            item(key = "discover") { com.music.bitchord.ui.discover.DiscoverCard() }
             if (homeDesign != null && designCard != 2 && designCard != 3) {
             } else if (homeDesign != null) {
                 // The design's top is switched off in Settings; nothing in its place.

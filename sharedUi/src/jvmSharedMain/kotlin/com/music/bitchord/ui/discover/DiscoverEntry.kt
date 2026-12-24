@@ -37,6 +37,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Audiomix: opens the Discover feed (new songs, a short snippet each) from anywhere. */
 object DiscoverEntry {
     val open = MutableStateFlow(false)
+
+    /** Covers of the songs Discover has ready, for the card's background picture. */
+    val covers = MutableStateFlow<List<String>>(emptyList())
+
+    /** Whether Discover's songs are loaded, so it opens at once. */
+    val ready = MutableStateFlow(false)
+
+    /** Bumped when Explore is pulled to refresh: Discover finds a new set of songs. */
+    val refresh = MutableStateFlow(0)
 }
 
 /** The Discover card on Home: a soft, moving colour card that opens the snippet feed. */
