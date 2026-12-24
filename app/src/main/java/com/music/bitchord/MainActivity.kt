@@ -1910,6 +1910,8 @@ private fun BitChordApp(
                 .onSuccess {
                     aiPicks = it.picks
                     aiMixSongs = it.mix
+                    // Audiomix: the first songs on Home have their links ready before they are tapped.
+                    com.music.bitchord.ui.discover.warmLinks(it.picks.take(4) + it.mix.take(2))
                     aiMixNote = if (it.mix.isEmpty()) "No new songs found right now. Tap refresh to try again." else null
                 }
                 .onFailure { e ->
@@ -5689,6 +5691,15 @@ private fun BitChordApp(
                 )
             }
         }
+
+        // ---- Discover: new songs, a snippet each ----
+        com.music.bitchord.ui.discover.DiscoverHost(
+            controller = controller,
+            isLiked = { viewModel.likeStatusOf(it) == com.music.bitchord.data.model.LikeStatus.LIKE },
+            onLike = { viewModel.toggleLike(it.videoId) },
+            onQueue = addToQueue,
+            onPlayFull = playAiQueue,
+        )
 
         // ---- Share the Replay ----
         if (showReplayShare) {
