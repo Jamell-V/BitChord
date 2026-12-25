@@ -152,7 +152,8 @@ object SourceRegistry {
         // process dies after recording the marker but before recording the
         // disabled source, the next launch would otherwise believe the forced
         // opt-out had already happened and silently restore the old on state.
-        publish(after, persist = false)
+        // Audiomix: the Indian streaming service is never listed or asked.
+        publish(after.filterNot { it.kind == SourceKind.JIOSAAVN }, persist = false)
         if (after != stored || !jioOptInMigrationDone) {
             prefs.edit()
                 .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), after))

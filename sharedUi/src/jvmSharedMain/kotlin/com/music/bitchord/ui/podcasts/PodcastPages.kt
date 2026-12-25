@@ -9,8 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +34,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.appCorner
 import com.music.bitchord.ui.components.Cover
 import com.music.bitchord.ui.home.HomeCollections
+import com.music.bitchord.ui.home.Loved
 import com.music.bitchord.ui.player.PlayerBackHandler
 import com.music.bitchord.ui.prismPage
 
@@ -118,13 +119,9 @@ private fun famousShows(): List<PodcastShow> {
     return shows
 }
 
-/** The shows behind what was saved to "Your Episodes". */
+/** The shows given a heart. */
 @Composable
-private fun myShows(): List<PodcastShow> {
-    val names = remember { HomeCollections.episodes?.invoke().orEmpty().map { it.artist }.distinct().take(8) }
-    val shows by produceState(emptyList<PodcastShow>(), names) { value = names.mapNotNull { Podcasts.named(it) } }
-    return shows
-}
+private fun myShows(): List<PodcastShow> = Loved.shows
 
 private fun Song.isSaved() = HomeCollections.episodes?.invoke().orEmpty().any { it.videoId == videoId }
 
@@ -205,7 +202,7 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
             Icon(
-                if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Save episode",
+                if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love episode",
                 tint = if (saved) Green else soft(),
                 modifier = Modifier.size(28.dp).clickable { HomeCollections.save?.invoke("Your Episodes", listOf(song)); saved = true },
             )
@@ -281,6 +278,11 @@ private fun ShowPage(show: PodcastShow) {
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
+                    Icon(
+                        if (Loved.has(show)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love podcast",
+                        tint = if (Loved.has(show)) Green else soft(),
+                        modifier = Modifier.padding(top = 10.dp).size(30.dp).clickable { Loved.toggle(show) },
+                    )
                 }
             }
         }
@@ -463,7 +465,7 @@ fun PodcastsHome() {
         Pill("Browse all podcasts") { PodcastNav.open(PodcastPage.Hub) }
         Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
         if (mine.isNotEmpty()) {
-            Head("Your shows")
+            Head("Favourite podcasts")
             mine.chunked(3).forEach { ShowRow(it) }
         }
         Head("Popular shows")

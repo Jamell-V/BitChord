@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material3.Icon
+import com.music.bitchord.ui.home.Loved
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -87,7 +93,19 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             rows[i].forEach { song ->
                 Column(Modifier.weight(1f).clickable { PodcastNav.start(feed.songs.toList(), feed.songs.indexOf(song)) }) {
-                    Cover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+                    Box {
+                        Cover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+                        if (query.contains("audiobook", ignoreCase = true)) Box(
+                            Modifier.align(Alignment.TopEnd).padding(6.dp).size(34.dp).clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f)).clickable { Loved.toggle(song) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (Loved.has(song)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love audiobook",
+                                tint = if (Loved.has(song)) Color(0xFF1ED760) else Color.White, modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(song.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(song.artist, song.durationText).joinToString(" • "), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

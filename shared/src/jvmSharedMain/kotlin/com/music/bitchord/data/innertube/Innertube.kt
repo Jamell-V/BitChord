@@ -80,7 +80,7 @@ object Innertube {
 
     /** [currentRegion] for search, where null lets YouTube place us — see [LocaleTags.ytSearchGl]. */
     private val searchRegion: String?
-        get() = com.music.bitchord.data.LocaleTags.ytSearchGl(currentLocaleTag)
+        get() = com.music.bitchord.data.LocaleTags.ytSearchGl(currentLocaleTag) ?: currentRegion
 
     private val acceptLanguageHeader: String
         get() = com.music.bitchord.data.LocaleTags.acceptLanguage(currentLocaleTag)

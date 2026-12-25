@@ -1,2 +1,4 @@
-home; wait 20; taptext Podcasts; wait 30; taptext =The Mindset Mentor; wait 25; taptext =Play; wait 30; shot; log
-home; wait 20; taptext Podcasts; wait 30; taptext =TED Talks Daily; wait 25; tap 92 58; wait 30; shot; log; taptext =Home; wait 8; shot
+home; wait 25; shot; swipe up; wait 3; shot; swipe up; wait 3; shot
+home; wait 20; taptext Podcasts; wait 30; taptext =The Mindset Mentor; wait 25; shot; tap 36 24; wait 3; shot; taptext =Play; wait 30; shot; log
+home; wait 20; taptext Podcasts; wait 30; shot; taptext =Your Episodes; wait 5; shot
+home; wait 20; taptext Browse; wait 8; taptext =Audiobooks; wait 20; shot
