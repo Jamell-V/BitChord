@@ -323,7 +323,8 @@ object ListeningStats {
         val scores = HashMap<String, Double>()
         val tracks = HashMap<String, TrackEntry>()
         allMonths().takeLast(3).forEach { month ->
-            read(month.toString())?.tracks?.forEach { (id, track) ->
+            read(month.toString())?.tracks?.forEach { track ->
+                val id = track.id
                 tracks[id] = track
                 track.days.forEach { (day, stats) ->
                     val age = runCatching { today.toEpochDay() - LocalDate.parse(day).toEpochDay() }.getOrDefault(60L)
