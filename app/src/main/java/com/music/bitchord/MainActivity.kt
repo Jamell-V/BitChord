@@ -4870,14 +4870,8 @@ private fun BitChordApp(
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                 // Audiomix: Settings → Glass & Player → Mini player can hide the bottom player.
                 val showMiniPlayer by com.music.bitchord.ui.Customize.showMiniPlayer.collectAsStateWithLifecycle()
-                // The Widget year card is a mini player of its own, so the bottom one steps
-                // aside on Home while it is shown, unless Settings → Widget keeps both.
-                val yearCardStyle by com.music.bitchord.ui.Customize.yearCard.collectAsStateWithLifecycle()
-                val yearCardShown by com.music.bitchord.ui.Customize.showYear.collectAsStateWithLifecycle()
-                val widgetKeepMini by com.music.bitchord.ui.Customize.widgetKeepMini.collectAsStateWithLifecycle()
-                val widgetOnScreen = yearCardStyle == 6 && yearCardShown == 1 && widgetKeepMini == 0 &&
-                    route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME
-                val miniSong = player.song.takeIf { showMiniPlayer == 1 && !widgetOnScreen }
+                // Audiomix: it stays on every page, Home included.
+                val miniSong = player.song.takeIf { showMiniPlayer == 1 }
                 // Audiomix: Settings → Glass bar size scales the tab bar and mini player.
                 val glassBarScale by AppSettings.glassBarScale.collectAsStateWithLifecycle()
                 val barBaseDensity = LocalDensity.current
