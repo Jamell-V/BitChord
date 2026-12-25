@@ -1,5 +1,7 @@
 package com.music.bitchord.data
 
+import java.io.File
+import kotlinx.coroutines.withTimeoutOrNull
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
@@ -19,17 +21,39 @@ object LongForm {
     /** Why youtube.com last gave nothing, for the page to say. */
     @Volatile var trouble: String = ""
 
+    private val folder by lazy { File(System.getProperty("java.io.tmpdir") ?: ".", "audiomix_longform").apply { mkdirs() } }
+    private fun fileFor(query: String) = File(folder, Integer.toHexString(query.hashCode()) + ".txt")
+
+    /** What [query] gave last time, so its page has something on it the moment it opens. */
+    fun saved(query: String): List<Song> = runCatching {
+        fileFor(query).readLines().map { it.split('\t') }.filter { it.size == 5 }
+            .map { Song(it[0], it[1], it[2], it[3].ifEmpty { null }, it[4].ifEmpty { null }) }
+            .filterNot { ContentFilter.blocked(it.title, it.artist) }
+    }.getOrDefault(emptyList())
+
+    private fun save(query: String, songs: List<Song>) = runCatching {
+        fileFor(query).writeText(songs.take(40).joinToString("\n") { s ->
+            listOf(s.videoId, s.title, s.artist, s.thumbnailUrl.orEmpty(), s.durationText.orEmpty())
+                .joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
+        })
+    }
+
     suspend fun search(query: String, next: String? = null): Page? = withContext(Dispatchers.IO) {
-        val answer = runCatching { Innertube.youtubeSearch(query, next) }
-            .onFailure { trouble = it.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(160) }
-            .getOrNull()
-            ?: return@withContext if (next == null) fromMusic(query) else null
+        // youtube.com is given only so long before YouTube Music is asked instead.
+        val answer = withTimeoutOrNull(12_000) {
+            runCatching { Innertube.youtubeSearch(query, next) }
+                .onFailure { trouble = it.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(160) }
+                .getOrNull()
+        }
         val songs = mutableListOf<Song>()
         var token: String? = null
         fun walk(e: JsonElement) {
             when (e) {
                 is JsonObject -> {
-                    (e["videoRenderer"] as? JsonObject)?.let { video(it)?.let(songs::add); return }
+                    for (kind in listOf("videoRenderer", "videoWithContextRenderer", "compactVideoRenderer")) {
+                        (e[kind] as? JsonObject)?.let { video(it)?.let(songs::add); return }
+                    }
+                    (e["lockupViewModel"] as? JsonObject)?.let { lockup(it)?.let(songs::add); return }
                     (e["continuationCommand"] as? JsonObject)?.let { c -> c["token"].string()?.let { token = it } }
                     e.values.forEach(::walk)
                 }
@@ -37,9 +61,39 @@ object LongForm {
                 else -> {}
             }
         }
-        walk(answer)
-        if (songs.isEmpty() && next == null) return@withContext fromMusic(query)
-        Page(songs.filterNot { ContentFilter.blocked(it.title, it.artist) }, token)
+        answer?.let(::walk)
+        val page = if (songs.isEmpty() && next == null) {
+            if (answer != null) trouble = "youtube.com sent no videos"
+            fromMusic(query)
+        } else if (answer == null) null
+        else Page(songs.filterNot { ContentFilter.blocked(it.title, it.artist) }, token)
+        if (next == null && page != null && page.songs.isNotEmpty()) save(query, page.songs)
+        page
+    }
+
+    /** The newer shape of a search result. */
+    private fun lockup(o: JsonObject): Song? {
+        val id = o["contentId"].string()?.takeIf { it.length == 11 } ?: return null
+        val meta = (o["metadata"] as? JsonObject)?.get("lockupMetadataViewModel") as? JsonObject ?: return null
+        val title = (meta["title"] as? JsonObject)?.get("content").string() ?: return null
+        val texts = mutableListOf<String>()
+        fun gather(e: JsonElement) {
+            when (e) {
+                is JsonObject -> {
+                    e["content"].string()?.let(texts::add)
+                    e["text"].string()?.let(texts::add)
+                    e.values.forEach(::gather)
+                }
+                is JsonArray -> e.forEach(::gather)
+                else -> {}
+            }
+        }
+        meta["metadata"]?.let(::gather)
+        val by = texts.firstOrNull().orEmpty()
+        texts.clear()
+        o["contentImage"]?.let(::gather)
+        val length = texts.firstOrNull { Regex("\\d+(:\\d\\d)+").matches(it) } ?: return null
+        return Song(id, title, by, "https://i.ytimg.com/vi/$id/hqdefault.jpg", length)
     }
 
     /** YouTube Music's videos, when youtube.com itself will not answer: one page only. */
@@ -64,7 +118,7 @@ object LongForm {
         // No length means a live stream: not a book or an episode.
         val length = o["lengthText"].words() ?: return null
         return Song(
-            id, o["title"].words() ?: return null, o["ownerText"].words() ?: o["longBylineText"].words().orEmpty(),
+            id, o["title"].words() ?: o["headline"].words() ?: return null, o["ownerText"].words() ?: o["longBylineText"].words() ?: o["shortBylineText"].words().orEmpty(),
             "https://i.ytimg.com/vi/$id/hqdefault.jpg", length,
         )
     }

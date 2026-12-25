@@ -344,6 +344,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Synced lyrics for whatever is playing; null while unknown or absent. */
     private val _lyrics = MutableStateFlow<List<LyricLine>?>(null)
     val lyrics: StateFlow<List<LyricLine>?> = _lyrics.asStateFlow()
+    init {
+        viewModelScope.launch { _lyrics.collect { com.music.bitchord.ui.components.MiniLyrics.lines = it } }
+    }
 
     /** Which of the four databases [lyrics] came from, for the panel's credit. */
     private val _lyricsSource = MutableStateFlow<LyricsSource?>(null)

@@ -413,7 +413,7 @@ fun MiniPlayer(
     }
     androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
     val awayNow by remember { androidx.compose.runtime.derivedStateOf { away() } }
-    androidx.compose.runtime.SideEffect { DockState.merged = merged == 1 }
+    androidx.compose.runtime.SideEffect { DockState.merged = false }
     val inkScheme = if (dm == 2 && dpal != null) {
         MaterialTheme.colorScheme.copy(onBackground = dpal.page, onSurface = dpal.page, onSurfaceVariant = dpal.page.copy(alpha = 0.7f))
     } else if (dm >= 0) {
@@ -429,18 +429,12 @@ fun MiniPlayer(
         dm == 1 -> com.music.bitchord.ui.appCorner(24)
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
-        merged == 1 -> {
-            // Joined to the bar below; as the bar slides away the lower corners round off again.
-            val a = awayNow.coerceIn(0f, 1f)
-            RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 26.dp * a, bottomEnd = 26.dp * a)
-        }
-        navLook != null -> RoundedCornerShape(navLook.radius.dp)
-        spotify -> com.music.bitchord.ui.appCorner(8)
-        else -> RoundedCornerShape(percent = 50)
+        // Audiomix: a small card with round corners, resting on the bar below.
+        else -> RoundedCornerShape(26.dp)
     }
     Box(
         modifier = modifier
-            .dockTint()
+            .then(if (dm >= 0) Modifier.dockTint() else Modifier)
             .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
@@ -480,8 +474,9 @@ fun MiniPlayer(
                             else -> dpal.card
                         },
                     )
-                } else if (merged == 1) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                } else if (dm < 0) {
+                    // Audiomix: almost the bar's own colour, with only a breath of the cover in it.
+                    Modifier.background(androidx.compose.ui.graphics.lerp(if (navLook?.light == true) Color.White else MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f))
                 } else if (navLook != null) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
@@ -527,6 +522,7 @@ fun MiniPlayer(
             return@Box
         }
         MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -540,15 +536,15 @@ fun MiniPlayer(
             // mini player does, rather than cropped into the square cover.
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 40.dp,
+                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 38.dp,
                 label = "miniArtWidth",
             )
             Box(
                 modifier = Modifier
-                    .size(width = artWidth, height = 40.dp)
+                    .size(width = artWidth, height = 38.dp)
                     .playerDockArt(dock, ART_CORNER)
-                    .clip(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
+                    .clip(RoundedCornerShape(percent = 50))
+                    .thumbnailBorder(RoundedCornerShape(percent = 50))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerArtwork(song, autoMixArtwork)
@@ -566,28 +562,8 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                // The badge in the artist line's colour and a long line faded
-                // out at its end, as on the glass bar's mini player.
-                ExplicitSongTitle(
-                    song = song,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fadeOverflow = true,
-                )
-                FadingLine(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Audiomix: breathes while playing.
-                MiniWave(
-                    playing = isPlaying && !isLoading,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 3.dp).fillMaxWidth(0.7f).height(10.dp),
-                )
-            }
+            // Audiomix: the name while paused, the words being sung while playing.
+            MiniLyricsText(song, isPlaying && !isLoading, Modifier.weight(1f).height(38.dp))
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -636,11 +612,12 @@ fun MiniPlayer(
                 )
             }
         }
-        MiniProgressLine(
-            style = miniProgress,
+        WavyProgress(
+            playing = isPlaying && !isLoading,
             progress = progress,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp).height(9.dp),
         )
+        }
         }
     }
 }
