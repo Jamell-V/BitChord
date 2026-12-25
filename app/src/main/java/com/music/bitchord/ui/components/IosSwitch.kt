@@ -9,6 +9,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 
 /** The app's switch: Material 3's own, with a tick in the thumb while it is on. */
 @Composable
@@ -30,6 +31,10 @@ fun IosSwitch(
             null
         },
         enabled = enabled,
-        colors = colors ?: SwitchDefaults.colors(),
+        colors = colors ?: SwitchDefaults.colors(
+            checkedTrackColor = Color(0xFF7BD67B),
+            checkedThumbColor = Color.White,
+            checkedIconColor = Color(0xFF1B6B22),
+        ),
     )
 }

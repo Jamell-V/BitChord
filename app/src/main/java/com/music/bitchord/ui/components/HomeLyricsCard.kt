@@ -42,7 +42,7 @@ import com.music.bitchord.ui.Customize
 /** Audiomix: Home's lyrics card, as handed to the page. */
 internal val HomeLyrics: @Composable () -> Unit = { HomeLyricsCard() }
 
-private val CARD_HEIGHT = 112.dp
+private val CARD_HEIGHT = 140.dp
 
 /**
  * The playing song's words in one card: the sung line large and bright, lighting up as it goes,
@@ -91,23 +91,22 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
     val current by remember(lines) { derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue }.coerceAtLeast(0) } }
     val state = rememberLazyListState()
     LaunchedEffect(current, lines) {
-        // One line stays above the sung one.
-        val to = (current - 1).coerceAtLeast(0)
-        val seen = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == to }
-        if (seen == null) {
-            state.scrollToItem(to)
-        } else {
-            state.animateScrollBy(
-                (seen.offset - state.layoutInfo.viewportStartOffset).toFloat(),
-                spring(dampingRatio = 0.9f, stiffness = 55f),
-            )
-        }
+        // The sung line rests in the middle of the card.
+        fun sung() = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == current }
+        if (sung() == null) state.scrollToItem(current)
+        val item = sung() ?: return@LaunchedEffect
+        val info = state.layoutInfo
+        val room = ((info.viewportSize.height - item.size) / 2).coerceAtLeast(0)
+        state.animateScrollBy(
+            (item.offset - info.viewportStartOffset - room).toFloat(),
+            spring(dampingRatio = 0.9f, stiffness = 90f),
+        )
     }
     Box(modifier) {
         LazyColumn(
             Modifier.fillMaxSize(), state = state, userScrollEnabled = false,
-            // Room below, so the last line can rise too.
-            contentPadding = PaddingValues(bottom = CARD_HEIGHT),
+            // Room above and below, so the first and last lines can reach the middle too.
+            contentPadding = PaddingValues(vertical = CARD_HEIGHT / 2),
         ) {
             items(lines.size) { i ->
                 val line = lines[i]

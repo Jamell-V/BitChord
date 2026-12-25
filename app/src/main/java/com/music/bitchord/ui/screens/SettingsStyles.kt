@@ -196,8 +196,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                         Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
-                            Icon(page.icon, null, tint = cs.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC4EFC0)), contentAlignment = Alignment.Center) {
+                            Icon(page.icon, null, tint = Color(0xFF15531A), modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
