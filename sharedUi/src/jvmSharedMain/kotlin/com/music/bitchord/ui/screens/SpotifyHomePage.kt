@@ -895,7 +895,7 @@ internal fun SpotifyHomePage(
     row("Albums featuring songs you like", take("t4", albums("${artist(0)} album${angled(0)}") + albums("${artist(1)} album"), 8))
     row("Jump back in", take("t5", artists(artist(0)).take(1) + clean(playlists("${artist(0)} mix${angled(1)}").take(3)).take(1) + artists(artist(2)).take(1) + clean(playlists("${artist(1)} mix${angled(2)}").take(3)).take(1) + artists(artist(3)).take(1), 8))
 
-    sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes() }
+    sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes(mixBooks = true) }
 
     fun avatarHeader(small: String, name: String): @Composable () -> Unit {
         val photo = artists(name).firstOrNull()
