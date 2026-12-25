@@ -549,6 +549,9 @@ internal fun SpotifyHomePage(
     val genre = yearInMusic?.genreList?.firstOrNull()?.first?.takeIf { yearInMusic?.genresFromArtists == false && it.isNotBlank() }
     val genreNames = (yearInMusic?.genreList?.takeIf { yearInMusic?.genresFromArtists == false }?.map { it.first }.orEmpty() ).ifEmpty { topNames.drop(4).take(4) }.distinct().take(4)
     fun deal(salt: Int) = Random(round * 31 + salt)
+    // The rows built round an artist take a different one of yours on every refresh.
+    val turn = topNames.take(24).shuffled(deal(11))
+    fun turned(i: Int): String = turn.getOrNull(i) ?: artist(i)
     if (heldFor != round) {
         held.clear()
         heldOther.clear()
@@ -591,6 +594,8 @@ internal fun SpotifyHomePage(
         showQueries.forEach { add("v:$it") }
         add("s:$topQuery")
         repeat(4) { add("a:${artist(it)} album${angled(it)}"); add("r:${artist(it)}") }
+        repeat(4) { add("a:${turned(it)} album${angled(it)}"); add("r:${turned(it)}") }
+        add("p:${turned(0)} mix${angled(1)}"); add("p:${turned(1)} mix${angled(2)}")
         repeat(3) { add("r:${seedName(it)}") }
         add("p:${artist(0)} mix${angled(1)}"); add("p:${artist(1)} mix${angled(2)}"); add("p:${seedName(2)} mix${angled(3)}")
         genreNames.forEach { add("p:$it mix${angled(4)}") }
@@ -892,8 +897,8 @@ internal fun SpotifyHomePage(
         }
     }
 
-    row("Albums featuring songs you like", take("t4", albums("${artist(0)} album${angled(0)}") + albums("${artist(1)} album"), 8))
-    row("Jump back in", take("t5", artists(artist(0)).take(1) + clean(playlists("${artist(0)} mix${angled(1)}").take(3)).take(1) + artists(artist(2)).take(1) + clean(playlists("${artist(1)} mix${angled(2)}").take(3)).take(1) + artists(artist(3)).take(1), 8))
+    row("Albums featuring songs you like", take("t4", albums("${turned(0)} album${angled(0)}") + albums("${turned(1)} album"), 8))
+    row("Jump back in", take("t5", artists(turned(0)).take(1) + clean(playlists("${turned(0)} mix${angled(1)}").take(3)).take(1) + artists(turned(2)).take(1) + clean(playlists("${turned(1)} mix${angled(2)}").take(3)).take(1) + artists(turned(3)).take(1), 8))
 
     sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes(mixBooks = true) }
 
@@ -904,7 +909,7 @@ internal fun SpotifyHomePage(
         }
     }
     row("More like ${seedName(1)}", take("t6", more(1), 10), header = avatarHeader("More like", seedName(1)))
-    row("Albums by artists you follow", take("t7", albums("${artist(2)} album") + albums("${artist(3)} album"), 8))
+    row("Albums by artists you follow", take("t7", albums("${turned(2)} album${angled(2)}") + albums("${turned(3)} album${angled(3)}"), 8))
 
     val featured = take("t8", albums("${artist(0)} album${angled(0)}"), 1).firstOrNull()
     preview(releasePreview(featured, featured?.subtitle?.ifBlank { artist(0) } ?: artist(0), featured?.let { "${it.title} \u2022 ${it.label ?: "Album"}" }.orEmpty(), (featured?.label ?: "Album").lowercase()))
