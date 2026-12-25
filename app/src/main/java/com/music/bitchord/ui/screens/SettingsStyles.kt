@@ -115,17 +115,14 @@ internal val SETTINGS_PAGES: List<SettingsPageInfo>
 
 private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
-        SettingsPageInfo(SettingsCategory.LOOKS, "Player and home designs, saved looks, grain", Color(0xFFC48A92), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, font, text size", Color(0xFFCF8793), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, Replay cards, Did you know", Color(0xFFD4A06A), AmxIcons.Home),
-        SettingsPageInfo(SettingsCategory.WIDGET, "Design, size, progress bar", Color(0xFFC7A857), AmxIcons.Widget),
-        SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF74AE8F), AmxIcons.Bar),
-        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.EXPLORE, "Mood and genre card style", Color(0xFF7D9CC9), AmxIcons.Explore),
-        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
-        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
         SettingsPageInfo(SettingsCategory.YOUR_DATA, "Account, Spotify, local music, backup", Color(0xFFC28099), AmxIcons.Library),
         SettingsPageInfo(SettingsCategory.CONTENT_PREFERENCES, "Music only, videos, language", Color(0xFF8A8F98), AmxIcons.Content),
+        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
+        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
+        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
+        SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF74AE8F), AmxIcons.Bar),
+        SettingsPageInfo(SettingsCategory.THEMES, "Theme, designs, colours, font, text size", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, cards, widget", Color(0xFFD4A06A), AmxIcons.Home),
         SettingsPageInfo(SettingsCategory.PERFORMANCE, "Smoothness, animations, battery", Color(0xFF8FAE7C), AmxIcons.Speed),
         SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, VPN, licence", Color(0xFF6B7280), AmxIcons.About),
     )
@@ -181,29 +178,20 @@ internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
 @Composable
 private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val dark = isDarkBg()
-    SETTINGS_PAGES.chunked(4).forEach { chunk ->
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(24))) {
-            chunk.forEachIndexed { k, page ->
-                if (k > 0) Box(Modifier.fillMaxWidth().padding(start = 64.dp).height(0.5.dp).background(if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)))
-                Row(
-                    Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(38.dp).clip(com.music.bitchord.ui.appCorner(12))
-                            .background(if (dark) Color.White.copy(alpha = 0.16f) else page.color.copy(alpha = 0.16f))
-                            .border(1.dp, if (dark) Color.White.copy(alpha = 0.3f) else page.color.copy(alpha = 0.3f), com.music.bitchord.ui.appCorner(12)),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(page.icon, null, tint = if (dark) Color.White else page.color, modifier = Modifier.size(21.dp)) }
-                    Spacer(Modifier.width(13.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(page.category.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = cs.onBackground, maxLines = 2)
-                        Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    // Audiomix: one plain list, as Spotify has it — no cards or coloured tiles.
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        SETTINGS_PAGES.forEach { page ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(page.icon, null, tint = cs.onBackground, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(page.category.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = cs.onBackground, maxLines = 2)
+                    Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }

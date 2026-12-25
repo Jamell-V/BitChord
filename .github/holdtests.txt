@@ -1,1 +1,1 @@
-home; wait 40; taptext =Profile; wait 6; shot; taptext =Settings and privacy; wait 6; shot; scroll; wait 3; shot
+home; wait 40; taptext =Profile; wait 6; taptext =Settings and privacy; wait 6; shot; taptext =Look & theme; wait 6; shot; back; wait 3; taptext =Home screen; wait 6; shot

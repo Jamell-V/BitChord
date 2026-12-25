@@ -3932,8 +3932,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The menus whose settings are shown on [host]'s page too. */
         fun absorbedBy(host: SettingsCategory): Set<SettingsCategory> = when (host) {
-            THEMES -> setOf(APPEARANCE, SIZE_TEXT, GLASS)
-            HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS)
+            THEMES -> setOf(APPEARANCE, SIZE_TEXT, GLASS, LOOKS)
+            HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS, WIDGET, EXPLORE)
             DOWNLOADS -> setOf(STORAGE)
             YOUR_DATA -> setOf(LOCAL_MUSIC)
             CONTENT_PREFERENCES -> setOf(LANGUAGE)
