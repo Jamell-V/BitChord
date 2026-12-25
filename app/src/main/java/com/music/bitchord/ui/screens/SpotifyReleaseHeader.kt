@@ -43,7 +43,9 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.components.Cover
 import com.music.bitchord.ui.components.LikedMusicArt
+import com.music.bitchord.ui.components.officialArt
 import com.music.bitchord.ui.components.isLikedMusicId
 import com.music.bitchord.ui.theme.ArtworkPalette
 
@@ -84,7 +86,14 @@ internal fun SpotifyReleaseHeader(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(236.dp).shadow(20.dp, com.music.bitchord.ui.appCorner(4)).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f))) {
                 if (liked) LikedMusicArt(Modifier.size(236.dp))
-                else AsyncImage(page.thumbnailUrl.artworkAt(544), page.title, contentScale = ContentScale.Crop, modifier = Modifier.size(236.dp))
+                else {
+                    val kind = when {
+                        page.subtitle.startsWith("Podcast") -> "podcast"
+                        page.subtitle.startsWith("Audiobook") -> "audiobook"
+                        else -> "song"
+                    }
+                    Cover(officialArt(page.thumbnailUrl, page.title, "", kind), page.title, Modifier.size(236.dp))
+                }
             }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp)) {

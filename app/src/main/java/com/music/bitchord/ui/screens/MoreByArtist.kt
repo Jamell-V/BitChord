@@ -15,18 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.music.bitchord.data.ContentFilter
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
-import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.components.Cover
 import com.music.bitchord.ui.components.ShelfRow
 import com.music.bitchord.ui.components.fittedWidth
 import com.music.bitchord.ui.components.longPressMenuClickable
@@ -72,10 +70,7 @@ private fun CardRow(title: String, items: List<ShelfItem>, onClick: (ShelfItem) 
             val item = items[i]
             val width = fittedWidth(150.dp)
             Column(Modifier.width(width).longPressMenuClickable(onClick = { onClick(item) }, onLongClick = { onHold?.invoke(item) })) {
-                AsyncImage(
-                    item.thumbnailUrl.artworkAt(544), item.title, contentScale = ContentScale.Crop,
-                    modifier = Modifier.width(width).height(width).clipCorner(),
-                )
+                Cover(item.thumbnailUrl, item.title, Modifier.width(width).height(width).clipCorner())
                 Text(item.title, color = ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 Text(item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp)
             }
