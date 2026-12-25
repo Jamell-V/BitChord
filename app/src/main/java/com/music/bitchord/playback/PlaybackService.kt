@@ -643,6 +643,7 @@ class PlaybackService : MediaLibraryService() {
      * capturing it.
      */
     private var player: ExoPlayer? = null
+    private var micPause: MicPause? = null
 
     /**
      * The idle player. Between transitions it holds nothing; to arm one,
@@ -1085,6 +1086,7 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            micPause?.playWhenReadyChanged(playWhenReady, reason)
             // The audio controller may use an end-of-item hold to hand off late.
             if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 crossfade?.cancelAutoMixVisual()
@@ -2012,6 +2014,8 @@ class PlaybackService : MediaLibraryService() {
         val initialSessionPlayer = newSessionPlayer(exoPlayer, controller)
         val facade = StableSessionPlayer(initialSessionPlayer)
         sessionFacade = facade
+        micPause = MicPause(getSystemService(android.media.AudioManager::class.java)) { mediaSession?.player }
+            .also { it.start() }
         mediaSession = MediaLibrarySession.Builder(
             this,
             facade,
@@ -8669,6 +8673,8 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        micPause?.stop()
+        micPause = null
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
         queueUndoRestoreBatch = null

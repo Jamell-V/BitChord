@@ -128,20 +128,15 @@ private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
 @Composable
 private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-/** The frosted card the glass look puts rows in. */
+/** A plain white card on the grey page, as Prism's Settings has it. */
 @Composable
-internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
-    // Prism's glass pane: see-through, with a light edge.
-    val dark = isDarkBg()
-    return this.clip(shape)
-        .background(if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f))
-        .border(1.dp, if (dark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), shape)
-}
+internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier =
+    clip(shape).background(if (isDarkBg()) Color(0xFF1C1C1F) else Color.White)
 
-/** Behind the whole of Settings: the same background as every other page. */
+/** Behind the whole of Settings: one soft grey, so the white cards stand out. */
 @Composable
 internal fun SettingsGlassBackdrop(modifier: Modifier = Modifier) {
-    Box(modifier.prismPage(MaterialTheme.colorScheme.background))
+    Box(modifier.background(if (isDarkBg()) Color(0xFF0E0E10) else Color(0xFFEFEEEB)))
 }
 
 /** The main page's list of pages, in glass cards. */
@@ -182,6 +177,14 @@ private val ROOT_GROUPS = listOf(
     "App" to listOf(SettingsCategory.MISCELLANEOUS),
 )
 
+/** Light Material blues, a shade for each group. */
+private fun iconBlue(group: String): Color = when (group) {
+    "You" -> Color(0xFF64B5F6)
+    "Listening" -> Color(0xFF4FA8EE)
+    "Look" -> Color(0xFF56BDF0)
+    else -> Color(0xFF4A9BD9)
+}
+
 @Composable
 private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -190,8 +193,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
         ROOT_GROUPS.forEach { (title, members) ->
             val rows = pages.filter { it.category in members }
             if (rows.isEmpty()) return@forEach
-            Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
-            Column(Modifier.fillMaxWidth().settingsGlassCard(com.music.bitchord.ui.appCorner(20))) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
+            Column(Modifier.fillMaxWidth().settingsGlassCard(com.music.bitchord.ui.appCorner(26))) {
                 rows.forEachIndexed { i, page ->
                     if (i > 0) com.music.bitchord.ui.components.HorizontalDivider(
                         Modifier.padding(start = 66.dp), thickness = 1.dp, color = cs.onBackground.copy(alpha = 0.08f),
@@ -200,7 +203,7 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                         Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4CB85C)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(iconBlue(title)), contentAlignment = Alignment.Center) {
                             Icon(page.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(14.dp))

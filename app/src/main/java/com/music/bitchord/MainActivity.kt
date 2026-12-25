@@ -3693,6 +3693,10 @@ private fun BitChordApp(
                                     webSession = WebSessionMode.SIGN_IN
                                 },
                                 onSignOut = { viewModel.signOut() },
+                                onSwitchAccount = {
+                                    viewModel.loadChannels()
+                                    showAccountSelector = true
+                                },
                                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
                                 onOpenReplay = {
@@ -3978,10 +3982,8 @@ private fun BitChordApp(
                                 header = homeHeader(
                                     avatarUrl = account?.thumbnailUrl,
                                     updateVersion = updateNotice?.version,
-                                    onProfile = {
-                                        if (signedIn) viewModel.loadChannels()
-                                        showAccountSelector = true
-                                    },
+                                    // Settings, full screen, with the account at the top.
+                                    onProfile = { navigator.push(AppRoute.Settings) },
                                     onShowRecents = { navigator.push(AppRoute.History); viewModel.loadHistory() },
                                     onUpdate = { showUpdateDialog = true },
                                     onDownloads = { navigator.push(AppRoute.Downloads) },
