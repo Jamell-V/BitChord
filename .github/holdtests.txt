@@ -1,3 +1,2 @@
-home; wait 20; taptext Podcasts; wait 25; taptext The Diary Of A CEO; wait 20; taptext Play; wait 25; shot; log
-home; wait 20; taptext Audiobooks; wait 10; taptext Self-Help; wait 30; shot; tap 25 33; wait 30; shot; log
-home; wait 30; tap 25 36; wait 20; shot; log
+home; wait 20; taptext Podcasts; wait 30; taptext =The Mindset Mentor; wait 25; taptext =Play; wait 30; shot; log
+home; wait 20; taptext Podcasts; wait 30; taptext =TED Talks Daily; wait 25; tap 92 58; wait 30; shot; log; taptext =Home; wait 8; shot

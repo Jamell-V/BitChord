@@ -59,6 +59,12 @@ object PodcastNav {
     /** Set by the Home page, which holds the player. */
     var play: ((List<Song>, Int) -> Unit)? = null
 
+    /** Plays [songs] from [index], leaving a line in the log to trace a tap that does nothing. */
+    fun start(songs: List<Song>, index: Int) {
+        println("AMX play ${songs.size} from $index player=${play != null} ${songs.getOrNull(index)?.videoId}")
+        play?.invoke(songs, index)
+    }
+
     fun open(page: PodcastPage) { stack.add(page) }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     fun close() = stack.clear()
@@ -307,7 +313,7 @@ private fun ShowPage(show: PodcastShow) {
                         show.title, show.art, episode.song(show), episode.about,
                         listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                         onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
-                        onPlay = { PodcastNav.play?.invoke(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
+                        onPlay = { PodcastNav.start(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
                     )
                 }
             }
@@ -340,7 +346,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
             EpisodeItem(
                 show.title, show.art, episode.song(show), "",
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
-                onOpen = {}, onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+                onOpen = {}, onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
         }
         item {
@@ -360,7 +366,7 @@ private fun SavedPage() {
     Page("Your Episodes", Color(0x40006450)) {
         item { Note(if (songs.isEmpty()) "Episodes you save with the add button show here." else "${songs.size} saved") }
         items(songs) { song ->
-            val play = { PodcastNav.play?.invoke(songs, songs.indexOf(song)); Unit }
+            val play = { PodcastNav.start(songs, songs.indexOf(song)); Unit }
             EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
         }
     }
@@ -441,7 +447,7 @@ fun NewEpisodes() {
                 show.title, show.art, episode.song(show), episode.about,
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                 onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
-                onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+                onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
         }
     }

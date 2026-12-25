@@ -86,7 +86,7 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
         if (i >= rows.size - 3) LaunchedEffect(feed.songs.size) { feed.more(query) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             rows[i].forEach { song ->
-                Column(Modifier.weight(1f).clickable { PodcastNav.play?.invoke(feed.songs.toList(), feed.songs.indexOf(song)) }) {
+                Column(Modifier.weight(1f).clickable { PodcastNav.start(feed.songs.toList(), feed.songs.indexOf(song)) }) {
                     Cover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
                     Spacer(Modifier.height(6.dp))
                     Text(song.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -237,7 +237,7 @@ internal fun ChartPage(title: String, key: String) {
                         val songs = rows.drop(i).take(6).map { e -> async { find(e) } }.awaitAll()
                         if (finding == entry.title) {
                             val found = songs.filterNotNull()
-                            if (found.isNotEmpty()) PodcastNav.play?.invoke(found, 0)
+                            if (found.isNotEmpty()) PodcastNav.start(found, 0)
                             finding = null
                         }
                     }
