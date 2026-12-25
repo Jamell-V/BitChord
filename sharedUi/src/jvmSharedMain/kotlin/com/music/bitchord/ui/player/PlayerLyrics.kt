@@ -788,8 +788,9 @@ private const val SAME_CLOCK_NANOS = 250_000_000L
 
 /** A sung line drawn with the player's own animation, for places outside the player. */
 @Composable
-fun SungLyricLine(line: LyricLine, clock: MutableLongState, style: TextStyle, current: Boolean, modifier: Modifier = Modifier) {
+fun SungLyricLine(line: LyricLine, clock: MutableLongState, style: TextStyle, current: Boolean, modifier: Modifier = Modifier, color: Color = Color.White) {
     SweptLyricLine(
+        color = color,
         line = line,
         clock = clock,
         style = style,
