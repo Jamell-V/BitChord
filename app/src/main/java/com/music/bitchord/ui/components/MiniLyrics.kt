@@ -124,18 +124,23 @@ private fun litChars(line: LyricLine, nextMs: Long?, now: Long, length: Int): In
     return (length * through * 1.15f).toInt().coerceIn(0, length)
 }
 
-/** The song's progress as a smooth wave: it ripples while playing and lies flat when paused. */
+/** The song's progress as a fine, small wave: it flows while playing and lies flat when paused. */
 @Composable
 fun WavyProgress(playing: Boolean, progress: () -> Float, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     var phase by remember { mutableFloatStateOf(0f) }
     var at by remember { mutableFloatStateOf(0f) }
-    val height by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0f, androidx.compose.animation.core.tween(500), label = "waveHeight")
+    val height by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0f, androidx.compose.animation.core.tween(600), label = "waveHeight")
     androidx.compose.runtime.LaunchedEffect(playing) {
         at = progress().coerceIn(0f, 1f)
+        var last = 0L
         while (playing) withFrameNanos {
-            phase = (it / 1_000_000 % 1_400L) / 1_400f * 2f * PI.toFloat()
-            at = progress().coerceIn(0f, 1f)
+            val passed = if (last == 0L) 0f else (it - last) / 1_000_000_000f
+            last = it
+            phase = (phase + passed * 3.6f) % (2f * PI.toFloat())
+            // Glides to each new reading rather than stepping to it; a seek jumps.
+            val to = progress().coerceIn(0f, 1f)
+            at = if (kotlin.math.abs(to - at) > 0.02f) to else at + (to - at) * (passed * 6f).coerceAtMost(1f)
         }
     }
     val idle by produceState(0f, playing) {
@@ -146,18 +151,20 @@ fun WavyProgress(playing: Boolean, progress: () -> Float, modifier: Modifier = M
     }
     Canvas(modifier) {
         val mid = size.height / 2f
-        val stroke = 3.dp.toPx()
+        val stroke = 2.5.dp.toPx()
+        val tall = 1.4.dp.toPx() * height
+        val length = 18.dp.toPx()
         val end = (size.width * if (playing) at else idle).coerceIn(0f, size.width)
-        drawLine(ink.copy(alpha = 0.16f), Offset(end, mid), Offset(size.width, mid), stroke, StrokeCap.Round)
+        fun y(x: Float) = mid + sin(x / length * 2f * PI.toFloat() - phase) * tall
+        drawLine(ink.copy(alpha = 0.14f), Offset(end, mid), Offset(size.width, mid), stroke, StrokeCap.Round)
         val wave = Path()
-        val length = 22.dp.toPx()
         var x = 0f
-        wave.moveTo(0f, mid + sin(-phase) * height * (mid - stroke))
+        wave.moveTo(0f, y(0f))
         while (x < end) {
-            x = minOf(x + 3f, end)
-            wave.lineTo(x, mid + sin(x / length * 2f * PI.toFloat() - phase) * height * (mid - stroke))
+            x = minOf(x + 1.5f, end)
+            wave.lineTo(x, y(x))
         }
-        drawPath(wave, ink.copy(alpha = 0.85f), style = Stroke(stroke, cap = StrokeCap.Round))
-        drawCircle(ink, stroke * 1.3f, Offset(end, mid + sin(end / length * 2f * PI.toFloat() - phase) * height * (mid - stroke)))
+        drawPath(wave, ink.copy(alpha = 0.8f), style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(ink, stroke * 1.4f, Offset(end, y(end)))
     }
 }

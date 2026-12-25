@@ -210,13 +210,6 @@ fun FloatingBottomBar(
             onPage = true,
             joined = miniShown,
         )
-        // The song's progress runs along the bar's top edge, a wave from the left.
-        if (miniShown) WavyProgress(
-            playing = MiniLyrics.playing,
-            progress = MiniLyrics.progress,
-            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).fillMaxWidth()
-                .padding(horizontal = 20.dp).height(8.dp),
-        )
         }
         return
     }

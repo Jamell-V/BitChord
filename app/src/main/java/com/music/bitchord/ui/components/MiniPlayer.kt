@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -491,7 +496,17 @@ fun MiniPlayer(
                 },
             )
             // Audiomix: the page's own background, so the player and the bar read as one.
-            .then(if (dm < 0) Modifier.barFloor(16.dp).padding(top = 6.dp, start = 12.dp, end = 12.dp) else Modifier)
+            .then(
+                if (dm < 0) {
+                    val edge = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.09f)
+                    // One faint line where the player begins; below it, it is the bar.
+                    Modifier.barFloor(0.dp)
+                        .drawBehind { drawRect(edge, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
+                        .padding(top = 4.dp, start = 12.dp, end = 12.dp)
+                } else {
+                    Modifier
+                },
+            )
             .then(
                 if (dm == 1) {
                     Modifier.border(1.dp, Color.White.copy(alpha = if (dpal?.dark == true) 0.12f else 0.9f), shape)
@@ -520,52 +535,16 @@ fun MiniPlayer(
             MiniLyrics.progress = progress
             MiniLyrics.playing = isPlaying && !isLoading
         }
-        val singing = isPlaying && !isLoading && MiniLyrics.lines?.any { it.timeMs > 0 } == true
-        Column(Modifier.height(46.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = ROW_PADDING_HORIZONTAL),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // A music video plays here at its own 16:9, as the web player's
-            // mini player does, rather than cropped into the square cover.
-            val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
-            val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 30.dp,
-                label = "miniArtWidth",
-            )
-            androidx.compose.animation.AnimatedVisibility(!singing) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(width = artWidth, height = 30.dp)
-                    .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .thumbnailBorder(RoundedCornerShape(percent = 50))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                MiniPlayerArtwork(song, autoMixArtwork)
-                // A music video keeps playing in the cover's place, cropped to
-                // it, as the web player's mini player does — the full player,
-                // when it is up, takes the picture over.
-                if (showsPicture) {
-                    AndroidMusicVideo(
-                        videoId = song.videoId,
-                        fit = false,
-                        onRenderedChanged = {},
-                        modifier = Modifier.fillMaxSize(),
-                        priority = 0,
-                    )
-                }
+        val ink = MaterialTheme.colorScheme.onBackground
+        // Audiomix: the name on top; below it the progress wave with the buttons on its line.
+        val twoRows = dm < 0
+        val title: @Composable (Modifier) -> Unit = { m ->
+            Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(song.title, color = ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artist, color = ink.copy(alpha = 0.65f), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.width(10.dp))
-            }
-            }
-            // Audiomix: the name while paused, the words being sung while playing.
-            MiniLyricsText(song, isPlaying && !isLoading, Modifier.weight(1f).height(38.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        }
+        val buttons: @Composable () -> Unit = {
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -613,8 +592,57 @@ fun MiniPlayer(
                         .copy(alpha = if (controlsLocked) 0.3f else 1f),
                 )
             }
-            }
         }
+        val art: @Composable () -> Unit = {
+            // A music video plays here at its own 16:9, as the web player's
+            // mini player does, rather than cropped into the square cover.
+            val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
+            val artWidth by animateDpAsState(
+                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 30.dp,
+                label = "miniArtWidth",
+            )
+            Box(
+                modifier = Modifier
+                    .size(width = artWidth, height = 30.dp)
+                    .playerDockArt(dock, ART_CORNER)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .thumbnailBorder(RoundedCornerShape(percent = 50))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                MiniPlayerArtwork(song, autoMixArtwork)
+                // A music video keeps playing in the cover's place, cropped to
+                // it, as the web player's mini player does — the full player,
+                // when it is up, takes the picture over.
+                if (showsPicture) {
+                    AndroidMusicVideo(
+                        videoId = song.videoId,
+                        fit = false,
+                        onRenderedChanged = {},
+                        modifier = Modifier.fillMaxSize(),
+                        priority = 0,
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+        }
+        Column(Modifier.height(if (twoRows) 72.dp else 46.dp)) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = ROW_PADDING_HORIZONTAL),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                art()
+                title(Modifier.weight(1f))
+                // As wide as the cover, so the name sits in the middle of the screen.
+                if (twoRows) Spacer(Modifier.width(40.dp)) else Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
+            }
+            if (twoRows) Row(
+                Modifier.fillMaxWidth().height(36.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The wave ends about over "Your Library"; the buttons follow it.
+                WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).height(10.dp))
+                Row(Modifier.weight(0.3f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
+            }
         }
         }
     }
