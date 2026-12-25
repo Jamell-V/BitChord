@@ -628,7 +628,7 @@ private fun BitChordApp(
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
-    val navBarScroll = rememberFloatingTabBarScrollConnection()
+    val navBarScroll = rememberFloatingTabBarScrollConnection(scrollThreshold = 14.dp)
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
@@ -1066,6 +1066,8 @@ private fun BitChordApp(
     // An album or playlist page: the one whose top bar carries its search,
     // sort and overflow controls.
     val isReleaseDetail = detail != null && !isLocalDetail && detail.type != BrowseType.ARTIST
+    // Playlist pages carry their own search and filter under the header.
+    val ownSearchRow = detail != null && (isLocalDetail || (isReleaseDetail && detail.type == BrowseType.PLAYLIST))
     // Not keyed on the browse id and not remembered here: each page's choice
     // lives in AppSettings keyed by that page — Spotify-style, one playlist's
     // order never imposes itself on another, and every page keeps its own
@@ -3481,7 +3483,8 @@ private fun BitChordApp(
                                     // without each one having to know about it.
                                     .nestedScroll(navBarScroll)
                             } else {
-                                Modifier
+                                // The solid bar hides and returns with the scroll too.
+                                Modifier.nestedScroll(navBarScroll)
                             },
                         ),
                     label = "content",
@@ -3753,7 +3756,19 @@ private fun BitChordApp(
                                     viewType = folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache,
-                                    onOpenGroup = viewModel::openLocalGroup,
+                                    onOpenGroup = { group ->
+                                        // An album inside a mix opens the whole album it came from.
+                                        val albumId = group.songs.firstNotNullOfOrNull { it.albumId }
+                                        if (page.browseId.startsWith("local:home:") && group.type == BrowseType.ALBUM && albumId != null) {
+                                            viewModel.openDetail(
+                                                browseId = albumId,
+                                                title = group.title,
+                                                subtitle = group.subtitle,
+                                                thumbnailUrl = group.thumbnailUrl,
+                                                type = BrowseType.ALBUM,
+                                            )
+                                        } else viewModel.openLocalGroup(group)
+                                    },
                                     onGroupLongPress = { group ->
                                         openBrowseMenu(
                                             BrowseTarget(
@@ -3909,6 +3924,9 @@ private fun BitChordApp(
                                 // Only the page on its way in answers to the bar's
                                 // search button; one fading out keeps its list whole.
                                 searching = detailSearching && page.browseId == detail?.browseId,
+                                onFilter = if (page.type == BrowseType.PLAYLIST || page.browseId.isDeviceFolder()) {
+                                    { if (page.browseId.isDeviceFolder()) folderMenuOpen = true else songSortMenuOpen = true }
+                                } else null,
                                 onSearchingChange = { detailSearching = it },
                                 onArtistClick = { id, name ->
                                     viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
@@ -4696,7 +4714,7 @@ private fun BitChordApp(
                             // Shuffle / Play / Add.
                             if ((isReleaseDetail || isLocalDetail) && detail != null) {
                                 val releaseSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
-                                if (releaseSongs.isNotEmpty()) {
+                                if (releaseSongs.isNotEmpty() && !ownSearchRow) {
                                     IconButton(onClick = { detailSearching = !detailSearching }) {
                                         Icon(
                                             if (detailSearching) Icons.Rounded.Close else BitChordIcons.Search,
@@ -4711,7 +4729,7 @@ private fun BitChordApp(
                                 // with the app's other frosted overlays further
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
-                                IconButton(
+                                if (!ownSearchRow) IconButton(
                                     onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
                                 ) {
                                     Icon(
@@ -4796,7 +4814,7 @@ private fun BitChordApp(
                             // Not on a release page, whose pill already carries
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
-                            if (!isReleaseDetail) TopBarAccountButton(
+                            if (!isReleaseDetail && !ownSearchRow) TopBarAccountButton(
                                 account = account,
                                 onClick = {
                                     if (signedIn) viewModel.loadChannels()
@@ -4897,10 +4915,10 @@ private fun BitChordApp(
                 val navAutoHide by com.music.bitchord.ui.Customize.navAutoHide.collectAsStateWithLifecycle()
                 val navAway by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = if (navBarScroll.isInline && navAutoHide == 1) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.tween(240),
+                    animationSpec = androidx.compose.animation.core.tween(150),
                     label = "navAway",
                 )
-                LaunchedEffect(selectedTab) { navBarScroll.expand() }
+                LaunchedEffect(selectedTab, detail?.browseId) { navBarScroll.expand() }
                 val miniSlide = com.music.bitchord.ui.components.rememberMiniSlide()
                 if (glassActive && navStyleChoice == 0) Column(
                     modifier = Modifier
@@ -4961,7 +4979,10 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    com.music.bitchord.ui.components.FloatingCard {
+                    // One card: on this look it slides away whole, so its parts stay put inside it.
+                    val barLook by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+                    val partAway = { if (barLook != 4 && navAutoHide == 1) navAway else 0f }
+                    com.music.bitchord.ui.components.FloatingCard(away = { if (navAutoHide == 1) navAway else 0f }) {
                     miniSong?.let { song ->
                         MiniPlayer(
                             song = song,
@@ -4985,10 +5006,10 @@ private fun BitChordApp(
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .then(miniSlide.mini { if (navAutoHide == 1) navAway else 0f }),
+                                .then(miniSlide.mini(partAway)),
                             autoMixArtwork = miniArtwork,
                             progress = { if (player.durationMs <= 0) 0f else player.position.positionMs.toFloat() / player.durationMs },
-                            away = { if (navAutoHide == 1) navAway else 0f },
+                            away = partAway,
                         )
                         Spacer(Modifier.height(com.music.bitchord.ui.components.dockGap()))
                     }
@@ -5000,8 +5021,8 @@ private fun BitChordApp(
                         onTabSelected = { onTabSelected(navReal(it, navPerm)) },
                         onActiveTabTap = onActiveTabTap,
                         modifier = Modifier.then(miniSlide.bar).graphicsLayer {
-                            translationY = size.height * navAway * 1.6f
-                            alpha = 1f - navAway
+                            translationY = size.height * partAway() * 1.6f
+                            alpha = 1f - partAway()
                         },
                     )
                     }

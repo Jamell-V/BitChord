@@ -1513,7 +1513,7 @@ fun NowPlayingScreen(
 
     // Signature Apple Music touch: the sleeve shrinks back while paused.
     val artScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0.86f,
+        targetValue = if (isPlaying || isLoading) 1f else 0.86f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow,
@@ -3792,11 +3792,7 @@ fun NowPlayingScreen(
                                     // collapse, once the dissolve has all but gone. Let
                                     // go of on the way to the mini player, whose cover
                                     // sits flat in its bar.
-                                    shadowElevation = if (coverLoaded()) {
-                                        10.dp.toPx() * (1f - 2f * shown).coerceAtLeast(0f) * dockT()
-                                    } else {
-                                        0f
-                                    }
+                                    // No drop shadow: while a song loaded it showed as a dark square.
                                     shape = playerCoverShape(playerDesign, sleeveShown(), dockT()) ?: dockFrame.cornerShape(sleeveCorner())
                                     // What `.shadow` did: it clips only when it casts.
                                     clip = coverLoaded()

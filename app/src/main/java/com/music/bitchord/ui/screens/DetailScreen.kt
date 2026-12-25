@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.PlayArrow
 import com.music.bitchord.ui.prismPage
 import com.music.bitchord.ui.components.trackArtSize
@@ -333,6 +337,8 @@ fun DetailScreen(
      */
     searching: Boolean = false,
     onSearchingChange: (Boolean) -> Unit = {},
+    /** Set on playlist pages: the search field sits under the header, with this as its filter. */
+    onFilter: (() -> Unit)? = null,
     /**
      * Saves this release to the account's library, or takes it out —
      * [DetailPage.library] says which way round. Null hides the control
@@ -496,7 +502,7 @@ fun DetailScreen(
     // first while it is on.
     val folderState = folder?.state
     val folderGroups = if (folder != null && folderState != null) {
-        rememberLocalFolderGroups(page.browseId, folder, folderState.tab, rawSongs, query)
+        rememberLocalFolderGroups(page.browseId, folder, folderState.tab, rememberAlbumNames(page.browseId, folderState.tab, rawSongs), query)
     } else {
         emptyList()
     }
@@ -643,9 +649,10 @@ fun DetailScreen(
               }
             }
 
-            if (searching) {
+            if (searching || onFilter != null) {
                 item(key = "search") {
                     DetailSearchField(
+                        onFilter = onFilter,
                         query = query,
                         onQueryChange = { query = it },
                         onClose = closeSearch,
@@ -1310,6 +1317,7 @@ private fun DetailSearchField(
     onFocused: () -> Unit,
     palette: ArtworkPalette,
     type: BrowseType,
+    onFilter: (() -> Unit)? = null,
 ) {
     // Opened by a tap on a button, which is as clear a statement of intent as
     // the keyboard is going to get — so it comes up with the field rather than
@@ -1323,10 +1331,12 @@ private fun DetailSearchField(
     }
 
     Row(
+        Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER).padding(bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+    Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = HEADER_GUTTER)
-            .padding(bottom = 10.dp)
+            .weight(1f)
             .height(46.dp)
             .clip(PILL_SHAPE)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
@@ -1381,6 +1391,18 @@ private fun DetailSearchField(
                 modifier = Modifier.size(17.dp),
             )
         }
+    }
+    if (onFilter != null) {
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier.size(46.dp).clip(PILL_SHAPE)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                .clickable(onClick = onFilter),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.sort_songs), tint = palette.onBackground)
+        }
+    }
     }
 }
 
@@ -2706,5 +2728,30 @@ private fun CollectionCovers(songs: List<Song>, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+private val albumLinks = java.util.concurrent.ConcurrentHashMap<String, Song>()
+
+/** Songs in a mix made on Home arrive without their album; ask for it when the Albums tab is opened. */
+@Composable
+private fun rememberAlbumNames(browseId: String, tab: LocalFolderTab, songs: List<Song>): List<Song> {
+    var found by remember { mutableIntStateOf(0) }
+    LaunchedEffect(browseId, tab, songs) {
+        if (tab != LocalFolderTab.ALBUMS || !browseId.startsWith("local:home:")) return@LaunchedEffect
+        songs.filter { it.albumName == null && it.localUri == null && !albumLinks.containsKey(it.videoId) }.chunked(4).forEach { part ->
+            coroutineScope {
+                part.map { song -> async { com.music.bitchord.data.YtMusicRepository.trackLinks(song.videoId).getOrNull() } }
+                    .awaitAll().filterNotNull().forEach { albumLinks[it.videoId] = it }
+            }
+            found++
+        }
+    }
+    return remember(songs, found) {
+        songs.map { song ->
+            val link = albumLinks[song.videoId]
+            if (song.albumName != null || link?.albumName == null) song
+            else song.copy(albumName = link.albumName, albumId = link.albumId)
+        }
     }
 }
