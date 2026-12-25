@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -330,6 +333,9 @@ internal fun SpotifyBottomBar(
 ) {
     val page = androidx.compose.material3.MaterialTheme.colorScheme.background
     val ink = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+    // Audiomix: the tapped tab lights up at once; the page it opens is drawn a frame later.
+    var pending by remember { androidx.compose.runtime.mutableStateOf(-1) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(
         modifier
             .fillMaxWidth()
@@ -342,10 +348,13 @@ internal fun SpotifyBottomBar(
                 },
             )
             .windowInsetsPadding(floatingBarInsets)
-            .padding(top = if (joined) 0.dp else 14.dp, bottom = if (joined) 2.dp else 6.dp),
+            .padding(top = if (joined) 0.dp else 8.dp),
     ) {
         tabs.forEachIndexed { i, tab ->
-            val on = i == selectedIndex
+            val on = i == (if (pending >= 0) pending else selectedIndex)
+            val source = remember { MutableInteractionSource() }
+            val pressed by source.collectIsPressedAsState()
+            val size by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.86f else 1f, label = "tabPress")
             val color = when {
                 onPage -> if (on) ink else ink.copy(alpha = 0.55f)
                 on -> if (tidal) Color(0xFF00FFFF) else Color.White
@@ -354,10 +363,22 @@ internal fun SpotifyBottomBar(
             Column(
                 Modifier
                     .weight(1f)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { if (on) onActiveTabTap() else onTabSelected(i) },
+                    .clickable(interactionSource = source, indication = null) {
+                        val again = i == selectedIndex
+                        pending = i
+                        scope.launch {
+                            androidx.compose.runtime.withFrameNanos { }
+                            androidx.compose.runtime.withFrameNanos { }
+                            if (again) onActiveTabTap() else onTabSelected(i)
+                            pending = -1
+                        }
+                    }
+                    // The whole of this is the button, not just the picture and its name.
+                    .padding(top = if (joined) 6.dp else 8.dp, bottom = 6.dp)
+                    .graphicsLayer {
+                        scaleX = size
+                        scaleY = size
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(templateIcon(i, tabs.size) ?: tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(26.dp))

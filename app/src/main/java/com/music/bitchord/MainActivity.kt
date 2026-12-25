@@ -4857,7 +4857,12 @@ private fun BitChordApp(
                         viewModel.closeMoodGenre()
                         return
                     }
-                    if (selectedTab == TAB_SEARCH) return
+                    // Audiomix: Search tapped again starts a new search.
+                    if (selectedTab == TAB_SEARCH) {
+                        viewModel.onQueryChange("")
+                        searchFocusRequested = true
+                        return
+                    }
                     haptics.play(Haptic.Select)
                     scrollJob?.cancel()
                     scrollJob = scrollScope.launch {
