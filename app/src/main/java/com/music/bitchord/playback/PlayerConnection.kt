@@ -563,6 +563,15 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
             delay(500)
         }
     }
+    // Audiomix: the cover playing colours the background of every page, and is remembered.
+    val art = state.song?.thumbnailUrl
+    androidx.compose.runtime.LaunchedEffect(art) {
+        com.music.bitchord.ui.Customize.nowCover.value = art
+        if (art != null) {
+            com.music.bitchord.ui.Customize.lastCover.value = art
+            com.music.bitchord.ui.CustomizeStore.saveText?.invoke("last_cover", art)
+        }
+    }
     return state
 }
 

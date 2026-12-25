@@ -65,6 +65,9 @@ object HomeCollections {
 
     fun get(browseId: String): HomeCollection? = all[browseId]
 
+    /** Set by the app: the episodes and books saved with the add button. */
+    @Volatile var episodes: (() -> List<Song>)? = null
+
     /** Set by the app: keeps these songs in the library as a playlist. */
     @Volatile var save: ((String, List<Song>) -> Unit)? = null
 }

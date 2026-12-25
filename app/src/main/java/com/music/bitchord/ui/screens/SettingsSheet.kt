@@ -1338,25 +1338,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-                row("Glass effect", "glass", "replay", "cards", "widget", "opacity", "transparent") {
-                    val on = pick("replay_glass") == 1
-                    SettingsRow(
-                        icon = Icons.Rounded.Widgets,
-                        title = "Glass effect",
-                        subtitle = "A glass look on the Replay cards and the widget",
-                        trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_glass", if (it) 1 else 0) }) },
-                        onClick = { AppSettings.setCustom("replay_glass", if (on) 0 else 1) },
-                    )
-                    if (on) SliderRow(
-                        icon = Icons.Rounded.Palette,
-                        title = "Glass opacity",
-                        value = "${pick("glass_opacity")}%",
-                        sliderValue = pick("glass_opacity").toFloat(),
-                        onSliderValue = { AppSettings.setCustom("glass_opacity", it.roundToInt()) },
-                        valueRange = 0f..100f,
-                        steps = 0,
-                    )
-                }
             }
             if (shows(SettingsCategory.NAVIGATION)) SearchableSettingsGroup(search, header = "Navigation bar") {
                 row("Navigation bar style", "navigation", "nav", "tab bar", "bottom bar", "tiles", "glass", "tray") {

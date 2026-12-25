@@ -32,8 +32,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +93,7 @@ import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.appCorner
+import com.music.bitchord.ui.prismPage
 import com.music.bitchord.ui.pillCorner
 import com.music.bitchord.ui.components.GridEntry
 import com.music.bitchord.ui.components.GridPair
@@ -259,14 +258,68 @@ private fun playlists(query: String): List<Card> = found["p:$query"].orEmpty().m
     }
 }
 
-private fun spoken(query: String): List<Song> = spokenOrSongs("v:$query")
-
 private fun spokenOrSongs(key: String): List<Song> = found[key].orEmpty().mapNotNull {
     when (it) {
         is SearchResult.Track -> it.song
         is SearchResult.TopTrack -> it.song
         else -> null
     }
+}
+
+/** A well-known show or book: what it is called, what to ask for, and the words its uploads carry. */
+private class Known(val name: String, val query: String, val match: String) {
+    /** Whole words only, so "ted" is never found inside another name. */
+    val words = Regex("\\b" + Regex.escape(match) + "(x| talks?)?\\b", RegexOption.IGNORE_CASE)
+}
+
+private val KnownShows = listOf(
+    Known("TED Talks Daily", "ted talks daily", "ted"),
+    Known("The Diary Of A CEO", "the diary of a ceo podcast", "diary of a ceo"),
+    Known("Mind Mentor", "mind mentor podcast", "mind mentor"),
+    Known("The Mel Robbins Podcast", "mel robbins podcast", "mel robbins"),
+    Known("On Purpose with Jay Shetty", "jay shetty on purpose podcast", "jay shetty"),
+    Known("Huberman Lab", "huberman lab podcast", "huberman"),
+    Known("The School of Greatness", "school of greatness podcast", "school of greatness"),
+    Known("Modern Wisdom", "modern wisdom podcast", "modern wisdom"),
+)
+
+/** Famous books that are free for anyone to read aloud. */
+private val KnownBooks = listOf(
+    Known("As a Man Thinketh", "as a man thinketh audiobook", "thinketh"),
+    Known("The Richest Man in Babylon", "richest man in babylon audiobook", "babylon"),
+    Known("The Art of War", "art of war sun tzu audiobook", "art of war"),
+    Known("Meditations", "meditations marcus aurelius audiobook", "meditations"),
+    Known("The Science of Getting Rich", "science of getting rich audiobook", "getting rich"),
+    Known("The Prophet", "the prophet kahlil gibran audiobook", "prophet"),
+    Known("Pride and Prejudice", "pride and prejudice audiobook", "pride and prejudice"),
+    Known("Sherlock Holmes", "adventures of sherlock holmes audiobook", "sherlock"),
+)
+
+private fun seconds(text: String?): Int? = text?.split(":")?.map { it.trim().toIntOrNull() ?: return null }?.fold(0) { all, n -> all * 60 + n }
+
+/**
+ * Only the real show or book: uploads that name it and are long enough to be it, and the
+ * show's own channel ahead of anyone who copied it.
+ */
+private fun episodes(known: Known, atLeast: Int): List<Song> {
+    val all = spokenOrSongs("v:${known.query}").filter {
+        (known.words.containsMatchIn(it.title) || known.words.containsMatchIn(it.artist)) &&
+            (seconds(it.durationText) ?: atLeast) >= atLeast
+    }
+    val own = all.filter { known.words.containsMatchIn(it.artist) }
+    return if (own.size >= 3) own else all
+}
+
+private fun showCard(known: Known, label: String, atLeast: Int): Card? {
+    val songs = episodes(known, atLeast)
+    val art = songs.firstOrNull()?.thumbnailUrl ?: return null
+    val item = HomeCollections.card("known-${known.match}", HomeCollection(known.name, label, art, songs))
+    return Card("known:${known.match}", known.name, label, art, item = item)
+}
+
+private fun Song.isBook() = listOf(title, artist).any { it.contains("audiobook", true) || it.contains("audio book", true) }
+private fun Song.isTalk() = listOf(title, artist).any { t ->
+    t.contains("podcast", true) || t.contains("episode", true) || KnownShows.any { t.contains(it.name, true) || t.contains("TEDx") || t.contains("TED Talk", true) }
 }
 
 private fun firstName(artist: String) = artist.substringBefore(",").substringBefore("&").substringBefore("\u2022").trim()
@@ -341,8 +394,14 @@ internal fun SpotifyHomePage(
         "Love songs" to "love songs", "Workout" to "workout mix", "Sunday morning" to "sunday morning",
     ).shuffled(deal(3)).take(3)
     val friday = remember { java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.FRIDAY }
-    val bookQueries = listOf("full audiobook", "full audiobook fiction", "self help audiobook full", "classic audiobook full", "business audiobook full")
-    val showQueries = listOf("podcast full episode", "business podcast episode", "interview podcast episode", "comedy podcast episode", "history podcast episode")
+    val bookQueries = KnownBooks.map { it.query }
+    val showQueries = KnownShows.map { it.query }
+    // What you saved or played yourself comes before anything famous.
+    val saved = HomeCollections.episodes?.invoke().orEmpty()
+    val myBooks = (saved.filter { it.isBook() } + history.filter { it.isBook() }).distinctBy { it.videoId }.take(8).map { it.card("Audiobook") }
+    val myShows = (saved.filterNot { it.isBook() } + history.filter { !it.isBook() && it.isTalk() }).distinctBy { it.videoId }.take(8).map { it.card("Podcast") }
+    val showCards = KnownShows.mapNotNull { showCard(it, "Podcast", 300) }
+    val bookCards = KnownBooks.mapNotNull { showCard(it, "Audiobook", 1200) }
 
     // Radio for the stations: seeded by one song from each of the top artists.
     val seeds = topNames.take(10).shuffled(deal(4)).mapNotNull { n -> everySong.firstOrNull { firstName(it.artist).equals(n, true) } }
@@ -401,13 +460,14 @@ internal fun SpotifyHomePage(
             onPlaySongs(songs, songs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0))
         } else onItemClick(card.item, shelf)
     }
-    val hold: (Card) -> Unit = { onItemLongPress?.invoke(it.item) }
+    // A list made here has no menu of its own.
+    val hold: (Card) -> Unit = { if (it.item.browseId?.startsWith(HomeCollections.PREFIX) != true) onItemLongPress?.invoke(it.item) }
 
     val sections = mutableListOf<Section>()
     val music = mutableListOf<Pair<String, List<Card>>>()
     fun row(title: String, cards: List<Card>, size: androidx.compose.ui.unit.Dp = BigCard, showAll: (() -> Unit)? = null, header: (@Composable () -> Unit)? = null, art: (@Composable (Card, Int) -> Unit)? = null, showTitle: Boolean = true) {
         if (cards.isEmpty()) return
-        if (title != "Episodes you might like" && title != "Audiobooks for you") music += title to cards
+        if (title != "Popular podcasts" && title != "Audiobooks for you") music += title to cards
         sections += Section(title) {
             Column {
                 if (header != null) header() else Heading(title, showAll)
@@ -464,7 +524,7 @@ internal fun SpotifyHomePage(
     val downloaded = ShelfItem("Downloaded", "Playlist", null, null, "local:downloads").card()
     // YouTube's own "Liked Music" is the same list as Liked Songs, so it is never shown twice;
     // very long titles would not sit in a pill, and stay in Recents instead.
-    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 34 }.distinctBy { it.title.trim().lowercase() }
+    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 60 }.distinctBy { it.title.trim().lowercase() }
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
@@ -510,12 +570,12 @@ internal fun SpotifyHomePage(
     row("Albums featuring songs you like", take(albums("${artist(0)} album") + albums("${artist(1)} album"), 8))
     row("Jump back in", take(artists(artist(0)).take(1) + playlists("${artist(0)} mix").take(1) + artists(artist(2)).take(1) + playlists("${artist(1)} mix").take(1) + artists(artist(3)).take(1), 8))
 
-    val episodes = take(spoken("podcast full episode").map { it.card("Podcast") }, 4)
-    if (episodes.isNotEmpty()) sections += Section("New episodes") {
+    val latest = take(myShows + KnownShows.take(4).mapNotNull { episodes(it, 300).firstOrNull()?.card("Podcast") }, 4, mix = false)
+    if (latest.isNotEmpty()) sections += Section("New episodes") {
         Column {
             Heading("New episodes")
-            episodes.forEach { card ->
-                EpisodeRow(card, onOpen = { open(card, "New episodes", episodes) }, onPlay = { card.song?.let { onPlaySongs(listOf(it), 0) } })
+            latest.forEach { card ->
+                EpisodeRow(card, onOpen = { open(card, "New episodes", latest) }, onPlay = { card.song?.let { onPlaySongs(listOf(it), 0) } })
             }
         }
     }
@@ -591,18 +651,16 @@ internal fun SpotifyHomePage(
     })
 
     // ---- audiobooks sit near the bottom ----
-    row("Audiobooks for you", take(spoken("full audiobook").map { it.card("Audiobook") }, 10))
+    row("Popular podcasts", showCards)
+    row("Audiobooks for you", myBooks + bookCards)
     row("New in ${genre ?: "Pop"}", take(albums("new ${genre ?: "pop"} releases"), 10))
 
     if (yearCard != null) sections += Section("year") { yearCard() }
 
     val groups: List<Pair<String, List<Card>>> = when (chosen) {
-        1 -> listOf("Quick picks" to quick.drop(2)) + music        2 -> showQueries.mapIndexed { i, q ->
-            listOf("Episodes you might like", "Business", "Interviews", "Comedy", "History")[i] to spoken(q).map { it.card("Podcast") }.distinctBy { it.key }.take(8)
-        }
-        3 -> bookQueries.mapIndexed { i, q ->
-            listOf("Audiobooks for you", "Fiction", "Self help", "Classics", "Business")[i] to spoken(q).map { it.card("Audiobook") }.distinctBy { it.key }.take(8)
-        }
+        1 -> listOf("Quick picks" to quick.drop(2)) + music        2 -> listOf("Your favourites" to myShows, "Popular shows" to showCards) +
+            KnownShows.take(4).map { show -> show.name to episodes(show, 300).take(4).map { it.card("Podcast") } }
+        3 -> listOf("Your favourites" to myBooks, "Famous audiobooks" to bookCards)
         else -> emptyList()
     }.filter { it.second.isNotEmpty() }
     val filterKeys = when (chosen) {
@@ -613,7 +671,7 @@ internal fun SpotifyHomePage(
 
     // The middle of the page is dealt afresh; the top and the foot keep their places.
     val top = setOf("quick", "New releases for you", "It's New Music Friday!", "Recents", "Made For")
-    val foot = setOf("Audiobooks for you", "New in ${genre ?: "Pop"}", "year")
+    val foot = setOf("Popular podcasts", "Audiobooks for you", "New in ${genre ?: "Pop"}", "year")
     val dealtSections = sections.filter { it.id in top } +
         sections.filter { it.id !in top && it.id !in foot }.shuffled(deal(5)) +
         sections.filter { it.id in foot }
@@ -714,7 +772,7 @@ private fun ChipsBar(chosen: Int, avatarUrl: String?, onProfile: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val chip = if (isLight()) ink.copy(alpha = 0.08f) else Color(0xFF2A2A2A)
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()
+        Modifier.fillMaxWidth().prismPage(MaterialTheme.colorScheme.background).statusBarsPadding()
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -778,10 +836,10 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
     val face = if (isLight()) ink.copy(alpha = 0.07f) else Color(0xFF2A2A2A)
     Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cards.chunked(2).forEach { pair ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { card ->
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp)
+                        Modifier.weight(1f).height(58.dp)
                             .clip(shape).background(face)
                             .clickable { onClick(card) }
                             .padding(5.dp),
@@ -798,10 +856,10 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                                 modifier = art.background(ink.copy(alpha = 0.08f)),
                             )
                         }
+                        // Every pill is one size: a long name shows what fits.
                         Text(
-                            card.title, color = ink, fontWeight = FontWeight.Bold,
-                            fontSize = if (card.title.length > 24) 11.5.sp else 13.sp,
-                            lineHeight = if (card.title.length > 24) 14.sp else 16.sp,
+                            card.title, color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 8.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
                         )
                     }
