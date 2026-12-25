@@ -1781,7 +1781,7 @@ fun SettingsScreen(
                 }
             }
             if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
-                row(GONE, "Lyric animation", "lyrics", "animation", "animate", "zoom", "slide", "tilt", "bounce", "blur", "style") {
+                row("Lyric animation", "lyrics", "animation", "animate", "zoom", "slide", "tilt", "bounce", "blur", "style") {
                     SettingsRow(
                         icon = Icons.Rounded.AutoAwesome,
                         title = "Lyric animation",

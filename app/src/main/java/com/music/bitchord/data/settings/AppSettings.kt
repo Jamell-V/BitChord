@@ -1226,6 +1226,11 @@ object AppSettings {
             setCustom("screen_grain", 0)
             prefs.edit().putBoolean("no_grain_v1", true).apply()
         }
+        // Audiomix: once, the sung line moves as a word wave; Settings can change it.
+        if (!prefs.getBoolean("word_wave_v1", false)) {
+            setCustom("lyrics_anim", 8)
+            prefs.edit().putBoolean("word_wave_v1", true).apply()
+        }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
