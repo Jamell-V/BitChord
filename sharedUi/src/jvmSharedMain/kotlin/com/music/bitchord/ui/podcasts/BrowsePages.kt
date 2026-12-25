@@ -305,7 +305,14 @@ internal fun LikedBooksPage() {
         items(books.chunked(2).size) { i ->
             val pair = books.chunked(2)[i]
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { BookCard(it, Modifier.weight(1f)) }
+                pair.forEach { book ->
+                    Column(Modifier.weight(1f).clickable { PodcastNav.start(books, books.indexOf(book)) }) {
+                        FramedCover(book.thumbnailUrl, book.title, Modifier.fillMaxWidth().aspectRatio(1f), 544)
+                        Spacer(Modifier.height(6.dp))
+                        Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(book.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
