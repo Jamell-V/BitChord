@@ -443,13 +443,13 @@ fun MiniPlayer(
         dm == 1 -> com.music.bitchord.ui.appCorner(24)
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
-        // Audiomix: a small pill just above the bar below.
-        else -> RoundedCornerShape(percent = 50)
+        // Audiomix: no shape of its own: it is the top of the bar below.
+        else -> androidx.compose.ui.graphics.RectangleShape
     }
     Box(
         modifier = modifier
             .then(if (dm >= 0) Modifier.dockTint() else Modifier)
-            .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER + 14.dp else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
+            .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3 || dm < 0) 0.dp else NAV_BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -470,8 +470,6 @@ fun MiniPlayer(
                         .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
                 } else if (dm == 0 || dm == 1 || dm == 2) {
                     Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.14f))
-                } else if (dm < 0 && navLook?.shadow == true && merged != 1) {
-                    Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.16f))
                 } else {
                     Modifier
                 },
@@ -488,40 +486,19 @@ fun MiniPlayer(
                             else -> dpal.card
                         },
                     )
-                } else if (dm < 0) {
-                    // Audiomix: faint, the page blurred through it.
-                    val base = androidx.compose.ui.graphics.lerp(if (navLook?.light == true) Color.White else MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f)
-                    if (reduceDynamicBlur) Modifier.background(base.copy(alpha = 0.82f))
-                    else Modifier.optimizedHazeEffect(state = hazeState, style = HazeMaterials.thin(base))
-                } else if (navLook != null) {
-                    Modifier.background(navLook.bg)
-                } else if (spotify) {
-                    Modifier.background(if (spotifyLook == 3) Color(0xFF1C1C1E) else androidx.compose.ui.graphics.lerp(Color(0xFF2A2A2A), coverTint.copy(alpha = 1f), 0.5f))
-                } else if (reduceDynamicBlur) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
-                } else if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
-                    // The same glass the bar is made of.
-                    Modifier.liquidGlass(shape = shape)
                 } else {
-                    Modifier.optimizedHazeEffect(
-                        state = hazeState,
-                        style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                    )
+                    Modifier
                 },
             )
+            // Audiomix: the page's own background, so the player and the bar read as one.
+            .then(if (dm < 0) Modifier.barFloor(16.dp).padding(top = 6.dp, start = 12.dp, end = 12.dp) else Modifier)
             .then(
                 if (dm == 1) {
                     Modifier.border(1.dp, Color.White.copy(alpha = if (dpal?.dark == true) 0.12f else 0.9f), shape)
                 } else if (dm == 3 && dpal != null) {
                     Modifier.border(0.5.dp, dpal.fg.copy(alpha = 0.08f), shape)
-                } else if (dm >= 0) {
-                    Modifier
-                } else if (navLook != null) {
-                    Modifier.border(navLook.borderW.dp, navLook.border, shape)
-                } else if (navStyle == 1) {
-                    Modifier.border(1.5.dp, Color.White.copy(alpha = 0.95f), shape)
                 } else {
-                    Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+                    Modifier
                 },
             )
             // Deliberately silent: the whole bar is the target, so it catches
@@ -588,7 +565,6 @@ fun MiniPlayer(
             }
             // Audiomix: the name while paused, the words being sung while playing.
             MiniLyricsText(song, isPlaying && !isLoading, Modifier.weight(1f).height(38.dp))
-            androidx.compose.animation.AnimatedVisibility(!singing) {
             Row(verticalAlignment = Alignment.CenterVertically) {
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
@@ -636,7 +612,6 @@ fun MiniPlayer(
                     tint = MaterialTheme.colorScheme.onBackground
                         .copy(alpha = if (controlsLocked) 0.3f else 1f),
                 )
-            }
             }
             }
         }
