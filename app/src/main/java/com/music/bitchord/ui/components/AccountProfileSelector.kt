@@ -110,7 +110,7 @@ fun AccountProfileSelector(
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(line))
+                    Box(Modifier.fillMaxWidth().height(0.5.dp))
                 }
                 accounts.forEach { account ->
                     items(account.profiles.size) { index ->

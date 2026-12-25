@@ -32,8 +32,8 @@ private class SoftPressNode(private val source: InteractionSource) : Modifier.No
                 if (touch !is PressInteraction) return@collect
                 moving?.cancel()
                 moving = launch {
-                    level.animateTo(1f, tween(60))
-                    if (touch !is PressInteraction.Press) level.animateTo(0f, tween(160))
+                    level.animateTo(1f, tween(35))
+                    if (touch !is PressInteraction.Press) level.animateTo(0f, tween(110))
                 }
             }
         }

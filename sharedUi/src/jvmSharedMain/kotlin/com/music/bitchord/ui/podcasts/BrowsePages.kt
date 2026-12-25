@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import com.music.bitchord.ui.home.AddRequest
+import com.music.bitchord.ui.home.AddTo
 import com.music.bitchord.ui.components.prismChip
 import com.music.bitchord.ui.home.Freshness
 import kotlinx.coroutines.delay
@@ -156,11 +160,14 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
                         Cover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
                         if (query.contains("audiobook", ignoreCase = true)) Box(
                             Modifier.align(Alignment.TopEnd).padding(6.dp).size(34.dp).clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.55f)).clickable { Loved.toggle(song) },
+                                .background(Color.Black.copy(alpha = 0.55f)).clickable {
+                                    val had = Loved.has(song)
+                                    AddTo.request = AddRequest(song.title, song.thumbnailUrl, listOf(song), if (had) "Remove from Your Audiobooks" else "Add to Your Audiobooks", had) { Loved.toggle(song) }
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                if (Loved.has(song)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love audiobook",
+                                if (Loved.has(song)) Icons.Rounded.Check else Icons.Rounded.Add, "Add audiobook",
                                 tint = if (Loved.has(song)) com.music.bitchord.ui.components.PrismViolet else Color.White, modifier = Modifier.size(20.dp),
                             )
                         }

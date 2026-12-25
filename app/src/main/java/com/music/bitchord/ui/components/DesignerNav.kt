@@ -200,7 +200,7 @@ internal fun DesignerBottomBar(
         }
         // Underline
         4 -> Column(full.fillMaxWidth().background(p.page)) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.08f)))
+            Box(Modifier.fillMaxWidth().height(1.dp))
             Row(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceAround) {
                 repeat(n) { i ->
                     val on = i == selectedIndex
@@ -213,14 +213,14 @@ internal fun DesignerBottomBar(
         }
         // Classic labels
         5 -> Column(full.fillMaxWidth().background(p.page)) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.08f)))
+            Box(Modifier.fillMaxWidth().height(1.dp))
             Row(Modifier.fillMaxWidth().padding(top = 11.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceAround) {
                 repeat(n) { i -> val on = i == selectedIndex; Column(Modifier.tap { select(i) }, horizontalAlignment = Alignment.CenterHorizontally) { glyph(i, on, if (on) ac else fg, 23); Spacer(Modifier.height(4.dp)); label(i, on, ac) } }
             }
         }
         // Serif words
         6 -> Column(full.fillMaxWidth().background(p.page)) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.08f)))
+            Box(Modifier.fillMaxWidth().height(1.dp))
             Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.Bottom) {
                 repeat(n) { i ->
                     val on = i == selectedIndex

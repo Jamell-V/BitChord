@@ -438,7 +438,7 @@ private fun YearCard(d: ActiveDesign, data: DesignHomeData, variant: Int) {
         else -> Column(Modifier.fillMaxWidth().then(open).padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 4.dp)) {
             T("MINUTES THIS YEAR", p.mute, 12.sp, FontWeight.SemiBold, spacing = 1.6.sp)
             T(minutesText(y.minutes), p.fg, 64.sp, FontWeight.Medium, serif = true)
-            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp).background(p.fg.copy(alpha = 0.15f)))
+            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 listOf("${y.songs}" to "songs", "${y.artists}" to "artists", "${y.genreList.size}" to "genres").forEach { (a, b) ->
                     Row(verticalAlignment = Alignment.Bottom) { T(a, p.fg, 17.sp, FontWeight.Bold); T(" $b", p.mute, 13.sp) }
@@ -577,7 +577,7 @@ private fun TopList(d: ActiveDesign, data: DesignHomeData, count: Int = 3, numbe
     val songs = data.year?.songList.orEmpty().mapNotNull { it.song }
     Column(Modifier.padding(horizontal = 22.dp)) {
         list.forEachIndexed { i, s ->
-            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp))
             Row(Modifier.fillMaxWidth().markable(s.song) { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, (i + offset).coerceAtMost(songs.size - 1)) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (numbered) T("${i + 1 + offset}", p.mute, 17.sp, serif = true, modifier = Modifier.width(24.dp))
                 Cover(s.cover, p, i + offset, 48.dp, designShape(d.shape, 10.dp))
@@ -785,7 +785,7 @@ private fun FanUpNext(d: ActiveDesign, data: DesignHomeData, deck: androidx.comp
     Column(Modifier.padding(horizontal = 22.dp)) {
         (3..4).forEach { n ->
             val s = list.getOrNull(at + n) ?: return@forEach
-            if (n > 3) Box(Modifier.fillMaxWidth().height(1.dp).background(p.fg.copy(alpha = 0.07f)))
+            if (n > 3) Box(Modifier.fillMaxWidth().height(1.dp))
             androidx.compose.animation.AnimatedContent(
                 targetState = s,
                 transitionSpec = {

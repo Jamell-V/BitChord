@@ -193,7 +193,7 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
             Column(Modifier.fillMaxWidth().settingsGlassCard(com.music.bitchord.ui.appCorner(20))) {
                 rows.forEachIndexed { i, page ->
-                    if (i > 0) androidx.compose.material3.HorizontalDivider(
+                    if (i > 0) com.music.bitchord.ui.components.HorizontalDivider(
                         Modifier.padding(start = 66.dp), thickness = 1.dp, color = cs.onBackground.copy(alpha = 0.08f),
                     )
                     Row(

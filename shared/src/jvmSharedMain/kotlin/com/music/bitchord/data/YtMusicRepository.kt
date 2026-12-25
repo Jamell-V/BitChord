@@ -513,10 +513,54 @@ object YtMusicRepository {
                 includeVideos = filter == SearchFilter.VIDEOS,
             ).let { page ->
                 if (!anonymous) filterMore = ContentFilter.isCategory(query)
-                val rows = if (!anonymous && filterMore) ContentFilter.results(page.rows) else page.rows
+                var rows = if (!anonymous && filterMore) ContentFilter.results(page.rows) else page.rows
+                if (!anonymous && !filterMore && (filter == SearchFilter.ALL || filter == SearchFilter.SONGS)) {
+                    rows = anyOrder(query, rows)
+                }
                 SearchPage(rows.distinctBy { it.identityKey() }, page.continuation)
             }
         }
+
+    /**
+     * Audiomix: "artist title" and "title artist" find the same song. When nothing found holds
+     * every word typed, the words are tried turned round, and the songs that do hold them lead.
+     */
+    private suspend fun anyOrder(query: String, rows: List<SearchResult>): List<SearchResult> {
+        val typed = wordsOf(query)
+        if (typed.size !in 2..12) return rows
+        fun SearchResult.song() = when (this) {
+            is SearchResult.TopTrack -> song
+            is SearchResult.Track -> song
+            is SearchResult.Browse -> null
+        }
+        fun SearchResult.hasAll(): Boolean {
+            val song = song() ?: return false
+            val text = wordsOf("${song.title} ${song.artist}")
+            return typed.all { word -> text.any { it.startsWith(word) } }
+        }
+        val here = rows.filter { it.hasAll() }
+        if (here.isNotEmpty()) return here + rows.filterNot { it.hasAll() }
+        // Turn the words round at the likeliest joins between a title and a name.
+        val joins = listOf(2, typed.size - 2, 3, 1).filter { it in 1 until typed.size }.distinct()
+        val found = coroutineScope {
+            joins.map { at ->
+                async {
+                    val turned = (typed.drop(at) + typed.take(at)).joinToString(" ")
+                    runCatching {
+                        InnertubeParser.parseSearchPage(
+                            Innertube.search(turned, SearchFilter.SONGS.params, Innertube.cookie == null),
+                            includeVideos = false,
+                        ).rows
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }
+        val matches = found.flatten().filter { it.hasAll() }.distinctBy { it.identityKey() }.take(5)
+        return (matches + rows).distinctBy { it.identityKey() }
+    }
+
+    private fun wordsOf(text: String): List<String> =
+        text.lowercase().replace("'", "").replace("\u2019", "").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
 
     /** Audiomix: a search that fills one of Home's sections, with the account or without it. */
     suspend fun shelfSearch(query: String, filter: SearchFilter, signedIn: Boolean): List<SearchResult> =
