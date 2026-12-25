@@ -162,17 +162,21 @@ private fun meshOf(src: ImageBitmap, seed: Int): PrismMesh? {
     return PrismMesh(imageBitmapOf(tex, TEX, TEX))
 }
 
-private fun DrawScope.drawMesh(mesh: PrismMesh, alpha: Float) {
+private fun DrawScope.drawMesh(mesh: PrismMesh, alpha: Float, filter: androidx.compose.ui.graphics.ColorFilter? = null) {
     if (alpha <= 0.001f) return
     val img = mesh.image
     drawImage(
         img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero,
-        IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Low,
+        IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.Low,
     )
 }
 
 /** Prism's "Aura × Spectrum": the cover's colours glow, deepening under the controls so the white type reads. */
-private fun DrawScope.drawDeepening() {
+private fun DrawScope.drawDeepening(rich: Boolean = false) {
+    if (rich) {
+        drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.04f), 0.6f to Color.Black.copy(alpha = 0.10f), 1f to Color.Black.copy(alpha = 0.30f), startY = 0f, endY = size.height))
+        return
+    }
     drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.08f), 0.55f to Color.Black.copy(alpha = 0.22f), 1f to Color.Black.copy(alpha = 0.42f), startY = 0f, endY = size.height))
 }
 
@@ -181,7 +185,11 @@ private fun DrawScope.drawDeepening() {
  * (0 still, 1 lively; Prism's own loop of 16 s at full), deepened at the bottom.
  */
 @Composable
-fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float = 0.5f) {
+fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float = 0.5f, rich: Boolean = false) {
+    // Behind the lyrics the song's colours come up fuller.
+    val boost = remember(rich) {
+        if (!rich) null else androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.45f) })
+    }
     val mesh = rememberPrismMesh(url)
     var shown by remember { mutableStateOf(mesh) }
     var incoming by remember { mutableStateOf<PrismMesh?>(null) }
@@ -228,8 +236,8 @@ fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float 
             }
             .blur(32.dp, BlurredEdgeTreatment.Rectangle),
     ) {
-        shown?.let { drawMesh(it, 1f) }
-        incoming?.let { drawMesh(it, fade.value) }
-        drawDeepening()
+        shown?.let { drawMesh(it, 1f, boost) }
+        incoming?.let { drawMesh(it, fade.value, boost) }
+        drawDeepening(rich)
     }
 }
