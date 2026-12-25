@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,21 +98,14 @@ internal fun SpotifyReleaseHeader(
                 ),
             )),
     ) {
-        if (own && hero != null) CollectionHero(hero)
-        else Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
-        if (!own) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(236.dp).shadow(20.dp, com.music.bitchord.ui.appCorner(4)).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f))) {
-                run {
-                    val kind = when {
-                        page.subtitle.startsWith("Podcast") -> "podcast"
-                        page.subtitle.startsWith("Audiobook") -> "audiobook"
-                        else -> "song"
-                    }
-                    Cover(officialArt(page.thumbnailUrl, page.title, "", kind), page.title, Modifier.size(236.dp))
-                }
-            }
+        val kind = when {
+            page.subtitle.startsWith("Podcast") -> "podcast"
+            page.subtitle.startsWith("Audiobook") -> "audiobook"
+            else -> "song"
         }
-        Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp)) {
+        val top = if (own) hero else officialArt(page.thumbnailUrl, page.title, "", kind)
+        if (top != null) CollectionHero(top) else Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
+        Column(Modifier.padding(horizontal = 16.dp)) {
             Text(if (liked) "Liked Songs" else page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
             if (credit.isNotBlank()) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -155,7 +148,7 @@ internal fun SpotifyReleaseHeader(
                 )
                 if (search != null && own) search(Modifier.weight(1f).padding(horizontal = 10.dp))
                 else Spacer(Modifier.weight(1f))
-                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
+                Icon(com.music.bitchord.ui.icons.BitChordIcons.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier.size(width = 68.dp, height = 56.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
@@ -190,23 +183,30 @@ private fun rememberCollectionCover(page: DetailPage, songs: List<Song>): String
     return art
 }
 
-/** The cover across the whole top, melting into the page with no line under it. */
+/**
+ * The cover across the whole top, up behind the status bar, melting into the page at its
+ * foot. It is laid out shorter than it draws, so the name and the songs ride up into the fade.
+ */
 @Composable
 private fun CollectionHero(url: String) {
     AsyncImage(
         url.artworkAt(1080), null, contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 44.dp).aspectRatio(1f)
+        modifier = Modifier.fillMaxWidth()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val height = (placeable.height - 72.dp.roundToPx()).coerceAtLeast(0)
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            }
+            .aspectRatio(1f)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
                 drawRect(
                     Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.05f to Color.Black.copy(alpha = 0.45f),
-                        0.14f to Color.Black,
+                        0f to Color.Black,
                         0.55f to Color.Black,
-                        0.7f to Color.Black.copy(alpha = 0.7f),
-                        0.85f to Color.Black.copy(alpha = 0.28f),
+                        0.7f to Color.Black.copy(alpha = 0.75f),
+                        0.85f to Color.Black.copy(alpha = 0.3f),
                         1f to Color.Transparent,
                     ),
                     blendMode = BlendMode.DstIn,

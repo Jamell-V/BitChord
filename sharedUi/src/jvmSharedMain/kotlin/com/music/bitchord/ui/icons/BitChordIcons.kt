@@ -486,7 +486,16 @@ object BitChordIcons {
         }.build()
     }
 
-    val Shuffle: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Shuffle
+    /** Prism's shuffle: two lines crossing softly, each ending in an open arrowhead. */
+    val Shuffle: ImageVector by lazy {
+        ImageVector.Builder("am_shuffle", 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = androidx.compose.ui.graphics.vector.addPathNodes("M4 7.5h2.6c1.7 0 2.7.8 3.6 2.1l3.6 4.8c.9 1.3 1.9 2.1 3.6 2.1H20M4 16.5h2.6c1.2 0 2-.4 2.7-1.1M14.7 8.6c.7-.7 1.5-1.1 2.7-1.1H20M17.5 5 20 7.5 17.5 10M17.5 14 20 16.5 17.5 19"),
+            stroke = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+        ).build()
+    }
     @Suppress("unused") private val oldShuffle: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_shuffle",
