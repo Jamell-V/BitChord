@@ -933,7 +933,7 @@ internal fun SpotifyHomePage(
     }
 
     // The middle of the page is dealt afresh; the top and the foot keep their places.
-    val top = setOf("quick", "New releases for you", "It's New Music Friday!", "Recents", "Made For")
+    val top = setOf("quick", "lyrics", "New releases for you", "It's New Music Friday!", "Recents", "Made For")
     val foot = setOf("Popular podcasts", "Audiobooks for you", "New in $genre", "year")
     val dealtSections = sections.filter { it.id in top } +
         sections.filter { it.id !in top && it.id !in foot }.shuffled(deal(5)) +
@@ -943,7 +943,7 @@ internal fun SpotifyHomePage(
         dealtSections
             .filterNot { it.id.lowercase() in hidden }
             // The quick grid stays first; sections moved by hand go up or down from their place.
-            .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else order[it.id.lowercase()] ?: 0 }
+            .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else if (it.id == "lyrics") Int.MAX_VALUE - 1 else order[it.id.lowercase()] ?: 0 }
     } else if (chosen == 2) listOf(Section("podcasts-home") { com.music.bitchord.ui.podcasts.PodcastsHome() })
     else buildList {
         if (chosen == 3) {
