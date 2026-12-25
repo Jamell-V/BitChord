@@ -1,3 +1,4 @@
-# Hold the nav bar -> "Rearrange tabs"; hold a Home section title -> menu with "Rearrange sections…"
-home; wait 15; hold 30 94
-home; wait 15; holdtext picks
+# The Spotify-style Home, top to bottom, then its chips and Browse.
+home; wait 25; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll
+home; wait 10; taptext Podcasts; wait 8; shot; taptext Audiobooks; wait 8
+home; wait 8; taptext Browse; wait 8

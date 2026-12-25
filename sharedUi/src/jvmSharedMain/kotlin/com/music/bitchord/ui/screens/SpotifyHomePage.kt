@@ -126,7 +126,9 @@ private fun playlists(query: String): List<Card> = found["p:$query"].orEmpty().m
     }
 }
 
-private fun spoken(query: String): List<Song> = found["v:$query"].orEmpty().mapNotNull {
+private fun spoken(query: String): List<Song> = spokenOrSongs("v:$query")
+
+private fun spokenOrSongs(key: String): List<Song> = found[key].orEmpty().mapNotNull {
     when (it) {
         is SearchResult.Track -> it.song
         is SearchResult.TopTrack -> it.song
@@ -178,7 +180,9 @@ internal fun SpotifyHomePage(
         "recent" in t || "listen again" in t || "keep listening" in t
     }
     val history = yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()
-    val everySong = (history + picks + pool + newReleases).distinctBy { it.videoId }
+    val mine = (history + picks + pool + newReleases).distinctBy { it.videoId }
+    // A new listener has little to go on: today's popular songs stand in until there is.
+    val everySong = if (mine.size >= 12) mine else (mine + spokenOrSongs("s:top hits this week")).distinctBy { it.videoId }
     val topNames = (yearInMusic?.artistList?.map { it.name }.orEmpty() + everySong.map { firstName(it.artist) })
         .map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
     fun artist(i: Int): String = topNames.getOrNull(i) ?: listOf("Top artists", "New artists", "Popular artists", "Rising artists", "Classic artists")[i % 5]
@@ -195,6 +199,7 @@ internal fun SpotifyHomePage(
     fun seedName(i: Int): String = seeds.getOrNull(i)?.let { firstName(it.artist) } ?: artist(i)
 
     val wanted = buildList<String> {
+        add("s:top hits this week")
         repeat(4) { add("a:${artist(it)} album"); add("r:${artist(it)}") }
         repeat(3) { add("r:${seedName(it)}") }
         add("a:new album releases"); add("p:${artist(0)} mix"); add("p:${artist(1)} mix")
@@ -212,6 +217,7 @@ internal fun SpotifyHomePage(
                     'a' -> SearchFilter.ALBUMS
                     'r' -> SearchFilter.ARTISTS
                     'p' -> SearchFilter.PLAYLISTS
+                    's' -> SearchFilter.SONGS
                     else -> SearchFilter.VIDEOS
                 }
                 val result = YtMusicRepository.search(key.drop(2), filter).getOrNull().orEmpty()
@@ -298,7 +304,7 @@ internal fun SpotifyHomePage(
         row("Recents", recents, SmallCard, showAll = onShowRecents)
     }
 
-    val mixes = buildHomeMixes(picks + pool + history)
+    val mixes = buildHomeMixes(picks + pool + history + everySong)
     val mixCards = mixes.map { m ->
         Card(m.name, m.name, m.who, m.songs.first().thumbnailUrl, item = m.songs.first().card().item)
     }

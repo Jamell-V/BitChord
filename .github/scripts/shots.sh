@@ -10,6 +10,7 @@
 #   taptext TEXT      tap the first thing on screen showing TEXT
 #   holdtext TEXT     long-press it
 #   back              the back button
+#   scroll            move the page up by half a screen
 #   shot              take a picture now (one is always taken at the end)
 set -uo pipefail
 LIST=${1:-.github/shots.txt}
@@ -85,6 +86,7 @@ while IFS= read -r -u 3 line; do
         if [ "$cmd" = taptext ]; then adb shell input tap $xy; else adb shell input swipe $xy $xy 1300; fi
         sleep 2 ;;
       back) adb shell input keyevent 4; sleep 2 ;;
+      scroll) adb shell input swipe $(( W / 2 )) $(( H * 74 / 100 )) $(( W / 2 )) $(( H * 24 / 100 )) 1200; sleep 3 ;;
       shot) snap "$line" ;;
     esac
   done
