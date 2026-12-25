@@ -310,6 +310,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // the header is attached per request instead. See WebDavCoilAuth.
             .components {
                 add(WebDavCoilAuth())
+                // Audiomix: a video's picture gives way to the official cover.
+                add(com.music.bitchord.data.OfficialCoverInterceptor())
                 // A larger YouTube cover than the video has 404s; this
                 // falls back to the size every video has. See the class.
                 add(YouTubeThumbnailFallback())
