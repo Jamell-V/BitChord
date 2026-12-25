@@ -144,6 +144,14 @@ private fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Bool
     return { it == byName }
 }
 
+/** Audiomix: what the Spotify look's header needs from the app: the photo, and what it and Recents open. */
+class HomeHeader(
+    val avatarUrl: String? = null,
+    val onProfile: () -> Unit = {},
+    val onShowRecents: () -> Unit = {},
+    val extra: @Composable () -> Unit = {},
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -225,11 +233,8 @@ fun HomeScreen(
     djHostPhase: Int = 0,
     onDjHost: (() -> Unit)? = null,
     onDjHostMic: () -> Unit = {},
-    /** Audiomix: the Spotify look's own header — photo, what tapping it opens, and Recents' Show all. */
-    avatarUrl: String? = null,
-    onProfile: () -> Unit = {},
-    onShowRecents: () -> Unit = {},
-    headerExtra: @Composable () -> Unit = {},
+    /** Audiomix: the Spotify look's own header. */
+    header: HomeHeader = HomeHeader(),
 ) {
     // Audiomix: sections you've hidden or moved by holding their title.
     val homeHidden by com.music.bitchord.ui.HomeEdits.hidden.collectAsState()
@@ -290,13 +295,13 @@ fun HomeScreen(
                 yearInMusic = yearInMusic,
                 listenerName = listenerName,
                 signedIn = signedIn,
-                avatarUrl = avatarUrl,
-                onProfile = onProfile,
-                headerExtra = headerExtra,
+                avatarUrl = header.avatarUrl,
+                onProfile = header.onProfile,
+                headerExtra = header.extra,
                 onItemClick = onItemClick,
                 onItemLongPress = onItemLongPress,
                 onPlaySongs = onPlaySongs,
-                onShowRecents = onShowRecents,
+                onShowRecents = header.onShowRecents,
                 signIn = if (!signedIn && onSignIn != null) {
                     { SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 16.dp), motion = false) }
                 } else null,

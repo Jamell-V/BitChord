@@ -3947,27 +3947,19 @@ private fun BitChordApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeScreen(
-                                avatarUrl = account?.thumbnailUrl,
-                                onProfile = {
-                                    if (signedIn) {
-                                        viewModel.loadChannels()
-                                        showAccountSelector = true
-                                    } else navigator.push(AppRoute.Settings)
-                                },
-                                onShowRecents = {
-                                    navigator.push(AppRoute.History)
-                                    viewModel.loadHistory()
-                                },
-                                headerExtra = {
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
-                                        updateNotice?.let { update ->
-                                            IconButton(onClick = { showUpdateDialog = true }) {
-                                                Icon(Icons.Rounded.Upgrade, contentDescription = stringResource(R.string.update_available, update.version), tint = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                        TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
-                                    }
-                                },
+                                header = homeHeader(
+                                    avatarUrl = account?.thumbnailUrl,
+                                    updateVersion = updateNotice?.version,
+                                    onProfile = {
+                                        if (signedIn) {
+                                            viewModel.loadChannels()
+                                            showAccountSelector = true
+                                        } else navigator.push(AppRoute.Settings)
+                                    },
+                                    onShowRecents = { navigator.push(AppRoute.History); viewModel.loadHistory() },
+                                    onUpdate = { showUpdateDialog = true },
+                                    onDownloads = { navigator.push(AppRoute.Downloads) },
+                                ),
                                 state = visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
@@ -4037,55 +4029,11 @@ private fun BitChordApp(
                                 djHostPhase = djHostPhase,
                                 onDjHost = null,
                                 onDjHostMic = hostMic,
-                                yearPlayer = com.music.bitchord.ui.YearPlayerControls(
-                                    progress = {
-                                        val d = player.durationMs
-                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
-                                        if (d <= 0) 0f
-                                        else if (seg != null) ((player.position.positionMs - seg).toFloat() / com.music.bitchord.ui.AiDjSegment.LENGTH_MS).coerceIn(0f, 1f)
-                                        else player.position.positionMs.toFloat() / d
-                                    },
+                                yearPlayer = homeYearPlayer(
+                                    player, controller, shuffleEnabled,
                                     liked = { player.song?.let { likeStatusOf(it) == LikeStatus.LIKE } ?: false },
                                     onLike = { player.song?.let { toggleLikeOf(it) } },
-                                    elapsedLabel = {
-                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
-                                        val ms = if (seg != null) (player.position.positionMs - seg).coerceIn(0L, com.music.bitchord.ui.AiDjSegment.LENGTH_MS) else player.position.positionMs
-                                        "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
-                                    },
-                                    endLabel = {
-                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
-                                        val ms = if (seg != null) com.music.bitchord.ui.AiDjSegment.LENGTH_MS else player.durationMs
-                                        "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
-                                    },
                                     onPlayPause = { togglePlayPause() },
-                                    onNext = { controller?.seekToNextMediaItem() },
-                                    onPrevious = { controller?.seekToPrevious() },
-                                    onSeek = { f ->
-                                        val d = player.durationMs
-                                        val seg = com.music.bitchord.ui.AiDjSegment.startMs.value
-                                        if (d > 0) {
-                                            val target = if (seg != null) seg + (f * com.music.bitchord.ui.AiDjSegment.LENGTH_MS).toLong() else (f * d).toLong()
-                                            controller?.seekTo(target.coerceIn(0L, d))
-                                        }
-                                    },
-                                    modeActive = { kind ->
-                                        when (kind) {
-                                            0 -> shuffleEnabled
-                                            1 -> player.repeatMode == Player.REPEAT_MODE_ALL
-                                            else -> player.repeatMode == Player.REPEAT_MODE_ONE
-                                        }
-                                    },
-                                    onMode = { kind ->
-                                        when (kind) {
-                                            0 -> controller?.toggleShuffle()
-                                            else -> controller?.let {
-                                                val want = if (kind == 1) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE
-                                                val next = if (it.repeatMode == want) Player.REPEAT_MODE_OFF else want
-                                                AppSettings.setRepeatMode(next)
-                                                it.repeatMode = next
-                                            }
-                                        }
-                                    },
                                 ),
                                 onAiMixRefresh = buildAiMix,
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
@@ -4463,9 +4411,7 @@ private fun BitChordApp(
                     }
                 }
                 // Audiomix: Spotify's Home has its own header (photo and chips), so the bar stays off it.
-                val ownHomeHeader = route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME &&
-                    com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle().value == 4 &&
-                    com.music.bitchord.ui.HomeDesigns.rememberActive() == null
+                val ownHomeHeader = hasOwnHomeHeader(route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME)
                 if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
@@ -7113,6 +7059,93 @@ private const val PLAYER_SCRIM_ALPHA = 0.32f
  * [content] in a recompose scope of its own, so state read inside it
  * recomposes it alone rather than everything it is written in.
  */
+// Audiomix: the pieces below live outside BitChordApp, which is at the JVM's size limit for one method.
+
+/** Spotify's Home draws its own header, so the top bar stays off it. */
+@Composable
+private fun hasOwnHomeHeader(atHome: Boolean): Boolean {
+    val look by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+    val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
+    return atHome && look == 4 && design == null
+}
+
+@Composable
+private fun homeHeader(
+    avatarUrl: String?,
+    updateVersion: String?,
+    onProfile: () -> Unit,
+    onShowRecents: () -> Unit,
+    onUpdate: () -> Unit,
+    onDownloads: () -> Unit,
+) = com.music.bitchord.ui.screens.HomeHeader(avatarUrl, onProfile, onShowRecents) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+        if (updateVersion != null) {
+            IconButton(onClick = onUpdate) {
+                Icon(Icons.Rounded.Upgrade, contentDescription = stringResource(R.string.update_available, updateVersion), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        TopBarDownloadButton(onClick = onDownloads)
+    }
+}
+
+private fun homeYearPlayer(
+    player: com.music.bitchord.playback.PlayerState,
+    controller: androidx.media3.session.MediaController?,
+    shuffle: Boolean,
+    liked: () -> Boolean,
+    onLike: () -> Unit,
+    onPlayPause: () -> Unit,
+): com.music.bitchord.ui.YearPlayerControls {
+    fun segment() = com.music.bitchord.ui.AiDjSegment.startMs.value
+    val length = com.music.bitchord.ui.AiDjSegment.LENGTH_MS
+    fun clock(ms: Long) = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
+    return com.music.bitchord.ui.YearPlayerControls(
+        progress = {
+            val d = player.durationMs
+            val seg = segment()
+            if (d <= 0) 0f
+            else if (seg != null) ((player.position.positionMs - seg).toFloat() / length).coerceIn(0f, 1f)
+            else player.position.positionMs.toFloat() / d
+        },
+        liked = liked,
+        onLike = onLike,
+        elapsedLabel = {
+            val seg = segment()
+            clock(if (seg != null) (player.position.positionMs - seg).coerceIn(0L, length) else player.position.positionMs)
+        },
+        endLabel = { clock(if (segment() != null) length else player.durationMs) },
+        onPlayPause = onPlayPause,
+        onNext = { controller?.seekToNextMediaItem() },
+        onPrevious = { controller?.seekToPrevious() },
+        onSeek = { f ->
+            val d = player.durationMs
+            val seg = segment()
+            if (d > 0) {
+                val target = if (seg != null) seg + (f * length).toLong() else (f * d).toLong()
+                controller?.seekTo(target.coerceIn(0L, d))
+            }
+        },
+        modeActive = { kind ->
+            when (kind) {
+                0 -> shuffle
+                1 -> player.repeatMode == Player.REPEAT_MODE_ALL
+                else -> player.repeatMode == Player.REPEAT_MODE_ONE
+            }
+        },
+        onMode = { kind ->
+            when (kind) {
+                0 -> controller?.toggleShuffle()
+                else -> controller?.let {
+                    val want = if (kind == 1) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE
+                    val next = if (it.repeatMode == want) Player.REPEAT_MODE_OFF else want
+                    AppSettings.setRepeatMode(next)
+                    it.repeatMode = next
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()
 
