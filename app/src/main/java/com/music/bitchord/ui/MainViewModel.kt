@@ -403,6 +403,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * is on disk — and one that fails outright with the connection off, which
      * is what made a downloaded song show nothing offline.
      */
+    private var videoPrefetch: kotlinx.coroutines.Job? = null
+
+    /** The playing song's video, looked up in the background before it is asked for. */
+    private fun prefetchVideo(song: Song) {
+        videoPrefetch?.cancel()
+        videoPrefetch = viewModelScope.launch {
+            // A moment's grace, so a quick run of skips looks nothing up.
+            kotlinx.coroutines.delay(2_000)
+            val video = runCatching { YtMusicRepository.resolveVideo(song) }.getOrNull() ?: return@launch
+            com.music.bitchord.ui.player.MusicVideoEngine.prefetch(video.videoId)
+        }
+    }
+
     fun loadLyrics(
         videoId: String,
         title: String,
@@ -428,6 +441,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // by nobody — which is what left a paused track loading for ever, since
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
+        if (localUri == null) {
+            val length = "%d:%02d".format(durationMs / 60_000, durationMs / 1000 % 60)
+            prefetchVideo(Song(videoId, title, artist, null, durationText = length, albumName = album))
+        }
         lyricsFor = key
         lyricsGeneration += 1
         val generation = lyricsGeneration
