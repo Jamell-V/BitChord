@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.data.model.toSong
@@ -258,6 +260,7 @@ fun SearchScreen(
             }
         }
 
+        val listView by com.music.bitchord.ui.Customize.listView.collectAsState()
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -363,6 +366,12 @@ fun SearchScreen(
                             }
                         }
                     }
+                    if (results.data.isNotEmpty()) item(key = "search:view-switch") {
+                        com.music.bitchord.ui.components.ViewSwitch(
+                            list = listView == 1,
+                            onChange = { com.music.bitchord.ui.CustomizeStore.set("list_view", if (it) 1 else 0) },
+                        )
+                    }
                     searchSections(results.data, filter).forEach { section ->
                         section.title?.let { title ->
                             item(key = "search-section:$title") {
@@ -379,7 +388,32 @@ fun SearchScreen(
                                 )
                             }
                         }
-                        itemsIndexed(
+                        // Audiomix: two covers across unless the list is chosen.
+                        if (listView == 0) items(section.rows.filterNot { it is SearchResult.TopTrack }.chunked(2)) { pair ->
+                            com.music.bitchord.ui.components.GridPair(
+                                pair.mapNotNull { row ->
+                                    when (row) {
+                                        is SearchResult.Track -> com.music.bitchord.ui.components.GridEntry(
+                                            art = row.song.thumbnailUrl,
+                                            title = row.song.title,
+                                            subtitle = row.song.artist,
+                                            current = isCurrentRow(row.song),
+                                            onClick = { onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0)) },
+                                            onLongClick = { onSongLongPress(row.song) },
+                                        )
+                                        is SearchResult.Browse -> com.music.bitchord.ui.components.GridEntry(
+                                            art = row.item.thumbnailUrl,
+                                            title = row.item.title,
+                                            subtitle = row.item.subtitle,
+                                            round = row.item.type == com.music.bitchord.data.model.BrowseType.ARTIST,
+                                            onClick = { onBrowseClick(row.item) },
+                                            onLongClick = onBrowseLongPress?.let { { it(row.item) } },
+                                        )
+                                        is SearchResult.TopTrack -> null
+                                    }
+                                },
+                            )
+                        } else itemsIndexed(
                             items = section.rows,
                             key = { index, row ->
                                 when (row) {
@@ -553,7 +587,7 @@ private fun TopResultCard(
                 model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(RoundedCornerShape(10.dp)),
+                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(com.music.bitchord.ui.appCorner(10)),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -790,8 +824,8 @@ private fun TypeaheadSongRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(com.music.bitchord.ui.appCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -985,8 +1019,8 @@ private fun RecentSearchEntityRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(com.music.bitchord.ui.appCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) {
@@ -1051,11 +1085,11 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 .size(52.dp)
                 .clip(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    else com.music.bitchord.ui.appCorner(8),
                 )
                 .thumbnailBorder(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    else com.music.bitchord.ui.appCorner(8),
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

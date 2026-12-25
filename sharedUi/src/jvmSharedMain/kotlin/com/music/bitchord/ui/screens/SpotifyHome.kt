@@ -89,7 +89,7 @@ internal fun SpotifyQuickGrid(
                         Modifier
                             .weight(1f)
                             .height(56.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(com.music.bitchord.ui.appCorner(6))
                             .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f))
                             .longPressMenuClickable(onClick = { onClick(item) }, onLongClick = onLongPress?.let { lp -> { lp(item) } }, markId = item.videoId)
                             .contextClick(onLongPress?.let { lp -> { lp(item) } }),

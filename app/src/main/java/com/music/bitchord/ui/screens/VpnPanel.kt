@@ -47,7 +47,7 @@ internal fun VpnPanel() {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(com.music.bitchord.ui.appCorner(24))
                 .background(Brush.linearGradient(colors))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -83,7 +83,7 @@ internal fun VpnPanel() {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(com.music.bitchord.ui.appCorner(18))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable {
                     if (st.status == VpnStatus.OFF || st.status == VpnStatus.ERROR) AudiomixVpn.connect(context)
@@ -103,7 +103,7 @@ internal fun VpnPanel() {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(com.music.bitchord.ui.appCorner(18))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { AudiomixVpn.connect(context) }
                     .padding(vertical = 14.dp),

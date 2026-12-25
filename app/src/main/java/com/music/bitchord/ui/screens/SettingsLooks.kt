@@ -80,7 +80,7 @@ private fun Pill(text: String, strong: Boolean = false, onClick: () -> Unit) {
 @Composable
 private fun NameField(value: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(cs.onBackground.copy(alpha = 0.06f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    Box(modifier.clip(com.music.bitchord.ui.appCorner(14)).background(cs.onBackground.copy(alpha = 0.06f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
         if (value.isEmpty()) Text(hint, color = cs.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicTextField(
             value = value, onValueChange = { onChange(it.take(30)) }, singleLine = true,
@@ -119,7 +119,7 @@ internal fun SavedLooksCard() {
                 fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp),
             )
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 330.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().heightIn(max = 330.dp).clip(com.music.bitchord.ui.appCorner(16))
                     .verticalScroll(rememberScrollState()),
             ) {
             looks.forEach { look ->
@@ -131,14 +131,14 @@ internal fun SavedLooksCard() {
                     else -> null
                 }
                 Column(
-                    Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.padding(top = 10.dp).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(16))
                         .background(cs.onBackground.copy(alpha = 0.04f)),
                 ) {
                     Row(
                         Modifier.fillMaxWidth().clickable { open = if (open == look.id) 0L else look.id; rename = look.name }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.width(34.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(7.dp)).background(cs.outline)) {
+                        Box(Modifier.width(34.dp).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(7)).background(cs.outline)) {
                             if (picture != null) AsyncImage(picture, null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                         Spacer(Modifier.width(12.dp))
@@ -318,8 +318,8 @@ private fun BackdropTile(b: Backdrop, on: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.clickable(onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(0.56f).clip(RoundedCornerShape(14.dp))
-                .border(if (on) 3.dp else 1.dp, if (on) cs.primary else cs.outline, RoundedCornerShape(14.dp)),
+            Modifier.fillMaxWidth().aspectRatio(0.56f).clip(com.music.bitchord.ui.appCorner(14))
+                .border(if (on) 3.dp else 1.dp, if (on) cs.primary else cs.outline, com.music.bitchord.ui.appCorner(14)),
         ) {
             Canvas(Modifier.fillMaxSize()) { drawBackdrop(b) }
             Column(Modifier.padding(10.dp)) {

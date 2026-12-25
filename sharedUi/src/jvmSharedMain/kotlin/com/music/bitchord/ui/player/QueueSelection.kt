@@ -164,7 +164,7 @@ internal fun QueueSelectionBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .playerBarSurface(RoundedCornerShape(16.dp), hazeState)
+                .playerBarSurface(com.music.bitchord.ui.appCorner(16), hazeState)
                 .clickable(onClick = {})
                 .navigationBarsPadding()
                 .padding(horizontal = 4.dp, vertical = 6.dp),
@@ -193,7 +193,7 @@ private fun RowScope.BulkActionButton(icon: ImageVector, label: String, enabled:
     Column(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(com.music.bitchord.ui.appCorner(12))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 4.dp, vertical = 8.dp),

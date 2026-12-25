@@ -602,7 +602,7 @@ private class DockFrame {
 private class LandscapeDockPose(val left: Float, val top: Float, val scale: Float)
 
 /** The placeholder tile's corners — one shape, not a new one every frame it moves. */
-private val TileShape = RoundedCornerShape(8.dp)
+private val TileShape: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(8)
 
 /** The endpoint of the ordinary sleeve, not the animated clip's current share. */
 internal fun autoMixStaticSleeveShare(fullBleed: Boolean, settledShare: Float, revealing: Boolean): Float =
@@ -4148,7 +4148,7 @@ fun NowPlayingScreen(
                                         VideoLoadingBackdrop(
                                             Modifier
                                                 .fillMaxSize()
-                                                .clip(RoundedCornerShape(10.dp)),
+                                                .clip(com.music.bitchord.ui.appCorner(10)),
                                         )
                                     }
                                     MusicVideoSurface(
@@ -4157,7 +4157,7 @@ fun NowPlayingScreen(
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(10.dp)),
+                                            .clip(com.music.bitchord.ui.appCorner(10)),
                                     )
                                     VideoCornerControls(
                                         fullscreen = false,
@@ -4825,10 +4825,10 @@ internal fun playerCoverShape(d: com.music.bitchord.ui.PlayerDesign?, bannerShow
     return when (d.cover) {
         2, 8 -> androidx.compose.foundation.shape.CircleShape
         3 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 9, bottomStartPercent = 9)
-        4 -> RoundedCornerShape(4.dp)
+        4 -> com.music.bitchord.ui.appCorner(4)
         7 -> RoundedCornerShape(topStartPercent = 42, topEndPercent = 50, bottomEndPercent = 45, bottomStartPercent = 38)
         10 -> androidx.compose.ui.graphics.RectangleShape
-        9, 12 -> RoundedCornerShape(26.dp)
-        else -> RoundedCornerShape(22.dp)
+        9, 12 -> com.music.bitchord.ui.appCorner(26)
+        else -> com.music.bitchord.ui.appCorner(22)
     }
 }

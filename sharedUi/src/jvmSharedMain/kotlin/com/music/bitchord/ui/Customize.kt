@@ -151,6 +151,13 @@ object Customize {
     val yearPage = MutableStateFlow(0)
     val festivalAnimals = MutableStateFlow(0)
     val hideAdult = MutableStateFlow(1)
+    /** 1: leave Indian content, or AI-made content, out of suggestions. */
+    val hideIndian = MutableStateFlow(1)
+    val hideAi = MutableStateFlow(1)
+    /** How round cards are, 0..100. */
+    val cornerRound = MutableStateFlow(60)
+    /** Playlists, search results and the Home filters: 0 grid, 1 list. */
+    val listView = MutableStateFlow(0)
     /** Mini player and bar as one card. */
     val navMerge = MutableStateFlow(1)
     /** Vertical padding of the mini player, in dp. */
@@ -347,6 +354,10 @@ object Customize {
         "year_page" to yearPage,
         "festival_animals" to festivalAnimals,
         "hide_adult" to hideAdult,
+        "hide_indian" to hideIndian,
+        "hide_ai" to hideAi,
+        "corner_round" to cornerRound,
+        "list_view" to listView,
         "nav_merge" to navMerge,
         "mini_height" to miniHeight,
         "mini_progress" to miniProgress,

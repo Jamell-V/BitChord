@@ -78,7 +78,7 @@ internal fun SoftNavItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(26.dp))
+            .clip(com.music.bitchord.ui.appCorner(26))
             .background(if (selected) fill else Color.Transparent)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 if (selected) onActiveTabTap() else haptics.play(Haptic.Select)

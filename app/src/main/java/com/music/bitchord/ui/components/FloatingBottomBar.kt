@@ -228,7 +228,7 @@ private fun TileBottomBar(
     modifier: Modifier,
     onActiveTabTap: () -> Unit,
 ) {
-    val tileShape = RoundedCornerShape(22.dp)
+    val tileShape = com.music.bitchord.ui.appCorner(22)
     val surface = MaterialTheme.colorScheme.surface
     Row(
         modifier = modifier

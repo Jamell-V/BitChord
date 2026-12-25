@@ -72,7 +72,7 @@ fun QueueActionNoticeHost(
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
                     .then(
-                        if (hazeState != null) Modifier.playerBarSurface(RoundedCornerShape(16.dp), hazeState)
+                        if (hazeState != null) Modifier.playerBarSurface(com.music.bitchord.ui.appCorner(16), hazeState)
                         else Modifier,
                     )
                     .semantics { liveRegion = LiveRegionMode.Polite },

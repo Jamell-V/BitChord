@@ -48,7 +48,7 @@ internal fun LyricsAnimPreview(style: Int) {
         Modifier
             .padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(com.music.bitchord.ui.appCorner(22))
             .background(Brush.verticalGradient(listOf(Color(0xFF3A2A4A), Color(0xFF1E2438))))
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

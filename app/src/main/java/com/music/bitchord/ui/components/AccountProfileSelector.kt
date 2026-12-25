@@ -71,7 +71,7 @@ fun AccountProfileSelector(
     var managing by remember { mutableStateOf(false) }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // Account pop-up design 04: a glass panel with rounded 30 corners.
-    val shape = RoundedCornerShape(30.dp)
+    val shape = com.music.bitchord.ui.appCorner(30)
     val surface = MaterialTheme.colorScheme.surface
     val dark = surface.luminance() < 0.5f
     // The thin material lets too much of the page through behind the text. Dark

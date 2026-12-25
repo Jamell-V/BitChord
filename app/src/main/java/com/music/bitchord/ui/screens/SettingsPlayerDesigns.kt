@@ -77,7 +77,7 @@ internal fun PlayerDesignSettings() {
             Modifier.fillMaxWidth().clickable { browse = true }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.width(74.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(12.dp)).background(cs.outline)) {
+            Box(Modifier.width(74.dp).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(12)).background(cs.outline)) {
                 if (active != null) {
                     AsyncImage(playerThumb(active.no), null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
@@ -206,8 +206,8 @@ private fun PlayerBrowser(onClose: () -> Unit) {
                         val on = d.no == current
                         Column(Modifier.clickable { preview = list.indexOf(d) }) {
                             Box(
-                                Modifier.fillMaxWidth().aspectRatio(228f / 483f).clip(RoundedCornerShape(18.dp))
-                                    .border(if (on) 3.dp else 0.dp, cs.primary, RoundedCornerShape(18.dp)),
+                                Modifier.fillMaxWidth().aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(18))
+                                    .border(if (on) 3.dp else 0.dp, cs.primary, com.music.bitchord.ui.appCorner(18)),
                             ) { AsyncImage(playerThumb(d.no), "Player ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                             Text(
                                 "No. ${d.no}${if (on) " · in use" else if (d.home == home) " · matches Home" else ""}",
@@ -232,14 +232,14 @@ private fun PlayerBrowser(onClose: () -> Unit) {
                         HorizontalPager(state = pager, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 46.dp), pageSpacing = 16.dp) { page ->
                             val d = list[page]
                             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.weight(1f).aspectRatio(228f / 483f).clip(RoundedCornerShape(26.dp))) {
+                                Box(Modifier.weight(1f).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(26))) {
                                     AsyncImage(playerThumb(d.no), "Player ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 }
                                 Text("Player No. ${d.no}", fontSize = 12.sp, color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                                 Text(PlayerDesigns.name(d), fontSize = 19.sp, color = cs.onBackground, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 Text(PlayerDesigns.describe(d), fontSize = 12.5.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.width(26.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(5.dp))) {
+                                    Box(Modifier.width(26.dp).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(5))) {
                                         AsyncImage(homeThumb(d.home), null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                     Text("  Goes with Home No. ${d.home}", fontSize = 12.5.sp, color = cs.onSurfaceVariant)
@@ -248,12 +248,12 @@ private fun PlayerBrowser(onClose: () -> Unit) {
                         }
                         val d = list[pager.currentPage.coerceIn(0, list.size - 1)]
                         Box(
-                            Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.primary)
+                            Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18)).background(cs.primary)
                                 .clickable { AppSettings.setCustom("player_design", d.no); preview = -1; onClose() }.padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text(if (d.no == current) "In use · Player No. ${d.no}" else "Use player No. ${d.no}", color = cs.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                         Box(
-                            Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18))
                                 .background(cs.onBackground.copy(alpha = 0.07f))
                                 .clickable { applyHomeDesign(d.home); preview = -1; onClose() }.padding(vertical = 14.dp),
                             contentAlignment = Alignment.Center,

@@ -201,7 +201,7 @@ private const val SLEEVE_FRACTION = 0.76f
 /** ...and of its height, so a landscape window still shows the title under it. */
 private const val SLEEVE_MAX_HEIGHT = 0.5f
 
-private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
+private val SLEEVE_SHAPE: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(12)
 private val SLEEVE_SHADOW = 18.dp
 
 /**
@@ -224,7 +224,7 @@ private val RELEASE_ACTION_GAP = 14.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
-private val PILL_SHAPE = RoundedCornerShape(12.dp)
+private val PILL_SHAPE: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(12)
 
 /**
  * Where the search field sits once it is open — directly under the header,
@@ -489,6 +489,7 @@ fun DetailScreen(
     BackHandler(enabled = folderState?.selecting == true) { folderState?.clear() }
     // Audiomix: hold a song to start marking; while marking, a tap marks or unmarks.
     val marks = remember(page.browseId) { SongMarks() }
+    val listView by com.music.bitchord.ui.Customize.listView.collectAsStateWithLifecycle()
     val holdToEdit by com.music.bitchord.ui.Customize.holdToEdit.collectAsStateWithLifecycle()
     val canMark = false // Audiomix: marking is app-wide now, see SongMarks
     BackHandler(enabled = marks.marking) { marks.clear() }
@@ -790,7 +791,34 @@ fun DetailScreen(
                             MessageState(stringResource(R.string.nothing_matches, query))
                         }
                     }
-                    itemsIndexed(
+                    if (matches.isNotEmpty()) item(key = "view-switch") {
+                        com.music.bitchord.ui.components.ViewSwitch(
+                            list = listView == 1,
+                            onChange = { AppSettings.setCustom("list_view", if (it) 1 else 0) },
+                            ink = palette.onBackground,
+                        )
+                    }
+                    // Audiomix: two covers across unless the list is chosen.
+                    if (listView == 0) items(matches.indices.chunked(2), key = { "grid_${matches[it.first()].index}" }) { pair ->
+                        com.music.bitchord.ui.components.GridPair(
+                            entries = pair.map { position ->
+                                val entry = matches[position]
+                                val song = entry.value
+                                val markKey = "${entry.index}_${song.videoId}"
+                                com.music.bitchord.ui.components.GridEntry(
+                                    art = song.thumbnailUrl ?: page.thumbnailUrl,
+                                    title = song.title,
+                                    subtitle = song.artist,
+                                    current = isCurrentRow(song),
+                                    marked = marks.has(markKey),
+                                    onClick = { if (marks.marking) marks.toggle(markKey) else onSongClick(queue, position) },
+                                    onLongClick = { if (canMark) marks.toggle(markKey) else onSongLongPress(song) },
+                                )
+                            },
+                            ink = palette.onBackground,
+                            soft = palette.onBackgroundVariant,
+                        )
+                    } else itemsIndexed(
                         items = matches,
                         key = { _, entry -> "${entry.index}_${entry.value.videoId}" },
                     ) { position, entry ->
@@ -1125,7 +1153,7 @@ private fun ReleaseHeader(
                         if (id == null || onArtistClick == null) {
                             m
                         } else {
-                            m.clip(RoundedCornerShape(6.dp))
+                            m.clip(com.music.bitchord.ui.appCorner(6))
                                 .clickable { onArtistClick(id, artist.artist) }
                         }
                     },
@@ -2130,8 +2158,8 @@ private fun CompactSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(com.music.bitchord.ui.appCorner(7))
+                    .thumbnailBorder(com.music.bitchord.ui.appCorner(7))
                     .background(palette.elevated),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -2194,8 +2222,8 @@ private fun SuggestedSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
+                    .clip(com.music.bitchord.ui.appCorner(8))
+                    .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
                     .background(palette.elevated),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -2437,8 +2465,8 @@ private fun SectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .thumbnailBorder(RoundedCornerShape(10.dp))
+                .clip(com.music.bitchord.ui.appCorner(10))
+                .thumbnailBorder(com.music.bitchord.ui.appCorner(10))
                 .background(palette.elevated),
         )
         Spacer(Modifier.height(8.dp))

@@ -74,6 +74,8 @@ fun BottomFadeScrim(
      * its wash has settled into down here rather than the wash itself.
      */
     pageColor: Color = MaterialTheme.colorScheme.background,
+    /** Audiomix: solid behind the tab labels, so nothing scrolled under them shows through. */
+    solidFoot: Boolean = false,
 ) {
     // The gesture bar sits below the tab pill and wants covering too, so it is
     // added on rather than being part of the fade's own run.
@@ -86,7 +88,7 @@ fun BottomFadeScrim(
         label = "bottomScrimHeight",
     )
 
-    val brush = remember(pageColor) {
+    val brush = remember(pageColor, solidFoot) {
         Brush.verticalGradient(
             // A cubic ease-in rather than a straight ramp: the alpha then holds
             // under a few percent for the first half of the strip, which is what
@@ -95,7 +97,7 @@ fun BottomFadeScrim(
             // ramped its radius along, so the strip reads at the same weight.
             colorStops = Array(STOPS) { i ->
                 val t = i / (STOPS - 1f)
-                t to pageColor.copy(alpha = EaseInCubic.transform(t))
+                t to pageColor.copy(alpha = if (solidFoot) EaseInCubic.transform((t / 0.66f).coerceAtMost(1f)) else EaseInCubic.transform(t))
             },
         )
     }

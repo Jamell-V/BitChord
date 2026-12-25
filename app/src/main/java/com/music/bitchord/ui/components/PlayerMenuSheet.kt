@@ -177,7 +177,7 @@ fun PlayerMenuSheet(
                                 model = s.thumbnailUrl,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)),
+                                modifier = Modifier.size(58.dp).clip(com.music.bitchord.ui.appCorner(12)),
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {

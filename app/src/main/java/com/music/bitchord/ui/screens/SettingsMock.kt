@@ -61,15 +61,15 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
     // A stand-in cover, so the dynamic colour switch has something to show.
     val cover = Color(0xFF8B5CF6)
     val tint = if (dynamic == 1) cover.copy(alpha = 0.30f) else Color.Transparent
-    val dockShape = if (merged == 1) RoundedCornerShape(18.dp) else RoundedCornerShape(50)
+    val dockShape = if (merged == 1) com.music.bitchord.ui.appCorner(18) else RoundedCornerShape(50)
 
     Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(com.music.bitchord.ui.appCorner(22))
             .background(cs.background)
-            .border(1.dp, cs.outline, RoundedCornerShape(22.dp))
+            .border(1.dp, cs.outline, com.music.bitchord.ui.appCorner(22))
             .padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,7 +121,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
                     Modifier
                         .weight(1f)
                         .height(44.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(com.music.bitchord.ui.appCorner(10))
                         .background(
                             Brush.linearGradient(
                                 listOf(cs.surfaceVariant, accent.copy(alpha = 0.18f + 0.1f * i)),
@@ -132,7 +132,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(10.dp))
         // The player and the bar, as the settings below have them.
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))) {
+        Column(Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18))) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -147,7 +147,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
                     Modifier.padding(horizontal = 10.dp, vertical = (miniPad / 2).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(cover))
+                    Box(Modifier.size(24.dp).clip(com.music.bitchord.ui.appCorner(6)).background(cover))
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Song title", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = cs.onBackground)

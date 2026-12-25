@@ -1165,6 +1165,7 @@ object AppSettings {
         com.music.bitchord.ui.Customize.all.forEach { (name, flow) ->
             flow.value = prefs.getInt("custom_$name", flow.value)
         }
+        applyCustom()
         // Audiomix: shared screens (the player, Home) save their settings through here.
         com.music.bitchord.ui.CustomizeStore.save = { name, value -> setCustom(name, value) }
         com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
@@ -1937,9 +1938,19 @@ object AppSettings {
     }
 
     /** Audiomix: one of the Settings → Customize choices — see [com.music.bitchord.ui.Customize]. */
+    /** Audiomix: hands the roundness and filter choices to the parts that draw and fetch. */
+    private fun applyCustom() {
+        val c = com.music.bitchord.ui.Customize
+        com.music.bitchord.ui.Corners.level = c.cornerRound.value
+        com.music.bitchord.data.ContentFilter.hideIndian = c.hideIndian.value == 1
+        com.music.bitchord.data.ContentFilter.hideAi = c.hideAi.value == 1
+        com.music.bitchord.data.ContentFilter.hideAdult = c.hideAdult.value == 1
+    }
+
     fun setCustom(name: String, value: Int) {
         com.music.bitchord.ui.Customize.all[name]?.value = value
         prefs.edit().putInt("custom_$name", value).apply()
+        applyCustom()
         // Audiomix: picking a player design or the soft background hands the backdrop back to it.
         if ((name == "player_design" || name == "player_soft_bg") && com.music.bitchord.ui.Customize.playerThemeChosen.value != 0) {
             setCustom("player_theme_chosen", 0)

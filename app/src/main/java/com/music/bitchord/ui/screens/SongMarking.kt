@@ -116,7 +116,7 @@ internal fun MarkBar(
         modifier = modifier,
     ) {
         val cs = MaterialTheme.colorScheme
-        val shape = RoundedCornerShape(24.dp)
+        val shape = com.music.bitchord.ui.appCorner(24)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -163,7 +163,7 @@ internal fun MarkBar(
 @Composable
 private fun MarkButton(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = MaterialTheme.colorScheme.onSurface) {
     Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.clip(com.music.bitchord.ui.appCorner(14)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

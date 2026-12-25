@@ -264,7 +264,7 @@ internal fun fallbackMoodColor(title: String): Color = when ((title.hashCode() a
 /** Gap between mood cards, in both directions. */
 private val MOOD_SPACING = 12.dp
 
-private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
+private val MOOD_CARD_SHAPE: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(18)
 
 /** Width over height; a two-column phone row lands at about 100dp tall. */
 const val MOOD_CARD_ASPECT = 1.72f
@@ -388,7 +388,7 @@ private fun ExploreSongSkeletonRows(columns: Int) {
                 modifier = Modifier.padding(bottom = 18.dp),
             ) {
                 repeat(columns) {
-                    ShimmerBox(Modifier.weight(1f).aspectRatio(1f), RoundedCornerShape(12.dp))
+                    ShimmerBox(Modifier.weight(1f).aspectRatio(1f), com.music.bitchord.ui.appCorner(12))
                 }
             }
         }

@@ -4791,6 +4791,7 @@ private fun BitChordApp(
                     // easing out of it and into this, so this is what is actually
                     // under the tab bar.
                     pageColor = chromePageColor,
+                    solidFoot = com.music.bitchord.ui.Customize.appLook.value == 4,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 

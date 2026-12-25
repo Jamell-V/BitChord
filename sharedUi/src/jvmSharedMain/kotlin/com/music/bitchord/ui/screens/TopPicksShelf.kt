@@ -143,7 +143,7 @@ private const val TOP_PICK_FRACTION = 0.60f
 /** Held back on a tablet, so a card doesn't blow up into a poster. */
 private val TOP_PICK_MAX_WIDTH = 280.dp
 
-private val TopPickShape = RoundedCornerShape(12.dp)
+private val TopPickShape: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(12)
 
 // Audiomix: two whole cards across a phone (more on a tablet), with the same margin on both sides.
 private fun topPickWidth(available: Dp): Dp =

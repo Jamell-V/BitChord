@@ -94,7 +94,7 @@ internal fun HomeDesignSettings(showAdjust: Boolean = true) {
             Modifier.fillMaxWidth().clickable { browse = true }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.width(74.dp).aspectRatio(228f / 483f).clip(RoundedCornerShape(12.dp)).background(cs.outline)) {
+            Box(Modifier.width(74.dp).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(12)).background(cs.outline)) {
                 if (no in 1..200) AsyncImage(thumb(no), null, colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else Box(Modifier.fillMaxSize().background(cs.background), contentAlignment = Alignment.Center) { Text("Aa", color = cs.onBackground, fontWeight = FontWeight.Bold) }
             }
@@ -188,7 +188,7 @@ private fun DesignAdjustments(no: Int) {
             HomeDesigns.ICONS.forEachIndexed { i, name ->
                 val on = i == (if (icons >= 0) icons else d.icons)
                 Column(
-                    Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) cs.primary.copy(alpha = 0.14f) else cs.onBackground.copy(alpha = 0.05f))
+                    Modifier.clip(com.music.bitchord.ui.appCorner(16)).background(if (on) cs.primary.copy(alpha = 0.14f) else cs.onBackground.copy(alpha = 0.05f))
                         .clickable { AppSettings.setCustom("hd_icons", if (i == d.icons) -1 else i) }.padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -206,10 +206,10 @@ private fun DesignAdjustments(no: Int) {
                 val sh = when (i) {
                     1 -> CircleShape
                     2 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 12, bottomStartPercent = 12)
-                    3 -> RoundedCornerShape(6.dp)
+                    3 -> com.music.bitchord.ui.appCorner(6)
                     4 -> RoundedCornerShape(topStartPercent = 42, topEndPercent = 50, bottomEndPercent = 45, bottomStartPercent = 38)
                     5 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 8, bottomEndPercent = 50, bottomStartPercent = 8)
-                    else -> RoundedCornerShape(12.dp)
+                    else -> com.music.bitchord.ui.appCorner(12)
                 }
                 Column(Modifier.clickable { AppSettings.setCustom("hd_shape", if (i == d.shape) -1 else i) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(52.dp).clip(sh).background(Brush.linearGradient(listOf(p.covers[i % 6].first, p.covers[i % 6].second))).border(if (on) 2.5.dp else 0.dp, cs.primary, sh))
@@ -314,8 +314,8 @@ private fun DesignBrowser(onClose: () -> Unit) {
                         val on = d.no == current
                         Column(Modifier.clickable { preview = list.indexOf(d) }) {
                             Box(
-                                Modifier.fillMaxWidth().aspectRatio(228f / 483f).clip(RoundedCornerShape(18.dp))
-                                    .border(if (on) 3.dp else 0.dp, cs.primary, RoundedCornerShape(18.dp)),
+                                Modifier.fillMaxWidth().aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(18))
+                                    .border(if (on) 3.dp else 0.dp, cs.primary, com.music.bitchord.ui.appCorner(18)),
                             ) { AsyncImage(thumb(d.no), "Design ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                             Text("No. ${d.no}${if (on) " · in use" else ""}", fontSize = 11.5.sp, color = if (on) cs.primary else cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 7.dp))
                             Text(HomeDesigns.name(d), fontSize = 14.sp, color = cs.onBackground, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -336,7 +336,7 @@ private fun DesignBrowser(onClose: () -> Unit) {
                         HorizontalPager(state = pager, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 46.dp), pageSpacing = 16.dp) { page ->
                             val d = list[page]
                             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.weight(1f).aspectRatio(228f / 483f).clip(RoundedCornerShape(26.dp))) {
+                                Box(Modifier.weight(1f).aspectRatio(228f / 483f).clip(com.music.bitchord.ui.appCorner(26))) {
                                     AsyncImage(thumb(d.no), "Design ${d.no}", colorFilter = SOFT_THUMB, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 }
                                 Text("No. ${d.no}", fontSize = 12.sp, color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
@@ -347,7 +347,7 @@ private fun DesignBrowser(onClose: () -> Unit) {
                         }
                         val d = list[pager.currentPage.coerceIn(0, list.size - 1)]
                         Box(
-                            Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.primary)
+                            Modifier.padding(20.dp).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18)).background(cs.primary)
                                 .clickable { applyHomeDesign(d.no); preview = -1; onClose() }.padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text(if (d.no == current) "In use · No. ${d.no}" else "Use design No. ${d.no}", color = cs.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp) }

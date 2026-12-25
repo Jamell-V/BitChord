@@ -306,7 +306,7 @@ fun NavDesignPreview(design: Int) {
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(com.music.bitchord.ui.appCorner(22))
             .background(Brush.linearGradient(listOf(Color(0xFFFFD9C2), Color(0xFFCBD9FF), Color(0xFFE6C9F5)))),
     ) {
         DesignBottomBar(design, tabs, sel, { sel = it }, Modifier, {}, preview = true)

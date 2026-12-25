@@ -236,7 +236,7 @@ internal fun AndroidLyricsShareSheet(
                 .wrapContentWidth()
                 .height(previewH)
                 .aspectRatio(ratio, matchHeightConstraintsFirst = true)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(com.music.bitchord.ui.appCorner(18))
             if (bitmap == null) {
                 Box(
                     modifier = preview
@@ -300,7 +300,7 @@ internal fun AndroidLyricsShareSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(com.music.bitchord.ui.appCorner(14))
                     .background(PlainFill)
                     .toggleable(
                         value = showLogo,
@@ -434,7 +434,7 @@ private fun ExportSpinner() {
     Box(
         modifier = Modifier
             .size(52.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(com.music.bitchord.ui.appCorner(26))
             .background(Color.Black.copy(alpha = 0.35f)),
         contentAlignment = Alignment.Center,
     ) {

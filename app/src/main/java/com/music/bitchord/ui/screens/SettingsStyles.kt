@@ -204,7 +204,7 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val dark = isDarkBg()
     SETTINGS_PAGES.chunked(4).forEach { chunk ->
         Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).settingsGlassCard(RoundedCornerShape(24.dp))) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(24))) {
             chunk.forEachIndexed { k, page ->
                 if (k > 0) Box(Modifier.fillMaxWidth().padding(start = 64.dp).height(0.5.dp).background(if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)))
                 Row(
@@ -212,9 +212,9 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                        Modifier.size(38.dp).clip(com.music.bitchord.ui.appCorner(12))
                             .background(if (dark) Color.White.copy(alpha = 0.16f) else page.color.copy(alpha = 0.16f))
-                            .border(1.dp, if (dark) Color.White.copy(alpha = 0.3f) else page.color.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+                            .border(1.dp, if (dark) Color.White.copy(alpha = 0.3f) else page.color.copy(alpha = 0.3f), com.music.bitchord.ui.appCorner(12)),
                         contentAlignment = Alignment.Center,
                     ) { Icon(page.icon, null, tint = if (dark) Color.White else page.color, modifier = Modifier.size(21.dp)) }
                     Spacer(Modifier.width(13.dp))
@@ -235,7 +235,7 @@ internal fun SettingsPagePreview(section: SettingsCategory) {
     val live = section == SettingsCategory.THEMES || section == SettingsCategory.HOME_SCREEN ||
         section == SettingsCategory.NAVIGATION || section == SettingsCategory.WIDGET
     if (!live) return
-    Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(RoundedCornerShape(26.dp)).padding(vertical = 4.dp)) {
+    Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(26)).padding(vertical = 4.dp)) {
         LiveLookPreview()
     }
 }

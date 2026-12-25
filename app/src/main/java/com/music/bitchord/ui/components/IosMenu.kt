@@ -232,7 +232,7 @@ fun RowScope.GroupedMenuQuickCircle(
     Column(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(com.music.bitchord.ui.appCorner(18))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -285,10 +285,10 @@ fun iosMenuColors(): IosMenuColors {
 }
 
 /** The panel's silhouette: a large, continuously curved corner. */
-val IosMenuShape: Shape = RoundedCornerShape(30.dp).continuous()
+val IosMenuShape: Shape get() = com.music.bitchord.ui.appCorner(30).continuous()
 
 /** [IosMenuShape]'s plain rounded-rect twin, for a shadow drawn while it scales. */
-private val IosMenuShadowShape: Shape = RoundedCornerShape(30.dp)
+private val IosMenuShadowShape: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(30)
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
@@ -452,7 +452,7 @@ fun RowScope.IosMenuQuickAction(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(com.music.bitchord.ui.appCorner(16))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -510,7 +510,7 @@ fun IosMenuRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = if (grouped != null) 0.dp else 8.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(com.music.bitchord.ui.appCorner(14))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
                 if (onClick != null) {
@@ -536,7 +536,7 @@ fun IosMenuRow(
         val chip = MaterialTheme.colorScheme.primary
         // Audiomix: the icon tile takes the design's shape.
         val tileDesign = com.music.bitchord.ui.HomeDesigns.rememberActive()
-        val tileShape = when (tileDesign?.icons?.rem(4)) { 1 -> androidx.compose.foundation.shape.CircleShape; 3 -> RoundedCornerShape(8.dp); 2 -> RoundedCornerShape(16.dp); else -> RoundedCornerShape(11.dp) }
+        val tileShape = when (tileDesign?.icons?.rem(4)) { 1 -> androidx.compose.foundation.shape.CircleShape; 3 -> com.music.bitchord.ui.appCorner(8); 2 -> com.music.bitchord.ui.appCorner(16); else -> com.music.bitchord.ui.appCorner(11) }
         // Audiomix: a plain line icon in the label's colour — no tile behind it.
         @Suppress("UNUSED_VARIABLE") val unusedShape = tileShape
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {

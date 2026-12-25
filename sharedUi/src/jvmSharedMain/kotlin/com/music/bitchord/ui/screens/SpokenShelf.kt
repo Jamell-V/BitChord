@@ -45,7 +45,7 @@ internal fun SpokenShelf(heading: String, query: String, count: Int, onPlay: (Li
     var songs by remember(query) { mutableStateOf(spokenKept[query].orEmpty()) }
     LaunchedEffect(query) {
         if (songs.isEmpty()) {
-            val found = YtMusicRepository.search(query, SearchFilter.VIDEOS).getOrNull().orEmpty()
+            val found = com.music.bitchord.data.ContentFilter.results(YtMusicRepository.search(query, SearchFilter.VIDEOS).getOrNull().orEmpty())
                 .mapNotNull {
                     when (it) {
                         is SearchResult.Track -> it.song
@@ -65,7 +65,7 @@ internal fun SpokenShelf(heading: String, query: String, count: Int, onPlay: (Li
     ) {
         Text(heading, color = MaterialTheme.colorScheme.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         songs.take(count).forEachIndexed { index, song ->
-            val shape = RoundedCornerShape(12.dp)
+            val shape = com.music.bitchord.ui.appCorner(12)
             Row(
                 Modifier.fillMaxWidth()
                     .shadow(6.dp, shape)
@@ -77,7 +77,7 @@ internal fun SpokenShelf(heading: String, query: String, count: Int, onPlay: (Li
             ) {
                 AsyncImage(
                     song.thumbnailUrl.artworkAt(226), null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(80.dp).clip(RoundedCornerShape(6.dp)),
+                    modifier = Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(6)),
                 )
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(song.title, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)

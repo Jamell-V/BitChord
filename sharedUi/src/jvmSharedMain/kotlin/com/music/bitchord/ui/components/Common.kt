@@ -561,8 +561,8 @@ private fun SongRowContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(com.music.bitchord.ui.appCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -579,6 +579,7 @@ private fun SongRowContent(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
+                maxLines = 3,
             )
             Spacer(Modifier.height(2.dp))
             val subtitle = listOfNotNull(
@@ -598,7 +599,7 @@ private fun SongRowContent(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = subtitleColor,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -765,7 +766,7 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(com.music.bitchord.ui.appCorner(6))
             .background(Color.Black.copy(alpha = 0.52f)),
         contentAlignment = Alignment.Center,
     ) {
@@ -875,7 +876,7 @@ fun SignInBanner(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(22.dp))
+            .clip(com.music.bitchord.ui.appCorner(22))
             .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
     ) {
         // A card is a few hundred dp the reader is looking straight at, which
@@ -984,7 +985,7 @@ fun PillTextField(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
-            .background(container, RoundedCornerShape(11.dp))
+            .background(container, com.music.bitchord.ui.appCorner(11))
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
