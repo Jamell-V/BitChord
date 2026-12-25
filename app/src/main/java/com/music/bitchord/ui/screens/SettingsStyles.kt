@@ -190,8 +190,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                 Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                    Icon(page.icon, null, tint = androidx.compose.ui.graphics.lerp(page.tint, cs.onBackground, 0.35f), modifier = Modifier.size(20.dp))
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Icon(page.icon, null, tint = androidx.compose.ui.graphics.lerp(page.color, cs.onBackground, 0.35f), modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
