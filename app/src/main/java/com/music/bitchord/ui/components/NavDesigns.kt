@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -284,7 +283,7 @@ internal fun templateIcon(index: Int, count: Int): androidx.compose.ui.graphics.
     if (count != 4) null else when (index) {
         0 -> Icons.Rounded.Home
         1 -> Icons.Rounded.Explore
-        2 -> Icons.Rounded.LibraryMusic
+        2 -> com.music.bitchord.ui.icons.BitChordIcons.NavLibrary
         else -> Icons.Rounded.Search
     }
 
@@ -295,7 +294,7 @@ fun NavDesignPreview(design: Int) {
         listOf(
             BottomTab("Home", Icons.Rounded.Home),
             BottomTab("Explore", Icons.Rounded.Explore),
-            BottomTab("Library", Icons.Rounded.LibraryMusic),
+            BottomTab("Library", com.music.bitchord.ui.icons.BitChordIcons.NavLibrary),
             BottomTab("Search", Icons.Rounded.Search),
         )
     }
