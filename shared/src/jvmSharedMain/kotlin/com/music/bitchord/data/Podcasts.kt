@@ -96,7 +96,7 @@ object Podcasts {
         val url = show.feed ?: rows("https://itunes.apple.com/lookup?id=${show.id}").firstOrNull()?.feed ?: return@withContext null
         feeds[url] ?: (keptFeed(url, 3_600_000L) ?: runCatching {
             Http.client.newCall(Request.Builder().url(url).header("User-Agent", "Audiomix").build()).execute().use { r ->
-                if (!r.isSuccessful) null else parse(InputSource(r.body!!.byteStream()))
+                if (!r.isSuccessful) null else parse(InputSource(r.body!!.byteStream()), if ("librivox.org" in url) 500 else 60)
             }
         }.getOrNull()?.also { keep(url, it) } ?: keptFeed(url, Long.MAX_VALUE))?.also { feeds[url] = it }
     }
@@ -124,7 +124,7 @@ object Podcasts {
     private class Enough : SAXException("enough")
 
     /** A feed can run to thousands of episodes: reading stops after the newest sixty. */
-    private fun parse(source: InputSource): PodcastFeed {
+    private fun parse(source: InputSource, most: Int): PodcastFeed {
         var about = ""
         val episodes = mutableListOf<PodcastEpisode>()
         val item = mutableMapOf<String, String>()
@@ -166,7 +166,7 @@ object Podcasts {
                             audio,
                             item["art"],
                         )
-                        if (episodes.size >= 60) throw Enough()
+                        if (episodes.size >= most) throw Enough()
                     }
                 }
             }

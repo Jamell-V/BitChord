@@ -17,7 +17,7 @@ object ContentFilter {
     // Devanagari through Sinhala: the scripts of the subcontinent.
     private val indianScript = Regex("[\\u0900-\\u0DFF]")
     private val indianWords = Regex(
-        "\\b(indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
+        "\\b(bhagavad|gita|krishna|bhakti|vedanta|indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
             "bhajan|aarti|desi|t-series|tseries|zee music|saregama|sony music india|tips official|speed records|aditya music|yrf|" +
             "kuku fm|pocket fm|beerbiceps|ranveer allahbadia|raj shamani|" +
             "india|hindustani|sandeep maheshwari|sadhguru|gaur gopal|vivek bindra|josh talks|kahani|akshar|" +

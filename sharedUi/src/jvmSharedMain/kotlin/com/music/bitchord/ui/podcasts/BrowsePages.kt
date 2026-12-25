@@ -48,9 +48,9 @@ internal val BookCategories = listOf(
     book("Fiction & Literature", 0xFF477D95, "fiction novel"), book("Mystery & Thriller", 0xFF503750, "mystery thriller"), book("Romance", 0xFFE8105B),
     book("Sci-Fi & Fantasy", 0xFF8D67AB, "science fiction fantasy"), book("Horror", 0xFF7D1D1D), book("Comedy & Humor", 0xFFAF2896, "comedy humor"),
     book("History", 0xFF777777), book("Philosophy", 0xFF503750), book("Science & Technology", 0xFF0D73EC, "science"),
-    book("Health & Wellness", 0xFF27856A, "health"), book("Religion & Spirituality", 0xFF8C6D1F, "christian spiritual"),
+    book("Religion & Spirituality", 0xFF8C6D1F, "christian spiritual"),
     book("Young Adult", 0xFFE1118C), book("Kids & Family", 0xFFD84000, "children's"), book("Classics", 0xFF1E3264),
-    book("Poetry", 0xFF8D67AB), book("True Crime", 0xFF503750), book("Politics", 0xFF006450),
+    book("Poetry", 0xFF8D67AB), book("Politics", 0xFF006450),
 )
 
 /** ListenBrainz's own tags, which its listeners give the music. */
@@ -184,7 +184,17 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
 internal fun BooksPage(category: PodcastCategory) {
     val query = category.term.orEmpty()
     val feed = rememberFeed(query)
-    Page(category.title, Color(category.color).copy(alpha = 0.25f)) { videos(query, feed) }
+    val famous = famousBooks(category.title)
+    Page(category.title, Color(category.color).copy(alpha = 0.25f)) {
+        items(famous.chunked(2)) { pair ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { BookCard(it, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        item { Head("More full audiobooks on YouTube") }
+        videos(query, feed)
+    }
 }
 
 /** A podcast category: the directory's shows, then YouTube's, without end. */
@@ -243,6 +253,12 @@ private fun BookTiles(list: List<PodcastCategory>) {
 @Composable
 fun AudiobookCategories() {
     Column {
+        val mine = Loved.shows.filter { it.genre == "Audiobook" }
+        if (mine.isNotEmpty()) {
+            Head("Your audiobooks")
+            mine.chunked(3).forEach { ShowRow(it) }
+        }
+        BookShelf(BookCategories.first())
         Head("Audiobook categories")
         BookTiles(BookCategories)
     }
@@ -251,29 +267,15 @@ fun AudiobookCategories() {
 /** The categories shown as rows of their own on Home's "Audiobooks" chip. */
 val HomeBookShelves: List<PodcastCategory> get() = BookCategories.drop(1).take(12)
 
-/** One category's books in a row that goes on as it is scrolled. */
+/** One category's best known books in a row. */
 @Composable
 fun BookShelf(category: PodcastCategory) {
-    val query = category.term.orEmpty()
-    val feed = rememberFeed(query)
-    LaunchedEffect(query) { feed.start(query) }
+    val famous = famousBooks(category.title)
+    if (famous.isEmpty()) return
     Column {
         Box(Modifier.clickable { PodcastNav.open(PodcastPage.Books(category)) }) { Head(category.title) }
-        if (feed.failed && feed.songs.isEmpty()) Text(
-            "YouTube did not answer. Tap to try again.\n${LongForm.trouble}", color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable { feed.more(query) }.padding(16.dp),
-        )
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(feed.songs.size) { i ->
-                val song = feed.songs[i]
-                if (i >= feed.songs.size - 3) LaunchedEffect(feed.songs.size) { feed.more(query) }
-                Column(Modifier.width(150.dp).clickable { PodcastNav.start(feed.songs.toList(), i) }) {
-                    Cover(song.thumbnailUrl, song.title, Modifier.size(150.dp).clip(appCorner(8)), 544)
-                    Spacer(Modifier.height(6.dp))
-                    Text(shortTitle(song.title), color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(song.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            items(famous.size) { i -> BookCard(famous[i], Modifier.width(150.dp)) }
         }
     }
 }

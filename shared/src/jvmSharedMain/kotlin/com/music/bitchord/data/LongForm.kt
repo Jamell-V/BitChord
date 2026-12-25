@@ -28,9 +28,24 @@ object LongForm {
     fun saved(query: String): List<Song> = runCatching {
         fileFor(query).readLines().map { it.split('\t') }.filter { it.size == 5 }
             .map { Song(it[0], it[1], it[2], it[3].ifEmpty { null }, it[4].ifEmpty { null }) }
-            .filterNot { ContentFilter.blocked(it.title, it.artist) }
+            .filter { real(query, it) }
             .also { mark(query, it) }
     }.getOrDefault(emptyList())
+
+    private val junk = Regex("""#|\bshorts?\b|\bA\.?I\.?\b|instrumental|summary|trailer|reaction|bonus chapter|\b(chapter|part|episode) \d""", RegexOption.IGNORE_CASE)
+    private val bookWords = Regex("""audio ?book|full book|unabridged""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Only what the page says it holds: a book is a full-length recording that calls itself one,
+     * an episode is a real sit-down length. Clips, chapters, hashtag posts and AI reads are left out.
+     */
+    private fun real(query: String, song: Song): Boolean {
+        if (ContentFilter.blocked(song.title, song.artist)) return false
+        val seconds = song.durationText?.split(':')?.fold(0) { all, n -> all * 60 + (n.trim().toIntOrNull() ?: 0) } ?: 0
+        return if (query.contains("book", true)) {
+            seconds >= 2_400 && bookWords.containsMatchIn(song.title) && !junk.containsMatchIn(song.title)
+        } else seconds >= 600 && !junk.containsMatchIn(song.title.replace(Regex("""(?i)\b(part|episode) \d+|#\d+"""), ""))
+    }
 
     /** So the covers know a book from a show. */
     private fun mark(query: String, songs: List<Song>) = songs.forEach { OfficialArt.longForm[it.videoId] = query.contains("book", true) }
@@ -70,7 +85,7 @@ object LongForm {
             if (answer != null) trouble = "youtube.com sent no videos"
             fromMusic(query)
         } else if (answer == null) null
-        else Page(songs.filterNot { ContentFilter.blocked(it.title, it.artist) }, token)
+        else Page(songs.filter { real(query, it) }, token)
         page?.let { mark(query, it.songs) }
         if (next == null && page != null && page.songs.isNotEmpty()) save(query, page.songs)
         page
@@ -107,7 +122,7 @@ object LongForm {
             runCatching { YtMusicRepository.shelfSearch(query, SearchFilter.VIDEOS, signedIn) }.getOrNull()?.takeIf { it.isNotEmpty() }
         } ?: return null
         val songs = ContentFilter.results(found).mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
-        return Page(songs, null)
+        return Page(songs.filter { real(query, it) }, null)
     }
 
     private fun JsonElement?.string() = (this as? JsonPrimitive)?.contentOrNull

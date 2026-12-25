@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -427,11 +429,16 @@ internal fun SpotifyHomePage(
         val t = it.title.lowercase()
         "recent" in t || "listen again" in t || "keep listening" in t
     }
-    val history = yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()
-    val mine = (history + picks + pool + newReleases).distinctBy { it.videoId }.filterNot { it.isLong() }
+    // What has been played lately leads, so the page follows the listener.
+    var taste by remember { mutableStateOf(emptyList<Song>()) }
+    LaunchedEffect(refreshing) { taste = HomeCollections.taste?.invoke().orEmpty().filterNot { it.isLong() } }
+    val history = (taste + yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()).distinctBy { it.videoId }
+    // With enough plays to go on, nothing generic is put on the page.
+    val learned = history.size >= 5
+    val mine = (history + picks + pool + if (learned) emptyList() else newReleases).distinctBy { it.videoId }.filterNot { it.isLong() }
     // A new listener has little to go on: today's popular songs stand in until there is.
-    val everySong = if (mine.size >= 12) mine else (mine + spokenOrSongs("s:top hits this week")).distinctBy { it.videoId }
-    val topNames = (yearInMusic?.artistList?.map { it.name }.orEmpty() + everySong.map { firstName(it.artist) })
+    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:top hits this week")).distinctBy { it.videoId }
+    val topNames = (taste.map { firstName(it.artist) } + yearInMusic?.artistList?.map { it.name }.orEmpty() + everySong.map { firstName(it.artist) })
         .map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
     fun artist(i: Int): String = topNames.getOrNull(i) ?: listOf("Top artists", "New artists", "Popular artists", "Rising artists", "Classic artists")[i % 5]
     val genre = yearInMusic?.genreList?.firstOrNull()?.first?.takeIf { yearInMusic?.genresFromArtists == false && it.isNotBlank() }
@@ -643,7 +650,8 @@ internal fun SpotifyHomePage(
     )
     sections += Section("quick") { QuickGrid(quick) { open(it, "Home", quick) } }
 
-    row("New releases for you", take(newReleases.filterNot { it.isLong() }.map { it.card("Single") } + (0..3).flatMap { albums("${artist(it)} new album").take(3) }))
+    val favourites = topNames.take(20).map { it.lowercase() }.toSet()
+    row("New releases for you", take(newReleases.filterNot { it.isLong() || (learned && firstName(it.artist).lowercase() !in favourites) }.map { it.card("Single") } + (0..3).flatMap { albums("${artist(it)} new album").take(3) }))
     if (friday) row("It's New Music Friday!", take((0..3).flatMap { playlists("${artist(it)} new songs").take(2) }, 8))
 
     if (custom.showRecents.value != 0) {
@@ -761,10 +769,10 @@ internal fun SpotifyHomePage(
 
     // ---- audiobooks sit near the bottom ----
     chartRow("Your top songs this month", "mine:$token")
-    chartRow("Global top songs", "songs")
-    chartRow("Top albums worldwide", "albums")
-    chartRow("Top artists worldwide", "artists")
-    chartRow("Fresh releases", "fresh")
+    if (!learned) chartRow("Global top songs", "songs")
+    if (!learned) chartRow("Top albums worldwide", "albums")
+    if (!learned) chartRow("Top artists worldwide", "artists")
+    if (!learned) chartRow("Fresh releases", "fresh")
     madeFor[token]?.let { lists ->
         sections += Section("ListenBrainz for you") {
             Column {
@@ -783,8 +791,8 @@ internal fun SpotifyHomePage(
             }
         }
     }
-    sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
-    row("Audiobooks for you", myBooks + bookCards)
+    if (!learned) sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
+    row("Audiobooks for you", if (learned) myBooks else myBooks + bookCards)
     if (genre != null) row("New in $genre", take(albums("new $genre releases"), 10))
 
     if (yearCard != null) sections += Section("year") { yearCard() }
@@ -1165,7 +1173,11 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (playing != null) Bars() else Icon(Icons.AutoMirrored.Rounded.VolumeOff, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(if (playing != null) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff, "Preview sound", tint = Color.White, modifier = Modifier.size(18.dp))
+                    if (playing != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Bars()
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text(
                         playing ?: "Preview ${data.kind}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
@@ -1174,21 +1186,31 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                     )
                 }
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(10.dp))
             Box(
-                Modifier.size(28.dp).clip(CircleShape)
-                    .then(if (added) Modifier.background(Green) else Modifier.border(1.5.dp, Color.White, CircleShape))
+                Modifier.size(44.dp).clip(CircleShape)
                     .clickable(enabled = !added) { HomeCollections.save?.invoke(data.name, data.songs); added = true },
+                contentAlignment = Alignment.Center,
+            ) {
+            Box(
+                Modifier.size(30.dp).clip(CircleShape)
+                    .then(if (added) Modifier.background(Green) else Modifier.border(1.5.dp, Color.White, CircleShape))
+                    ,
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (added) Icons.Rounded.Check else Icons.Rounded.Add, "Add to library", tint = if (added) Color.Black else Color.White, modifier = Modifier.size(18.dp))
             }
-            Spacer(Modifier.width(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            val nav = com.music.bitchord.ui.podcasts.PodcastNav
+            val mineNow = data.songs.any { it.videoId == nav.playingId }
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(Color.White).clickable { CardPreview.stop?.invoke(); onPlay() },
+                Modifier.size(44.dp).clip(CircleShape).background(Color.White)
+                    .clickable { CardPreview.stop?.invoke(); if (mineNow) nav.toggle?.invoke() else onPlay() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.Black, modifier = Modifier.size(24.dp))
+                val pause = mineNow && nav.playing
+                Icon(if (pause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (pause) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
     }

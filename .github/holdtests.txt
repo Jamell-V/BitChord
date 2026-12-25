@@ -1,1 +1,3 @@
-home; wait 45; seek =Add to library; wait 4; shot; taptext =Play; wait 12; shot; log; taptext Preview ; wait 10; shot; log
+home; wait 45; seek =Add to library; wait 3; shot; taptext =Play; wait 8; shot; taptext Preview ; wait 8; shot; log
+home; wait 25; taptext Audiobooks; wait 15; shot; taptext =Pride and Prejudice; wait 20; shot; taptext =Play; wait 30; shot; log
+home; wait 25; taptext Audiobooks; wait 10; seek All audiobooks; wait 30; shot; scroll; wait 3; shot
