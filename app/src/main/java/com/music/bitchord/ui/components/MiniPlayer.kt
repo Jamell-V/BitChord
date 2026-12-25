@@ -434,9 +434,8 @@ fun MiniPlayer(
             val a = awayNow.coerceIn(0f, 1f)
             RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 26.dp * a, bottomEnd = 26.dp * a)
         }
-        navLook != null -> RoundedCornerShape(navLook.radius.dp)
-        spotify -> com.music.bitchord.ui.appCorner(8)
-        else -> RoundedCornerShape(percent = 50)
+        // Audiomix: a small card with round corners, resting on the bar below.
+        else -> RoundedCornerShape(26.dp)
     }
     Box(
         modifier = modifier
@@ -527,6 +526,7 @@ fun MiniPlayer(
             return@Box
         }
         MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -540,15 +540,15 @@ fun MiniPlayer(
             // mini player does, rather than cropped into the square cover.
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 40.dp,
+                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 38.dp,
                 label = "miniArtWidth",
             )
             Box(
                 modifier = Modifier
-                    .size(width = artWidth, height = 40.dp)
+                    .size(width = artWidth, height = 38.dp)
                     .playerDockArt(dock, ART_CORNER)
-                    .clip(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(if (dm == 1 || dm == 2) RoundedCornerShape(percent = 50) else RoundedCornerShape(ART_CORNER))
+                    .clip(RoundedCornerShape(percent = 50))
+                    .thumbnailBorder(RoundedCornerShape(percent = 50))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerArtwork(song, autoMixArtwork)
@@ -566,28 +566,8 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                // The badge in the artist line's colour and a long line faded
-                // out at its end, as on the glass bar's mini player.
-                ExplicitSongTitle(
-                    song = song,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fadeOverflow = true,
-                )
-                FadingLine(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Audiomix: breathes while playing.
-                MiniWave(
-                    playing = isPlaying && !isLoading,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 3.dp).fillMaxWidth(0.7f).height(10.dp),
-                )
-            }
+            // Audiomix: the name while paused, the words being sung while playing.
+            MiniLyricsText(song, isPlaying && !isLoading, Modifier.weight(1f).height(38.dp))
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -636,11 +616,12 @@ fun MiniPlayer(
                 )
             }
         }
-        MiniProgressLine(
-            style = miniProgress,
+        WavyProgress(
+            playing = isPlaying && !isLoading,
             progress = progress,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp).height(9.dp),
         )
+        }
         }
     }
 }

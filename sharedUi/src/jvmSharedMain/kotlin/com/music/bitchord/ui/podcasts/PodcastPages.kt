@@ -484,3 +484,15 @@ fun PodcastsHome() {
         }
     }
 }
+
+/** The charts, the famous shows and their episodes, read before any podcast page is opened. */
+internal suspend fun preloadPodcasts() {
+    runCatching {
+        Podcasts.top(null)
+        Famous.forEach { name -> Podcasts.named(name)?.let { Podcasts.feed(it) } }
+        HubCategories.forEach {
+            showsOf(it)
+            kotlinx.coroutines.delay(1500)
+        }
+    }
+}

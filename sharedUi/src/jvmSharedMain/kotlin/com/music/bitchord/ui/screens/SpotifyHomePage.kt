@@ -365,6 +365,15 @@ private fun showCard(known: Known, label: String, atLeast: Int): Card? {
     return Card("known:${known.match}", known.name, label, art, item = item)
 }
 
+/** A book or a talk is not a song, so it seeds nothing and sits in no music row. */
+private fun Song.isLong(): Boolean {
+    val parts = durationText?.split(":").orEmpty()
+    return isBook() || parts.size >= 3 || (parts.size == 2 && (parts[0].trim().toIntOrNull() ?: 0) >= 20) || videoId.startsWith("https://")
+}
+
+/** The same recording under another upload counts as the same song. */
+private fun Song.sameAs() = title.lowercase().replace(Regex("\\([^)]*\\)|\\[[^\\]]*]"), "").trim() + "|" + firstName(artist).lowercase()
+
 private fun Song.isBook() = listOf(title, artist).any { it.contains("audiobook", true) || it.contains("audio book", true) }
 
 private fun firstName(artist: String) = artist.substringBefore(",").substringBefore("&").substringBefore("\u2022").trim()
@@ -419,25 +428,18 @@ internal fun SpotifyHomePage(
         "recent" in t || "listen again" in t || "keep listening" in t
     }
     val history = yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()
-    val mine = (history + picks + pool + newReleases).distinctBy { it.videoId }
+    val mine = (history + picks + pool + newReleases).distinctBy { it.videoId }.filterNot { it.isLong() }
     // A new listener has little to go on: today's popular songs stand in until there is.
     val everySong = if (mine.size >= 12) mine else (mine + spokenOrSongs("s:top hits this week")).distinctBy { it.videoId }
     val topNames = (yearInMusic?.artistList?.map { it.name }.orEmpty() + everySong.map { firstName(it.artist) })
         .map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
     fun artist(i: Int): String = topNames.getOrNull(i) ?: listOf("Top artists", "New artists", "Popular artists", "Rising artists", "Classic artists")[i % 5]
     val genre = yearInMusic?.genreList?.firstOrNull()?.first?.takeIf { yearInMusic?.genresFromArtists == false && it.isNotBlank() }
-    val genreNames = (yearInMusic?.genreList?.takeIf { yearInMusic?.genresFromArtists == false }?.map { it.first }.orEmpty() + listOf("Pop", "Afrobeats", "Country", "Hip hop")).distinct().take(4)
+    val genreNames = (yearInMusic?.genreList?.takeIf { yearInMusic?.genresFromArtists == false }?.map { it.first }.orEmpty() ).ifEmpty { topNames.drop(4).take(4) }.distinct().take(4)
     fun deal(salt: Int) = Random(round * 31 + salt)
     val moods = listOf("feel good", "workout", "chill", "road trip", "party", "late night", "focus", "morning")
         .shuffled(deal(1)).take(4).map { "${genre ?: "Pop"} $it" }
     val decades = listOf("90s", "80s", "2000s", "70s", "2010s", "60s").shuffled(deal(2)).take(4).map { "$it ${genre ?: "hits"}" }
-    // Three of these each time the page is dealt, so Home never holds the same categories.
-    val extras = listOf(
-        "Today's biggest hits" to "today's biggest hits", "Fresh finds" to "fresh finds", "Trending now" to "trending now",
-        "Charts" to "top 50 charts", "Feel good favourites" to "feel good favourites", "Late night" to "late night chill",
-        "Focus" to "focus music", "Acoustic calm" to "acoustic chill", "Party starters" to "party hits",
-        "Love songs" to "love songs", "Workout" to "workout mix", "Sunday morning" to "sunday morning",
-    ).shuffled(deal(3)).take(3)
     val friday = remember { java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.FRIDAY }
     val bookQueries = KnownBooks.map { it.query }
     val showQueries = KnownShows.map { it.query }
@@ -461,14 +463,20 @@ internal fun SpotifyHomePage(
         add("s:top hits this week")
         repeat(4) { add("a:${artist(it)} album"); add("r:${artist(it)}") }
         repeat(3) { add("r:${seedName(it)}") }
-        add("a:new album releases"); add("p:${artist(0)} mix"); add("p:${artist(1)} mix"); add("p:${seedName(2)} mix")
-        (moods + decades).forEach { add("p:$it") }
-        extras.forEach { add("p:${it.second}") }
-        if (friday) { add("p:new music friday"); add("p:release radar") }
+        add("p:${artist(0)} mix"); add("p:${artist(1)} mix"); add("p:${seedName(2)} mix")
         genreNames.forEach { add("p:$it mix") }
-        add("a:new ${genre ?: "pop"} releases")
+        repeat(4) { add("a:${artist(it)} new album") }
+        if (friday) repeat(4) { add("p:${artist(it)} new songs") }
+        if (genre != null) {
+            (moods + decades).forEach { add("p:$it") }
+            add("a:new $genre releases")
+        }
     }.distinct()
     LaunchedEffect(wanted) { wanted.forEach(::fetch) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2500)
+        com.music.bitchord.ui.podcasts.preloadShelves()
+    }
     val token = HomeCollections.listenBrainzToken?.invoke().orEmpty()
     LaunchedEffect(token, refreshing) { fetchCharts(token) }
     LaunchedEffect(seeds.map { it.videoId }) { seeds.take(8).forEach { fetchTracks("t:${it.videoId}") } }
@@ -483,13 +491,19 @@ internal fun SpotifyHomePage(
         if (signedIn) YtMusicRepository.libraryPlaylists().getOrNull()?.let { ownPlaylists[0] = it }
     }
 
-    // No card is shown twice on the page: each section takes only what is still unused.
+    // No card and no song is shown twice on the page: each section takes only what is still unused.
     val used = HashSet<String>()
+    val heard = HashSet<String>()
+    fun unheard(songs: List<Song>) = songs.distinctBy { it.sameAs() }.filter { it.sameAs() !in heard }
+    fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs() }
     var dealt = 10
     fun take(cards: List<Card>, count: Int = 12, mix: Boolean = true): List<Card> {
-        val free = cards.filter { it.key !in used }.distinctBy { it.key }
+        val free = cards.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) }.distinctBy { it.song?.sameAs() ?: it.key }
         dealt++
-        return (if (mix) free.shuffled(deal(dealt)) else free).take(count).onEach { used += it.key }
+        return (if (mix) free.shuffled(deal(dealt)) else free).take(count).onEach {
+            used += it.key
+            it.song?.let { song -> heard += song.sameAs() }
+        }
     }
 
     fun stationSongs(seed: Song): List<Song> = spokenOrSongs("t:${seed.videoId}")
@@ -549,8 +563,9 @@ internal fun SpotifyHomePage(
         }
     }
     fun station(seed: Song?, title: String, name: String, id: String = title) {
-        val songs = seed?.let { stationSongs(it) } ?: return
+        val songs = unheard(seed?.let { stationSongs(it) } ?: return).take(25)
         if (songs.size < 3) return
+        claim(songs)
         val art = songs.first().thumbnailUrl
         val who = names(songs, 5)
         val item = HomeCollections.card("radio-${seed.videoId}", HomeCollection("$name Radio", who, art, songs))
@@ -628,15 +643,18 @@ internal fun SpotifyHomePage(
     )
     sections += Section("quick") { QuickGrid(quick) { open(it, "Home", quick) } }
 
-    row("New releases for you", take(newReleases.map { it.card("Single") } + albums("new album releases")))
-    if (friday) row("It's New Music Friday!", take(playlists("new music friday").take(4) + playlists("release radar").take(4), 8))
+    row("New releases for you", take(newReleases.filterNot { it.isLong() }.map { it.card("Single") } + (0..3).flatMap { albums("${artist(it)} new album").take(3) }))
+    if (friday) row("It's New Music Friday!", take((0..3).flatMap { playlists("${artist(it)} new songs").take(2) }, 8))
 
     if (custom.showRecents.value != 0) {
         val recents = take((recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }).filterNot { it.isLikedMusic() }, 12, mix = false)
         row("Recents", recents, SmallCard, showAll = onShowRecents)
     }
 
-    val mixes = buildHomeMixes(picks + pool + history + everySong)
+    // Mixes are made of what the radios of your artists play, beside your own songs.
+    val related = seeds.take(8).flatMap { stationSongs(it).take(8) }.filterNot { it.isLong() }
+    val mixes = buildHomeMixes(unheard(related + picks.filterNot { it.isLong() } + pool.filterNot { it.isLong() } + everySong))
+    mixes.forEach { claim(it.songs) }
     val mixCards = mixes.map { m ->
         Card(m.name, m.name, m.who, m.songs.first().thumbnailUrl, item = m.songs.first().card().item)
     }
@@ -677,7 +695,7 @@ internal fun SpotifyHomePage(
     val featured = take(albums("${artist(0)} album"), 1).firstOrNull()
     preview("album", "More like ${artist(0)}", releasePreview(featured, featured?.subtitle?.ifBlank { artist(0) } ?: artist(0), featured?.let { "${it.title} \u2022 ${it.label ?: "Album"}" }.orEmpty(), (featured?.label ?: "Album").lowercase()))
 
-    val radios = seeds.mapNotNull { seed -> stationSongs(seed).takeIf { it.size >= 3 }?.let { seed to it } }
+    val radios = seeds.mapNotNull { seed -> unheard(stationSongs(seed)).take(15).takeIf { it.size >= 3 }?.let { seed to claim(it) } }
     if (radios.isNotEmpty()) {
         val cards = radios.map { (seed, songs) ->
             Card("radio:${seed.videoId}", firstName(seed.artist), names(songs), seed.thumbnailUrl, item = seed.card().item)
@@ -729,11 +747,17 @@ internal fun SpotifyHomePage(
         preview("single", "More like ${seedName(3)}", Preview(single.videoId, firstName(single.artist), "${single.title} \u2022 Single", single.thumbnailUrl, listOf(single), "single", item))
     }
 
-    extras.forEach { (title, query) -> row(title, take(playlists(query), 10)) }
+    // Songs that sit near what you already play, a different artist's circle in each row.
+    for (i in 3..6) {
+        val seed = seeds.getOrNull(i) ?: continue
+        row("Because you listen to ${seedName(i)}", take(stationSongs(seed).drop(1).distinctBy { firstName(it.artist) }.map { it.card() }, 10))
+    }
 
-    row("${genre ?: "Pop"} for every mood", take(moods.flatMap { playlists(it).take(2) }, 8), showTitle = false, art = { card, _ ->
-        BigTextArt(card.art, card.title)
-    })
+    if (genre != null) {
+        val throwbacks = take(decades.flatMap { playlists(it).take(1) }, 6)
+        row("Throwback", throwbacks, showTitle = false, art = { card, index -> BigTextArt(card.art, decades.firstOrNull { d -> playlists(d).any { it.key == card.key } } ?: card.title) })
+        row("$genre for every mood", take(moods.flatMap { playlists(it).take(2) }, 8), showTitle = false, art = { card, _ -> BigTextArt(card.art, card.title) })
+    }
 
     // ---- audiobooks sit near the bottom ----
     chartRow("Your top songs this month", "mine:$token")
@@ -761,7 +785,7 @@ internal fun SpotifyHomePage(
     }
     sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
     row("Audiobooks for you", myBooks + bookCards)
-    row("New in ${genre ?: "Pop"}", take(albums("new ${genre ?: "pop"} releases"), 10))
+    if (genre != null) row("New in $genre", take(albums("new $genre releases"), 10))
 
     if (yearCard != null) sections += Section("year") { yearCard() }
 
@@ -777,7 +801,7 @@ internal fun SpotifyHomePage(
 
     // The middle of the page is dealt afresh; the top and the foot keep their places.
     val top = setOf("quick", "New releases for you", "It's New Music Friday!", "Recents", "Made For")
-    val foot = setOf("Popular podcasts", "Audiobooks for you", "New in ${genre ?: "Pop"}", "year")
+    val foot = setOf("Popular podcasts", "Audiobooks for you", "New in $genre", "year")
     val dealtSections = sections.filter { it.id in top } +
         sections.filter { it.id !in top && it.id !in foot }.shuffled(deal(5)) +
         sections.filter { it.id in foot }
@@ -946,9 +970,8 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
 @Composable
 private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
-    val shape = pillCorner()
-    // A circle would cut a cover's corners off.
-    val coverShape = appCorner(6)
+    // The cover is a circle set just inside the pill's round end, following its curve.
+    val shape = CircleShape
     val face = if (isLight()) ink.copy(alpha = 0.07f) else Color(0xFF2A2A2A)
     Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cards.chunked(2).forEach { pair ->
@@ -961,7 +984,7 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                             .padding(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val art = Modifier.size(48.dp).clip(if (card.round) CircleShape else coverShape)
+                        val art = Modifier.size(48.dp).clip(CircleShape)
                         when (card.item.browseId) {
                             "VLLM" -> LikedMusicArt(art)
                             "local:downloads" -> Box(art.background(Color(0xFF0B6B47)), contentAlignment = Alignment.Center) {

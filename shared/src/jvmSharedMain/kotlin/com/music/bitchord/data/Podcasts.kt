@@ -94,12 +94,32 @@ object Podcasts {
     /** The newest episodes in [show]'s own feed. */
     suspend fun feed(show: PodcastShow): PodcastFeed? = withContext(Dispatchers.IO) {
         val url = show.feed ?: rows("https://itunes.apple.com/lookup?id=${show.id}").firstOrNull()?.feed ?: return@withContext null
-        feeds[url] ?: runCatching {
+        feeds[url] ?: (keptFeed(url, 3_600_000L) ?: runCatching {
             Http.client.newCall(Request.Builder().url(url).header("User-Agent", "Audiomix").build()).execute().use { r ->
                 if (!r.isSuccessful) null else parse(InputSource(r.body!!.byteStream()))
             }
-        }.getOrNull()?.also { feeds[url] = it }
+        }.getOrNull()?.also { keep(url, it) } ?: keptFeed(url, Long.MAX_VALUE))?.also { feeds[url] = it }
     }
+
+    private fun feedFile(url: String) = File(folder, Integer.toHexString(url.hashCode()) + ".feed")
+
+    private fun clean(text: String?) = text.orEmpty().replace('\u0001', ' ').replace('\u0002', ' ')
+
+    /** A feed's newest episodes are kept on the phone, so its page opens with them there. */
+    private fun keep(url: String, feed: PodcastFeed) = runCatching {
+        feedFile(url).writeText((listOf(clean(feed.about)) + feed.episodes.map {
+            listOf(it.title, it.about, it.date, it.seconds.toString(), it.audio, it.art.orEmpty()).joinToString("\u0001") { v -> clean(v) }
+        }).joinToString("\u0002"))
+    }
+
+    private fun keptFeed(url: String, age: Long): PodcastFeed? = runCatching {
+        val file = feedFile(url)
+        if (!file.exists() || System.currentTimeMillis() - file.lastModified() > age) return null
+        val parts = file.readText().split('\u0002')
+        PodcastFeed(parts.first(), parts.drop(1).map { it.split('\u0001') }.filter { it.size == 6 }.map {
+            PodcastEpisode(it[0], it[1], it[2], it[3].toIntOrNull() ?: 0, it[4], it[5].ifEmpty { null })
+        })
+    }.getOrNull()
 
     private class Enough : SAXException("enough")
 

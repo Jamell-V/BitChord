@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyRow
 import com.music.bitchord.ui.screens.shortTitle
 import androidx.compose.foundation.shape.CircleShape
@@ -58,26 +59,60 @@ private val Tags = listOf(
     "blues", "electronic", "house", "dance", "indie", "folk", "classical", "latin", "k-pop", "metal", "punk", "funk",
 )
 
-private class Feed {
-    val songs = mutableStateListOf<Song>()
+private class Feed(query: String) {
+    // Last time's answer is on the page at once; a fresh one takes its place when it lands.
+    val songs = mutableStateListOf<Song>().apply { addAll(LongForm.saved(query)) }
     var next: String? = null
     var loading by mutableStateOf(false)
     var ended by mutableStateOf(false)
     var failed by mutableStateOf(false)
+    private var fresh = false
 
     fun more(query: String) {
         if (loading || ended) return
         loading = true
         failed = false
         work.launch {
-            val page = LongForm.search(query, next)
-            if (page == null) failed = true else {
-                songs.addAll(page.songs.filter { new -> songs.none { it.videoId == new.videoId } })
-                next = page.next
-                ended = page.next == null
-            }
+            runCatching {
+                if (!fresh) {
+                    val page = LongForm.search(query)
+                    if (page != null && page.songs.isNotEmpty()) {
+                        songs.clear()
+                        songs.addAll(page.songs.distinctBy { it.videoId })
+                        next = page.next
+                        ended = page.next == null
+                        fresh = true
+                        return@runCatching
+                    }
+                    if (page == null || page.next == null) {
+                        failed = true
+                        return@runCatching
+                    }
+                    next = page.next
+                    fresh = true
+                }
+                // A page can hold nothing new, so a few are read before giving up.
+                repeat(4) {
+                    val page = LongForm.search(query, next)
+                    if (page == null) {
+                        failed = true
+                        return@runCatching
+                    }
+                    val new = page.songs.filter { n -> songs.none { it.videoId == n.videoId } }
+                    songs.addAll(new)
+                    next = page.next
+                    ended = page.next == null
+                    if (new.isNotEmpty() || ended) return@runCatching
+                }
+                ended = true
+            }.onFailure { failed = true }
             loading = false
-        }
+        }.invokeOnCompletion { loading = false }
+    }
+
+    /** Asks for the first page, once, however much was saved. */
+    fun start(query: String) {
+        if (!fresh) more(query)
     }
 }
 
@@ -85,7 +120,25 @@ private val work = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 private val feedsByQuery = HashMap<String, Feed>()
 
 @Composable
-private fun rememberFeed(query: String): Feed = remember(query) { feedsByQuery.getOrPut(query) { Feed() } }
+private fun rememberFeed(query: String): Feed = remember(query) { feedFor(query) }
+
+private fun feedFor(query: String): Feed = feedsByQuery.getOrPut(query) { Feed(query) }
+
+private var preloaded = false
+
+/** Fills every category quietly as the app opens, two at a time, so none is waited for. */
+fun preloadShelves() {
+    if (preloaded) return
+    preloaded = true
+    work.launch {
+        BookCategories.chunked(2).forEach { pair ->
+            pair.map { c -> c.term.orEmpty() }.forEach { feedFor(it).start(it) }
+            var waited = 0
+            while (pair.any { feedFor(it.term.orEmpty()).loading } && waited++ < 60) delay(500)
+        }
+        preloadPodcasts()
+    }
+}
 
 /** Endless rows of YouTube's long videos; reaching the end asks for the next page. */
 private fun LazyListScope.videos(query: String, feed: Feed) {
@@ -117,9 +170,10 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
         }
     }
     item {
-        LaunchedEffect(query) { if (feed.songs.isEmpty()) feed.more(query) }
+        LaunchedEffect(query) { feed.start(query) }
         when {
             feed.failed -> Text("YouTube did not answer. Tap to try again.\n${LongForm.trouble}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { feed.more(query) }.padding(16.dp))
+            feed.ended && feed.songs.isEmpty() -> Text("Nothing was found here.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             !feed.ended -> Text("Loading more…", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
         }
     }
@@ -202,7 +256,7 @@ val HomeBookShelves: List<PodcastCategory> get() = BookCategories.drop(1).take(1
 fun BookShelf(category: PodcastCategory) {
     val query = category.term.orEmpty()
     val feed = rememberFeed(query)
-    LaunchedEffect(query) { if (feed.songs.isEmpty()) feed.more(query) }
+    LaunchedEffect(query) { feed.start(query) }
     Column {
         Box(Modifier.clickable { PodcastNav.open(PodcastPage.Books(category)) }) { Head(category.title) }
         if (feed.failed && feed.songs.isEmpty()) Text(
