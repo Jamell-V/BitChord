@@ -313,29 +313,43 @@ object ListeningStats {
     }
 
     /**
-     * Audiomix: what is being listened to now, best first. A day's plays count half as much
-     * two weeks later, so Home follows the listener as their taste moves.
+     * Audiomix: the songs of the artists the listener keeps coming back to, best first: those
+     * of this month, then a few old favourites. A song or artist only played once in passing
+     * is left out, so a mistake teaches nothing.
      */
     suspend fun taste(): List<Song> = withContext(Dispatchers.IO) {
         if (!ready) return@withContext emptyList()
         flushAndAwait()
         val today = LocalDate.now()
-        val scores = HashMap<String, Double>()
         val tracks = HashMap<String, TrackEntry>()
-        allMonths().takeLast(3).forEach { month ->
+        val recent = HashMap<String, Double>()
+        val ever = HashMap<String, Int>()
+        val artistPlays = HashMap<String, Int>()
+        val artistDays = HashMap<String, HashSet<String>>()
+        fun who(t: TrackEntry) = primaryArtist(t.artist)?.lowercase(Locale.ROOT).orEmpty()
+        allMonths().takeLast(12).forEach { month ->
             read(month.toString())?.tracks?.forEach { track ->
-                val id = track.id
-                tracks[id] = track
+                tracks[track.id] = track
+                ever[track.id] = (ever[track.id] ?: 0) + track.plays
                 track.days.forEach { (day, stats) ->
                     val age = runCatching { today.toEpochDay() - LocalDate.parse(day).toEpochDay() }.getOrDefault(60L)
-                    val weight = Math.pow(0.5, age.coerceAtLeast(0L) / 14.0)
-                    scores[id] = (scores[id] ?: 0.0) + (stats.plays * 3 + stats.ms / 180_000.0) * weight
+                    if (age <= 31L && stats.plays > 0) {
+                        val artist = who(track)
+                        artistPlays[artist] = (artistPlays[artist] ?: 0) + stats.plays
+                        artistDays.getOrPut(artist) { HashSet() } += day
+                        recent[track.id] = (recent[track.id] ?: 0.0) + stats.plays * Math.pow(0.5, age.coerceAtLeast(0L) / 14.0)
+                    }
                 }
             }
         }
-        scores.entries.sortedByDescending { it.value }.take(80).mapNotNull { (id, _) ->
-            tracks[id]?.let { Song(id, it.title, it.artist, it.art) }
+        fun kept(artist: String): Boolean {
+            val plays = artistPlays[artist] ?: 0
+            return plays >= 6 || (plays >= 3 && (artistDays[artist]?.size ?: 0) >= 2)
         }
+        val now = recent.entries.filter { e -> tracks[e.key]?.let { kept(who(it)) } == true }
+            .sortedByDescending { it.value }.take(70).map { it.key }
+        val old = ever.entries.filter { it.value >= 5 && it.key !in recent }.sortedByDescending { it.value }.take(8).map { it.key }
+        (now + old).mapNotNull { id -> tracks[id]?.let { Song(id, it.title, it.artist, it.art) } }
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────

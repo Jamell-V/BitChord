@@ -587,7 +587,7 @@ private fun SongCard(
                     Icon(
                         if (added) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline,
                         if (added) "Saved" else "Save",
-                        tint = if (added) Color(0xFF1ED760) else Color.White,
+                        tint = if (added) Color(0xFF7C5CFF) else Color.White,
                         modifier = Modifier.size(40.dp).clip(CircleShape).clickable { added = !added; onAdd() }.padding(6.dp),
                     )
                 }

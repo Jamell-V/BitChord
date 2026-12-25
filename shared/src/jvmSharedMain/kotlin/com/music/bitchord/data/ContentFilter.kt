@@ -58,6 +58,30 @@ object ContentFilter {
             (hideAdult && adultWords.containsMatchIn(text))
     }
 
+    // English only: letters, telling words and styles of other languages.
+    private val foreignMarks = Regex("[\\u00bf\\u00a1\\u00f1\\u00e1\\u00ed\\u00f3\\u00fa\\u00e4\\u00f6\\u00fc\\u00df\\u00e3\\u00f5\\u00e7\\u00ea\\u00f4\\u0400-\\u04FF\\u0600-\\u06FF\\u3040-\\u30FF\\u4E00-\\u9FFF\\uAC00-\\uD7AF]", RegexOption.IGNORE_CASE)
+    private val foreignStrong = Regex(
+        "\\b(cumbia|bachata|vallenato|corridos?|regg?aeton|salsa|merengue|sonidera|norte[n\u00f1]o|ranchera|sertanejo|schlager|nicht|manchmal|" +
+            "weihnacht\\w*|engelfeuer|stahlseele|amor|corazon|conjunto|sabaneros|quiero|contigo|bonito)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    private val foreignCommon = Regex("\\b(el|los|las|la|de|del|que|y|su|por|para|mi|tu|un|una|con|sin|le|les|des|et|je|der|das|und|ich|mein|dein|ist|ein|eu|voce|meu)\\b", RegexOption.IGNORE_CASE)
+    private val foreignArtists = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val foreignAnswers = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** Whether a suggestion looks to be in another language than English. An artist found so is remembered. */
+    fun foreign(title: String, artist: String?): Boolean {
+        val who = artist?.substringBefore(',')?.substringBefore('&')?.trim()?.lowercase().orEmpty()
+        if (who.isNotEmpty() && who in foreignArtists) return true
+        val text = title + " \u2022 " + artist.orEmpty()
+        val answer = foreignAnswers[text] ?: (
+            foreignMarks.containsMatchIn(text) || foreignStrong.containsMatchIn(text) ||
+                foreignCommon.findAll(text).map { it.value.lowercase() }.distinct().count() >= 2
+            ).also { if (foreignAnswers.size > 20_000) foreignAnswers.clear(); foreignAnswers[text] = it }
+        if (answer && who.isNotEmpty()) foreignArtists += who
+        return answer
+    }
+
     fun songs(list: List<Song>): List<Song> = list.filterNot { blocked(it.title, it.artist) }
 
     fun results(list: List<SearchResult>): List<SearchResult> = list.filterNot {

@@ -55,6 +55,18 @@ object Loved {
         })
     }
 
+    private var accountLikes: List<Song>? = null
+
+    /** The account's Liked songs, kept so that Home can learn from them as soon as it opens. */
+    val liked: List<Song>
+        get() = accountLikes ?: CustomizeStore.readText?.let { read -> songsIn(read("yt_liked")).also { accountLikes = it } }.orEmpty()
+
+    fun rememberLiked(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        accountLikes = songs.take(300)
+        keep("yt_liked", songs.take(300))
+    }
+
     val episodes: List<Song>
         get() { load(); return episodeList.filterNot { ContentFilter.blocked(it.title, it.artist) } }
 

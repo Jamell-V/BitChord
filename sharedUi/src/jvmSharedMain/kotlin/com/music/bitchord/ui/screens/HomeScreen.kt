@@ -1206,10 +1206,10 @@ fun VideoShelfCard(
 }
 
 /** A music video's frame, or a square one when the listener asked for that — see [VideoThumbnails]. */
-val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
+val VIDEO_ASPECT: Float get() = 1f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
-val VIDEO_CARD_WIDTH: Dp get() = if (VideoThumbnails.square) SHELF_CARD_WIDTH else 248.dp
+val VIDEO_CARD_WIDTH: Dp get() = SHELF_CARD_WIDTH
 
 /**
  * A card that isn't a thing yet — the dashed "New playlist" tile at the head

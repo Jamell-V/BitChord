@@ -138,7 +138,7 @@ internal fun HomeQuickGrid(
             }
             Tile(Modifier.weight(1f), downloaded.title, { onItemClick(downloaded, "Home") }) {
                 Box(
-                    Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFF148A08), Color(0xFF1ED760)))),
+                    Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFF4A2FBF), Color(0xFF7C5CFF)))),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(
@@ -298,7 +298,7 @@ private fun DjTile(modifier: Modifier, onClick: () -> Unit) {
         Box(Modifier.size(56.dp).background(Color(0xFF1E57D6)), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.Canvas(Modifier.size(34.dp)) {
                 drawArc(
-                    Brush.sweepGradient(listOf(Color(0xFF1ED760), Color(0xFF9BF0E1), Color(0xFF1ED760))),
+                    Brush.sweepGradient(listOf(Color(0xFF7C5CFF), Color(0xFF9BF0E1), Color(0xFF7C5CFF))),
                     startAngle = 150f, sweepAngle = 300f, useCenter = false,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.16f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
                 )
@@ -322,7 +322,7 @@ internal fun SpotifyDjCard(on: Boolean, busy: Boolean, onClick: () -> Unit) {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val r = size.height * 0.62f
                 drawArc(
-                    Brush.sweepGradient(listOf(Color(0xFF1ED760), Color(0xFF9BF0E1), Color(0xFF1ED760))),
+                    Brush.sweepGradient(listOf(Color(0xFF7C5CFF), Color(0xFF9BF0E1), Color(0xFF7C5CFF))),
                     startAngle = 180f, sweepAngle = 200f, useCenter = false,
                     topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.5f - r, size.height * 0.18f),
                     size = androidx.compose.ui.geometry.Size(r * 2, r * 2),

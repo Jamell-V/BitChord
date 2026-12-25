@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.prismChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,7 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.components.longPressMenuClickable
 
-private val SpotGreen = Color(0xFF1ED760)
+private val SpotGreen = com.music.bitchord.ui.components.PrismViolet
 private val SpotTile = Color(0xFF2A2A2A)
 private val SpotChip = Color(0xFF2A2A2A)
 private val SpotGrey = Color(0xFFB3B3B3)
@@ -61,11 +62,11 @@ internal fun SpotifyChips() {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) SpotGreen else SpotChip)
+                    .prismChip(on)
                     .clickable { selected = i }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(names[i], color = if (on) Color.Black else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(names[i], color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
