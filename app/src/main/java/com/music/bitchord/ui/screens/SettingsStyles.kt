@@ -119,8 +119,8 @@ private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
         SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
         SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
         SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.THEMES, "Theme, navigation bar, text", Color(0xFFCF8793), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, cards, widget", Color(0xFFD4A06A), AmxIcons.Home),
+        SettingsPageInfo(SettingsCategory.THEMES, "Dark mode, corners, text size", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Lyrics card and what shows", Color(0xFFD4A06A), AmxIcons.Home),
         SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, speed, VPN", Color(0xFF6B7280), AmxIcons.About),
     )
 }
@@ -207,9 +207,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
 /** A live picture at the top of a page, for the pages whose changes show on screen. */
 @Composable
 internal fun SettingsPagePreview(section: SettingsCategory) {
-    val live = section == SettingsCategory.THEMES || section == SettingsCategory.HOME_SCREEN ||
-        section == SettingsCategory.NAVIGATION || section == SettingsCategory.WIDGET
-    if (!live) return
+    // Audiomix: no preview pictures.
+    if (section != SettingsCategory.WIDGET) return
     Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(26)).padding(vertical = 4.dp)) {
         LiveLookPreview()
     }

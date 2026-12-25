@@ -1236,6 +1236,11 @@ object AppSettings {
             setCustom("hold_to_edit", 0)
             prefs.edit().putBoolean("no_hold_edit_v1", true).apply()
         }
+        // Audiomix: "Hide recents" left Settings; the Home screen's "Recents" switch is the one now.
+        if (!prefs.getBoolean("one_recents_v1", false)) {
+            hideRecents.value = false
+            prefs.edit().putBoolean(KEY_HIDE_RECENTS, false).putBoolean("one_recents_v1", true).apply()
+        }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
