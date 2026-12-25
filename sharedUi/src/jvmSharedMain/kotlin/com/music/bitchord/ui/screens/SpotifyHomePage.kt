@@ -449,6 +449,9 @@ object HomeSlots {
 }
 
 /** One section of the page. */
+/** A row with fewer cards than this is left off. */
+private const val FEWEST = 3
+
 private class Section(val id: String, val body: @Composable () -> Unit)
 
 @Composable
@@ -711,7 +714,7 @@ internal fun SpotifyHomePage(
     val sections = mutableListOf<Section>()
     val music = mutableListOf<Pair<String, List<Card>>>()
     fun row(title: String, cards: List<Card>, size: androidx.compose.ui.unit.Dp = BigCard, showAll: (() -> Unit)? = null, header: (@Composable () -> Unit)? = null, art: (@Composable (Card, Int) -> Unit)? = null, showTitle: Boolean = true) {
-        if (cards.isEmpty()) return
+        if (cards.size < FEWEST) return
         if (title != "Popular podcasts" && title != "Audiobooks for you") music += title to cards
         sections += Section(title) {
             Column {
@@ -797,7 +800,7 @@ internal fun SpotifyHomePage(
     fun chartRow(title: String, key: String) {
         if (!ready) return
         val entries = kept("chart:$key") { Freshness.pick(charts[key].orEmpty().filter { sure(if (it.kind == "artist") it.title else it.artist) }.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.artist) || wrongTongue(it.title, it.artist) }.shuffled(deal(key.hashCode())), 12) { "l:${it.title}|${it.artist}" } }
-        if (entries.isEmpty()) return
+        if (entries.size < FEWEST) return
         val cards = chartCards(key, entries)
         sections += Section(title) {
             Column {
@@ -929,7 +932,7 @@ internal fun SpotifyHomePage(
         }.also { claim(it) }
         if (songs.isEmpty()) null else seed to songs
     }.take(8)
-    if (radios.isNotEmpty()) {
+    if (radios.size >= FEWEST) {
         val cards = radios.map { (seed, songs) ->
             Card("radio:${seed.videoId}", firstName(seed.artist), names(songs, 4), seed.thumbnailUrl, item = seed.card().item)
         }
@@ -969,8 +972,17 @@ internal fun SpotifyHomePage(
     row("Throwback", throwbacks, showTitle = false, art = { card, index -> BigTextArt(card.art, decades.firstOrNull { d -> playlists(d).any { it.key == card.key } } ?: card.title) })
 
     val topMixes = genreNames.mapNotNull { g -> take("t15:$g", clean(playlists("$g mix").take(3)), 1).firstOrNull()?.let { g to it } }
-    row("Your top mixes", topMixes.map { it.second }, showTitle = false, art = { card, index ->
-        StripeArt(card.art, "${topMixes[index].first} Mix", MixStripes[index % MixStripes.size])
+    // Mixes of your artists' radios fill the row out, so there is never only one.
+    val artistMixes = seeds.take(8).mapNotNull { seed ->
+        val songs = kept("topmix:${seed.videoId}") { if (ready) stationSongs(seed).filter { sure(it.artist) }.distinctBy { it.sameAs() }.take(20).takeIf { it.size >= 5 }.orEmpty() else emptyList() }
+        if (songs.isEmpty()) return@mapNotNull null
+        val name = firstName(seed.artist)
+        val item = HomeCollections.card("topmix-${seed.videoId}", HomeCollection("$name Mix", names(songs), seed.thumbnailUrl, songs))
+        name to Card("topmix:${seed.videoId}", "$name Mix", names(songs), seed.thumbnailUrl, item = item)
+    }
+    val allMixes = (topMixes + artistMixes).distinctBy { it.first.lowercase() }.take(8)
+    row("Your top mixes", allMixes.map { it.second }, showTitle = false, art = { card, index ->
+        StripeArt(card.art, "${allMixes[index].first} Mix", MixStripes[index % MixStripes.size])
     })
 
     station(seeds.getOrNull(3), "Made for you", seedName(3), "made-2")
@@ -994,7 +1006,7 @@ internal fun SpotifyHomePage(
 
     // ---- audiobooks sit near the bottom ----
     chartRow("Your top songs this month", "mine:$token")
-    madeFor[token]?.let { lists ->
+    madeFor[token]?.takeIf { it.size >= FEWEST }?.let { lists ->
         sections += Section("ListenBrainz for you") {
             Column {
                 Heading("ListenBrainz for you")
