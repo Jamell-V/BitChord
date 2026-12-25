@@ -425,8 +425,8 @@ fun MiniPlayer(
         MaterialTheme.colorScheme
     }
     val shape = when {
-        dm == 0 -> RoundedCornerShape(22.dp)
-        dm == 1 -> RoundedCornerShape(24.dp)
+        dm == 0 -> com.music.bitchord.ui.appCorner(22)
+        dm == 1 -> com.music.bitchord.ui.appCorner(24)
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
         merged == 1 -> {
@@ -435,7 +435,7 @@ fun MiniPlayer(
             RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 26.dp * a, bottomEnd = 26.dp * a)
         }
         navLook != null -> RoundedCornerShape(navLook.radius.dp)
-        spotify -> RoundedCornerShape(8.dp)
+        spotify -> com.music.bitchord.ui.appCorner(8)
         else -> RoundedCornerShape(percent = 50)
     }
     Box(

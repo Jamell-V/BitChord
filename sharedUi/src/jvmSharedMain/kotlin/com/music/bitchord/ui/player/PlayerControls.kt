@@ -1955,7 +1955,7 @@ internal fun Modifier.opensPage(browseId: String?, onOpen: (String) -> Unit): Mo
  * title row above it answer a finger the same way, rather than one drawing a
  * rounded ripple and the other a square one.
  */
-private val LinkPressShape = RoundedCornerShape(6.dp)
+private val LinkPressShape: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(6)
 
 /** How fast the title/artist marquee crawls — unhurried, not a ticker. */
 private const val MARQUEE_DP_PER_SEC = 26f

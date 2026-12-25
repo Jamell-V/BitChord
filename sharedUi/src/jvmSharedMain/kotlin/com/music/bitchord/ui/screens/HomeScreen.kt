@@ -282,12 +282,17 @@ fun HomeScreen(
         if (com.music.bitchord.ui.Customize.appLook.value == 4 && homeDesign == null && onPlaySongs != null) {
             val custom = com.music.bitchord.ui.Customize
             val adult = custom.hideAdult.value == 1
-            fun List<Song>.clean() = if (adult) filterNot { AdultWords.containsMatchIn(it.title) } else this
+            fun List<Song>.clean() = com.music.bitchord.data.ContentFilter.songs(this)
             SpotifyHomePage(
                 listState = listState,
                 bottomPadding = contentPadding.calculateBottomPadding(),
                 refreshing = refreshing,
-                feed = (state as? UiState.Success)?.data.orEmpty().withoutAdult(adult),
+                // What you played yourself is not a suggestion, so Recents is left as it is.
+                feed = (state as? UiState.Success)?.data.orEmpty().withoutAdult(adult).flatMap { shelf ->
+                    val t = shelf.title.lowercase()
+                    if ("recent" in t || "listen again" in t || "keep listening" in t) listOf(shelf)
+                    else com.music.bitchord.data.ContentFilter.shelves(listOf(shelf))
+                },
                 pool = aiMixSongs.orEmpty().clean(),
                 picks = aiPicks.orEmpty().clean(),
                 newReleases = deckSongs.clean(),
@@ -784,7 +789,7 @@ fun CompactTrackRow(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(com.music.bitchord.ui.coverShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .thumbnailBorder(com.music.bitchord.ui.appCorner(7))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1169,7 +1174,7 @@ fun VideoShelfCard(
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
                 .clip(com.music.bitchord.ui.coverShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .thumbnailBorder(com.music.bitchord.ui.appCorner(12))
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1360,13 +1365,13 @@ internal fun ShelfCard(
                         .fillMaxWidth()
                         .then(
                             if (framed) {
-                                Modifier.shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-                                    .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(7.dp)
+                                Modifier.shadow(10.dp, com.music.bitchord.ui.appCorner(22), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                                    .clip(com.music.bitchord.ui.appCorner(22)).background(MaterialTheme.colorScheme.surfaceVariant).padding(7.dp)
                             } else Modifier,
                         )
                         .aspectRatio(1f)
                         .clip(com.music.bitchord.ui.coverShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .thumbnailBorder(com.music.bitchord.ui.appCorner(12))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     if (item.thumbnailUrl.isNullOrBlank()) {
@@ -2280,7 +2285,7 @@ fun YearProgressBar(
 @Composable
 private fun AiDjCard(on: Boolean, busy: Boolean, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(26.dp)
+    val shape = com.music.bitchord.ui.appCorner(26)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -2367,7 +2372,7 @@ private fun YearExtraCard(
                     data.months.forEach { m ->
                         Box(
                             Modifier.weight(1f).fillMaxHeight((m / max).coerceIn(0.06f, 1f))
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(com.music.bitchord.ui.appCorner(6))
                                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p1, p2))),
                         )
                     }
@@ -2449,7 +2454,7 @@ internal fun HomeTilesBody(
                         modifier = Modifier
                             .weight(1f)
                             .height(if (tileDesign != null) 66.dp else 56.dp)
-                            .then(if (tileDesign != null) Modifier.shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f)) else Modifier)
+                            .then(if (tileDesign != null) Modifier.shadow(8.dp, com.music.bitchord.ui.appCorner(20), ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f)) else Modifier)
                             .clip(RoundedCornerShape(if (tileDesign != null) 20.dp else 8.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (tileDesign != null) 1f else 0.85f))
                             .combinedClickable(onClick = { onClick(index) }, onLongClick = onLongPress?.let { { it(index) } }),

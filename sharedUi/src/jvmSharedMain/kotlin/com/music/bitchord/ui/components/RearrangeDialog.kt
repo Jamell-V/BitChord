@@ -62,8 +62,8 @@ fun RearrangeDialog(
     val cs = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().shadow(24.dp, RoundedCornerShape(28.dp))
-                .background(cs.surface, RoundedCornerShape(28.dp)).padding(vertical = 18.dp),
+            Modifier.fillMaxWidth().shadow(24.dp, com.music.bitchord.ui.appCorner(28))
+                .background(cs.surface, com.music.bitchord.ui.appCorner(28)).padding(vertical = 18.dp),
         ) {
             Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = cs.onSurface, modifier = Modifier.padding(horizontal = 22.dp))
             Text("Drag to move. Done saves.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 10.dp))

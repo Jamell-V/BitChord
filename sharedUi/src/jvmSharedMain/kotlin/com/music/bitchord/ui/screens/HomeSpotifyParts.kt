@@ -112,15 +112,15 @@ internal fun HomeQuickGrid(
     fun Tile(modifier: Modifier, title: String, onClick: () -> Unit, art: @Composable () -> Unit) {
         Row(
             modifier.heightIn(min = 58.dp)
-                .shadow(7.dp, RoundedCornerShape(10.dp))
-                .clip(RoundedCornerShape(10.dp))
+                .shadow(7.dp, com.music.bitchord.ui.appCorner(10))
+                .clip(com.music.bitchord.ui.appCorner(10))
                 .background(
                     Brush.verticalGradient(
                         if (MaterialTheme.colorScheme.background.luminance() > 0.5f) listOf(Color.White, Color(0xFFEDE3E0))
                         else listOf(Color(0xFF353535), Color(0xFF232323)),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), RoundedCornerShape(10.dp))
+                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), com.music.bitchord.ui.appCorner(10))
                 .clickable(onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -225,7 +225,7 @@ internal fun MadeForYouRow(mixes: List<HomeMix>, onPlay: (List<Song>, Int) -> Un
 private fun MixCard(cover: String?, band: Color, label: String, who: String, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
-        Box(Modifier.size(150.dp).clip(RoundedCornerShape(6.dp)).background(band)) {
+        Box(Modifier.size(150.dp).clip(com.music.bitchord.ui.appCorner(6)).background(band)) {
             if (cover != null) AsyncImage(cover, label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             // Spotify's mix look: a coloured band along the bottom with the mix's name.
             Box(
@@ -264,10 +264,10 @@ internal fun NewToYouList(songs: List<Song>, onPlay: (List<Song>, Int) -> Unit) 
         }
         list.forEachIndexed { i, s ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onPlay(list, i) }.padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(8)).clickable { onPlay(list, i) }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(s.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.08f)))
+                AsyncImage(s.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f)))
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(s.title, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artist, color = ink.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -283,15 +283,15 @@ private fun DjTile(modifier: Modifier, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     Row(
         modifier.heightIn(min = 58.dp)
-                .shadow(7.dp, RoundedCornerShape(10.dp))
-                .clip(RoundedCornerShape(10.dp))
+                .shadow(7.dp, com.music.bitchord.ui.appCorner(10))
+                .clip(com.music.bitchord.ui.appCorner(10))
                 .background(
                     Brush.verticalGradient(
                         if (MaterialTheme.colorScheme.background.luminance() > 0.5f) listOf(Color.White, Color(0xFFEDE3E0))
                         else listOf(Color(0xFF353535), Color(0xFF232323)),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), RoundedCornerShape(10.dp))
+                .border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.9f else 0.08f), com.music.bitchord.ui.appCorner(10))
                 .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -315,7 +315,7 @@ internal fun SpotifyDjCard(on: Boolean, busy: Boolean, onClick: () -> Unit) {
     Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 18.dp)) {
         Text("Your own personal DJ", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
         Box(
-            Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(8.dp))
+            Modifier.fillMaxWidth().height(170.dp).clip(com.music.bitchord.ui.appCorner(8))
                 .background(Brush.linearGradient(listOf(Color(0xFF1E57D6), Color(0xFF2D46B9))))
                 .clickable(enabled = !busy, onClick = onClick),
         ) {

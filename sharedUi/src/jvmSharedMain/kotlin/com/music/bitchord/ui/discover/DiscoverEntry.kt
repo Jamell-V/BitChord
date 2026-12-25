@@ -54,7 +54,7 @@ fun DiscoverCard(modifier: Modifier = Modifier) {
     val t by rememberInfiniteTransition(label = "discover").animateFloat(
         0f, 1f, infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Reverse), label = "drift",
     )
-    val shape = RoundedCornerShape(26.dp)
+    val shape = com.music.bitchord.ui.appCorner(26)
     Box(
         modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)

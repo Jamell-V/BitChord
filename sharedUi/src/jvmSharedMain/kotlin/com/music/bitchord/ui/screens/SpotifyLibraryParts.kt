@@ -179,7 +179,7 @@ private fun LibrarySortRow() {
 @Composable
 private fun EntryArt(item: ShelfItem, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
-    val shape = if (isArtist(item)) CircleShape else RoundedCornerShape(4.dp)
+    val shape = if (isArtist(item)) CircleShape else com.music.bitchord.ui.appCorner(4)
     Box(modifier.clip(shape).background(ink.copy(alpha = 0.08f))) {
         if (isLikedMusicId(item.browseId)) LikedMusicArt(Modifier.fillMaxWidth().aspectRatio(1f))
         else AsyncImage(item.thumbnailUrl.artworkAt(226), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
@@ -221,7 +221,7 @@ private fun LinkEntry(link: LibraryLink, onClick: (ShelfItem) -> Unit) {
         Modifier.fillMaxWidth().clickable { onClick(link.item) }.padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(64.dp).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
             Icon(link.icon, null, tint = ink, modifier = Modifier.size(28.dp))
         }
         Column(Modifier.padding(start = 12.dp).weight(1f)) {

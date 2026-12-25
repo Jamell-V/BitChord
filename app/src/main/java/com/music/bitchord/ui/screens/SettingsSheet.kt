@@ -1524,6 +1524,28 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
+                row("Card roundness", "corner", "round", "radius", "cards", "tiles", "shape") {
+                    val level = pick("corner_round")
+                    SliderRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "Card roundness",
+                        value = if (level == 60) "Default" else "$level%",
+                        sliderValue = level.toFloat(),
+                        onSliderValue = { AppSettings.setCustom("corner_round", it.toInt()) },
+                        valueRange = 0f..100f,
+                        steps = 19,
+                        subtitle = "Corners of cards and tiles on every page",
+                    )
+                }
+                row("Grid or list", "grid", "list", "view", "playlist", "search", "podcasts") {
+                    SettingsRow(icon = Icons.Rounded.GridView, title = "Show content as", subtitle = "Playlists, search results and the Home filters")
+                    SegmentedControl(
+                        options = listOf("Grid", "List"),
+                        selectedIndex = pick("list_view"),
+                        onSelect = { AppSettings.setCustom("list_view", it) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
                 row("Bold text", "bold", "text", "heavy", "font") {
                     val on = pick("bold_text") == 1
                     SettingsRow(
@@ -1542,7 +1564,9 @@ fun SettingsScreen(
                     Triple("show_song_mix", "Song Mix", "Your AI mix of new songs"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
                     Triple("show_listen_again", "Listen again", "Your favourites from YouTube Music"),
-                    Triple("hide_adult", "Hide adult content", "Keeps explicit and adult songs off Home. Search still finds them."),
+                    Triple("hide_adult", "Hide adult content", "Leaves adult content out of suggestions. Search still finds it."),
+                    Triple("hide_indian", "Hide Indian content", "Leaves Indian songs, podcasts and audiobooks out of suggestions. Search still finds them."),
+                    Triple("hide_ai", "Hide AI content", "Leaves AI-made content out of suggestions. Search still finds it."),
                 ).forEach { (name, title, sub) ->
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1
@@ -2629,7 +2653,7 @@ fun SettingsScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(com.music.bitchord.ui.appCorner(16))
                                 .clickable {
                                     selectedIcon = option
                                     AppIcon.apply(context, option)
@@ -2648,7 +2672,7 @@ fun SettingsScreen(
                                     },
                                     modifier = Modifier
                                         .size(68.dp)
-                                        .clip(RoundedCornerShape(22.dp)),
+                                        .clip(com.music.bitchord.ui.appCorner(22)),
                                 )
                             } else {
                                 Image(
@@ -2657,7 +2681,7 @@ fun SettingsScreen(
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(68.dp)
-                                        .clip(RoundedCornerShape(22.dp)),
+                                        .clip(com.music.bitchord.ui.appCorner(22)),
                                 )
                             }
                             Text(
@@ -3330,7 +3354,7 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape: androidx.compose.foundation.shape.RoundedCornerShape get() = com.music.bitchord.ui.appCorner(14)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 28.dp
@@ -3504,7 +3528,7 @@ internal fun SettingsGroup(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .settingsGlassCard(RoundedCornerShape(22.dp)),
+            .settingsGlassCard(com.music.bitchord.ui.appCorner(22)),
     ) {
         content()
     }
@@ -3607,7 +3631,7 @@ internal fun SettingsRow(
             val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
             if (design != null) {
                 val ac = design.palette.accent
-                val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
+                val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> com.music.bitchord.ui.appCorner(8); else -> com.music.bitchord.ui.appCorner(10) }
                 Box(Modifier.size(ICON_SIZE + 2.dp).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                     Icon(imageVector = icon, contentDescription = null, tint = ac, modifier = Modifier.size(18.dp))
                 }
@@ -3745,7 +3769,7 @@ internal fun Badge(text: String) {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(com.music.bitchord.ui.appCorner(5))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
@@ -4076,10 +4100,10 @@ private fun ThemePresets() {
                     Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(com.music.bitchord.ui.appCorner(18))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(p.swatch))
                         .then(
-                            if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(18.dp))
+                            if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, com.music.bitchord.ui.appCorner(18))
                             else Modifier,
                         )
                         .clickable {
@@ -4412,12 +4436,12 @@ private fun YearCardStyles(selected: Int, onSelect: (Int) -> Unit) {
                     Modifier
                         .fillMaxWidth()
                         .height(54.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(com.music.bitchord.ui.appCorner(14))
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(fills[i]))
                         .border(
                             if (on) 3.dp else 1.dp,
                             if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(14.dp),
+                            com.music.bitchord.ui.appCorner(14),
                         )
                         .clickable { onSelect(i) },
                 )
@@ -4502,7 +4526,7 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(62.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(com.music.bitchord.ui.appCorner(18))
                         .drawBehind {
                             drawRect(shades.page)
                             drawSoftPatches(shades.a, shades.b, shades.c, 0)
@@ -4511,7 +4535,7 @@ private fun GlassStylePicker(selected: Int, onSelect: (Int) -> Unit) {
                         .border(
                             if (on) 3.dp else 1.dp,
                             if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(18.dp),
+                            com.music.bitchord.ui.appCorner(18),
                         )
                         .clickable { onSelect(i) },
                 ) {
@@ -4556,12 +4580,12 @@ private fun WidgetProgressGrid(selected: Int, onSelect: (Int) -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(84.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(com.music.bitchord.ui.appCorner(22))
                                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
                                 .border(
                                     if (on) 2.dp else 1.dp,
                                     if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
-                                    RoundedCornerShape(22.dp),
+                                    com.music.bitchord.ui.appCorner(22),
                                 )
                                 .clickable { onSelect(index) }
                                 .padding(horizontal = 16.dp),
@@ -4594,7 +4618,7 @@ internal fun SettingsGlyph(icon: ImageVector, size: Dp = ICON_SIZE + 2.dp) {
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
     if (design != null) {
         val ac = design.palette.accent
-        val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> RoundedCornerShape(8.dp); else -> RoundedCornerShape(10.dp) }
+        val tileShape = when (design.icons % 4) { 1 -> CircleShape; 3 -> com.music.bitchord.ui.appCorner(8); else -> com.music.bitchord.ui.appCorner(10) }
         Box(Modifier.size(size).clip(tileShape).background(ac.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
             Icon(imageVector = icon, contentDescription = null, tint = ac, modifier = Modifier.size(size * 0.62f))
         }

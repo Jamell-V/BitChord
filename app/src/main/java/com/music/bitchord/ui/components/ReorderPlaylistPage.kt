@@ -324,8 +324,8 @@ private fun ReorderRow(
             contentDescription = null,
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .thumbnailBorder(RoundedCornerShape(7.dp))
+                .clip(com.music.bitchord.ui.appCorner(7))
+                .thumbnailBorder(com.music.bitchord.ui.appCorner(7))
                 .background(palette.elevated),
         )
         Spacer(Modifier.width(16.dp))

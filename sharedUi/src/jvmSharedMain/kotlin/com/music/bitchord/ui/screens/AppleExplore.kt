@@ -156,7 +156,7 @@ internal object ExploreCovers {
     suspend fun of(t: ExploreTile): List<String> = found[t.query] ?: withContext(Dispatchers.IO) {
         gate.withPermit {
             found[t.query] ?: run {
-                val covers = YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty()
+                val covers = com.music.bitchord.data.ContentFilter.results(YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty())
                     .filterIsInstance<SearchResult.Browse>()
                     .mapNotNull { it.item.thumbnailUrl.artworkAt(544) }
                     .distinct()
@@ -218,7 +218,7 @@ private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifie
     Box(
         modifier
             .aspectRatio(if (small) 0.82f else 1.25f)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(com.music.bitchord.ui.appCorner(16))
             .background(Brush.linearGradient(listOf(color, lerpDark(color))))
             .clickable(onClick = onClick),
     ) {
@@ -234,8 +234,8 @@ private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifie
                 .fillMaxWidth(if (small) 0.62f else 0.48f)
                 .aspectRatio(1f)
                 .rotate(8f)
-                .shadow(10.dp, RoundedCornerShape(8.dp))
-                .clip(RoundedCornerShape(8.dp))
+                .shadow(10.dp, com.music.bitchord.ui.appCorner(8))
+                .clip(com.music.bitchord.ui.appCorner(8))
                 .background(Color.White.copy(alpha = 0.18f)),
         ) {
             if (cover != null) {
@@ -262,7 +262,7 @@ private fun ExploreDiscover(tick: Int) {
             .padding(horizontal = PAGE_GUTTER)
             .fillMaxWidth()
             .height(176.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(com.music.bitchord.ui.appCorner(24))
             .background(Color(0xFF15131C))
             .clickable { DiscoverEntry.open.value = true },
     ) {

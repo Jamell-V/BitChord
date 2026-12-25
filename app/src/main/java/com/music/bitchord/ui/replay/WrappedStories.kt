@@ -213,7 +213,7 @@ fun WrappedStories(
                         )
                     }
                 } else {
-                    Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)))
+                    Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.size(28.dp).clip(com.music.bitchord.ui.appCorner(8)))
                 }
             }
             Icon(
@@ -589,7 +589,7 @@ private fun BoxScope.CoverReveal(kicker: String, art: String?, title: String, su
             art, null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(if (big) 310.dp else 290.dp)
                 .graphicsLayer { scaleX = p; scaleY = p; rotationZ = (1f - enter(t, 0f, 900f)) * -12f; alpha = p.coerceIn(0f, 1f) }
-                .clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.08f)),
+                .clip(com.music.bitchord.ui.appCorner(4)).background(Color.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.height(22.dp))
         Text(kicker, color = color, fontWeight = FontWeight.Black, fontSize = if (big) 18.sp else 22.sp, modifier = Modifier.rise(enter(t, 600f)))
@@ -634,9 +634,9 @@ private fun BoxScope.Crate(albums: Int, art: String?, t: Float) {
                 Box(
                     Modifier.size(250.dp).offset(x = (k * 6).dp, y = (-k * 8).dp)
                         .graphicsLayer { alpha = p; translationY = (1f - p) * 160f }
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(com.music.bitchord.ui.appCorner(6))
                         .background(Brush.linearGradient(listOf(Color(0xFF2A1F6B), Color(0xFF0E0B22))))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(6.dp)),
+                        .border(1.dp, Color.White.copy(alpha = 0.18f), com.music.bitchord.ui.appCorner(6)),
                 )
             }
             val spin = t / 10f
@@ -695,7 +695,7 @@ private fun BoxScope.CardPack(artists: Int, t: Float) {
         val tear = enter(t, 3600f, 700f)
         val sheen = ((t / 1600f) % 1f)
         Box(Modifier.width(270.dp).aspectRatio(0.7f).graphicsLayer { scaleX = drop; scaleY = drop; alpha = drop.coerceIn(0f, 1f) }) {
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Holo).padding(14.dp)) {
+            Box(Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(6)).background(Holo).padding(14.dp)) {
                 Column {
                     Text("Your\nTop 5\nArtists", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 50.sp, lineHeight = 46.sp, letterSpacing = (-1.5).sp)
                     Spacer(Modifier.weight(1f))
@@ -704,10 +704,10 @@ private fun BoxScope.CardPack(artists: Int, t: Float) {
                         Text("#1-5", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 10.sp)
                     }
                 }
-                Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.align(Alignment.TopEnd).size(22.dp).clip(RoundedCornerShape(6.dp)))
+                Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.align(Alignment.TopEnd).size(22.dp).clip(com.music.bitchord.ui.appCorner(6)))
             }
             // The shimmer sweeping across the foil.
-            Canvas(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) {
+            Canvas(Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(6))) {
                 val x = size.width * (sheen * 2f - 0.5f)
                 drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent), start = Offset(x - 80f, 0f), end = Offset(x + 80f, size.height)))
             }
@@ -731,9 +731,9 @@ private fun BoxScope.ArtistCard(a: RankedEntry, rank: Int, topSong: Song?, t: Fl
         Box(
             Modifier.width(240.dp).aspectRatio(0.78f)
                 .graphicsLayer { translationY = (1f - inP) * 400f; rotationY = (1f - flip) * 180f; cameraDistance = 16f * density }
-                .clip(RoundedCornerShape(22.dp))
+                .clip(com.music.bitchord.ui.appCorner(22))
                 .background(if (flip < 0.5f) Holo else Brush.verticalGradient(listOf(Color(0xFF7B6CF6), Color(0xFF4B3FC4))))
-                .border(2.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(2.dp, Color.White.copy(alpha = 0.35f), com.music.bitchord.ui.appCorner(22))
                 .padding(16.dp),
         ) {
             if (flip >= 0.5f) Column(Modifier.graphicsLayer { rotationY = 180f * 0f }) {
@@ -752,7 +752,7 @@ private fun BoxScope.ArtistCard(a: RankedEntry, rank: Int, topSong: Song?, t: Fl
                 }
                 Spacer(Modifier.weight(1f))
                 if (topSong != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(topSong.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(4.dp)))
+                    AsyncImage(topSong.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(36.dp).clip(com.music.bitchord.ui.appCorner(4)))
                     Column(Modifier.padding(start = 8.dp)) {
                         Text("TOP SONG", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = FontWeight.Black)
                         Text(topSong.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -793,8 +793,8 @@ private fun BoxScope.TopArtist(a: RankedEntry, topSong: Song?, t: Float, totalMs
         val p = pop(t, 900f, 1000f)
         Column(
             Modifier.width(310.dp).graphicsLayer { scaleX = p; scaleY = p; alpha = p.coerceIn(0f, 1f) }
-                .clip(RoundedCornerShape(22.dp)).background(Holo).padding(4.dp)
-                .clip(RoundedCornerShape(19.dp)).background(Brush.verticalGradient(listOf(Color(0xFF7B6CF6), Color(0xFF4B3FC4)))).padding(16.dp),
+                .clip(com.music.bitchord.ui.appCorner(22)).background(Holo).padding(4.dp)
+                .clip(com.music.bitchord.ui.appCorner(19)).background(Brush.verticalGradient(listOf(Color(0xFF7B6CF6), Color(0xFF4B3FC4)))).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AsyncImage(a.artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(200.dp).clip(CircleShape).border(3.dp, Color.White.copy(alpha = 0.6f), CircleShape))
@@ -809,7 +809,7 @@ private fun BoxScope.TopArtist(a: RankedEntry, topSong: Song?, t: Float, totalMs
 @Composable
 private fun BoxScope.ArtistCircles(artists: List<RankedEntry>, t: Float) {
     Column(
-        Modifier.align(Alignment.Center).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.align(Alignment.Center).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18))
             .background(Brush.verticalGradient(listOf(Color(0xFF3A2D8F), Color(0xFF1C1640)))).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -841,16 +841,16 @@ private fun BoxScope.ArtistCircles(artists: List<RankedEntry>, t: Float) {
 private fun BoxScope.Summary(s: ReplaySummary, name: String, t: Float) {
     Column(
         Modifier.align(Alignment.Center).fillMaxWidth().zoom(0.92f + 0.08f * enter(t, 0f, 700f))
-            .clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C1C1C)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(20.dp),
+            .clip(com.music.bitchord.ui.appCorner(20)).background(Color(0xFF1C1C1C)).border(1.dp, Color.White.copy(alpha = 0.12f), com.music.bitchord.ui.appCorner(20)).padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)))
+            Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.size(28.dp).clip(com.music.bitchord.ui.appCorner(8)))
             Text("Audiomix Replay", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
         }
         Spacer(Modifier.height(14.dp))
         AsyncImage(
             s.artists.firstOrNull()?.artworkUrl ?: s.songs.firstOrNull()?.song?.thumbnailUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.08f)),
+            modifier = Modifier.fillMaxWidth().height(160.dp).clip(com.music.bitchord.ui.appCorner(10)).background(Color.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.height(14.dp))
         Row {
@@ -1006,7 +1006,7 @@ private val CardFace = Brush.verticalGradient(listOf(Color(0xFF8E80FF), Color(0x
 
 @Composable
 private fun ArtistFront(a: RankedEntry, rank: Int, topSong: Song?) {
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Holo).padding(5.dp).clip(RoundedCornerShape(22.dp)).background(CardFace)) {
+    Box(Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(26)).background(Holo).padding(5.dp).clip(com.music.bitchord.ui.appCorner(22)).background(CardFace)) {
         Column(Modifier.fillMaxSize().padding(18.dp)) {
             AsyncImage(
                 a.artworkUrl, null, contentScale = ContentScale.Crop,
@@ -1019,13 +1019,13 @@ private fun ArtistFront(a: RankedEntry, rank: Int, topSong: Song?) {
                 Stat("MINUTES", grouped(a.ms / 60_000), Modifier.weight(1f))
             }
         }
-        Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(24.dp).clip(RoundedCornerShape(7.dp)))
+        Image(painterResource(R.drawable.ic_audiomix_logo), null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(24.dp).clip(com.music.bitchord.ui.appCorner(7)))
     }
 }
 
 @Composable
 private fun ArtistBack(a: RankedEntry, rank: Int, topSong: Song?, totalMs: Long) {
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Holo).padding(5.dp).clip(RoundedCornerShape(22.dp)).background(CardFace)) {
+    Box(Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(26)).background(Holo).padding(5.dp).clip(com.music.bitchord.ui.appCorner(22)).background(CardFace)) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Text(a.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 30.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(12.dp))
@@ -1039,7 +1039,7 @@ private fun ArtistBack(a: RankedEntry, rank: Int, topSong: Song?, totalMs: Long)
             }
             Spacer(Modifier.weight(1f))
             if (topSong != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(topSong.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)))
+                AsyncImage(topSong.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.appCorner(6)))
                 Column(Modifier.padding(start = 10.dp)) {
                     Text("TOP SONG", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Black)
                     Text(topSong.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1070,11 +1070,11 @@ private fun BoxScope.AlbumStack(albums: List<RankedEntry>, songs: List<Song>, t:
                     pick(songs.firstOrNull { it.albumName.equals(al.title, true) } ?: songs.firstOrNull { s -> al.subtitle?.let { s.artist.contains(it, true) } == true })
                 },
                 front = { i ->
-                    AsyncImage(albums[i].artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A1F6B)))
+                    AsyncImage(albums[i].artworkUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(6)).background(Color(0xFF2A1F6B)))
                 },
                 back = { i ->
                     Column(
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(CardFace).padding(20.dp),
+                        Modifier.fillMaxSize().clip(com.music.bitchord.ui.appCorner(6)).background(CardFace).padding(20.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(albums[i].title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)

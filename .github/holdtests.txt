@@ -1,3 +1,6 @@
-# Hold the nav bar -> "Rearrange tabs"; hold a Home section title -> menu with "Rearrange sections…"
-home; wait 15; hold 30 94
-home; wait 15; holdtext picks
+home; wait 25
+home; wait 10; taptext Music; wait 12
+home; wait 10; taptext Podcasts; wait 20; scroll
+home; wait 10; taptext Audiobooks; wait 20
+home; wait 10; taptext Browse; wait 8; taptext Podcasts; wait 15
+home; wait 10; taptext Browse; wait 8; taptext Chill; wait 15; scroll

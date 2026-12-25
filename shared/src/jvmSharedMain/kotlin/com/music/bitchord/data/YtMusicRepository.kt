@@ -84,7 +84,7 @@ object YtMusicRepository {
      */
     suspend fun home(): Result<HomeFeed> = call("home") {
         val home = Innertube.browse("FEmusic_home")
-        HomeFeed(InnertubeParser.parseHome(home), InnertubeParser.continuationToken(home))
+        HomeFeed(ContentFilter.shelves(InnertubeParser.parseHome(home)), InnertubeParser.continuationToken(home))
     }
 
     /** Recently played is rendered independently, at the top of the Play page. */
@@ -92,7 +92,7 @@ object YtMusicRepository {
 
     /** Extra Play shelves are independently fetchable so each can appear as soon as it arrives. */
     suspend fun homeSupplement(browseId: String): Result<List<HomeShelf>> = call("home:$browseId") {
-        shelvesOf(browseId)
+        ContentFilter.shelves(shelvesOf(browseId))
     }
 
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
@@ -109,7 +109,7 @@ object YtMusicRepository {
     suspend fun moreHome(token: String): Result<HomeFeed> = call("home:more") {
         val response = Innertube.browseContinuation(token)
         HomeFeed(
-            shelves = InnertubeParser.parseHomeContinuation(response),
+            shelves = ContentFilter.shelves(InnertubeParser.parseHomeContinuation(response)),
             continuation = InnertubeParser.continuationToken(response),
         )
     }
@@ -378,13 +378,13 @@ object YtMusicRepository {
         val key = "$browseId:${params.orEmpty()}"
         moodGenreShelfCache[key]?.let { return Result.success(it) }
         return call("mood-genre:$browseId") {
-            InnertubeParser.parseHome(Innertube.browse(browseId, params))
+            ContentFilter.shelves(InnertubeParser.parseHome(Innertube.browse(browseId, params)))
         }.also { result -> result.getOrNull()?.let { moodGenreShelfCache.putIfAbsent(key, it) } }
     }
 
     private fun isIndianMusic(vararg parts: String): Boolean {
         val text = parts.joinToString(" ").lowercase(Locale.ROOT)
-        return INDIAN_MARKERS.any { text.contains(it) }
+        return INDIAN_MARKERS.any { text.contains(it) } || ContentFilter.blocked(*parts)
     }
 
     /** Songs for one category search: independent tracks, never playlists. */
@@ -508,9 +508,14 @@ object YtMusicRepository {
                 Innertube.search(query, filter.params, anonymous),
                 includeVideos = filter == SearchFilter.VIDEOS,
             ).let { page ->
-                SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+                if (!anonymous) filterMore = ContentFilter.isCategory(query)
+                val rows = if (!anonymous && filterMore) ContentFilter.results(page.rows) else page.rows
+                SearchPage(rows.distinctBy { it.identityKey() }, page.continuation)
             }
         }
+
+    /** Audiomix: the search on screen is one of Browse's categories, so its later pages are filtered too. */
+    @Volatile private var filterMore = false
 
     /** Fetches the next page of a search only when the result list needs it. */
     suspend fun searchContinuation(token: String, filter: SearchFilter): Result<SearchPage> = call("search:continuation") {
@@ -518,7 +523,7 @@ object YtMusicRepository {
             Innertube.searchContinuation(token),
             includeVideos = filter == SearchFilter.VIDEOS,
         ).let { page ->
-            SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+            SearchPage((if (filterMore) ContentFilter.results(page.rows) else page.rows).distinctBy { it.identityKey() }, page.continuation)
         }
     }
 
@@ -821,7 +826,12 @@ object YtMusicRepository {
      */
     suspend fun radio(videoId: String, preferVideo: Boolean = false): Result<List<Song>> =
         call("radio:$videoId:$preferVideo") {
-            InnertubeParser.parseWatchQueue(Innertube.next(videoId), preferVideo = preferVideo)
+            val queue = InnertubeParser.parseWatchQueue(Innertube.next(videoId), preferVideo = preferVideo)
+            // Audiomix: a radio started from something you chose that is itself filtered
+            // out stays as it is; any other is cleaned like the rest of the suggestions.
+            val seed = queue.firstOrNull { it.videoId == videoId }
+            if (seed != null && ContentFilter.blocked(seed.title, seed.artist)) queue
+            else queue.filter { it.videoId == videoId || !ContentFilter.blocked(it.title, it.artist) }
         }
 
     /**

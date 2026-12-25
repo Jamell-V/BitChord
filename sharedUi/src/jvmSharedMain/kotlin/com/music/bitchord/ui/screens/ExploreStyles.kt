@@ -80,10 +80,10 @@ fun ExploreCard(item: MoodGenre, style: Int, modifier: Modifier = Modifier) {
     val liquid by com.music.bitchord.ui.Customize.liquidAll.collectAsState()
     // Liquid glass: a bright edge and a soft sheen across every card.
     val glassy = if (liquid == 1 && style != 5) {
-        Modifier.clip(RoundedCornerShape(26.dp)).drawWithContent {
+        Modifier.clip(com.music.bitchord.ui.appCorner(26)).drawWithContent {
             drawContent()
             drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent, Color.White.copy(alpha = 0.10f))))
-        }.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.8f), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.5f))), RoundedCornerShape(26.dp))
+        }.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.8f), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.5f))), com.music.bitchord.ui.appCorner(26))
     } else Modifier
     ExploreCardBody(item, style, modifier.then(glassy))
 }
@@ -109,13 +109,13 @@ private fun ExploreCardBody(item: MoodGenre, style: Int, modifier: Modifier) {
 @Composable
 private fun Poster(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
     Column(
-        modifier.aspectRatio(0.84f).clip(RoundedCornerShape(26.dp))
+        modifier.aspectRatio(0.84f).clip(com.music.bitchord.ui.appCorner(26))
             .background(Brush.verticalGradient(listOf(a, b))).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(b)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+        Box(Modifier.weight(1f).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(20)).background(b)) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.25f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+        Box(Modifier.padding(bottom = 4.dp).clip(com.music.bitchord.ui.appCorner(14)).background(Color.White.copy(alpha = 0.25f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
             FitText(item.title, 14.sp, Color.White, FontWeight.Black, 1)
         }
     }
@@ -123,7 +123,7 @@ private fun Poster(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
 
 @Composable
 private fun NeonNight(item: MoodGenre, a: Color, modifier: Modifier) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = com.music.bitchord.ui.appCorner(28)
     Box(
         modifier.aspectRatio(1.45f)
             .shadow(10.dp, shape, ambientColor = a, spotColor = a)
@@ -138,18 +138,18 @@ private fun NeonNight(item: MoodGenre, a: Color, modifier: Modifier) {
 
 @Composable
 private fun AuroraGlass(item: MoodGenre, a: Color, modifier: Modifier) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = com.music.bitchord.ui.appCorner(28)
     Box(modifier.aspectRatio(1.4f).clip(shape).background(a)) {
         Cover(item.thumbnailUrl, Modifier.fillMaxSize().blur(14.dp))
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(a.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.25f)))))
         Text("PLAYLISTS", color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.Black, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 16.dp, top = 14.dp))
         Row(
             Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(58.dp)
-                .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.22f))
-                .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(22.dp)).padding(horizontal = 10.dp),
+                .clip(com.music.bitchord.ui.appCorner(22)).background(Color.White.copy(alpha = 0.22f))
+                .border(1.dp, Color.White.copy(alpha = 0.5f), com.music.bitchord.ui.appCorner(22)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(13.dp))) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
+            Box(Modifier.size(38.dp).clip(com.music.bitchord.ui.appCorner(13)).border(2.dp, Color.White.copy(alpha = 0.8f), com.music.bitchord.ui.appCorner(13))) { Cover(item.thumbnailUrl, Modifier.fillMaxSize()) }
             Spacer(Modifier.width(10.dp))
             FitText(item.title, 17.sp, Color.White, FontWeight.Black, 1, Modifier.weight(1f))
         }
@@ -158,7 +158,7 @@ private fun AuroraGlass(item: MoodGenre, a: Color, modifier: Modifier) {
 
 @Composable
 private fun SoftPastel(item: MoodGenre, a: Color, modifier: Modifier) {
-    Box(modifier.aspectRatio(1.4f).clip(RoundedCornerShape(28.dp)).background(lerp(a, Color.White, 0.72f))) {
+    Box(modifier.aspectRatio(1.4f).clip(com.music.bitchord.ui.appCorner(28)).background(lerp(a, Color.White, 0.72f))) {
         Cover(item.thumbnailUrl, Modifier.padding(14.dp).size(54.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape))
         Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(CircleShape).background(Ink).padding(horizontal = 11.dp, vertical = 5.dp)) {
             Text("▶ Play", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1)
@@ -171,7 +171,7 @@ private fun SoftPastel(item: MoodGenre, a: Color, modifier: Modifier) {
 
 @Composable
 private fun OutlineDot(item: MoodGenre, a: Color, modifier: Modifier) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = com.music.bitchord.ui.appCorner(26)
     Box(modifier.aspectRatio(1.7f).clip(shape).background(Color.White).border(3.dp, a, shape)) {
         Box(Modifier.align(Alignment.TopEnd).padding(16.dp).size(18.dp).clip(CircleShape).background(a))
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +203,7 @@ private fun StoryRing(item: MoodGenre, a: Color, b: Color, modifier: Modifier) {
 private fun CoverPhoto(item: MoodGenre, a: Color, modifier: Modifier) {
     val fg = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp)).background(lerp(a, Color.Black, 0.25f))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(com.music.bitchord.ui.appCorner(24)).background(lerp(a, Color.Black, 0.25f))) {
             Cover(item.thumbnailUrl, Modifier.fillMaxSize())
         }
         Spacer(Modifier.height(8.dp))
@@ -214,7 +214,7 @@ private fun CoverPhoto(item: MoodGenre, a: Color, modifier: Modifier) {
 /** The cover photo fills the card, with the category name over the bottom. */
 @Composable
 private fun CoverPhotoTitle(item: MoodGenre, a: Color, modifier: Modifier) {
-    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(24.dp)).background(lerp(a, Color.Black, 0.25f))) {
+    Box(modifier.aspectRatio(1f).clip(com.music.bitchord.ui.appCorner(24)).background(lerp(a, Color.Black, 0.25f))) {
         Cover(item.thumbnailUrl, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
         Box(Modifier.align(Alignment.BottomStart).padding(12.dp).fillMaxWidth()) {
@@ -225,7 +225,7 @@ private fun CoverPhotoTitle(item: MoodGenre, a: Color, modifier: Modifier) {
 
 @Composable
 private fun NeonPhoto(item: MoodGenre, a: Color, modifier: Modifier) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = com.music.bitchord.ui.appCorner(28)
     Box(
         modifier.aspectRatio(1.5f)
             .shadow(10.dp, shape, ambientColor = a, spotColor = a)
@@ -282,8 +282,8 @@ private fun DrawnCard(item: MoodGenre, style: Int, moodColour: Color, modifier: 
         androidx.compose.material3.Icon(mark, null, tint = tint, modifier = mod.size(size))
     val dark = p?.dark == true
     when (style) {
-        7 -> Box(modifier.aspectRatio(1.25f).clip(RoundedCornerShape(24.dp)).background(card).padding(14.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Mark(accent, 24.dp) }
+        7 -> Box(modifier.aspectRatio(1.25f).clip(com.music.bitchord.ui.appCorner(24)).background(card).padding(14.dp)) {
+            Box(Modifier.size(44.dp).clip(com.music.bitchord.ui.appCorner(15)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Mark(accent, 24.dp) }
             Cover(item.thumbnailUrl, Modifier.align(Alignment.TopEnd).size(38.dp).clip(CircleShape))
             FitText(item.title, 18.sp, fg, FontWeight.Bold, 1, Modifier.align(Alignment.BottomStart).fillMaxWidth())
         }
@@ -300,23 +300,23 @@ private fun DrawnCard(item: MoodGenre, style: Int, moodColour: Color, modifier: 
             Spacer(Modifier.height(8.dp))
             FitText(item.title, 15.sp, fg, FontWeight.Bold, 1, Modifier.fillMaxWidth())
         }
-        9 -> Box(modifier.aspectRatio(1.35f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(c1, c2))).padding(14.dp)) {
+        9 -> Box(modifier.aspectRatio(1.35f).clip(com.music.bitchord.ui.appCorner(26)).background(Brush.linearGradient(listOf(c1, c2))).padding(14.dp)) {
             Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) { Mark(lerp(c2, Color.Black, 0.35f), 24.dp) }
             FitText(item.title, 20.sp, if (dark) Color.White else lerp(c2, Color.Black, 0.6f), FontWeight.Bold, 1, Modifier.align(Alignment.BottomStart).fillMaxWidth())
         }
         10 -> Row(
-            modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(page)
-                .border(1.dp, fg.copy(alpha = 0.1f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
+            modifier.fillMaxWidth().height(64.dp).clip(com.music.bitchord.ui.appCorner(20)).background(page)
+                .border(1.dp, fg.copy(alpha = 0.1f), com.music.bitchord.ui.appCorner(20)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Mark(accent, 26.dp)
             Spacer(Modifier.width(14.dp))
             FitText(item.title, 17.sp, fg, FontWeight.SemiBold, 1, Modifier.weight(1f))
-            Cover(item.thumbnailUrl, Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)))
+            Cover(item.thumbnailUrl, Modifier.size(40.dp).clip(com.music.bitchord.ui.appCorner(12)))
             Spacer(Modifier.width(8.dp))
             androidx.compose.material3.Icon(com.music.bitchord.ui.AudiomixGlyphs.glyph("chevron"), null, tint = mute, modifier = Modifier.size(18.dp))
         }
-        11 -> Column(modifier.clip(RoundedCornerShape(6.dp)).background(if (dark) card else Color.White).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
+        11 -> Column(modifier.clip(com.music.bitchord.ui.appCorner(6)).background(if (dark) card else Color.White).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Brush.linearGradient(listOf(c1, c2)))) {
                 Cover(item.thumbnailUrl, Modifier.fillMaxSize())
                 Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) { Mark(accent, 17.dp) }
@@ -327,7 +327,7 @@ private fun DrawnCard(item: MoodGenre, style: Int, moodColour: Color, modifier: 
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
             )
         }
-        else -> Row(modifier.aspectRatio(1.7f).clip(RoundedCornerShape(24.dp))) {
+        else -> Row(modifier.aspectRatio(1.7f).clip(com.music.bitchord.ui.appCorner(24))) {
             Box(Modifier.weight(1f).fillMaxHeight().background(c1).padding(12.dp)) {
                 Mark(lerp(c2, Color.Black, 0.4f), 26.dp)
                 FitText(item.title, 16.sp, lerp(c2, Color.Black, 0.6f), FontWeight.Bold, 2, Modifier.align(Alignment.BottomStart).fillMaxWidth())

@@ -99,7 +99,7 @@ fun UpdateAvailableDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(26.dp)
+    val shape = com.music.bitchord.ui.appCorner(26)
     val primary = MaterialTheme.colorScheme.primary
 
     Box(
@@ -167,7 +167,7 @@ private fun UpdateCard05(
                 model = url,
                 contentDescription = "Screenshot, tap to close",
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { enlarged = null },
+                modifier = Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18)).clickable { enlarged = null },
             )
         }
     }
@@ -176,7 +176,7 @@ private fun UpdateCard05(
         is AppUpdateChecker.DownloadState.Ready -> 1f
         else -> 0f
     }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = com.music.bitchord.ui.appCorner(28)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,7 +226,7 @@ private fun UpdateCard05(
                 Column(Modifier.weight(1f, fill = false).padding(top = 12.dp).verticalScroll(scroll)) {
                     if (pictures.isNotEmpty()) {
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fg.copy(alpha = 0.04f))
+                            Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(18)).background(fg.copy(alpha = 0.04f))
                                 .horizontalScroll(rememberScrollState()).padding(10.dp),
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                         ) {
@@ -236,8 +236,8 @@ private fun UpdateCard05(
                                     contentDescription = "Screenshot of this update, tap to enlarge",
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                     modifier = Modifier.size(width = 104.dp, height = 231.dp)
-                                        .clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = 0.06f))
-                                        .border(1.dp, fg.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                                        .clip(com.music.bitchord.ui.appCorner(12)).background(fg.copy(alpha = 0.06f))
+                                        .border(1.dp, fg.copy(alpha = 0.10f), com.music.bitchord.ui.appCorner(12))
                                         .clickable { enlarged = url },
                                 )
                             }
@@ -249,7 +249,7 @@ private fun UpdateCard05(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 val fixed = c.tag == "Fixed"
                                 Box(
-                                    Modifier.clip(RoundedCornerShape(10.dp))
+                                    Modifier.clip(com.music.bitchord.ui.appCorner(10))
                                         .background(if (fixed) fg.copy(alpha = 0.08f) else accent.copy(alpha = 0.16f))
                                         .padding(horizontal = 8.dp, vertical = 2.dp),
                                 ) { Text(c.tag.uppercase(), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = if (fixed) fg else accent) }
@@ -286,8 +286,8 @@ private fun UpdateCard05(
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
             ) {
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(16.dp))
-                        .border(1.5.dp, fg.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+                    Modifier.weight(1f).height(44.dp).clip(com.music.bitchord.ui.appCorner(16))
+                        .border(1.5.dp, fg.copy(alpha = 0.15f), com.music.bitchord.ui.appCorner(16))
                         .clickable {
                             if (state is AppUpdateChecker.DownloadState.Downloading) onCancelDownload()
                             onDismiss()
@@ -295,7 +295,7 @@ private fun UpdateCard05(
                     contentAlignment = Alignment.Center,
                 ) { Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = fg) }
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(16.dp)).background(accent.copy(alpha = 0.85f)).clickable(onClick = onDismiss),
+                    Modifier.weight(1f).height(44.dp).clip(com.music.bitchord.ui.appCorner(16)).background(accent.copy(alpha = 0.85f)).clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) { Text("Minimize", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White) }
             }
@@ -325,9 +325,9 @@ private fun ChangePicture(kind: Int, accent: Color, fg: Color, page: Color) {
     val c2 = androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.15f)
     androidx.compose.foundation.Canvas(
         Modifier.size(width = 72.dp, height = 118.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(com.music.bitchord.ui.appCorner(12))
             .background(page)
-            .border(1.dp, fg.copy(alpha = 0.08f), RoundedCornerShape(12.dp)),
+            .border(1.dp, fg.copy(alpha = 0.08f), com.music.bitchord.ui.appCorner(12)),
     ) {
         val w = size.width
         val h = size.height
@@ -404,7 +404,7 @@ private fun UpdateButton(
     Box(
         modifier = modifier
             .height(42.dp)
-            .clip(RoundedCornerShape(21.dp))
+            .clip(com.music.bitchord.ui.appCorner(21))
             .background(
                 if (filled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),

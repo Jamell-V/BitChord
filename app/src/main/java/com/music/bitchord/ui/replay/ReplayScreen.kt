@@ -367,7 +367,7 @@ private fun Streaks(dark: Boolean) {
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             @Composable fun tile(emoji: String, value: String, label: String, modifier: Modifier) = Column(
-                modifier.clip(RoundedCornerShape(18.dp)).background(textColor.copy(alpha = 0.06f)).padding(14.dp),
+                modifier.clip(com.music.bitchord.ui.appCorner(18)).background(textColor.copy(alpha = 0.06f)).padding(14.dp),
             ) {
                 Text(emoji, style = MaterialTheme.typography.titleLarge)
                 Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.W900, color = textColor, modifier = Modifier.padding(top = 4.dp))
@@ -479,7 +479,7 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
         Modifier
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(com.music.bitchord.ui.appCorner(14))
             .background(textColor.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -549,7 +549,7 @@ private fun SectionTitle(text: String, dark: Boolean) {
 private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
     val textColor = if (dark) Color.White else Color.Black
     val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
-    val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
+    val shape = if (circular) CircleShape else com.music.bitchord.ui.appCorner(6)
     Row(
         Modifier
             .fillMaxWidth()
@@ -645,7 +645,7 @@ private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modi
     val textColor = if (dark) Color.White else Color.Black
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(com.music.bitchord.ui.appCorner(14))
             .background(textColor.copy(alpha = 0.09f))
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

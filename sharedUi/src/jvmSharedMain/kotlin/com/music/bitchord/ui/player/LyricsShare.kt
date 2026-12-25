@@ -333,7 +333,7 @@ internal fun LyricsPickBar(
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
-            .playerBarSurface(RoundedCornerShape(18.dp), hazeState)
+            .playerBarSurface(com.music.bitchord.ui.appCorner(18), hazeState)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -395,7 +395,7 @@ private fun RowScope.PickAction(
     }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(com.music.bitchord.ui.appCorner(14))
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 15.dp),

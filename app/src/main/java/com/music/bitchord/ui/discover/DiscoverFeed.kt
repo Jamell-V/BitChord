@@ -353,7 +353,7 @@ private fun DiscoverFeed(
         ) {
             Text(
                 toast.orEmpty(), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(6)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
             )
         }
     }
@@ -433,9 +433,9 @@ private fun SkeletonCard(empty: Boolean) {
             CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-            Box(Modifier.width(180.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.08f)))
+            Box(Modifier.width(180.dp).height(18.dp).clip(com.music.bitchord.ui.appCorner(4)).background(Color.White.copy(alpha = 0.08f)))
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)))
+            Box(Modifier.fillMaxWidth().height(64.dp).clip(com.music.bitchord.ui.appCorner(12)).background(Color.White.copy(alpha = 0.06f)))
         }
     }
 }
@@ -497,8 +497,8 @@ private fun SongCard(
                 SoundBars(playing = playing, coverWidth = coverSize, modifier = Modifier.fillMaxWidth().height(coverSize * 0.42f))
                 Box(
                     Modifier.size(coverSize).graphicsLayer { scaleX = scale; scaleY = scale }
-                        .shadow(18.dp, RoundedCornerShape(4.dp))
-                        .clip(RoundedCornerShape(4.dp))
+                        .shadow(18.dp, com.music.bitchord.ui.appCorner(4))
+                        .clip(com.music.bitchord.ui.appCorner(4))
                         .background(Color.Black.copy(alpha = 0.2f))
                         .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
@@ -512,7 +512,7 @@ private fun SongCard(
                 if (hint) {
                     Row(
                         Modifier.align(Alignment.CenterEnd).padding(end = 34.dp).offset(y = (-coverSize * 0.22f))
-                            .clip(RoundedCornerShape(6.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
+                            .clip(com.music.bitchord.ui.appCorner(6)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.Black, modifier = Modifier.size(14.dp))
@@ -572,14 +572,14 @@ private fun SongCard(
                 // A soft white fill grows across the bar as the snippet plays, showing where it is.
                 val fill = rememberProgress(progress)
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f))
+                    Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(10)).background(Color.White.copy(alpha = 0.12f))
                         .drawBehind {
                             drawRect(Color.White.copy(alpha = 0.22f), size = Size(size.width * fill(), size.height))
                         }
                         .clickable(onClick = onPlayFull).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AsyncImage(song.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+                    AsyncImage(song.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(com.music.bitchord.ui.appCorner(4)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(song.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(song.artist, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

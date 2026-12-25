@@ -43,6 +43,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.music.bitchord.data.ContentFilter
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.HomeShelf
@@ -64,6 +68,11 @@ import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.appCorner
+import com.music.bitchord.ui.pillCorner
+import com.music.bitchord.ui.components.GridEntry
+import com.music.bitchord.ui.components.GridPair
+import com.music.bitchord.ui.components.ViewSwitch
 import com.music.bitchord.ui.components.LikedMusicArt
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.ShelfRow
@@ -96,12 +105,15 @@ private val ownPlaylists = mutableStateMapOf<Int, List<ShelfItem>>()
 /** Searches outlive a redraw of Home, so a change to what is wanted never cancels one half way. */
 private val fetching = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 private val asked = mutableSetOf<String>()
+/** Searches that came back with nothing after every try, so the page can offer to try again. */
+private val failed = mutableStateMapOf<String, Boolean>()
 /** A few at a time: asked for all at once, some searches fail and their section never shows. */
 private val turns = Semaphore(4)
 
 /** Runs [key]'s search once; a failed or empty one may be asked again later. */
 private fun fetch(key: String) {
     if (key in found || !asked.add(key)) return
+    failed.remove(key)
     fetching.launch {
         val filter = when (key.first()) {
             'a' -> SearchFilter.ALBUMS
@@ -113,10 +125,12 @@ private fun fetch(key: String) {
         var tries = 0
         while (key !in found && tries < 3) {
             if (tries > 0) delay(2000L * tries)
-            val result = turns.withPermit { YtMusicRepository.search(key.drop(2), filter).getOrNull().orEmpty() }
+            suspend fun ask() = ContentFilter.results(YtMusicRepository.search(key.drop(2), filter).getOrNull().orEmpty())
+            val result = if (key.first() == 'v') ask() else turns.withPermit { ask() }
             if (result.isNotEmpty()) found[key] = result
             tries++
         }
+        if (key !in found) failed[key] = true
         asked.remove(key)
     }
 }
@@ -210,6 +224,13 @@ internal fun SpotifyHomePage(
     val order by com.music.bitchord.ui.HomeEdits.order.collectAsState()
     val discoverCovers by DiscoverEntry.covers.collectAsState()
     val custom = com.music.bitchord.ui.Customize
+    val listView by custom.listView.collectAsState()
+    // Each filter starts at its top, not wherever the last one had been scrolled to.
+    var shownFilter by rememberSaveable { mutableIntStateOf(chosen) }
+    LaunchedEffect(chosen) {
+        if (shownFilter != chosen) listState.scrollToItem(0)
+        shownFilter = chosen
+    }
 
     val recentShelf = feed.firstOrNull {
         val t = it.title.lowercase()
@@ -275,8 +296,10 @@ internal fun SpotifyHomePage(
     val hold: (Card) -> Unit = { onItemLongPress?.invoke(it.item) }
 
     val sections = mutableListOf<Section>()
+    val music = mutableListOf<Pair<String, List<Card>>>()
     fun row(title: String, cards: List<Card>, size: androidx.compose.ui.unit.Dp = BigCard, showAll: (() -> Unit)? = null, header: (@Composable () -> Unit)? = null, art: (@Composable (Card, Int) -> Unit)? = null, showTitle: Boolean = true) {
         if (cards.isEmpty()) return
+        if (title != "Episodes you might like" && title != "Audiobooks for you") music += title to cards
         sections += Section(title) {
             Column {
                 if (header != null) header() else Heading(title, showAll)
@@ -313,9 +336,14 @@ internal fun SpotifyHomePage(
     // ---- the quick grid ----
     val liked = ShelfItem("Liked Songs", "Playlist", null, null, "VLLM").card()
     val downloaded = ShelfItem("Downloaded", "Playlist", null, null, "local:downloads").card()
+    // YouTube's own "Liked Music" is the same list as Liked Songs, so it is never shown twice;
+    // very long titles would not sit in a pill, and stay in Recents instead.
+    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 34 }
     val quick = listOf(liked, downloaded) + take(
-        (recentShelf?.items.orEmpty().take(3).map { it.card() }) + ownPlaylists[0].orEmpty().take(2).map { it.card() } +
-            albums("${artist(0)} album").take(1) + artists(artist(1)).take(1) + everySong.map { it.card() },
+        tiles(
+            (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
+                albums("${artist(0)} album").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() },
+        ),
         6,
     )
     sections += Section("quick") { QuickGrid(quick) { open(it, "Home", quick) } }
@@ -323,7 +351,7 @@ internal fun SpotifyHomePage(
     row("New releases for you", take(newReleases.map { it.card() } + albums("new album releases")))
 
     if (custom.showRecents.value != 0) {
-        val recents = take(recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }, 12)
+        val recents = take((recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }).filterNot { it.isLikedMusic() }, 12)
         row("Recents", recents, SmallCard, showAll = onShowRecents)
     }
 
@@ -392,7 +420,7 @@ internal fun SpotifyHomePage(
 
     if (custom.showSongMix.value == 1) row("Top picks in new music", take(newToYou.map { it.card() }), showAll = { DiscoverEntry.open.value = true })
 
-    row("Your playlists", take(ownPlaylists[0].orEmpty().map { it.card() }))
+    row("Your playlists", take(ownPlaylists[0].orEmpty().map { it.card() }.filterNot { it.isLikedMusic() }))
 
     station(seeds.getOrNull(2), "Made for you", seedName(2), Color(0xFF59394A), "made-1")
 
@@ -416,20 +444,46 @@ internal fun SpotifyHomePage(
 
     if (yearCard != null) sections += Section("year") { yearCard() }
 
-    val shown: List<Section> = when (chosen) {
-        2 -> showQueries.mapIndexedNotNull { i, q ->
-            val title = listOf("Episodes you might like", "Business", "Interviews", "Comedy", "History")[i]
-            spokenSection(title, spoken(q).map { it.card("Podcast") }) { card, all -> open(card, title, all) }
+    val groups: List<Pair<String, List<Card>>> = when (chosen) {
+        1 -> music
+        2 -> showQueries.mapIndexed { i, q ->
+            listOf("Episodes you might like", "Business", "Interviews", "Comedy", "History")[i] to spoken(q).map { it.card("Podcast") }.distinctBy { it.key }.take(8)
         }
-        3 -> bookQueries.mapIndexedNotNull { i, q ->
-            val title = listOf("Audiobooks for you", "Fiction", "Self help", "Classics", "Business")[i]
-            spokenSection(title, spoken(q).map { it.card("Audiobook") }) { card, all -> open(card, title, all) }
+        3 -> bookQueries.mapIndexed { i, q ->
+            listOf("Audiobooks for you", "Fiction", "Self help", "Classics", "Business")[i] to spoken(q).map { it.card("Audiobook") }.distinctBy { it.key }.take(8)
         }
-        else -> sections
-            .filterNot { chosen == 1 && it.id in setOf("Episodes you might like", "Audiobooks for you") }
+        else -> emptyList()
+    }.filter { it.second.isNotEmpty() }
+    val filterKeys = when (chosen) {
+        2 -> showQueries.map { "v:$it" }
+        3 -> bookQueries.map { "v:$it" }
+        else -> emptyList()
+    }
+
+    val shown: List<Section> = if (chosen == 0) {
+        sections
             .filterNot { it.id.lowercase() in hidden }
             // The quick grid stays first; sections moved by hand go up or down from their place.
             .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else order[it.id.lowercase()] ?: 0 }
+    } else buildList {
+        if (groups.isNotEmpty()) add(Section("switch") {
+            ViewSwitch(listView == 1, { com.music.bitchord.ui.CustomizeStore.set("list_view", if (it) 1 else 0) })
+        })
+        groups.forEach { (title, cards) ->
+            add(Section("head:$title") { Heading(title) })
+            if (listView == 1) cards.forEach { card ->
+                add(Section("row:$title:${card.key}") { ListCard(card, { open(card, title, cards) }, { hold(card) }) })
+            } else cards.chunked(2).forEach { pair ->
+                add(Section("pair:$title:${pair.first().key}") {
+                    GridPair(pair.map { card ->
+                        GridEntry(
+                            card.art, card.title, listOfNotNull(card.label, card.subtitle.takeIf { it.isNotBlank() }).joinToString(" \u2022 "),
+                            round = card.round, onClick = { open(card, title, cards) }, onLongClick = { hold(card) },
+                        )
+                    })
+                })
+            }
+        }
     }
 
     val page = shown.distinctBy { it.id }
@@ -439,16 +493,22 @@ internal fun SpotifyHomePage(
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)) {
             item(key = "extra") { headerExtra() }
             if (signIn != null) item(key = "sign-in") { signIn() }
-            if (chosen > 1 && page.isEmpty()) item(key = "finding") {
+            if (chosen > 0 && groups.isEmpty()) item(key = "finding") {
+                val gaveUp = filterKeys.isNotEmpty() && filterKeys.all { it in failed }
                 Text(
-                    if (chosen == 2) "Finding podcasts\u2026" else "Finding audiobooks\u2026",
+                    when {
+                        gaveUp -> "Couldn't load. Tap to try again."
+                        chosen == 2 -> "Finding podcasts\u2026"
+                        chosen == 3 -> "Finding audiobooks\u2026"
+                        else -> "Finding music\u2026"
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = gaveUp) { filterKeys.forEach(::fetch) }.padding(32.dp),
                 )
             }
             items(page, key = { it.id }) { section ->
-                Box(Modifier.padding(bottom = 28.dp)) {
-                    if (chosen > 1 || section.id == "quick" || section.id == "year") section.body()
+                Box(Modifier.padding(bottom = if (chosen == 0) 28.dp else 0.dp)) {
+                    if (chosen > 0 || section.id == "quick" || section.id == "year") section.body()
                     else com.music.bitchord.ui.components.HoldMenu(
                         title = section.id,
                         topBand = 44.dp,
@@ -468,15 +528,24 @@ internal fun SpotifyHomePage(
     }
 }
 
-private fun spokenSection(title: String, cards: List<Card>, onOpen: (Card, List<Card>) -> Unit): Section? {
-    if (cards.isEmpty()) return null
-    val list = cards.distinctBy { it.key }.take(10)
-    return Section(title) {
-        Column {
-            Heading(title)
-            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(16.dp)) {
-                items(list, key = { it.key }) { card -> CardView(card, fittedWidth(BigCard), true, null, { onOpen(card, list) }, {}) }
-            }
+private fun Card.isLikedMusic() = item.browseId == "LM" || item.browseId == "VLLM" || title.equals("Liked Music", true) || title.equals("Liked Songs", true)
+
+/** A filtered page's card as a row. */
+@Composable
+private fun ListCard(card: Card, onClick: () -> Unit, onHold: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)
+            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            card.art.artworkAt(226), null, contentScale = ContentScale.Crop,
+            modifier = Modifier.size(64.dp).clip(if (card.round) CircleShape else appCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(card.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+            val under = listOfNotNull(card.label, card.subtitle.takeIf { it.isNotBlank() }).joinToString(" \u2022 ")
+            if (under.isNotEmpty()) Text(under, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }
@@ -545,40 +614,47 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
     }
 }
 
-/** Two to a row, raised a little: cover on the left, the full title beside it. */
+/** Two to a row: raised pills, the cover set into the left end, the full title beside it. */
 @Composable
 private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
     val light = isLight()
     val ink = MaterialTheme.colorScheme.onBackground
-    val shape = RoundedCornerShape(5.dp)
-    Column(Modifier.padding(horizontal = PAGE_GUTTER), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val shape = pillCorner()
+    val coverShape = pillCorner()
+    // A lit top and a shaded foot give the pill its depth; the shadow under it stays faint.
+    val face = Brush.verticalGradient(if (light) listOf(Color(0xFFFFFFFF), Color(0xFFF4EDEB)) else listOf(Color(0xFF333333), Color(0xFF242424)))
+    val edge = Brush.verticalGradient(
+        if (light) listOf(Color.White, Color(0xFFDDD2CF)) else listOf(Color.White.copy(alpha = 0.16f), Color.Black.copy(alpha = 0.4f)),
+    )
+    val shade = Color.Black.copy(alpha = if (light) 0.35f else 0.8f)
+    Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cards.chunked(2).forEach { pair ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { card ->
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp)
-                            .shadow(6.dp, shape).clip(shape)
-                            .background(Brush.verticalGradient(if (light) listOf(Color.White, Color(0xFFF0E8E6)) else listOf(Color(0xFF303030), Color(0xFF262626))))
-                            .border(1.dp, Color.White.copy(alpha = if (light) 0.9f else 0.07f), shape)
-                            .clickable { onClick(card) },
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp)
+                            .shadow(5.dp, shape, ambientColor = shade, spotColor = shade)
+                            .clip(shape).background(face).border(1.dp, edge, shape)
+                            .clickable { onClick(card) }
+                            .padding(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val art = Modifier.size(56.dp)
+                        val art = Modifier.size(48.dp).clip(if (card.round) CircleShape else coverShape)
                         when (card.item.browseId) {
                             "VLLM" -> LikedMusicArt(art)
                             "local:downloads" -> Box(art.background(Color(0xFF0B6B47)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.DownloadForOffline, null, tint = Green, modifier = Modifier.size(28.dp))
+                                Icon(Icons.Rounded.DownloadForOffline, null, tint = Green, modifier = Modifier.size(26.dp))
                             }
                             else -> AsyncImage(
                                 card.art.artworkAt(226), null, contentScale = ContentScale.Crop,
-                                modifier = (if (card.round) art.padding(2.dp).clip(CircleShape) else art).background(ink.copy(alpha = 0.08f)),
+                                modifier = art.background(ink.copy(alpha = 0.08f)),
                             )
                         }
                         Text(
                             card.title, color = ink, fontWeight = FontWeight.Bold,
-                            fontSize = if (card.title.length > 40) 11.sp else 13.sp,
-                            lineHeight = if (card.title.length > 40) 13.sp else 16.sp,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 5.dp),
+                            fontSize = if (card.title.length > 24) 11.5.sp else 13.sp,
+                            lineHeight = if (card.title.length > 24) 14.sp else 16.sp,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
                         )
                     }
                 }
@@ -600,7 +676,7 @@ private fun CardView(
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.width(width).longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)) {
-        Box(Modifier.size(width).clip(if (card.round) CircleShape else RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.08f))) {
+        Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f))) {
             if (art != null) art() else when (card.item.browseId) {
                 "VLLM" -> LikedMusicArt(Modifier.fillMaxSize())
                 else -> AsyncImage(card.art.artworkAt(544), card.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -688,11 +764,11 @@ private fun RadioArt(name: String, centre: String?, left: String?, right: String
 private fun PreviewCard(name: String, by: String, art: String?, count: Int, who: String, colour: Color, onPlay: () -> Unit, onMore: () -> Unit) {
     val soft = Color.White.copy(alpha = 0.75f)
     Column(
-        Modifier.padding(horizontal = PAGE_GUTTER).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(colour)
+        Modifier.padding(horizontal = PAGE_GUTTER).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(16)).background(colour)
             .clickable(onClick = onPlay).padding(16.dp),
     ) {
         Row {
-            AsyncImage(art.artworkAt(226), null, contentScale = ContentScale.Crop, modifier = Modifier.size(88.dp).shadow(8.dp).clip(RoundedCornerShape(4.dp)))
+            AsyncImage(art.artworkAt(226), null, contentScale = ContentScale.Crop, modifier = Modifier.size(88.dp).shadow(8.dp).clip(com.music.bitchord.ui.appCorner(4)))
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(name, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 Text(by, color = soft, fontSize = 14.sp)

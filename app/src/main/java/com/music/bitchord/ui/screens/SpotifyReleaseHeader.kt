@@ -76,7 +76,7 @@ internal fun SpotifyReleaseHeader(
     ) {
         Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(236.dp).shadow(20.dp, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.08f))) {
+            Box(Modifier.size(236.dp).shadow(20.dp, com.music.bitchord.ui.appCorner(4)).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f))) {
                 if (liked) LikedMusicArt(Modifier.size(236.dp))
                 else AsyncImage(page.thumbnailUrl.artworkAt(544), page.title, contentScale = ContentScale.Crop, modifier = Modifier.size(236.dp))
             }

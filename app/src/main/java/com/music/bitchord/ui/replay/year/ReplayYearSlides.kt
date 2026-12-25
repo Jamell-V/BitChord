@@ -301,7 +301,7 @@ private fun CoverWall(year: ReplayYear, start: Long, modifier: Modifier) {
                             url = url,
                             fallbackText = "",
                             size = WALL_COVER,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = com.music.bitchord.ui.appCorner(10),
                             px = CARD_ART_PX,
                         )
                     }
@@ -407,7 +407,7 @@ private fun ColumnScope.BusiestDay(year: ReplayYear, accent: Color) {
     year.data.busiestDaySong?.let { song ->
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(clock, reveal + 850)) {
-            Cover(song.thumbnailUrl, song.title, 44.dp, RoundedCornerShape(5.dp), ROW_ART_PX)
+            Cover(song.thumbnailUrl, song.title, 44.dp, com.music.bitchord.ui.appCorner(5), ROW_ART_PX)
             Spacer(Modifier.width(12.dp))
             Text(
                 stringResource(R.string.replay_year_busiest_song, song.title),
@@ -703,7 +703,7 @@ private fun ColumnScope.SongReveal(year: ReplayYear, accent: Color, confetti: Li
                         rotationZ = sin(t / 260f) * 3f
                     }
                 }
-                .background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                .background(Color.White.copy(alpha = 0.14f), com.music.bitchord.ui.appCorner(10)),
             contentAlignment = Alignment.Center,
         ) {
             Text("?", style = huge(110.sp), color = Color.White.copy(alpha = 0.75f))
@@ -714,7 +714,7 @@ private fun ColumnScope.SongReveal(year: ReplayYear, accent: Color, confetti: Li
             url = song.thumbnailUrl,
             fallbackText = song.title,
             size = 236.dp,
-            shape = RoundedCornerShape(10.dp),
+            shape = com.music.bitchord.ui.appCorner(10),
             px = HEADER_ART_PX,
             elevated = true,
             modifier = Modifier
@@ -784,7 +784,7 @@ private fun ColumnScope.RankList(title: String, rows: List<ReplayRow>, circular:
                 url = row.artworkUrl,
                 fallbackText = row.title,
                 size = art,
-                shape = if (circular) CircleShape else RoundedCornerShape(6.dp),
+                shape = if (circular) CircleShape else com.music.bitchord.ui.appCorner(6),
                 px = if (lead) CARD_ART_PX else ROW_ART_PX,
                 elevated = lead,
                 modifier = if (lead) Modifier.breathe(clock, reveal + 700) else Modifier,
@@ -852,7 +852,7 @@ private fun ColumnScope.Months(year: ReplayYear, accent: Color) {
                         color = accent,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Cover(top.song.song.thumbnailUrl, top.song.song.title, card, RoundedCornerShape(8.dp), CARD_ART_PX, elevated = true)
+                    Cover(top.song.song.thumbnailUrl, top.song.song.title, card, com.music.bitchord.ui.appCorner(8), CARD_ART_PX, elevated = true)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         top.song.song.title,
@@ -915,7 +915,7 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
             url = artist?.artworkUrl ?: summary.songs.firstOrNull()?.song?.thumbnailUrl,
             fallbackText = artist?.title.orEmpty(),
             size = 112.dp,
-            shape = if (artist != null) CircleShape else RoundedCornerShape(8.dp),
+            shape = if (artist != null) CircleShape else com.music.bitchord.ui.appCorner(8),
             px = CARD_ART_PX,
             elevated = true,
             modifier = Modifier.slam(clock, 200, from = 1.8f),

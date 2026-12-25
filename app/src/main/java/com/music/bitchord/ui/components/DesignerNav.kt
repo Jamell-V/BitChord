@@ -160,7 +160,7 @@ internal fun DesignerBottomBar(
     val label: @Composable (Int, Boolean, Color) -> Unit = { i, on, c ->
         Text(tabs[i].label, color = if (on) c else p.mute, fontSize = 10.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    val cardShape = RoundedCornerShape(30.dp)
+    val cardShape = com.music.bitchord.ui.appCorner(30)
     when (d.nav) {
         // Floating glass
         0 -> Row(
@@ -189,7 +189,7 @@ internal fun DesignerBottomBar(
         }
         // Dock with play orb: the orb is the chosen tab
         3, 9 -> Row(floating.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.weight(1f).shadow(16.dp, RoundedCornerShape(28.dp), ambientColor = soft, spotColor = soft).clip(RoundedCornerShape(28.dp)).background(p.card).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(Modifier.weight(1f).shadow(16.dp, com.music.bitchord.ui.appCorner(28), ambientColor = soft, spotColor = soft).clip(com.music.bitchord.ui.appCorner(28)).background(p.card).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 repeat(n) { i -> Box(Modifier.tap { select(i) }.padding(4.dp)) { glyph(i, i == selectedIndex, if (i == selectedIndex) ac else fg, 22) } }
             }
             Box(
@@ -239,10 +239,10 @@ internal fun DesignerBottomBar(
             }
         }
         // Segmented
-        8 -> Row(full.fillMaxWidth().background(p.page).padding(horizontal = 18.dp, vertical = 10.dp).clip(RoundedCornerShape(20.dp)).background(fg.copy(alpha = 0.06f)).border(1.dp, fg.copy(alpha = 0.08f), RoundedCornerShape(20.dp)).padding(5.dp)) {
+        8 -> Row(full.fillMaxWidth().background(p.page).padding(horizontal = 18.dp, vertical = 10.dp).clip(com.music.bitchord.ui.appCorner(20)).background(fg.copy(alpha = 0.06f)).border(1.dp, fg.copy(alpha = 0.08f), com.music.bitchord.ui.appCorner(20)).padding(5.dp)) {
             repeat(n) { i ->
                 val on = i == selectedIndex
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(if (on) p.card else Color.Transparent).tap { select(i) }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clip(com.music.bitchord.ui.appCorner(15)).background(if (on) p.card else Color.Transparent).tap { select(i) }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     if (on) { glyph(i, true, ac, 16); Spacer(Modifier.width(6.dp)) }
                     Text(tabs[i].label, color = if (on) fg else p.mute, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -261,15 +261,15 @@ internal fun DesignerBottomBar(
         }
         // Side stack: a small rounded column of buttons at the right
         12 -> Box(floating.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Row(Modifier.shadow(16.dp, RoundedCornerShape(26.dp), ambientColor = soft, spotColor = soft).clip(RoundedCornerShape(26.dp)).background(p.card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(n) { i -> val on = i == selectedIndex; Box(Modifier.size(46.dp).clip(RoundedCornerShape(18.dp)).background(if (on) ac.copy(alpha = 0.13f) else Color.Transparent).tap { select(i) }, contentAlignment = Alignment.Center) { glyph(i, on, if (on) ac else fg, 21) } }
+            Row(Modifier.shadow(16.dp, com.music.bitchord.ui.appCorner(26), ambientColor = soft, spotColor = soft).clip(com.music.bitchord.ui.appCorner(26)).background(p.card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(n) { i -> val on = i == selectedIndex; Box(Modifier.size(46.dp).clip(com.music.bitchord.ui.appCorner(18)).background(if (on) ac.copy(alpha = 0.13f) else Color.Transparent).tap { select(i) }, contentAlignment = Alignment.Center) { glyph(i, on, if (on) ac else fg, 21) } }
             }
         }
         // Soft pressed
         13 -> Row(full.fillMaxWidth().background(p.page).padding(top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             repeat(n) { i ->
                 val on = i == selectedIndex
-                val sh = RoundedCornerShape(20.dp)
+                val sh = com.music.bitchord.ui.appCorner(20)
                 Box(
                     Modifier.size(56.dp).then(if (on) Modifier else Modifier.shadow(8.dp, sh, ambientColor = soft, spotColor = soft)).clip(sh)
                         .background(if (on) fg.copy(alpha = 0.05f) else p.card).tap { select(i) },
@@ -281,7 +281,7 @@ internal fun DesignerBottomBar(
         14 -> Row(full.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(n) { i ->
                 val on = i == selectedIndex
-                Column(Modifier.weight(1f).height(62.dp).shadow(10.dp, RoundedCornerShape(20.dp), ambientColor = soft, spotColor = soft).clip(RoundedCornerShape(20.dp)).background(if (on) fg else p.card).tap { select(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.weight(1f).height(62.dp).shadow(10.dp, com.music.bitchord.ui.appCorner(20), ambientColor = soft, spotColor = soft).clip(com.music.bitchord.ui.appCorner(20)).background(if (on) fg else p.card).tap { select(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     glyph(i, on, if (on) p.page else fg, 20); Spacer(Modifier.height(4.dp))
                     Text(tabs[i].label, color = if (on) p.page else p.mute, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -309,7 +309,7 @@ internal fun DesignerBottomBar(
         }
         // Soft gradient
         18 -> Row(
-            floating.fillMaxWidth().shadow(16.dp, RoundedCornerShape(26.dp), ambientColor = soft, spotColor = soft).clip(RoundedCornerShape(26.dp))
+            floating.fillMaxWidth().shadow(16.dp, com.music.bitchord.ui.appCorner(26), ambientColor = soft, spotColor = soft).clip(com.music.bitchord.ui.appCorner(26))
                 .background(Brush.horizontalGradient(listOf(p.covers[0].first, p.covers[4].first))).padding(vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) { repeat(n) { i -> Box(Modifier.tap { select(i) }.padding(4.dp)) { glyph(i, i == selectedIndex, Color.White, 22) } } }

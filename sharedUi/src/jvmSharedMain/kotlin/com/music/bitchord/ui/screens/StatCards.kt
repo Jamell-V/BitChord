@@ -197,7 +197,7 @@ private fun SongsCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
                         Modifier
                             .height(rowH)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(com.music.bitchord.ui.appCorner(20))
                             .background(Color.White.copy(alpha = 0.26f))
                             .then(
                                 if (playIt != null && s.song != null) Modifier.clickable { playIt(songs, songs.indexOf(s.song).coerceAtLeast(0)) } else Modifier,
@@ -212,7 +212,7 @@ private fun SongsCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
                         )
                         AsyncImage(
                             model = s.cover, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
+                            modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(com.music.bitchord.ui.appCorner(14)),
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -253,7 +253,7 @@ private fun ArtistsCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(com.music.bitchord.ui.appCorner(22))
                         .background(Color.White.copy(alpha = 0.22f))
                         .then(
                             com.music.bitchord.ui.StatActions.openArtist.let { open ->
@@ -305,7 +305,7 @@ private fun WeekCard(data: YearInMusic, k: Float, onOpen: () -> Unit) {
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(
-                    Modifier.clip(RoundedCornerShape(16.dp)).background(accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 6.dp),
+                    Modifier.clip(com.music.bitchord.ui.appCorner(16)).background(accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.End,
                 ) {
                     Text(mins(peak), color = accent, fontWeight = FontWeight.Black, fontSize = (20f * k).sp)
@@ -515,7 +515,7 @@ private fun YearMainCard(data: YearInMusic, onClick: () -> Unit, k: Float) {
                 )) {
                     if (value == null) continue
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
+                        Modifier.weight(1f).fillMaxHeight().clip(com.music.bitchord.ui.appCorner(18))
                             .background(Color.White.copy(alpha = 0.28f))
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -129,7 +129,7 @@ fun ReplayShareSheet(
                 .fillMaxWidth(0.42f)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(com.music.bitchord.ui.appCorner(18))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -238,7 +238,7 @@ internal fun ShareAction(
     }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(com.music.bitchord.ui.appCorner(14))
             .background(
                 if (plainFill != null && !accent) {
                     background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f)

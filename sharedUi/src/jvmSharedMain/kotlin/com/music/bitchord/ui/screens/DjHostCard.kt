@@ -57,7 +57,7 @@ fun DjHostCard(
     onClick: () -> Unit,
     onMic: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = com.music.bitchord.ui.appCorner(22)
     val clock = rememberInfiniteTransition(label = "djRing")
     val breathe by clock.animateFloat(
         initialValue = 0f,
@@ -79,7 +79,7 @@ fun DjHostCard(
             "Beta",
             modifier = Modifier
                 .padding(16.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(com.music.bitchord.ui.appCorner(6))
                 .background(Color(0xFF062B63))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,

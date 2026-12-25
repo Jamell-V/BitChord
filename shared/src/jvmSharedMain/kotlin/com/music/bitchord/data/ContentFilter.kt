@@ -1,0 +1,66 @@
+package com.music.bitchord.data
+
+import com.music.bitchord.data.model.HomeShelf
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.Song
+
+/**
+ * Audiomix: what is left out of suggestions unless you search for it — Indian, AI-made and
+ * adult music, podcasts and audiobooks. It goes by the words and names on each item, so it
+ * catches most of them rather than every one.
+ */
+object ContentFilter {
+    @Volatile var hideIndian = true
+    @Volatile var hideAi = true
+    @Volatile var hideAdult = true
+
+    // Devanagari through Sinhala: the scripts of the subcontinent.
+    private val indianScript = Regex("[\\u0900-\\u0DFF]")
+    private val indianWords = Regex(
+        "\\b(indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
+            "bhajan|aarti|desi|t-series|tseries|zee music|saregama|sony music india|tips official|speed records|aditya music|yrf|" +
+            "kuku fm|pocket fm|beerbiceps|ranveer allahbadia|raj shamani|" +
+            "arijit singh|neha kakkar|badshah|shreya ghoshal|pritam|jubin nautiyal|diljit|ap dhillon|karan aujla|sidhu moose ?wala|" +
+            "anirudh ravichander|sid sriram|lata mangeshkar|kishore kumar|sonu nigam|alka yagnik|udit narayan|kumar sanu|honey singh|" +
+            "guru randhawa|darshan raval|vishal mishra|sachet tandon|a\\.? ?r\\.? rahman)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    // "AI" in capitals only, so names like Ai or Aiden stay.
+    private val aiCapitals = Regex("(?<![\\w'])A\\.?I\\.?(?![\\w'])")
+    private val aiWords = Regex("\\b(ai[- ](generated|cover|music|song|version|voice)|suno|udio|made with ai)\\b", RegexOption.IGNORE_CASE)
+    private val adultWords = Regex(
+        "\\b(porn\\w*|xxx|nsfw|18\\+|onlyfans|nude\\w*|naked|erotic\\w*|hentai|strip ?club|striptease|sex tape|sex stor\\w+|asmr kissing)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    fun blocked(vararg texts: String?): Boolean {
+        val text = texts.filterNotNull().joinToString(" \u2022 ")
+        return (hideIndian && (indianScript.containsMatchIn(text) || indianWords.containsMatchIn(text))) ||
+            (hideAi && (aiCapitals.containsMatchIn(text) || aiWords.containsMatchIn(text))) ||
+            (hideAdult && adultWords.containsMatchIn(text))
+    }
+
+    fun songs(list: List<Song>): List<Song> = list.filterNot { blocked(it.title, it.artist) }
+
+    fun results(list: List<SearchResult>): List<SearchResult> = list.filterNot {
+        when (it) {
+            is SearchResult.Track -> blocked(it.song.title, it.song.artist)
+            is SearchResult.TopTrack -> blocked(it.song.title, it.song.artist)
+            is SearchResult.Browse -> blocked(it.item.title, it.item.subtitle)
+        }
+    }
+
+    fun shelves(list: List<HomeShelf>): List<HomeShelf> = list.mapNotNull { shelf ->
+        if (blocked(shelf.title)) return@mapNotNull null
+        val items = shelf.items.filterNot { blocked(it.title, it.subtitle) }
+        if (items.isEmpty()) null else shelf.copy(items = items)
+    }
+
+    /** The searches that Browse's tiles run: what they list is a suggestion, so it is filtered too. */
+    private val categories = setOf(
+        "podcast", "audiobook", "daily mix", "new releases", "fresh finds", "upcoming releases", "top charts", "trending",
+        "mood", "workout", "chill", "sleep", "party", "at home", "discover weekly", "radio", "surround sound",
+    )
+
+    fun isCategory(query: String) = query.trim().lowercase() in categories
+}

@@ -149,7 +149,7 @@ internal fun PlayerDesignTransport(
             }
             4 -> {
                 skip(pv, previousEnabled, 32.dp, onPrevious)
-                middle(ink, if (darkInk) p.page else Color(0xFF1E1A17), RoundedCornerShape(26.dp), 80.dp)
+                middle(ink, if (darkInk) p.page else Color(0xFF1E1A17), com.music.bitchord.ui.appCorner(26), 80.dp)
                 skip(nx, nextEnabled, 32.dp, onNext)
             }
             5 -> Row(
@@ -179,15 +179,15 @@ internal fun PlayerDesignTransport(
                 skip(nx, nextEnabled, 22.dp, onNext)
             }
             9 -> {
-                skip(pv, previousEnabled, 26.dp, onPrevious, Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.08f)))
-                middle(ac, onColour(ac, ink), RoundedCornerShape(20.dp), 78.dp)
-                skip(nx, nextEnabled, 26.dp, onNext, Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.08f)))
+                skip(pv, previousEnabled, 26.dp, onPrevious, Modifier.size(62.dp).clip(com.music.bitchord.ui.appCorner(18)).background(ink.copy(alpha = 0.08f)))
+                middle(ac, onColour(ac, ink), com.music.bitchord.ui.appCorner(20), 78.dp)
+                skip(nx, nextEnabled, 26.dp, onNext, Modifier.size(62.dp).clip(com.music.bitchord.ui.appCorner(18)).background(ink.copy(alpha = 0.08f)))
             }
             else -> {
                 skip(pv, previousEnabled, 30.dp, onPrevious)
                 val fg = if (darkInk) p.page else Color(0xFF1E1A17)
                 Row(
-                    Modifier.clip(RoundedCornerShape(32.dp)).background(ink).clickable(onClick = onPlayPause).padding(horizontal = 26.dp, vertical = 16.dp),
+                    Modifier.clip(com.music.bitchord.ui.appCorner(32)).background(ink).clickable(onClick = onPlayPause).padding(horizontal = 26.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(playerGlyph(if (isPlaying) "pause" else "play"), null, tint = fg, modifier = Modifier.size(20.dp))

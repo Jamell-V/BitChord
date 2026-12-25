@@ -209,7 +209,7 @@ internal fun QueueSwipeRow(
             .fillMaxWidth()
             // Clip outside the measuring modifier: its reported (collapsing)
             // height, not the child's unchanged natural height, is the viewport.
-            .clip(RoundedCornerShape(8.dp))
+            .clip(com.music.bitchord.ui.appCorner(8))
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 // One invisible pixel keeps a collapsed first-visible lazy item

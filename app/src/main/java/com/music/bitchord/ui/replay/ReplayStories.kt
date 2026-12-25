@@ -645,7 +645,7 @@ private fun ColumnScope.Leaderboard(
     }
     val lead = rows.firstOrNull() ?: return
     val circular = page == ReplayStoryPage.ARTISTS
-    val shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
+    val shape = if (circular) CircleShape else com.music.bitchord.ui.appCorner(12)
     val reveal = 760L
     val kicker = stringResource(
         when (page) {
@@ -735,7 +735,7 @@ private fun ColumnScope.Leaderboard(
                 url = row.artworkUrl,
                 fallbackText = row.title,
                 size = 40.dp,
-                shape = if (circular) CircleShape else RoundedCornerShape(8.dp),
+                shape = if (circular) CircleShape else com.music.bitchord.ui.appCorner(8),
                 px = ROW_ART_PX,
             )
             Spacer(Modifier.width(12.dp))
@@ -1052,7 +1052,7 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
                 url = url,
                 fallbackText = "",
                 size = size,
-                shape = RoundedCornerShape(6.dp),
+                shape = com.music.bitchord.ui.appCorner(6),
                 px = CARD_ART_PX,
                 modifier = Modifier
                     .offset(x = w * position.first, y = h * position.second)

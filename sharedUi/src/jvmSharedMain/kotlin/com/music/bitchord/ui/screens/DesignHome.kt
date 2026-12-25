@@ -386,8 +386,8 @@ private fun MiniContinue(d: ActiveDesign, data: DesignHomeData) {
     val p = d.palette
     val s = data.current ?: data.picks.firstOrNull() ?: return
     Row(
-        Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.accent.copy(alpha = 0.09f))
-            .border(1.dp, p.accent.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).clickable { data.onOpenPlayer?.invoke() }.padding(12.dp),
+        Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(22)).background(p.accent.copy(alpha = 0.09f))
+            .border(1.dp, p.accent.copy(alpha = 0.16f), com.music.bitchord.ui.appCorner(22)).clickable { data.onOpenPlayer?.invoke() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(s.thumbnailUrl, p, 0, 48.dp, CircleShape)
@@ -452,7 +452,7 @@ private fun YearCard(d: ActiveDesign, data: DesignHomeData, variant: Int) {
 private fun Bars(values: List<Long>, color: Color, h: Dp) {
     val max = (values.maxOrNull() ?: 1L).coerceAtLeast(1L)
     Row(Modifier.fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-        values.forEach { v -> Box(Modifier.weight(1f).fillMaxHeight((v.toFloat() / max).coerceIn(0.08f, 1f)).clip(RoundedCornerShape(4.dp)).background(color)) }
+        values.forEach { v -> Box(Modifier.weight(1f).fillMaxHeight((v.toFloat() / max).coerceIn(0.08f, 1f)).clip(com.music.bitchord.ui.appCorner(4)).background(color)) }
     }
 }
 
@@ -601,7 +601,7 @@ private fun QuickGrid(d: ActiveDesign, data: DesignHomeData) {
                 pair.forEachIndexed { c, s ->
                     val i = r * 2 + c
                     Row(Modifier.weight(1f).card(p, 16.dp).markable(s.song) { if (songs.isNotEmpty()) data.onPlaySongs?.invoke(songs, i.coerceAtMost(songs.size - 1)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Cover(s.cover, p, i, 46.dp, RoundedCornerShape(11.dp))
+                        Cover(s.cover, p, i, 46.dp, com.music.bitchord.ui.appCorner(11))
                         Spacer(Modifier.width(10.dp))
                         Column { T(s.title, p.fg, 13.sp, FontWeight.SemiBold); T(s.artist, p.mute, 11.5.sp) }
                     }
@@ -622,7 +622,7 @@ private fun Moods(d: ActiveDesign, data: DesignHomeData, tiles: Boolean = false)
             g.take(4).chunked(2).forEachIndexed { r, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEachIndexed { c, name ->
-                        Box(Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(22.dp)).background(art(p, r * 2 + c)).clickable { moodTap(data, name) }.padding(14.dp), contentAlignment = Alignment.BottomStart) {
+                        Box(Modifier.weight(1f).height(86.dp).clip(com.music.bitchord.ui.appCorner(22)).background(art(p, r * 2 + c)).clickable { moodTap(data, name) }.padding(14.dp), contentAlignment = Alignment.BottomStart) {
                             T(name, Color.White, 15.sp, FontWeight.Bold)
                         }
                     }
@@ -829,7 +829,7 @@ private fun Timeline(d: ActiveDesign, data: DesignHomeData) {
     val covers = y.songList.map { it.cover }
     Column(Modifier.padding(horizontal = 22.dp)) {
         parts.forEachIndexed { n, (k, mins, i) ->
-            Row(Modifier.clip(RoundedCornerShape(14.dp)).clickable { data.onOpenYear?.invoke() }.padding(bottom = 16.dp)) {
+            Row(Modifier.clip(com.music.bitchord.ui.appCorner(14)).clickable { data.onOpenYear?.invoke() }.padding(bottom = 16.dp)) {
                 Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(if (n == 2) p.accent else p.page).border(2.dp, p.accent, CircleShape))
                 Spacer(Modifier.width(14.dp))
                 Column {
@@ -849,7 +849,7 @@ private fun Bento(d: ActiveDesign, data: DesignHomeData) {
     val s = data.current ?: data.picks.firstOrNull()
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.height(186.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(art(p, 0)).clickable { data.onOpenYear?.invoke() }.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).fillMaxHeight().clip(com.music.bitchord.ui.appCorner(26)).background(art(p, 0)).clickable { data.onOpenYear?.invoke() }.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 T("THIS YEAR", Color.White.copy(alpha = 0.85f), 11.sp, FontWeight.SemiBold, spacing = 1.2.sp)
                 Column { T(minutesText(y?.minutes ?: 0), Color.White, 30.sp, FontWeight.Bold); T("minutes", Color.White.copy(alpha = 0.85f), 12.sp) }
             }
@@ -982,7 +982,7 @@ fun DesignTransport(
         val (bg, fg, shape) = when (style) {
             0 -> Triple(Color.White, Color(0xFF1E1A16), CircleShape)
             1 -> Triple(Color.White.copy(alpha = 0.18f), Color.White, CircleShape)
-            2 -> Triple(p.accent, com.music.bitchord.ui.HomeDesigns.onAccent(p.accent), RoundedCornerShape(26.dp))
+            2 -> Triple(p.accent, com.music.bitchord.ui.HomeDesigns.onAccent(p.accent), com.music.bitchord.ui.appCorner(26))
             else -> Triple(Color.Transparent, Color.White, CircleShape)
         }
         Box(
