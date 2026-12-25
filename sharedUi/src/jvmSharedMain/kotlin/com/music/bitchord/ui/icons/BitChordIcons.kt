@@ -223,7 +223,7 @@ object BitChordIcons {
         }
     }
 
-    val NavLibrary: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.LibraryMusic
+    val NavLibrary: ImageVector get() = libraryBox
     @Suppress("unused") private val oldNavLibrary: ImageVector by lazy {
         navIcon("bc_nav_library") {
             moveTo(7.5f, 3.6f); lineTo(16.5f, 3.6f)
@@ -347,7 +347,20 @@ object BitChordIcons {
      * Two units lower than the font sets it: the back card's top edge rises
      * just past the em box, and the viewport would clip it flat.
      */
-    val TabLibrary: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.LibraryMusic
+    val TabLibrary: ImageVector get() = libraryBox
+
+    /** Audiomix's library: one line over a filled box, the note cut out of it. */
+    private val libraryBox: ImageVector by lazy {
+        ImageVector.Builder("am_library", 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = androidx.compose.ui.graphics.vector.addPathNodes(
+                "M7 2.6H17C17.6 2.6 18.1 3.1 18.1 3.7C18.1 4.3 17.6 4.8 17 4.8H7C6.4 4.8 5.9 4.3 5.9 3.7C5.9 3.1 6.4 2.6 7 2.6Z" +
+                    "M6 7H18C19.7 7 21 8.3 21 10V19C21 20.7 19.7 22 18 22H6C4.3 22 3 20.7 3 19V10C3 8.3 4.3 7 6 7Z" +
+                    "M12.4 10H16.4V12.1H14V17C14 18.4 12.9 19.5 11.5 19.5C10.1 19.5 9 18.4 9 17C9 15.6 10.1 14.5 11.5 14.5C11.8 14.5 12.1 14.55 12.4 14.65Z",
+            ),
+            pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
+            fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+        ).build()
+    }
     @Suppress("unused") private val oldTabLibrary: ImageVector by lazy {
         fontGlyph(
             "bc_tab_library",

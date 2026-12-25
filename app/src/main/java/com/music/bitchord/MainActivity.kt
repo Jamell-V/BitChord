@@ -3450,7 +3450,11 @@ private fun BitChordApp(
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                             (target.isShowAll() && initial == libraryTab)
-                        if (tabSwap || libraryShowAllSwap) {
+                        val from = settingsDepth((initial as? AppDestination.Route)?.entry?.route)
+                        val to = settingsDepth((target as? AppDestination.Route)?.entry?.route)
+                        if (from != to && (from > 0 || to > 0)) {
+                            com.music.bitchord.ui.components.prismSlide(forward = to > from)
+                        } else if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
                             com.music.bitchord.ui.components.materialThrough()
@@ -7469,4 +7473,12 @@ private fun OfflinePlaylistPicker(target: Song?, showQueueNotice: (String) -> Un
             if (target != null) showQueueNotice(context.getString(R.string.song_added_to_playlist))
         },
     )
+}
+
+/** How deep in Settings a page is; 0 is outside it. */
+private fun settingsDepth(route: AppRoute?): Int = when (route) {
+    AppRoute.Settings -> 1
+    is AppRoute.SettingsSection -> 2
+    is AppRoute.SettingsChoice -> 3
+    else -> 0
 }

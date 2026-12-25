@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import coil3.toBitmap
+import coil3.request.allowHardware
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -137,7 +141,9 @@ fun PlayerMenuSheet(
                         .heightIn(max = maxHeight)
                         .clip(shape)
                         .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onBackground, 0.035f))
+                        // Prism's menu: the cover as frosted glass behind everything.
                         .softMovingLight(albumColors)
+                        .frost(s.thumbnailUrl, MaterialTheme.colorScheme.background)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { drag = 0f },
@@ -211,16 +217,10 @@ fun PlayerMenuSheet(
                     // Audiomix: the actions as grouped cards (menu design 06).
                     val cs = MaterialTheme.colorScheme
                     val lightPage = cs.background.luminance() >= 0.5f
-                    // The cards take a soft shade of the album's colour rather
-                    // than plain white, so the sheet feels part of the song.
-                    val tint = albumColors.firstOrNull() ?: cs.primary
-                    val cardColor = if (lightPage) {
-                        androidx.compose.ui.graphics.lerp(Color.White, tint, 0.22f)
-                    } else {
-                        androidx.compose.ui.graphics.lerp(cs.surfaceVariant, tint, 0.30f)
-                    }
+                    // Glass cards, as Prism's.
+                    val cardColor = if (lightPage) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.1f)
                     val groupStyle = GroupedMenuStyle(
-                        card = cardColor.copy(alpha = 0.94f),
+                        card = cardColor,
                         divider = cs.onBackground.copy(alpha = 0.07f),
                         chevron = cs.onBackground.copy(alpha = 0.3f),
                     )
@@ -235,5 +235,30 @@ fun PlayerMenuSheet(
             }
         }
     }
+    }
+}
+
+/** The playing cover, far out of focus, under a veil of the page's colour. */
+@Composable
+private fun Modifier.frost(url: String?, page: Color): Modifier {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var picture by remember(url) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(url) {
+        if (url == null) return@LaunchedEffect
+        // A few pixels stretched over the sheet: soft on every Android, with no blur pass.
+        val result = coil3.SingletonImageLoader.get(context).execute(
+            coil3.request.ImageRequest.Builder(context).data(url).size(12, 12).allowHardware(false).build(),
+        )
+        val bitmap = (result as? coil3.request.SuccessResult)?.image?.toBitmap() ?: return@LaunchedEffect
+        picture = android.graphics.Bitmap.createScaledBitmap(bitmap, 12, 12, true).asImageBitmap()
+    }
+    return drawBehind {
+        val image = picture ?: return@drawBehind
+        drawImage(
+            image,
+            dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        )
+        drawRect(page.copy(alpha = 0.72f))
     }
 }

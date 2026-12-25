@@ -596,6 +596,9 @@ fun DetailScreen(
                 // both need to agree on its height without being able to ask each
                 // other — see [artHeight]. A release has no such layer: its sleeve
                 // is an ordinary item at the top of the list.
+                if (com.music.bitchord.ui.Customize.appLook.value == 4) {
+                    com.music.bitchord.ui.FrostBackdrop(page.thumbnailUrl, Modifier.matchParentSize())
+                }
                 if (isArtist) {
                     PageBackground(
                         page = page,
@@ -1617,9 +1620,8 @@ private fun PageBackground(
                                 drawContent()
                                 drawRect(
                                     Brush.verticalGradient(
-                                        0.4f to Color.Black,
-                                        0.6f to Color.Black.copy(alpha = 0.72f),
-                                        0.8f to Color.Black.copy(alpha = 0.28f),
+                                        0f to Color.Black,
+                                        0.5f to Color.Black,
                                         1f to Color.Transparent,
                                     ),
                                     blendMode = BlendMode.DstIn,
