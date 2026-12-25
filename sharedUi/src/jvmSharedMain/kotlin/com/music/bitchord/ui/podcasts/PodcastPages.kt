@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.home.Freshness
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.foundation.background
@@ -439,7 +440,7 @@ private fun ShowStrip(shows: List<PodcastShow>) {
 /** "Popular podcasts" on Home's first page. */
 @Composable
 fun PopularPodcasts() {
-    val shows = famousShows()
+    val shows = freshShows(famousShows(), 6)
     if (shows.isEmpty()) return
     Column {
         Head("Popular podcasts")
@@ -447,12 +448,19 @@ fun PopularPodcasts() {
     }
 }
 
+/** [count] of [shows] not shown before; dealt again on each refresh. */
+@Composable
+private fun freshShows(shows: List<PodcastShow>, count: Int): List<PodcastShow> {
+    val round = Freshness.round
+    return Freshness.pick(shows.shuffled(kotlin.random.Random(round * 31 + shows.size)), count) { "p:${it.id}" }
+}
+
 /** The newest episode of your shows, then of the famous ones. */
 @Composable
 fun NewEpisodes() {
     val mine = myShows()
     val famous = famousShows()
-    val shows = (mine + famous).distinctBy { it.id }.take(4)
+    val shows = (mine.shuffled(kotlin.random.Random(Freshness.round)).take(1) + freshShows(famous, 3)).distinctBy { it.id }
     val latest by produceState(emptyList<Pair<PodcastShow, PodcastEpisode>>(), shows.map { it.id }) {
         value = shows.mapNotNull { show -> Podcasts.feed(show)?.episodes?.firstOrNull()?.let { show to it } }
     }
@@ -476,6 +484,8 @@ fun PodcastsHome() {
     val mine = myShows()
     val famous = famousShows()
     val top by produceState(emptyList<PodcastShow>()) { value = Podcasts.top(null) }
+    // Every refresh, shows not seen yet.
+    val popular = freshShows((famous + top).distinctBy { it.id }, 9)
     Column {
         Pill("Browse all podcasts") { PodcastNav.open(PodcastPage.Hub) }
         Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
@@ -485,11 +495,11 @@ fun PodcastsHome() {
         }
         Head("Popular shows")
         if (famous.isEmpty()) Note("Loading shows…")
-        famous.chunked(3).forEach { ShowRow(it) }
+        popular.chunked(3).forEach { ShowRow(it) }
         NewEpisodes()
         if (top.isNotEmpty()) {
             Head("Top podcasts")
-            top.filter { t -> famous.none { it.id == t.id } }.take(60).chunked(3).forEach { ShowRow(it) }
+            freshShows(top.filter { t -> popular.none { it.id == t.id } }, 30).chunked(3).forEach { ShowRow(it) }
         }
     }
 }

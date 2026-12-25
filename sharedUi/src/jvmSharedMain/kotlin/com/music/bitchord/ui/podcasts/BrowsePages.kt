@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.home.Freshness
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyRow
 import com.music.bitchord.ui.screens.shortTitle
@@ -270,7 +271,8 @@ val HomeBookShelves: List<PodcastCategory> get() = BookCategories.drop(1).take(1
 /** One category's best known books in a row. */
 @Composable
 fun BookShelf(category: PodcastCategory) {
-    val famous = famousBooks(category.title)
+    val round = Freshness.round
+    val famous = Freshness.pick(famousBooks(category.title).shuffled(kotlin.random.Random(round * 31 + category.title.hashCode())), 8, 6) { "b:${it.title}" }
     if (famous.isEmpty()) return
     Column {
         Box(Modifier.clickable { PodcastNav.open(PodcastPage.Books(category)) }) { Head(category.title) }
