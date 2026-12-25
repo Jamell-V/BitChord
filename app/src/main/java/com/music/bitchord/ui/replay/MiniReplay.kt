@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,12 +28,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -228,12 +231,14 @@ private fun StreakCard(days: Map<LocalDate, Long>, hours: List<Long>) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MiniReplayScreen(
     contentPadding: PaddingValues,
     listState: LazyListState,
     onPlaySong: (Song) -> Unit,
     onOpenHistory: () -> Unit,
+    onPlayStory: (ReplayPeriod) -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -241,13 +246,15 @@ fun MiniReplayScreen(
     var summary by remember { mutableStateOf<ReplaySummary?>(null) }
     LaunchedEffect(period) { summary = ListeningStats.summary(period) }
     val s = summary?.takeIf { it.period == period }
-    val minutes by animateIntAsState((s?.minutes ?: 0L).toInt(), tween(700, easing = FastOutSlowInEasing), label = "minutes")
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        // Wrapped onto a second line where needed, so no period is ever cut at the edge.
         item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ReplayPeriod.entries.size) { i ->
-                    val p = ReplayPeriod.entries[i]
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ReplayPeriod.entries.forEach { p ->
                     Text(
                         p.chip, color = if (p == period) MaterialTheme.colorScheme.background else ink, fontSize = 14.sp, fontWeight = FontWeight.Medium,
                         modifier = Modifier.clip(CircleShape).background(if (p == period) ink else ink.copy(alpha = 0.07f))
@@ -256,28 +263,18 @@ fun MiniReplayScreen(
                 }
             }
         }
-        item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 22.dp)) {
-                Text("%,d".format(minutes), color = ink, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
-                Text("minutes listened", color = grey, fontSize = 15.sp)
-                if (s != null && !s.isEmpty) Text(
-                    "${s.totalPlays} plays \u2022 ${s.distinctSongs} songs \u2022 ${s.distinctArtists} artists",
-                    color = grey, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-        }
-        if (s != null && s.isEmpty) item { Text("Nothing played in this time yet.", color = grey, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp)) }
+        item { StoryCard(period, s) { onPlayStory(period) } }
         val songs = s?.songs.orEmpty().take(5)
         if (songs.isNotEmpty()) item { Heading("Top songs") }
         items(songs.size) { i ->
             val song = songs[i].song
-            Ranked(i, song.title, song.artist, song.thumbnailUrl, round = false) { onPlaySong(song) }
+            Ranked(i, song.title, song.artist, song.thumbnailUrl, round = false, share = songs[i].ms.toFloat() / songs.maxOf { it.ms }.coerceAtLeast(1)) { onPlaySong(song) }
         }
         val artists = s?.artists.orEmpty().take(5)
         if (artists.isNotEmpty()) item { Heading("Top artists") }
         items(artists.size) { i ->
             val a = artists[i]
-            Ranked(i, a.title, "${a.ms / 60_000} minutes", a.artworkUrl, round = true, onClick = null)
+            Ranked(i, a.title, "${a.ms / 60_000} minutes", a.artworkUrl, round = true, share = a.ms.toFloat() / artists.maxOf { it.ms }.coerceAtLeast(1), onClick = null)
         }
         item {
             Row(
@@ -291,6 +288,70 @@ fun MiniReplayScreen(
     }
 }
 
+/** The way into the slides: the period's covers fanned out, breathing, with a button to start. */
+@Composable
+private fun StoryCard(period: ReplayPeriod, s: ReplaySummary?, onPlay: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onBackground
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val ready = s != null && !s.isEmpty
+    val covers = s?.songs.orEmpty().take(3).map { it.song.thumbnailUrl }
+    var shown by remember(period) { mutableStateOf(false) }
+    LaunchedEffect(period, ready) { if (ready) shown = true }
+    val spread by animateFloatAsState(if (shown) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow), label = "spread")
+    val pulse = rememberInfiniteTransition(label = "story")
+    val float by pulse.animateFloat(-1f, 1f, infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "float")
+    val minutes by animateIntAsState(if (shown) (s?.minutes ?: 0L).toInt() else 0, tween(900, easing = FastOutSlowInEasing), label = "minutes")
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).clip(RoundedCornerShape(20.dp)).background(cardFace())
+            .clickable(enabled = ready, onClick = onPlay).padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
+            // Back covers first, so the top song lies over the others.
+            listOf(1 to -1f, 2 to 1f, 0 to 0f).forEach { (at, side) ->
+                val art = covers.getOrNull(at) ?: return@forEach
+                AsyncImage(
+                    art.artworkAt(544), null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.graphicsLayer {
+                        translationX = side * 78.dp.toPx() * spread
+                        translationY = (if (side == 0f) float * 5f else -float * 3f).dp.toPx()
+                        rotationZ = side * 10f * spread + float * 1.2f
+                    }.size(if (side == 0f) 160.dp else 122.dp).clip(RoundedCornerShape(14.dp)).background(ink.copy(alpha = 0.08f)),
+                )
+            }
+            if (covers.isEmpty()) Icon(Icons.Rounded.Replay, null, tint = grey, modifier = Modifier.size(72.dp))
+        }
+        Text(
+            "Your Replay \u2022 ${period.chip}", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
+        )
+        Text(
+            when {
+                s == null -> "Getting it ready\u2026"
+                s.isEmpty -> "Nothing played in this time yet."
+                else -> "%,d".format(minutes) + " minutes \u2022 ${s.distinctSongs} songs \u2022 ${s.distinctArtists} artists"
+            },
+            color = grey, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
+        )
+        if (ready) Row(
+            Modifier.padding(top = 14.dp).graphicsLayer { scaleX = 1f + float * 0.02f; scaleY = scaleX }
+                .clip(CircleShape).background(ink).clickable(onClick = onPlay).padding(horizontal = 22.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, null, tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(20.dp))
+            Text("Swipe through it", color = MaterialTheme.colorScheme.background, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+/** Artists by time listened, most first. */
+@Composable
+fun rememberTopArtists(): List<String> {
+    val top by produceState(emptyList<String>()) { value = ListeningStats.summary(ReplayPeriod.ALL_TIME).artists.map { it.title } }
+    return top
+}
+
 @Composable
 private fun Heading(text: String) = Text(
     text, color = MaterialTheme.colorScheme.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Bold,
@@ -298,8 +359,12 @@ private fun Heading(text: String) = Text(
 )
 
 @Composable
-private fun Ranked(index: Int, title: String, line: String, art: String?, round: Boolean, onClick: (() -> Unit)?) {
+private fun Ranked(index: Int, title: String, line: String, art: String?, round: Boolean, share: Float, onClick: (() -> Unit)?) {
     val ink = MaterialTheme.colorScheme.onBackground
+    val accent = MaterialTheme.colorScheme.primary
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val fill by animateFloatAsState(if (shown) share.coerceIn(0.04f, 1f) else 0f, tween(700, delayMillis = index * 80, easing = FastOutSlowInEasing), label = "fill")
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -312,6 +377,10 @@ private fun Ranked(index: Int, title: String, line: String, art: String?, round:
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(title, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // How much of the listening this one had, beside the first.
+            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(ink.copy(alpha = 0.07f))) {
+                Box(Modifier.fillMaxWidth(fill).height(4.dp).clip(CircleShape).background(accent.copy(alpha = 0.6f)))
+            }
         }
     }
 }

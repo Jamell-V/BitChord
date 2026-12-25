@@ -295,6 +295,30 @@ internal fun AllBooksPage() {
     Page("Audiobooks", Color(0x401E3264)) { item { AudiobookCategories() } }
 }
 
+@Composable
+internal fun LikedBooksPage() {
+    val books = Loved.books
+    val shows = Loved.shows.filter { it.genre == "Audiobook" }
+    Page("Liked Audiobooks", Color(0x401E3264)) {
+        if (books.isEmpty() && shows.isEmpty()) item { Note("Audiobooks you like show here.") }
+        items(shows.chunked(3).size) { i -> ShowRow(shows.chunked(3)[i]) }
+        items(books.chunked(2).size) { i ->
+            val pair = books.chunked(2)[i]
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { book ->
+                    Column(Modifier.weight(1f).clickable { PodcastNav.start(books, books.indexOf(book)) }) {
+                        FramedCover(book.thumbnailUrl, book.title, Modifier.fillMaxWidth().aspectRatio(1f), 544)
+                        Spacer(Modifier.height(6.dp))
+                        Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(book.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 private val songCache = HashMap<String, List<Song>>()
 private val chartLists = mutableStateListOf<ShelfItem>()
 
