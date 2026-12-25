@@ -98,6 +98,16 @@ while IFS= read -r -u 3 line; do
       back) adb shell input keyevent 4; sleep 2 ;;
       scroll) adb shell input swipe $(( W / 2 )) $(( H * 74 / 100 )) $(( W / 2 )) $(( H * 24 / 100 )) 1200; sleep 3 ;;
       shot) snap "$line" ;;
+      log)
+        # What the player is doing, kept beside the pictures.
+        n=$((n + 1))
+        {
+          echo "== $line"
+          adb shell dumpsys media_session </dev/null | grep -A14 "$PKG" | head -40
+          echo "-- logcat"
+          adb logcat -d -v time </dev/null | grep -iE "BitChord|ExoPlayer|ExoPlaybackException|PlaybackException|Playback error|AndroidRuntime|$PKG" | tail -n 150
+        } > "shots/shot-$n-log.txt"
+        adb logcat -c </dev/null || true ;;
     esac
   done
   snap "$line (end)"

@@ -1,4 +1,3 @@
-home; wait 20; taptext Browse; wait 8; taptext Comedy; wait 20; shot; taptext From YouTube; wait 25; shot; scroll; scroll; shot
-home; wait 20; taptext Browse; wait 8; taptext Music; wait 8; shot; taptext Top songs this week; wait 25; shot
-home; wait 20; taptext Browse; wait 8; taptext Music; wait 8; seek Afrobeats; wait 30; shot
-home; wait 20; taptext Browse; wait 8; taptext Audiobooks; wait 8; shot; taptext Self-Help; wait 30; shot; scroll; scroll; shot
+home; wait 20; taptext Podcasts; wait 25; taptext The Diary Of A CEO; wait 20; taptext Play; wait 25; shot; log
+home; wait 20; taptext Audiobooks; wait 10; taptext Self-Help; wait 30; shot; tap 25 33; wait 30; shot; log
+home; wait 30; tap 25 36; wait 20; shot; log
