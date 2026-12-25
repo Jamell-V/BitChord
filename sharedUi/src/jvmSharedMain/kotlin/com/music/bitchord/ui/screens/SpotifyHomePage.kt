@@ -659,6 +659,10 @@ internal fun SpotifyHomePage(
                     c.round -> sure(c.title)
                     else -> c.subtitle.split("\u2022").any { sure(it.trim()) }
                 }
+        }.filterNot { c ->
+            // Songs only: a video clip is reached from the player's video button.
+            c.label != "Podcast" && c.label != "Audiobook" && c.label != "Episode" &&
+                (c.item.isVideo || c.song?.isVideo == true) && c.song?.isLong() != true
         }.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) || wrongTongue(it.title, it.song?.artist ?: it.subtitle) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) && (it.art == null || it.art !in covers) }
             .distinctBy { it.song?.sameAs() ?: it.key }.distinctBy { it.art ?: it.key }
         dealt++

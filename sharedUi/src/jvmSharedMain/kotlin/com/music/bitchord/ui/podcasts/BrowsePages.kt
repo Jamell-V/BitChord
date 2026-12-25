@@ -7,7 +7,6 @@ import com.music.bitchord.ui.home.AddTo
 import com.music.bitchord.ui.components.prismChip
 import com.music.bitchord.ui.home.Freshness
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.lazy.LazyRow
 import com.music.bitchord.ui.screens.shortTitle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -269,7 +268,6 @@ fun AudiobookCategories() {
             Head("Your audiobooks")
             mine.chunked(3).forEach { ShowRow(it) }
         }
-        BookShelf(BookCategories.first())
         Head("Audiobook categories")
         BookTiles(BookCategories)
     }
@@ -286,8 +284,8 @@ fun BookShelf(category: PodcastCategory) {
     if (famous.isEmpty()) return
     Column {
         Box(Modifier.clickable { PodcastNav.open(PodcastPage.Books(category)) }) { Head(category.title) }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(famous.size) { i -> BookCard(famous[i], Modifier.width(150.dp)) }
+        com.music.bitchord.ui.components.ShelfRow(PaddingValues(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
+            items(famous.size) { i -> BookCard(famous[i], Modifier.width(com.music.bitchord.ui.components.fittedWidth(150.dp))) }
         }
     }
 }

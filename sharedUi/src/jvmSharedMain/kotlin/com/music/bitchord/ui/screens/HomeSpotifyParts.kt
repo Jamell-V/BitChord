@@ -205,7 +205,7 @@ internal fun MadeForYouRow(mixes: List<HomeMix>, onPlay: (List<Song>, Int) -> Un
             "Made for you", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 10.dp),
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = PAGE_GUTTER), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        com.music.bitchord.ui.components.ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
             item(key = "discover") {
                 MixCard(
                     cover = discoverCovers.firstOrNull(), band = Color(0xFF7C5CFF), label = "Discover",
@@ -224,8 +224,9 @@ internal fun MadeForYouRow(mixes: List<HomeMix>, onPlay: (List<Song>, Int) -> Un
 @Composable
 private fun MixCard(cover: String?, band: Color, label: String, who: String, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
-    Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
-        Box(Modifier.size(150.dp).clip(com.music.bitchord.ui.appCorner(6)).background(band)) {
+    val side = com.music.bitchord.ui.components.fittedWidth(150.dp)
+    Column(Modifier.width(side).clickable(onClick = onClick)) {
+        Box(Modifier.size(side).clip(com.music.bitchord.ui.appCorner(6)).background(band)) {
             if (cover != null) AsyncImage(cover, label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             // The mix's name in a centred pill.
             Text(

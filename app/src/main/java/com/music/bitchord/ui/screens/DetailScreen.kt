@@ -796,12 +796,13 @@ fun DetailScreen(
                             horizontalPadding = ARTIST_CONTENT_GUTTER,
                         )
                         BoxWithConstraints {
-                            val columnWidth = trackColumnWidth(maxWidth)
+                            val columnWidth = maxWidth - ARTIST_CONTENT_GUTTER * 2
                             val topSongsState = rememberLazyListState()
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                // As wide as the margin, so the next column waits off screen.
+                                horizontalArrangement = Arrangement.spacedBy(ARTIST_CONTENT_GUTTER),
                                 flingBehavior = rememberSnapFlingBehavior(snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start, lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
@@ -952,7 +953,8 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            // No rows of video clips: a song's video is reached from the player.
+            items(page.sections.filterNot { it.title.contains("video", ignoreCase = true) }) { shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
