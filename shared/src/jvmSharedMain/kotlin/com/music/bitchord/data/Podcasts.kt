@@ -180,6 +180,19 @@ object Podcasts {
 
     private fun plain(html: String) = html
         .replace(Regex("(?i)<br\\s*/?>|</p>"), "\n").replace(Regex("<[^>]*>"), "")
-        .replace("&nbsp;", " ").replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"")
+        .replace(Regex("&amp;(?=#?\\w+;)"), "&")
+        .replace(Regex("&(#x?[0-9a-fA-F]+|[a-zA-Z]+);")) { entity(it.groupValues[1]) ?: it.value }
         .replace(Regex("\n{3,}"), "\n\n").trim()
+
+    private val entities = mapOf(
+        "nbsp" to " ", "amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'",
+        "rsquo" to "\u2019", "lsquo" to "\u2018", "rdquo" to "\u201D", "ldquo" to "\u201C",
+        "ndash" to "\u2013", "mdash" to "\u2014", "hellip" to "\u2026", "bull" to "\u2022", "eacute" to "\u00E9",
+    )
+
+    private fun entity(name: String): String? {
+        if (!name.startsWith("#")) return entities[name]
+        val code = if (name.startsWith("#x") || name.startsWith("#X")) name.drop(2).toIntOrNull(16) else name.drop(1).toIntOrNull()
+        return code?.takeIf { it in 9..0x10FFFF }?.let { String(Character.toChars(it)) }
+    }
 }

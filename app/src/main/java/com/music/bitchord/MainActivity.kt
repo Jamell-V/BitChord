@@ -5032,6 +5032,12 @@ private fun BitChordApp(
 
         }
 
+        com.music.bitchord.ui.components.AddToSheet(
+            onLike = { list -> list.forEach { if (likeStatusOf(it) != LikeStatus.LIKE) toggleLikeOf(it) } },
+            onQueue = { list -> list.forEach(addToQueue) },
+            onPlaylist = { viewModel.loadPlaylists(); playlistTarget = it },
+        )
+
         val playerRaised = showNowPlaying && playerSong != null
 
         // ---- The page's still, for a menu hung over it ----

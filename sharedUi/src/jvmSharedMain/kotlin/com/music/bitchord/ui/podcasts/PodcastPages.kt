@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import com.music.bitchord.ui.home.AddRequest
+import com.music.bitchord.ui.home.AddTo
 import androidx.compose.ui.graphics.graphicsLayer
 import com.music.bitchord.ui.components.Busy
 import com.music.bitchord.ui.home.Freshness
@@ -234,9 +238,11 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
             Icon(
-                if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love episode",
+                if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Add episode",
                 tint = if (saved) Green else soft(),
-                modifier = Modifier.size(28.dp).clickable { Loved.toggleEpisode(song) },
+                modifier = Modifier.size(28.dp).clickable {
+                    AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
+                },
             )
             Spacer(Modifier.width(18.dp))
             Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
@@ -315,9 +321,13 @@ private fun ShowPage(show: PodcastShow) {
                     Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
                     Icon(
-                        if (Loved.has(show)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love podcast",
+                        if (Loved.has(show)) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Add podcast",
                         tint = if (Loved.has(show)) Green else soft(),
-                        modifier = Modifier.padding(top = 10.dp).size(30.dp).clickable { Loved.toggle(show) },
+                        modifier = Modifier.padding(top = 10.dp).size(30.dp).clickable {
+                            val had = Loved.has(show)
+                            val latest = feed.second?.episodes?.firstOrNull()?.song(show)
+                            AddTo.request = AddRequest(show.title, show.art, listOfNotNull(latest), if (had) "Remove from Your Podcasts" else "Add to Your Podcasts", had) { Loved.toggle(show) }
+                        },
                     )
                 }
             }

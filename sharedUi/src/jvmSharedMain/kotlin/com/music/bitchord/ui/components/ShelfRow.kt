@@ -48,16 +48,29 @@ val LocalShelfRowChrome = staticCompositionLocalOf<ShelfRowChrome> { NoShelfRowC
  * a column aligned to the leading edge instead of leaving items cut in half.
  */
 @OptIn(ExperimentalFoundationApi::class)
+/** A swipe glides with the finger's own speed, then settles on a card quickly. */
+@Composable
+private fun rememberShelfFling(state: LazyListState): FlingBehavior {
+    val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
+    return androidx.compose.runtime.remember(state, decay) {
+        androidx.compose.foundation.gestures.snapping.snapFlingBehavior(
+            snapLayoutInfoProvider = androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider(
+                state, androidx.compose.foundation.gestures.snapping.SnapPosition.Start,
+            ),
+            decayAnimationSpec = decay,
+            snapAnimationSpec = androidx.compose.animation.core.spring(stiffness = 650f),
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ShelfRow(
     contentPadding: PaddingValues,
     horizontalArrangement: Arrangement.Horizontal,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
-    flingBehavior: FlingBehavior = rememberSnapFlingBehavior(
-        lazyListState = state,
-        snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start,
-    ),
+    flingBehavior: FlingBehavior = rememberShelfFling(state),
     content: LazyListScope.() -> Unit,
 ) {
     // Audiomix: cards are sized so a whole number of them fits between the

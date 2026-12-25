@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.home.AddRequest
+import com.music.bitchord.ui.home.AddTo
 import com.music.bitchord.ui.components.prismChip
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.zIndex
@@ -1370,7 +1372,12 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.size(44.dp).clip(CircleShape)
-                    .clickable(enabled = !added) { HomeCollections.save?.invoke(data.name, data.songs); added = true },
+                    .clickable {
+                        AddTo.request = AddRequest(data.name, data.songs.firstOrNull()?.thumbnailUrl, data.songs, if (added) "Added to Your Library" else "Add to Your Library", added) {
+                            HomeCollections.save?.invoke(data.name, data.songs)
+                            added = true
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
             Box(
@@ -1418,7 +1425,7 @@ private fun Bars() {
 private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    var added by remember(card.key) { mutableStateOf(false) }
+    val added = card.song?.let { com.music.bitchord.ui.home.Loved.hasEpisode(it) } == true
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = PAGE_GUTTER, vertical = 9.dp)) {
         Cover(coverOf(card), null, Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)), 226)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1428,9 +1435,12 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
                 Icon(
                     if (added) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Save episode",
                     tint = if (added) Green else grey,
-                    modifier = Modifier.size(26.dp).clip(CircleShape).clickable(enabled = !added) {
-                        card.song?.let { HomeCollections.save?.invoke("Your Episodes", listOf(it)) }
-                        added = true
+                    modifier = Modifier.size(26.dp).clip(CircleShape).clickable {
+                        card.song?.let { song ->
+                            AddTo.request = AddRequest(card.title, coverOf(card), listOf(song), if (added) "Remove from Your Episodes" else "Add to Your Episodes", added) {
+                                com.music.bitchord.ui.home.Loved.toggleEpisode(song)
+                            }
+                        }
                     },
                 )
                 Text(card.song?.durationText.orEmpty(), color = grey, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
