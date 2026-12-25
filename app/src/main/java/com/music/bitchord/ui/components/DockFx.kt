@@ -151,11 +151,5 @@ internal fun MergedBottomBar(
             )
         }
     }
-        // The song's progress is the bar's own top edge, a wave running from the left.
-        if (miniShown) WavyProgress(
-            playing = MiniLyrics.playing,
-            progress = MiniLyrics.progress,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).offset(y = (-4).dp).height(8.dp),
-        )
     }
 }
