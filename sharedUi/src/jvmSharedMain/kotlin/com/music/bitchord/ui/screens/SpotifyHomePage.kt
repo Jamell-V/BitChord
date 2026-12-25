@@ -845,7 +845,7 @@ internal fun SpotifyHomePage(
             Heading(madeTitle)
             ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(16.dp)) {
                 item(key = "discover") {
-                    val card = Card("discover", "Discover", "New songs picked for you, each at its best part", discoverCovers.firstOrNull() ?: (newToYou + everySong).firstOrNull()?.thumbnailUrl, item = liked.item)
+                    val card = Card("discover", "Discover", "New songs picked for you", discoverCovers.firstOrNull() ?: (newToYou + everySong).firstOrNull()?.thumbnailUrl, item = liked.item)
                     CardView(card, fittedWidth(BigCard), false, { BandArt(card.art, "Release Radar", Color(0xFF4B2BD6), Color.White) }, { DiscoverEntry.open.value = true }, {})
                 }
                 items(mixCards, key = { it.key }) { card ->
@@ -1223,11 +1223,20 @@ private fun CardView(
 private fun BandArt(cover: String?, name: String, plate: Color, ink: Color) {
     Box(Modifier.fillMaxSize().background(Color(0xFF12314A))) {
         Cover(cover, name, Modifier.fillMaxSize())
-        Text(
-            name, color = ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 12.dp, end = 8.dp).background(plate).padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+        CoverPill(name, plate, ink, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/** A cover's name in a centred, fully rounded pill. */
+@Composable
+private fun CoverPill(name: String, colour: Color, ink: Color, modifier: Modifier) {
+    Text(
+        name, color = ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center, maxLines = 2,
+        modifier = modifier.padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(colour)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
 }
 
 /** A cover with a big white title written over its lower part. */
@@ -1248,14 +1257,7 @@ private fun BigTextArt(cover: String?, title: String) {
 private fun StripeArt(cover: String?, name: String, colour: Color) {
     Box(Modifier.fillMaxSize()) {
         Cover(cover, name, Modifier.fillMaxSize())
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 28.dp)) {
-            Box(Modifier.width(7.dp).height(28.dp).background(colour))
-            Spacer(Modifier.width(7.dp))
-            Text(
-                name, color = Color.Black, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).heightIn(min = 28.dp).background(colour).padding(horizontal = 6.dp, vertical = 4.dp),
-            )
-        }
+        CoverPill(name, colour, Color.Black, Modifier.align(Alignment.BottomCenter))
     }
 }
 

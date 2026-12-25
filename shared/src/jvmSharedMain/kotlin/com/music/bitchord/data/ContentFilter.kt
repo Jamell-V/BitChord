@@ -48,6 +48,7 @@ object ContentFilter {
 
     fun blocked(vararg texts: String?): Boolean {
         val text = texts.filterNotNull().joinToString(" \u2022 ")
+        if (text.contains("sounds from shorts", ignoreCase = true)) return true
         // Asked of every card on every redraw, so each answer is worked out once.
         val key = "${if (hideIndian) 1 else 0}${if (hideAi) 1 else 0}${if (hideAdult) 1 else 0}$text"
         answers[key]?.let { return it }

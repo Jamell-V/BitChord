@@ -397,7 +397,7 @@ fun coverShape(base: Dp): androidx.compose.ui.graphics.Shape {
         when (corners) {
             0 -> 2.dp
             2 -> base * 2.2f
-            else -> base
+            else -> base * 0.5f
         },
     )
 }
