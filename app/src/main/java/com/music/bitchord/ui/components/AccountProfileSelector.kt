@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
@@ -70,86 +74,67 @@ fun AccountProfileSelector(
 ) {
     var managing by remember { mutableStateOf(false) }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    // Account pop-up design 04: a glass panel with rounded 30 corners.
-    val shape = com.music.bitchord.ui.appCorner(30)
-    val surface = MaterialTheme.colorScheme.surface
-    val dark = surface.luminance() < 0.5f
-    // The thin material lets too much of the page through behind the text. Dark
-    // mode gets a black wash over it; light mode a white one, which keeps the
-    // dark text readable over a busy cover instead of muddying it.
-    val material = HazeMaterials.thin(surface)
-    val style = remember(material, dark) {
-        HazeStyle(
-            backgroundColor = material.backgroundColor,
-            tints = material.tints + HazeTint(
-                if (dark) Color.Black.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.62f),
-            ),
-            blurRadius = material.blurRadius,
-            noiseFactor = material.noiseFactor,
-            fallbackTint = material.fallbackTint,
-        )
+    // Audiomix: Spotify's side menu, sliding in from the left over a dimmed page.
+    val slide = remember { androidx.compose.animation.core.Animatable(-1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        slide.animateTo(0f, androidx.compose.animation.core.tween(220))
     }
-    Column(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = .48f))
+    val active = accounts.firstOrNull { it.accountId == activeAccountId }
+    val me = active?.profiles?.firstOrNull { it.profileId == activeProfileId }
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    Box(
+        modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
             .clickable(onClick = onDismiss),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, start = 14.dp, end = 14.dp)
-                .fillMaxWidth()
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = style,
-                        )
-                    },
-                )
-                // The same hairline the mini player and the nav bar wear.
-                .border(
-                    0.5.dp,
-                    // White on dark like the bars; a light surface has nothing
-                    // for a white hairline to show against.
-                    if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f),
-                    shape,
-                )
+                .fillMaxHeight()
+                .fillMaxWidth(0.84f)
+                .graphicsLayer { translationX = slide.value * size.width }
                 .clickable(onClick = {}),
         ) {
-            // Room under the last row to match the space between rows, so the
-            // list doesn't stop short against the card's edge.
-            LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-                item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(20.dp, 20.dp, 20.dp, 6.dp)) }
-                accounts.forEach { account ->
+            LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
-                    Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 4.dp))
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(me?.avatar, 48.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(me?.name ?: "Guest", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 20.sp)
+                            Text(active?.email?.ifBlank { null } ?: "Not signed in", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(line))
                 }
-                items(account.profiles.size) { index ->
-                    val profile = account.profiles[index]
-                    ProfileRow(profile, account.accountId == activeAccountId && profile.profileId == activeProfileId,
-                        managing, { onSelect(account, profile); onDismiss() }, { onRemoveAccount(account) })
+                accounts.forEach { account ->
+                    items(account.profiles.size) { index ->
+                        val profile = account.profiles[index]
+                        val selected = account.accountId == activeAccountId && profile.profileId == activeProfileId
+                        // The one in the header is listed again only when it may be signed out.
+                        if (!selected || managing) {
+                            ProfileRow(profile, selected, managing, { onSelect(account, profile); onDismiss() }, { onRemoveAccount(account) })
+                        }
+                    }
                 }
-                }
-                item { Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().heightIn(min = 1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))) }
                 item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("plus", 1.9f), stringResource(R.string.add_account), onClick = onAddAccount) }
-                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("manage", 1.9f), stringResource(R.string.manage_accounts)) { managing = !managing } }
-                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("gear", 1.9f), stringResource(R.string.settings), onClick = onOpenSettings) }
+                if (accounts.isNotEmpty()) item {
+                    SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("manage", 1.9f), stringResource(R.string.manage_accounts)) { managing = !managing }
+                }
+                item { SelectorAction(com.music.bitchord.ui.AudiomixGlyphs.glyph("gear", 1.9f), "Settings and privacy", onClick = onOpenSettings) }
             }
         }
     }
+}
+
+@Composable private fun Avatar(url: String?, size: Dp) {
+    if (url != null) AsyncImage(url, null, Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape))
+    else Icon(com.music.bitchord.ui.AudiomixGlyphs.glyph("user", 1.9f), null, Modifier.size(size), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable private fun ProfileRow(profile: YouTubeProfile, selected: Boolean, managing: Boolean,
@@ -178,12 +163,7 @@ fun AccountProfileSelector(
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        // In the avatars' column, so the labels line up with the names above.
-        // Design 04: each glyph in a thin ring.
-        Box(
-            Modifier.size(40.dp).border(1.3.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f), androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, Modifier.size(20.dp)) }
+        Icon(icon, null, Modifier.size(26.dp))
         Spacer(Modifier.width(14.dp)); Text(label, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 16.5.sp)
     }
 }

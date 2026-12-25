@@ -3967,10 +3967,8 @@ private fun BitChordApp(
                                     avatarUrl = account?.thumbnailUrl,
                                     updateVersion = updateNotice?.version,
                                     onProfile = {
-                                        if (signedIn) {
-                                            viewModel.loadChannels()
-                                            showAccountSelector = true
-                                        } else navigator.push(AppRoute.Settings)
+                                        if (signedIn) viewModel.loadChannels()
+                                        showAccountSelector = true
                                     },
                                     onShowRecents = { navigator.push(AppRoute.History); viewModel.loadHistory() },
                                     onUpdate = { showUpdateDialog = true },
@@ -4789,10 +4787,8 @@ private fun BitChordApp(
                             if (!isReleaseDetail) TopBarAccountButton(
                                 account = account,
                                 onClick = {
-                                    if (signedIn) {
-                                        viewModel.loadChannels()
-                                        showAccountSelector = true
-                                    } else navigator.push(AppRoute.Settings)
+                                    if (signedIn) viewModel.loadChannels()
+                                    showAccountSelector = true
                                 },
                                 onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
                             )
