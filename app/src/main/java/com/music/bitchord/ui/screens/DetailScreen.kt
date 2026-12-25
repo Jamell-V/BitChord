@@ -2739,7 +2739,7 @@ private fun rememberAlbumNames(browseId: String, tab: LocalFolderTab, songs: Lis
     var found by remember { mutableIntStateOf(0) }
     LaunchedEffect(browseId, tab, songs) {
         if (tab != LocalFolderTab.ALBUMS || !browseId.startsWith("local:home:")) return@LaunchedEffect
-        songs.filter { it.albumName == null && it.localUri == null && it.videoId !in albumLinks }.chunked(4).forEach { part ->
+        songs.filter { it.albumName == null && it.localUri == null && !albumLinks.containsKey(it.videoId) }.chunked(4).forEach { part ->
             coroutineScope {
                 part.map { song -> async { com.music.bitchord.data.YtMusicRepository.trackLinks(song.videoId).getOrNull() } }
                     .awaitAll().filterNotNull().forEach { albumLinks[it.videoId] = it }
