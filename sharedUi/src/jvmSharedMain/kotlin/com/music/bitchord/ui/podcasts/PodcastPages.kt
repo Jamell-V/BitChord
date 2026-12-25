@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.components.Busy
 import com.music.bitchord.ui.home.Freshness
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.rounded.Pause
@@ -65,6 +66,7 @@ object PodcastNav {
 
     /** Plays [songs] from [index], leaving a line in the log to trace a tap that does nothing. */
     fun start(songs: List<Song>, index: Int) {
+        pendingId = songs.getOrNull(index)?.videoId
         println("AMX play ${songs.size} from $index player=${play != null} ${songs.getOrNull(index)?.videoId}")
         play?.invoke(songs, index)
     }
@@ -73,6 +75,11 @@ object PodcastNav {
     var playingId by mutableStateOf<String?>(null)
     var playing by mutableStateOf(false)
     var toggle: (() -> Unit)? = null
+    /** The player is fetching what it holds. */
+    var loading by mutableStateOf(false)
+    /** Tapped to play, and not with the player yet. */
+    var pendingId by mutableStateOf<String?>(null)
+    fun busy(id: String?) = id != null && (id == pendingId || (id == playingId && loading))
 
     fun open(page: PodcastPage) { stack.add(page) }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
@@ -166,6 +173,7 @@ internal fun FramedCover(url: String?, label: String?, modifier: Modifier, px: I
 
 @Composable
 internal fun ShowRow(shows: List<PodcastShow>) {
+    androidx.compose.runtime.LaunchedEffect(shows) { shows.forEach { runCatching { Podcasts.feed(it) } } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         shows.forEach { show ->
             Column(Modifier.weight(1f).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
@@ -206,6 +214,11 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
     val saved = Loved.hasEpisode(song)
     val current = PodcastNav.playingId == song.videoId
     val sounding = current && PodcastNav.playing
+    val busy = PodcastNav.busy(song.videoId)
+    // A play that never arrives stops turning after a while.
+    androidx.compose.runtime.LaunchedEffect(PodcastNav.pendingId) {
+        if (PodcastNav.pendingId == song.videoId) { kotlinx.coroutines.delay(20_000); PodcastNav.pendingId = null }
+    }
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(art, null, Modifier.size(52.dp).clip(appCorner(6)), 226)
@@ -224,14 +237,18 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
             )
             Spacer(Modifier.width(18.dp))
             Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
-                Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
+                if (busy) Busy(20.dp, MaterialTheme.colorScheme.background)
+                else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
             }
         }
     }
 }
 
 @Composable
-internal fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+internal fun Note(text: String) = Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (text.endsWith('\u2026')) { Busy(18.dp); Spacer(Modifier.width(12.dp)) }
+    Text(text, color = soft(), fontSize = 14.sp)
+}
 
 /** One page: the back arrow, then its list. */
 @Composable
@@ -424,6 +441,7 @@ fun PodcastOverlay() {
 /** A row of shows that scrolls sideways, for Home. */
 @Composable
 private fun ShowStrip(shows: List<PodcastShow>) {
+    androidx.compose.runtime.LaunchedEffect(shows) { shows.forEach { runCatching { Podcasts.feed(it) } } }
     com.music.bitchord.ui.components.ShelfRow(PaddingValues(horizontal = 16.dp), Arrangement.spacedBy(14.dp)) {
         items(shows.size) { i ->
             val show = shows[i]
