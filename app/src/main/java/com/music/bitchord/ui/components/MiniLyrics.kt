@@ -101,6 +101,7 @@ fun MiniLyricsText(song: Song, playing: Boolean, modifier: Modifier = Modifier) 
                         }
                     },
                     fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -1,3 +1,2 @@
-home; wait 45; seek =Add to library; wait 3; shot; taptext =Play; wait 8; shot; taptext Preview ; wait 8; shot; log
-home; wait 25; taptext Audiobooks; wait 15; shot; taptext =Pride and Prejudice; wait 20; shot; taptext =Play; wait 30; shot; log
-home; wait 25; taptext Audiobooks; wait 10; seek All audiobooks; wait 30; shot; scroll; wait 3; shot
+home; wait 40; shot
+home; wait 20; taptext Podcasts; wait 30; taptext =The Mindset Mentor; wait 25; taptext =Play; wait 20; shot; back; wait 5; taptext =All; wait 8; shot; taptext =Browse; wait 8; shot

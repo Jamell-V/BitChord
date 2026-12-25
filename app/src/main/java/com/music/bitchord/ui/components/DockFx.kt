@@ -47,7 +47,7 @@ internal object DockState {
 
 /** The gap between the mini player and the bar: none when they are one card. */
 @Composable
-internal fun dockGap(): Dp = 6.dp
+internal fun dockGap(): Dp = 0.dp
 
 /**
  * Tints whatever is drawn, only where it is already drawn, with the colour of the cover that is

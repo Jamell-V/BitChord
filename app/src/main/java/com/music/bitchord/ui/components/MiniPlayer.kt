@@ -97,7 +97,7 @@ private val GLYPH_SLOT = 40.dp
  * taller, which is not what a bigger glyph is being asked for. At 32 there is
  * still 4dp of clearance to the slot's edge on every side.
  */
-private val GLYPH_SIZE = 32.dp
+private val GLYPH_SIZE = 26.dp
 
 /** The spinner that stands in for the play glyph, kept in proportion to it. */
 private val SPINNER_SIZE = 22.dp
@@ -429,13 +429,13 @@ fun MiniPlayer(
         dm == 1 -> com.music.bitchord.ui.appCorner(24)
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
-        // Audiomix: a small card with round corners, resting on the bar below.
-        else -> RoundedCornerShape(26.dp)
+        // Audiomix: a small pill just above the bar below.
+        else -> RoundedCornerShape(percent = 50)
     }
     Box(
         modifier = modifier
             .then(if (dm >= 0) Modifier.dockTint() else Modifier)
-            .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
+            .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER + 14.dp else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -475,8 +475,10 @@ fun MiniPlayer(
                         },
                     )
                 } else if (dm < 0) {
-                    // Audiomix: almost the bar's own colour, with only a breath of the cover in it.
-                    Modifier.background(androidx.compose.ui.graphics.lerp(if (navLook?.light == true) Color.White else MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f))
+                    // Audiomix: faint, the page blurred through it.
+                    val base = androidx.compose.ui.graphics.lerp(if (navLook?.light == true) Color.White else MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f)
+                    if (reduceDynamicBlur) Modifier.background(base.copy(alpha = 0.82f))
+                    else Modifier.optimizedHazeEffect(state = hazeState, style = HazeMaterials.thin(base))
                 } else if (navLook != null) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
@@ -522,26 +524,28 @@ fun MiniPlayer(
             return@Box
         }
         MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        Column {
+        // Audiomix: while lyrics run, the cover, buttons and progress line step aside for them.
+        val singing = isPlaying && !isLoading && MiniLyrics.lines?.any { it.timeMs > 0 } == true
+        Column(Modifier.height(50.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = ROW_PADDING_HORIZONTAL,
-                    vertical = miniPad.dp,
-                ),
+                .weight(1f)
+                .padding(horizontal = ROW_PADDING_HORIZONTAL),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A music video plays here at its own 16:9, as the web player's
             // mini player does, rather than cropped into the square cover.
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 38.dp,
+                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 30.dp,
                 label = "miniArtWidth",
             )
+            androidx.compose.animation.AnimatedVisibility(!singing) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(width = artWidth, height = 38.dp)
+                    .size(width = artWidth, height = 30.dp)
                     .playerDockArt(dock, ART_CORNER)
                     .clip(RoundedCornerShape(percent = 50))
                     .thumbnailBorder(RoundedCornerShape(percent = 50))
@@ -562,8 +566,12 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
+            }
+            }
             // Audiomix: the name while paused, the words being sung while playing.
             MiniLyricsText(song, isPlaying && !isLoading, Modifier.weight(1f).height(38.dp))
+            androidx.compose.animation.AnimatedVisibility(!singing) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -611,12 +619,16 @@ fun MiniPlayer(
                         .copy(alpha = if (controlsLocked) 0.3f else 1f),
                 )
             }
+            }
+            }
         }
+        androidx.compose.animation.AnimatedVisibility(!singing) {
         WavyProgress(
             playing = isPlaying && !isLoading,
             progress = progress,
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp).height(9.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 3.dp).height(7.dp),
         )
+        }
         }
         }
     }
@@ -653,4 +665,4 @@ internal fun MiniPlayerNextGlyph(tint: Color, motion: PlayerSkipMotion) {
     )
 }
 
-private val NEXT_GLYPH_SIZE = 25.dp
+private val NEXT_GLYPH_SIZE = 21.dp
