@@ -2,42 +2,30 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.artworkAt
 
 /** Audiomix: YouTube's Liked Music playlist ids. */
 fun isLikedMusicId(id: String?): Boolean = id == "LM" || id == "VLLM"
 
-/** Audiomix: the Liked Music cover — a pink-to-purple gradient with a white heart. */
+/** The cover Liked Songs wears now: that of a liked song played most. */
+object LikedCover {
+    var url by mutableStateOf<String?>(null)
+}
+
+/** Audiomix: the Liked Songs cover, taken from the liked songs themselves. */
 @Composable
 fun LikedMusicArt(modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier = modifier.background(
-            Brush.linearGradient(listOf(Color(0xFFFF4F79), Color(0xFF8B5CF6))),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(maxWidth * 0.58f)
-                .background(
-                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
-                ),
-        )
-        Icon(
-            imageVector = Icons.Rounded.Favorite,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(maxWidth * 0.42f),
-        )
+    Box(modifier.background(MaterialTheme.colorScheme.secondaryContainer)) {
+        LikedCover.url?.let {
+            AsyncImage(it.artworkAt(544), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        }
     }
 }

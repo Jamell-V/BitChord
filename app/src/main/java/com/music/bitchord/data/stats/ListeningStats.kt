@@ -118,6 +118,15 @@ object ListeningStats {
         // seconds into the first track. Done here instead, it has happened long
         // before anything is playing.
         writer.launch { synchronized(lock) { bucketFor(YearMonth.now()) } }
+        // Audiomix: Liked Songs wears the cover of the liked song played most.
+        writer.launch {
+            kotlinx.coroutines.delay(1_500)
+            val played = mostPlayed()
+            val liked = com.music.bitchord.data.LikeState.overrides.value
+            val top = played.filter { liked[it.id] == com.music.bitchord.data.model.LikeStatus.LIKE && it.art != null }
+                .take(8).randomOrNull()
+            if (top != null) com.music.bitchord.ui.components.LikedCover.url = top.art
+        }
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
@@ -350,6 +359,22 @@ object ListeningStats {
             .sortedByDescending { it.value }.take(70).map { it.key }
         val old = ever.entries.filter { it.value >= 5 && it.key !in recent }.sortedByDescending { it.value }.take(8).map { it.key }
         (now + old).mapNotNull { id -> tracks[id]?.let { Song(id, it.title, it.artist, it.art) } }
+    }
+
+    /** Every track heard on this phone, the most played first. */
+    suspend fun mostPlayed(): List<TrackEntry> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext emptyList()
+        flushAndAwait()
+        val all = HashMap<String, TrackEntry>()
+        val plays = HashMap<String, Long>()
+        allMonths().forEach { month ->
+            read(month.toString())?.tracks?.forEach { track ->
+                all[track.id] = track
+                // Plays count first; time heard settles a tie.
+                plays[track.id] = (plays[track.id] ?: 0L) + track.plays * 100_000_000L + track.ms
+            }
+        }
+        all.values.sortedByDescending { plays[it.id] ?: 0L }
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────

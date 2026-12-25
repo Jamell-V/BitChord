@@ -1,5 +1,17 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.home.Freshness
+import com.music.bitchord.data.stats.ListeningStats
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.aspectRatio
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +56,7 @@ import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.Cover
-import com.music.bitchord.ui.components.LikedMusicArt
+import com.music.bitchord.ui.components.LikedCover
 import com.music.bitchord.ui.components.officialArt
 import com.music.bitchord.ui.components.isLikedMusicId
 import com.music.bitchord.ui.theme.ArtworkPalette
@@ -72,6 +84,9 @@ internal fun SpotifyReleaseHeader(
     val page0 = MaterialTheme.colorScheme.background
     val wash = lerp(palette.accent, page0, 0.45f)
     val liked = isLikedMusicId(page.browseId)
+    // Liked Songs and Downloaded wear one of their own most played songs' covers.
+    val own = page.isCollectionPage()
+    val hero = if (own) rememberCollectionCover(page, songs) else null
     Column(
         Modifier.fillMaxWidth()
             // The cover's colour thins out gently, all the way into the page.
@@ -82,11 +97,11 @@ internal fun SpotifyReleaseHeader(
                 ),
             ),
     ) {
-        Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (own && hero != null) CollectionHero(hero)
+        else Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
+        if (!own) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(Modifier.size(236.dp).shadow(20.dp, com.music.bitchord.ui.appCorner(4)).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f))) {
-                if (liked) LikedMusicArt(Modifier.size(236.dp))
-                else {
+                run {
                     val kind = when {
                         page.subtitle.startsWith("Podcast") -> "podcast"
                         page.subtitle.startsWith("Audiobook") -> "audiobook"
@@ -111,7 +126,7 @@ internal fun SpotifyReleaseHeader(
             }
             // The small buttons on the left, Shuffle and Play on the right.
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!liked) {
+                if (!own) {
                     Box(Modifier.size(width = 30.dp, height = 38.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.08f))) {
                         AsyncImage(page.thumbnailUrl.artworkAt(120), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth())
                     }
@@ -153,4 +168,49 @@ internal fun SpotifyReleaseHeader(
             }
         }
     }
+}
+
+/** The last cover each collection page wore, so the next visit wears another. */
+private val worn = HashMap<String, String>()
+
+@Composable
+private fun rememberCollectionCover(page: DetailPage, songs: List<Song>): String? {
+    var art by remember(page.browseId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(page.browseId, songs, Freshness.round) {
+        val played = ListeningStats.mostPlayed()
+        val rank = played.withIndex().associate { (i, track) -> track.id to i }
+        // This page's songs, the most played first; an empty list borrows from all that was played.
+        val mine = songs.filter { it.thumbnailUrl != null }.sortedBy { rank[it.videoId] ?: Int.MAX_VALUE }
+            .mapNotNull { it.thumbnailUrl }.distinct().take(12)
+        val choices = mine.ifEmpty { played.mapNotNull { it.art }.distinct().take(12) }
+        if (art == null || art !in choices) {
+            val next = choices.filter { it != worn[page.browseId] }.randomOrNull() ?: choices.firstOrNull()
+            if (next != null) worn[page.browseId] = next
+            art = next
+            if (next != null && isLikedMusicId(page.browseId)) LikedCover.url = next
+        }
+    }
+    return art
+}
+
+/** The cover across the whole top, melting into the page with no line under it. */
+@Composable
+private fun CollectionHero(url: String) {
+    AsyncImage(
+        url.artworkAt(1080), null, contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(
+                        0.45f to Color.Black,
+                        0.65f to Color.Black.copy(alpha = 0.7f),
+                        0.82f to Color.Black.copy(alpha = 0.28f),
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    )
 }

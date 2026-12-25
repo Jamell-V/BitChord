@@ -2668,7 +2668,7 @@ private fun List<Song>.playtime(): String? {
 
 
 /** Audiomix: the pages that stand for a whole collection rather than one release. */
-private fun DetailPage.isCollectionPage(): Boolean =
+internal fun DetailPage.isCollectionPage(): Boolean =
     com.music.bitchord.ui.components.isLikedMusicId(browseId) ||
         browseId == "local:downloads" || browseId == "local:all" || browseId == CACHE_FOLDER_BROWSE_ID ||
         OfflinePlaylists.isLikedPage(browseId) ||
