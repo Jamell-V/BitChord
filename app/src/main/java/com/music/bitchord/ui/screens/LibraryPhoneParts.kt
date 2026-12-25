@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.LocalMediaRepository
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.produceState
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -44,11 +47,24 @@ fun libraryLinks(downloadedReleases: List<SavedCollection> = emptyList()): List<
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
     val spotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
+    // Audiomix: each folder wears the cover of a song inside it.
+    val context = LocalContext.current
+    val savedNow by Downloads.saved.collectAsStateWithLifecycle()
+    val covers by produceState(emptyMap<String, String>(), savedNow.size) {
+        val downloaded = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
+        val local = if (LocalMediaRepository.hasStoragePermission(context)) {
+            runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+        } else emptyList()
+        value = listOfNotNull(
+            downloaded.firstNotNullOfOrNull { it.thumbnailUrl }?.let { "local:downloads" to it },
+            local.firstNotNullOfOrNull { it.thumbnailUrl }?.let { "local:all" to it },
+        ).toMap()
+    }
     fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud) = LibraryLink(
         item = ShelfItem(
             title = title,
             subtitle = subtitle,
-            thumbnailUrl = null,
+            thumbnailUrl = covers[browseId],
             videoId = null,
             browseId = browseId,
         ),
@@ -68,7 +84,7 @@ fun libraryLinks(downloadedReleases: List<SavedCollection> = emptyList()): List<
         // Audiomix: your downloaded Liked songs sit with the folders, with their own mark.
         downloadedReleases.firstOrNull { it.isLikedSongs() }?.let { liked ->
             LibraryLink(
-                item = ShelfItem(liked.title, "Your liked songs, on this phone", null, null, Downloads.pageIdFor(liked.id)),
+                item = ShelfItem(liked.title, "Your liked songs, on this phone", liked.thumbnailUrl, null, Downloads.pageIdFor(liked.id)),
                 icon = com.music.bitchord.ui.DesignIcons.forBrowseId("LM", 0) ?: Icons.Rounded.Favorite,
             )
         },
