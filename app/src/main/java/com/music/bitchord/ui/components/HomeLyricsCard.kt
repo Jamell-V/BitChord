@@ -2,7 +2,19 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
@@ -28,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.music.bitchord.ui.player.SungLyricLine
@@ -58,13 +69,23 @@ private fun HomeLyricsCard() {
         (parts.size == 2 && (parts[0].toIntOrNull() ?: 0) >= 20)
     if (wanted != 1 || long) return
     val lines = MiniLyrics.lines?.takeIf { all -> all.any { it.timeMs > 0 } }
-    val tint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
-    // Deep enough for white words whatever the cover's colour.
-    val top = lerp(tint, Color.Black, 0.25f)
-    val bottom = lerp(tint, Color.Black, 0.55f)
+    val colors = blendColors(com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors)
+    // The song's colours drift slowly into one another behind the words.
+    val drift by rememberInfiniteTransition(label = "blend").animateFloat(
+        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "drift",
+    )
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .drawBehind {
+                drawRect(colors[0])
+                fun glow(color: Color, x: Float, y: Float) {
+                    val at = Offset(size.width * x, size.height * y)
+                    drawRect(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = at, radius = size.width * 0.75f))
+                }
+                glow(colors[1], 0.2f + 0.2f * cos(drift), 0.2f + 0.25f * sin(drift))
+                glow(colors[2], 0.8f - 0.2f * sin(drift), 0.75f + 0.2f * cos(drift))
+                glow(colors[3], 0.55f + 0.35f * cos(drift + 2.4f), 0.5f + 0.4f * sin(drift + 2.4f))
+            }
             .clickable { MiniLyrics.open() }
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
@@ -112,7 +133,10 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
                 val line = lines[i]
                 val on = i == current
                 val alpha by animateFloatAsState(if (on) 1f else if (i < current) 0.35f else 0.6f, label = "lineAlpha")
-                val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp).graphicsLayer { this.alpha = alpha }
+                // Lines not being sung sit softly out of focus, the far ones more so.
+                val soft by animateDpAsState(if (on) 0.dp else if (kotlin.math.abs(i - current) == 1) 2.dp else 3.5.dp, label = "lineBlur")
+                val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                    .blur(soft, BlurredEdgeTreatment.Unbounded).graphicsLayer { this.alpha = alpha }
                 val style = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
                 when {
                     line.isGap -> Text("\u266A \u266A \u266A", color = Color.White, style = style, modifier = turned)
@@ -122,4 +146,22 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
             }
         }
     }
+}
+
+/**
+ * Four rich colours for the card from the cover's own: each kept colourful and deep enough for
+ * white words. A black-and-white cover has no colour to give, so it gets dusk blues and plums.
+ */
+private fun blendColors(cover: List<Color>): List<Color> {
+    val hsv = FloatArray(3)
+    val own = cover.mapNotNull {
+        android.graphics.Color.colorToHSV(it.toArgb(), hsv)
+        if (hsv[1] < 0.15f || hsv[2] < 0.08f) null
+        else Color.hsv(hsv[0], hsv[1].coerceIn(0.55f, 0.85f), hsv[2].coerceIn(0.45f, 0.62f))
+    }.distinct()
+    if (own.isEmpty()) return listOf(Color(0xFF26345F), Color(0xFF4B3A7A), Color(0xFF1F5F6B), Color(0xFF6B2F55))
+    // Too few colours: neighbours of the first fill the rest.
+    android.graphics.Color.colorToHSV(own[0].toArgb(), hsv)
+    val more = listOf(40f, -35f, 80f).map { Color.hsv((hsv[0] + it + 360f) % 360f, hsv[1], hsv[2] * 0.9f) }
+    return (own + more).take(4)
 }
