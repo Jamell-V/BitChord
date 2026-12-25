@@ -20,7 +20,14 @@ object ContentFilter {
         "\\b(indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
             "bhajan|aarti|desi|t-series|tseries|zee music|saregama|sony music india|tips official|speed records|aditya music|yrf|" +
             "kuku fm|pocket fm|beerbiceps|ranveer allahbadia|raj shamani|" +
+            "india|hindustani|sandeep maheshwari|sadhguru|gaur gopal|vivek bindra|josh talks|kahani|akshar|" +
             "arijit singh|neha kakkar|badshah|shreya ghoshal|pritam|jubin nautiyal|diljit|ap dhillon|karan aujla|sidhu moose ?wala|" +
+            "jio|dhurandhar|jiosaavn|saavn|sony liv|zee ?5|eros now|shemaroo|lahari|think music|mango music|white hill|geet mp3|desi melodies|" +
+            "ishq|pyaar|mohabbat|zindagi|deewana|saiyaara|saiyara|kesariya|qawwali|filmi|mumbai|delhi|bharat\\w*|hindustan|" +
+            "shashwat sachdev|sachin[- ]jigar|vishal[- ]shekhar|shankar[- ]ehsaan[- ]loy|ajay[- ]atul|amit trivedi|himesh reshammiya|mithoon|tanishk bagchi|" +
+            "b praak|jasmine sandlas|hanumankind|anuv jain|prateek kuhad|faheem abdullah|sunidhi chauhan|armaan malik|raftaar|krsna|" +
+            "devi sri prasad|thaman|ilaiyaraaja|yuvan shankar raja|harris jayaraj|g\\.? ?v\\.? prakash|hesham abdul wahab|" +
+            "shah rukh khan|salman khan|aamir khan|amitabh bachchan|deepika padukone|ranveer singh|" +
             "anirudh ravichander|sid sriram|lata mangeshkar|kishore kumar|sonu nigam|alka yagnik|udit narayan|kumar sanu|honey singh|" +
             "guru randhawa|darshan raval|vishal mishra|sachet tandon|a\\.? ?r\\.? rahman)\\b",
         RegexOption.IGNORE_CASE,

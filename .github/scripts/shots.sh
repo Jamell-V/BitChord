@@ -53,7 +53,8 @@ xml = open('shots/ui.xml', encoding='utf-8').read()
 for m in re.finditer(r'<node [^>]*>', xml):
     node = m.group(0)
     text = (re.search(r' text="([^"]*)"', node) or [None, ''])[1] + ' ' + (re.search(r'content-desc="([^"]*)"', node) or [None, ''])[1]
-    if t in text.lower():
+    # "=word" wants the whole label, not a part of one.
+    if (text.strip().lower() == t[1:]) if t.startswith('=') else (t in text.lower()):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
         if b:
             x1, y1, x2, y2 = map(int, b.groups())
@@ -98,6 +99,16 @@ while IFS= read -r -u 3 line; do
       back) adb shell input keyevent 4; sleep 2 ;;
       scroll) adb shell input swipe $(( W / 2 )) $(( H * 74 / 100 )) $(( W / 2 )) $(( H * 24 / 100 )) 1200; sleep 3 ;;
       shot) snap "$line" ;;
+      log)
+        # What the player is doing, kept beside the pictures.
+        n=$((n + 1))
+        {
+          echo "== $line"
+          adb shell dumpsys media_session </dev/null | grep -A14 "$PKG" | head -40
+          echo "-- logcat"
+          adb logcat -d -v time </dev/null | grep -iE "AMX|MediaCodec|MediaPlayer|BitChord|ExoPlayer|ExoPlaybackException|PlaybackException|Playback error|AndroidRuntime|$PKG" | tail -n 150
+        } > "shots/shot-$n-log.txt"
+        adb logcat -c </dev/null || true ;;
     esac
   done
   snap "$line (end)"

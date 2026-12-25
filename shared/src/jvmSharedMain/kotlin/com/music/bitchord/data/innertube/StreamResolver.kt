@@ -274,6 +274,8 @@ object StreamResolver {
      * outside the buffer, and each range the cache fills in.
      */
     suspend fun resolve(videoId: String): String {
+        // Audiomix: a podcast episode's id is already the address of its audio.
+        if (videoId.startsWith("https://")) return videoId
         init
 
         recent[videoId]

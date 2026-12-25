@@ -9,8 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +34,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.appCorner
 import com.music.bitchord.ui.components.Cover
 import com.music.bitchord.ui.home.HomeCollections
+import com.music.bitchord.ui.home.Loved
 import com.music.bitchord.ui.player.PlayerBackHandler
 import com.music.bitchord.ui.prismPage
 
@@ -44,6 +45,10 @@ sealed interface PodcastPage {
     data object Hub : PodcastPage
     data object AllCategories : PodcastPage
     data object Saved : PodcastPage
+    data object Music : PodcastPage
+    data object AllBooks : PodcastPage
+    class Books(val category: PodcastCategory) : PodcastPage
+    class Chart(val title: String, val key: String) : PodcastPage
     class Category(val category: PodcastCategory) : PodcastPage
     class Show(val show: PodcastShow) : PodcastPage
     class Episode(val show: PodcastShow, val episode: PodcastEpisode) : PodcastPage
@@ -54,6 +59,12 @@ object PodcastNav {
     val stack = mutableStateListOf<PodcastPage>()
     /** Set by the Home page, which holds the player. */
     var play: ((List<Song>, Int) -> Unit)? = null
+
+    /** Plays [songs] from [index], leaving a line in the log to trace a tap that does nothing. */
+    fun start(songs: List<Song>, index: Int) {
+        println("AMX play ${songs.size} from $index player=${play != null} ${songs.getOrNull(index)?.videoId}")
+        play?.invoke(songs, index)
+    }
 
     fun open(page: PodcastPage) { stack.add(page) }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
@@ -93,7 +104,7 @@ private val Famous = listOf(
     "The Mel Robbins Podcast", "Huberman Lab", "Hidden Brain", "Think Fast Talk Smart", "Stuff You Should Know",
 )
 
-private suspend fun showsOf(category: PodcastCategory): List<PodcastShow> {
+internal suspend fun showsOf(category: PodcastCategory): List<PodcastShow> {
     val chart = if (category.term == null) Podcasts.top(category.genre) else emptyList()
     return chart.ifEmpty { Podcasts.search(category.term ?: category.title) }
 }
@@ -108,13 +119,9 @@ private fun famousShows(): List<PodcastShow> {
     return shows
 }
 
-/** The shows behind what was saved to "Your Episodes". */
+/** The shows given a heart. */
 @Composable
-private fun myShows(): List<PodcastShow> {
-    val names = remember { HomeCollections.episodes?.invoke().orEmpty().map { it.artist }.distinct().take(8) }
-    val shows by produceState(emptyList<PodcastShow>(), names) { value = names.mapNotNull { Podcasts.named(it) } }
-    return shows
-}
+private fun myShows(): List<PodcastShow> = Loved.shows
 
 private fun Song.isSaved() = HomeCollections.episodes?.invoke().orEmpty().any { it.videoId == videoId }
 
@@ -138,13 +145,13 @@ private fun ink() = MaterialTheme.colorScheme.onBackground
 private fun soft() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-private fun Head(title: String, modifier: Modifier = Modifier) {
+internal fun Head(title: String, modifier: Modifier = Modifier) {
     Text(title, color = ink(), fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 12.dp))
 }
 
 /** Three square covers across, each whole, with the show and its maker under it. */
 @Composable
-private fun ShowRow(shows: List<PodcastShow>) {
+internal fun ShowRow(shows: List<PodcastShow>) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         shows.forEach { show ->
             Column(Modifier.weight(1f).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
@@ -195,7 +202,7 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
             Icon(
-                if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Save episode",
+                if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love episode",
                 tint = if (saved) Green else soft(),
                 modifier = Modifier.size(28.dp).clickable { HomeCollections.save?.invoke("Your Episodes", listOf(song)); saved = true },
             )
@@ -208,11 +215,11 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
 }
 
 @Composable
-private fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+internal fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
 
 /** One page: the back arrow, then its list. */
 @Composable
-private fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+internal fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.3f to Color.Transparent)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
@@ -257,19 +264,6 @@ private fun AllCategoriesPage() {
 }
 
 @Composable
-private fun CategoryPage(category: PodcastCategory) {
-    val shows by produceState<List<PodcastShow>?>(null, category.title) { value = showsOf(category) }
-    Page(category.title, Color(category.color).copy(alpha = 0.25f)) {
-        item { Head(category.title) }
-        when {
-            shows == null -> item { Note("Loading shows…") }
-            shows!!.isEmpty() -> item { Note("Shows could not be loaded. Check your connection and open this again.") }
-            else -> items(shows!!.chunked(3)) { ShowRow(it) }
-        }
-    }
-}
-
-@Composable
 private fun ShowPage(show: PodcastShow) {
     var tab by remember { mutableIntStateOf(0) }
     var reversed by remember { mutableStateOf(false) }
@@ -284,6 +278,11 @@ private fun ShowPage(show: PodcastShow) {
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
+                    Icon(
+                        if (Loved.has(show)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love podcast",
+                        tint = if (Loved.has(show)) Green else soft(),
+                        modifier = Modifier.padding(top = 10.dp).size(30.dp).clickable { Loved.toggle(show) },
+                    )
                 }
             }
         }
@@ -316,7 +315,7 @@ private fun ShowPage(show: PodcastShow) {
                         show.title, show.art, episode.song(show), episode.about,
                         listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                         onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
-                        onPlay = { PodcastNav.play?.invoke(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
+                        onPlay = { PodcastNav.start(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
                     )
                 }
             }
@@ -349,7 +348,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
             EpisodeItem(
                 show.title, show.art, episode.song(show), "",
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
-                onOpen = {}, onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+                onOpen = {}, onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
         }
         item {
@@ -367,9 +366,9 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
 private fun SavedPage() {
     val songs = remember { HomeCollections.episodes?.invoke().orEmpty() }
     Page("Your Episodes", Color(0x40006450)) {
-        item { Note(if (songs.isEmpty()) "Episodes you save with the add button show here." else "${songs.size} saved") }
+        item { Note(if (songs.isEmpty()) "Episodes you give a heart show here." else "${songs.size} saved") }
         items(songs) { song ->
-            val play = { PodcastNav.play?.invoke(songs, songs.indexOf(song)); Unit }
+            val play = { PodcastNav.start(songs, songs.indexOf(song)); Unit }
             EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
         }
     }
@@ -393,6 +392,10 @@ fun PodcastOverlay() {
                     PodcastPage.Hub -> HubPage()
                     PodcastPage.AllCategories -> AllCategoriesPage()
                     PodcastPage.Saved -> SavedPage()
+                    PodcastPage.Music -> MusicPage()
+                    PodcastPage.AllBooks -> AllBooksPage()
+                    is PodcastPage.Books -> BooksPage(page.category)
+                    is PodcastPage.Chart -> ChartPage(page.title, page.key)
                     is PodcastPage.Category -> CategoryPage(page.category)
                     is PodcastPage.Show -> ShowPage(page.show)
                     is PodcastPage.Episode -> EpisodePage(page.show, page.episode)
@@ -446,7 +449,7 @@ fun NewEpisodes() {
                 show.title, show.art, episode.song(show), episode.about,
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                 onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
-                onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+                onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
         }
     }
@@ -462,7 +465,7 @@ fun PodcastsHome() {
         Pill("Browse all podcasts") { PodcastNav.open(PodcastPage.Hub) }
         Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
         if (mine.isNotEmpty()) {
-            Head("Your shows")
+            Head("Favourite podcasts")
             mine.chunked(3).forEach { ShowRow(it) }
         }
         Head("Popular shows")

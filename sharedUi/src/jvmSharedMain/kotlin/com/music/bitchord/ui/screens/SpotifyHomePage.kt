@@ -366,9 +366,6 @@ private fun showCard(known: Known, label: String, atLeast: Int): Card? {
 }
 
 private fun Song.isBook() = listOf(title, artist).any { it.contains("audiobook", true) || it.contains("audio book", true) }
-private fun Song.isTalk() = listOf(title, artist).any { t ->
-    t.contains("podcast", true) || t.contains("episode", true) || KnownShows.any { t.contains(it.name, true) || t.contains("TEDx") || t.contains("TED Talk", true) }
-}
 
 private fun firstName(artist: String) = artist.substringBefore(",").substringBefore("&").substringBefore("\u2022").trim()
 
@@ -444,10 +441,11 @@ internal fun SpotifyHomePage(
     val friday = remember { java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.FRIDAY }
     val bookQueries = KnownBooks.map { it.query }
     val showQueries = KnownShows.map { it.query }
-    // What you saved or played yourself comes before anything famous.
+    // A favourite is what was given a heart, never something that was only played.
     val saved = HomeCollections.episodes?.invoke().orEmpty()
-    val myBooks = (saved.filter { it.isBook() } + history.filter { it.isBook() }).distinctBy { it.videoId }.take(8).map { it.card("Audiobook") }
-    val myShows = (saved.filterNot { it.isBook() } + history.filter { !it.isBook() && it.isTalk() }).distinctBy { it.videoId }.take(8).map { it.card("Podcast") }
+    val myBooks = (com.music.bitchord.ui.home.Loved.books + saved.filter { it.isBook() })
+        .filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.artist) }
+        .distinctBy { it.videoId }.take(8).map { it.card("Audiobook") }
     val showCards = KnownShows.mapNotNull { showCard(it, "Podcast", 300) }
     val bookCards = KnownBooks.mapNotNull { showCard(it, "Audiobook", 1200) }
 
@@ -791,6 +789,7 @@ internal fun SpotifyHomePage(
             .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else order[it.id.lowercase()] ?: 0 }
     } else if (chosen == 2) listOf(Section("podcasts-home") { com.music.bitchord.ui.podcasts.PodcastsHome() })
     else buildList {
+        if (chosen == 3) add(Section("book-categories") { com.music.bitchord.ui.podcasts.AudiobookCategories() })
         if (groups.isNotEmpty()) add(Section("switch") {
             ViewSwitch(listView == 1, { com.music.bitchord.ui.CustomizeStore.set("list_view", if (it) 1 else 0) })
         })
@@ -867,7 +866,7 @@ private fun ListCard(card: Card, onClick: () -> Unit, onHold: () -> Unit) {
             Modifier.size(64.dp).clip(if (card.round) CircleShape else appCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant), 226,
         )
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(card.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+            Text(shortTitle(card.title), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
             val under = listOfNotNull(card.label, card.subtitle.takeIf { it.isNotBlank() }).joinToString(" \u2022 ")
             if (under.isNotEmpty()) Text(under, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
         }
@@ -967,7 +966,7 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                         }
                         // Every pill is one size: a long name shows what fits.
                         Text(
-                            card.title, color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
+                            shortTitle(card.title), color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 8.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
                         )
@@ -999,8 +998,8 @@ private fun CardView(
         }
         Spacer(Modifier.height(10.dp))
         card.label?.let { Text(it, color = grey, fontSize = 14.sp, lineHeight = 20.sp) }
-        if (showTitle) Text(card.title, color = ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
-        if (card.subtitle.isNotBlank()) Text(card.subtitle, color = grey, fontSize = 14.sp, lineHeight = 20.sp)
+        if (showTitle) Text(shortTitle(card.title), color = ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (card.subtitle.isNotBlank()) Text(card.subtitle, color = grey, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1191,7 +1190,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = PAGE_GUTTER, vertical = 9.dp)) {
         Cover(coverOf(card), null, Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)), 226)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(card.title, color = ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
+            Text(shortTitle(card.title), color = ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
             Text(card.subtitle, color = grey, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(

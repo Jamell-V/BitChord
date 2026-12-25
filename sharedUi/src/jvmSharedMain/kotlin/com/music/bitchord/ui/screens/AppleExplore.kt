@@ -161,6 +161,13 @@ internal object ExploreCovers {
             return@withContext com.music.bitchord.data.Podcasts.top(t.query.removePrefix("pod:").toInt().takeIf { it > 0 })
                 .take(8).map { it.art }.also { if (it.isNotEmpty()) found[t.query] = it }
         }
+        val published = when (t.query) {
+            "podcast" -> com.music.bitchord.data.Podcasts.top(null).take(8).map { it.art }
+            "audiobook" -> listOfNotNull(com.music.bitchord.data.OfficialArt.find("audiobook", "Pride and Prejudice", ""))
+            "new music" -> com.music.bitchord.data.ListenBrainzCharts.topAlbums().mapNotNull { it.cover }.take(8)
+            else -> emptyList()
+        }
+        if (published.isNotEmpty()) return@withContext published.also { found[t.query] = it }
         gate.withPermit {
             found[t.query] ?: run {
                 val covers = com.music.bitchord.data.ContentFilter.results(YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty())
@@ -183,7 +190,7 @@ internal fun LazyListScope.appleExplore(
 ) {
     item(key = "discover") { ExploreDiscover(refreshTick) }
     // Audiomix: Podcasts, Audiobooks and the rest of Browse; no genre or year tiles.
-    val open: (ExploreTile) -> Unit = { t -> onSearch?.invoke(t.query) }
+    val open: (ExploreTile) -> Unit = { t -> if (!openPodcasts(t)) onSearch?.invoke(t.query) }
     BrowseSections.forEach { (heading, tiles) ->
         item(key = "explore-title-$heading") { SectionTitle(heading) }
         items(tiles.chunked(2), key = { "ex-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
@@ -238,7 +245,8 @@ private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifie
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 12.dp, bottom = 12.dp)
-                .fillMaxWidth(if (small) 0.62f else 0.48f)
+                // Small enough to stay under a two-line name.
+                .fillMaxWidth(if (small) 0.62f else 0.38f)
                 .aspectRatio(1f)
                 .rotate(8f)
                 .shadow(10.dp, com.music.bitchord.ui.appCorner(8))
@@ -361,6 +369,9 @@ private val BrowseSections = listOf(
 private fun openPodcasts(t: ExploreTile): Boolean {
     val page = when {
         t.query == "podcast" -> PodcastPage.Hub
+        t.query == "new music" -> PodcastPage.Music
+        t.query == "audiobook" -> PodcastPage.AllBooks
+        t.query.endsWith(" audiobook") -> PodcastPage.Books(PodcastCategory(t.title, null, "${t.query.removeSuffix(" audiobook")} full audiobook", t.color))
         t.query.startsWith("pod:") -> {
             val genre = t.query.removePrefix("pod:").toInt().takeIf { it > 0 }
             PodcastPage.Category(PodcastCategory(t.title, genre, null, t.color))

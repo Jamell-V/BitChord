@@ -43,18 +43,40 @@ object ListenBrainzCharts {
     }
 
     private suspend fun chart(what: String, field: String, kind: String, whose: String = "sitewide", range: String = "week"): List<Entry> =
-        get("/stats/$whose/$what?count=25&range=$range")?.get("payload").obj()?.get(what).list()
+        get("/stats/$whose/$what?count=100&range=$range")?.get("payload").obj()?.get(what).list()
             .mapNotNull { row ->
                 val o = row.obj() ?: return@mapNotNull null
                 val title = o.text(field) ?: return@mapNotNull null
                 Entry(title, if (kind == "artist") "" else o.text("artist_name").orEmpty(), cover(o), kind)
             }
+            .filterNot { ContentFilter.blocked(it.title, it.artist) }
             // The same song is counted once for each release it is on.
             .distinctBy { it.title.lowercase() + "|" + it.artist.lowercase() }
 
-    suspend fun topSongs() = chart("recordings", "track_name", "song")
-    suspend fun topAlbums() = chart("releases", "release_name", "album")
-    suspend fun topArtists() = chart("artists", "artist_name", "artist")
+    suspend fun topSongs(range: String = "week") = chart("recordings", "track_name", "song", range = range)
+    suspend fun topAlbums(range: String = "week") = chart("releases", "release_name", "album", range = range)
+    suspend fun topArtists(range: String = "week") = chart("artists", "artist_name", "artist", range = range)
+
+    /** Songs ListenBrainz listeners have tagged [tag], the most played among them. */
+    suspend fun tagSongs(tag: String): List<Entry> = withContext(Dispatchers.IO) {
+        fun q(text: String) = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+        val picks = runCatching {
+            val request = Request.Builder().url("$API/lb-radio/tags?tag=${q(tag)}&operator=OR&pop_begin=60&pop_end=100&count=100")
+                .header("User-Agent", "Audiomix (github.com/Jamell-V/BitChord)").build()
+            Http.client.newCall(request).execute().use { r -> if (r.code != 200) null else json.parseToJsonElement(r.body!!.string()) }
+        }.getOrNull().list().mapNotNull { it.obj()?.text("recording_mbid") }.distinct().take(50)
+        if (picks.isEmpty()) return@withContext emptyList()
+        val known = get("/metadata/recording?recording_mbids=${picks.joinToString(",")}&inc=artist%20release") ?: return@withContext emptyList()
+        picks.mapNotNull { id ->
+            val row = known[id].obj() ?: return@mapNotNull null
+            val release = row["release"].obj()
+            Entry(
+                row["recording"].obj()?.text("name") ?: return@mapNotNull null,
+                row["artist"].obj()?.text("name").orEmpty(),
+                release?.let(::cover), "song",
+            )
+        }.filterNot { ContentFilter.blocked(it.title, it.artist) }
+    }
 
     /** This week's releases that have a cover, the most listened first. */
     suspend fun freshReleases(): List<Entry> =
