@@ -116,7 +116,7 @@ internal val SETTINGS_PAGES: List<SettingsPageInfo>
 private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
         SettingsPageInfo(SettingsCategory.LOOKS, "Player and home designs, saved looks, grain", Color(0xFFC48A92), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, glass, font, text size", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.THEMES, "Theme, colours, font, text size", Color(0xFFCF8793), AmxIcons.Look),
         SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, Replay cards, Did you know", Color(0xFFD4A06A), AmxIcons.Home),
         SettingsPageInfo(SettingsCategory.WIDGET, "Design, size, progress bar", Color(0xFFC7A857), AmxIcons.Widget),
         SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF74AE8F), AmxIcons.Bar),

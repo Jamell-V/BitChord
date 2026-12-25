@@ -1171,6 +1171,12 @@ object AppSettings {
         com.music.bitchord.ui.CustomizeStore.save = { name, value -> setCustom(name, value) }
         com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
         com.music.bitchord.ui.Customize.replayGlass.value = 0
+        // Audiomix, once: the drifting colours and petals off, so Prism's background shows as it is.
+        if (!prefs.getBoolean("prism_clean_page", false)) {
+            setCustom("soft_background", 0)
+            setCustom("falling_dots", 0)
+            prefs.edit().putBoolean("prism_clean_page", true).apply()
+        }
         com.music.bitchord.ui.Customize.lastCover.value = prefs.getString("audiomix_last_cover", null)
         com.music.bitchord.ui.CustomizeStore.readText = { name -> prefs.getString("audiomix_$name", null) }
         com.music.bitchord.ui.home.HomeCollections.save = com.music.bitchord.data.spotify.LocalPlaylistStore::keep

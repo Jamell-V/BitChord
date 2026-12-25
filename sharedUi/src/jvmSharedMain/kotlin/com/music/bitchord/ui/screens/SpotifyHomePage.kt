@@ -267,7 +267,10 @@ private fun spokenOrSongs(key: String): List<Song> = found[key].orEmpty().mapNot
 }
 
 /** A well-known show or book: what it is called, what to ask for, and the words its uploads carry. */
-private class Known(val name: String, val query: String, val match: String)
+private class Known(val name: String, val query: String, val match: String) {
+    /** Whole words only, so "ted" is never found inside another name. */
+    val words = Regex("\\b" + Regex.escape(match) + "(x| talks?)?\\b", RegexOption.IGNORE_CASE)
+}
 
 private val KnownShows = listOf(
     Known("TED Talks Daily", "ted talks daily", "ted"),
@@ -294,9 +297,17 @@ private val KnownBooks = listOf(
 
 private fun seconds(text: String?): Int? = text?.split(":")?.map { it.trim().toIntOrNull() ?: return null }?.fold(0) { all, n -> all * 60 + n }
 
-/** Only the real show or book: uploads that name it, and are long enough to be it. */
-private fun episodes(known: Known, atLeast: Int): List<Song> = spokenOrSongs("v:${known.query}").filter {
-    (it.title.contains(known.match, true) || it.artist.contains(known.match, true)) && (seconds(it.durationText) ?: atLeast) >= atLeast
+/**
+ * Only the real show or book: uploads that name it and are long enough to be it, and the
+ * show's own channel ahead of anyone who copied it.
+ */
+private fun episodes(known: Known, atLeast: Int): List<Song> {
+    val all = spokenOrSongs("v:${known.query}").filter {
+        (known.words.containsMatchIn(it.title) || known.words.containsMatchIn(it.artist)) &&
+            (seconds(it.durationText) ?: atLeast) >= atLeast
+    }
+    val own = all.filter { known.words.containsMatchIn(it.artist) }
+    return if (own.size >= 3) own else all
 }
 
 private fun showCard(known: Known, label: String, atLeast: Int): Card? {
