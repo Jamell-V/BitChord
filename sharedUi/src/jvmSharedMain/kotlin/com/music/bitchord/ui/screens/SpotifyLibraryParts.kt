@@ -82,6 +82,8 @@ private fun isArtist(item: ShelfItem) = item.browseId?.startsWith("UC") == true
 private class LibraryEntry(val item: ShelfItem, val kind: Int, val line: String, val icon: ImageVector? = null, val open: (() -> Unit)? = null)
 
 private const val TOP_ARTISTS = 10
+/** A folder on this phone: no chip of its own. */
+private const val FOLDER = -2
 
 internal fun LazyListScope.spotifyLibrary(
     shelves: List<HomeShelf>,
@@ -129,9 +131,19 @@ internal fun LazyListScope.spotifyLibrary(
     // Only the ten artists listened to most, after everything else.
     val rank = topArtists.withIndex().associate { it.value.lowercase() to it.index }
     val (artists, others) = saved.partition { it.kind == 3 }
-    val all = listOf(liked, podcasts, audiobooks) + others +
+    // One row an artist: the one that counts your songs, never a second one counting subscribers.
+    val oneEach = artists.groupBy { it.item.title.trim().lowercase() }.values.map { same ->
+        val e = same.firstOrNull { "song" in it.item.subtitle.lowercase() } ?: same.first()
+        if ("subscriber" in e.item.subtitle.lowercase()) LibraryEntry(e.item, 3, "Artist") else e
+    }
+    // Local music then Downloads, straight under Liked Audiobooks.
+    val (marked, folders) = links.partition { it.logo != null }
+    val folderEntries = folders
+        .sortedBy { when (it.item.browseId) { "local:all" -> 0; "local:downloads" -> 1; else -> 2 } }
+        .map { link -> LibraryEntry(link.item, FOLDER, link.item.subtitle.ifBlank { "Folder" }, link.icon) { onItemClick(link.item) } }
+    val all = listOf(liked, podcasts, audiobooks) + folderEntries + others +
         deviceItems.map { LibraryEntry(it, 2, "On this phone") } +
-        artists.sortedBy { rank[it.item.title.lowercase()] ?: Int.MAX_VALUE }.take(TOP_ARTISTS)
+        oneEach.sortedBy { rank[it.item.title.lowercase()] ?: Int.MAX_VALUE }.take(TOP_ARTISTS)
     val shown = if (chip < 0) all else all.filter { it.kind == chip }
     // One lazy row each, so only what is on screen is drawn.
     if (grid) {
@@ -145,7 +157,7 @@ internal fun LazyListScope.spotifyLibrary(
     } else {
         items(shown.size) { i -> ListEntry(shown[i], onItemClick, onItemLongPress) }
     }
-    if (chip < 0) items(links.size) { i -> LinkEntry(links[i], onItemClick) }
+    if (chip < 0) items(marked.size) { i -> LinkEntry(marked[i], onItemClick) }
     if (shown.isEmpty()) {
         item {
             Text(
@@ -209,7 +221,7 @@ private fun LibrarySortRow() {
 private fun EntryArt(e: LibraryEntry, modifier: Modifier) {
     val item = e.item
     val ink = MaterialTheme.colorScheme.onBackground
-    val shape = if (isArtist(item)) CircleShape else com.music.bitchord.ui.appCorner(4)
+    val shape = if (e.kind == 3) CircleShape else com.music.bitchord.ui.appCorner(4)
     Box(modifier.clip(shape).background(ink.copy(alpha = 0.08f))) {
         if (e.icon != null && item.thumbnailUrl == null) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
