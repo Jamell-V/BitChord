@@ -525,16 +525,20 @@ internal fun SpotifyHomePage(
     // No card and no song is shown twice on the page: each section takes only what is still unused.
     val used = HashSet<String>()
     val heard = HashSet<String>()
+    // Two songs off one album look like the same thing twice, so a cover is used once.
+    val covers = HashSet<String>()
     fun unheard(songs: List<Song>) = songs.distinctBy { it.sameAs() }.filter { it.sameAs() !in heard }
         .let { all -> all.filterNot { Freshness.seen("s:" + it.sameAs()) }.ifEmpty { all } }
     fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs(); Freshness.mark("s:" + it.sameAs()) }
     var dealt = 10
     fun take(cards: List<Card>, count: Int = 12, mix: Boolean = true, least: Int = 3): List<Card> {
-        val free = cards.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) }.distinctBy { it.song?.sameAs() ?: it.key }
+        val free = cards.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) && (it.art == null || it.art !in covers) }
+            .distinctBy { it.song?.sameAs() ?: it.key }.distinctBy { it.art ?: it.key }
         dealt++
         val order = if (mix) free.shuffled(deal(dealt)) else free
         return Freshness.pick(order, count, least) { c -> c.song?.let { "s:" + it.sameAs() } ?: ("c:" + c.key) }.onEach {
             used += it.key
+            it.art?.let { art -> covers += art }
             it.song?.let { song -> heard += song.sameAs() }
         }
     }
@@ -679,7 +683,11 @@ internal fun SpotifyHomePage(
     val downloaded = ShelfItem("Downloaded", "Playlist", null, null, "local:downloads").card()
     // YouTube's own "Liked Music" is the same list as Liked Songs, so it is never shown twice;
     // very long titles would not sit in a pill, and stay in Recents instead.
-    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 60 }.distinctBy { shortTitle(it.title).trim().lowercase() }
+    // One tile to an artist; those not shown before are offered first.
+    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 60 }
+        .sortedBy { c -> c.song?.let { Freshness.seen("s:" + it.sameAs()) } ?: Freshness.seen("c:" + c.key) }
+        .distinctBy { c -> c.song?.let { firstName(it.artist).lowercase() } ?: c.key }
+        .distinctBy { shortTitle(it.title).trim().lowercase() }
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
