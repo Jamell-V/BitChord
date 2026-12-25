@@ -3202,6 +3202,12 @@ private fun BitChordApp(
                         optimisticVersionSong = backToVideo
                         c.swapToVersion(backToVideo)
                     }
+                    // A video heard as sound only: its own picture is already there to show.
+                    s.isVideo && !com.music.bitchord.playback.MusicOnlyPlayback.showsPicture(s.videoId) ->
+                        com.music.bitchord.playback.MusicOnlyPlayback.keep(s.videoId)
+                    // No song version of it: the button just puts the picture away again.
+                    s.isVideo && YtMusicRepository.cachedAudioVersion(s.videoId)?.videoId == s.videoId ->
+                        com.music.bitchord.playback.MusicOnlyPlayback.letGo(s.videoId)
                     s.isVideo -> scope.launch { switchToMusicOnly(s, pauseWhileResolving = false) }
                     else -> {
                         // Already looked up while the player was open: the picture shows at once.

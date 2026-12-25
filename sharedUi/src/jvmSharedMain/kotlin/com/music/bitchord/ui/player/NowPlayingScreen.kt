@@ -1948,7 +1948,7 @@ fun NowPlayingScreen(
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
             onOpenVideo = onOpenVideo,
-            videoAvailable = song.isVideoOrigin,
+            videoAvailable = true,
             videoActive = videoMode,
         )
       }
