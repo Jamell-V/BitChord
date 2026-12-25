@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,7 +55,7 @@ import com.music.bitchord.ui.Customize
 /** Audiomix: Home's lyrics card, as handed to the page. */
 internal val HomeLyrics: @Composable () -> Unit = { HomeLyricsCard() }
 
-private val CARD_HEIGHT = 140.dp
+private val CARD_HEIGHT = 112.dp
 
 /**
  * The playing song's words in one card: the sung line large and bright, lighting up as it goes,
@@ -69,31 +71,35 @@ private fun HomeLyricsCard() {
         (parts.size == 2 && (parts[0].toIntOrNull() ?: 0) >= 20)
     if (wanted != 1 || long) return
     val lines = MiniLyrics.lines?.takeIf { all -> all.any { it.timeMs > 0 } }
-    val colors = blendColors(com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors)
+    val tints = blendColors(com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors)
+    // One song's colours melt into the next's.
+    val colors = List(3) { animateColorAsState(tints[it], tween(900), label = "tint$it").value }
+    val ink = MaterialTheme.colorScheme.onBackground
     // The song's colours drift slowly into one another behind the words.
     val drift by rememberInfiniteTransition(label = "blend").animateFloat(
         0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "drift",
     )
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            // Barely there, like the tiles above: a faint wash with a different colour to each side.
             .drawBehind {
-                drawRect(colors[0])
+                drawRect(ink.copy(alpha = 0.04f))
                 fun glow(color: Color, x: Float, y: Float) {
                     val at = Offset(size.width * x, size.height * y)
-                    drawRect(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = at, radius = size.width * 0.75f))
+                    drawRect(Brush.radialGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), center = at, radius = size.width * 0.6f))
                 }
-                glow(colors[1], 0.2f + 0.2f * cos(drift), 0.2f + 0.25f * sin(drift))
-                glow(colors[2], 0.8f - 0.2f * sin(drift), 0.75f + 0.2f * cos(drift))
-                glow(colors[3], 0.55f + 0.35f * cos(drift + 2.4f), 0.5f + 0.4f * sin(drift + 2.4f))
+                glow(colors[0], 0.05f + 0.15f * cos(drift), 0.3f + 0.3f * sin(drift))
+                glow(colors[1], 0.95f - 0.15f * sin(drift), 0.7f + 0.3f * cos(drift))
+                glow(colors[2], 0.5f + 0.25f * cos(drift + 2.4f), 0.5f + 0.5f * sin(drift + 2.4f))
             }
             .clickable { MiniLyrics.open() }
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Text("${song.title} \u2022 ${song.artist}", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${song.title} \u2022 ${song.artist}", color = ink.copy(alpha = 0.5f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (lines == null) {
             Text(
-                "No synced lyrics for this song yet", color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp),
+                "No synced lyrics for this song yet", color = ink.copy(alpha = 0.45f), fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp),
             )
         } else {
             Words(lines, Modifier.padding(top = 4.dp).fillMaxWidth().height(CARD_HEIGHT))
@@ -103,6 +109,7 @@ private fun HomeLyricsCard() {
 
 @Composable
 private fun Words(lines: List<LyricLine>, modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.82f)
     val playing = MiniLyrics.playing
     val clock = remember { mutableLongStateOf(playhead()) }
     LaunchedEffect(playing, lines) {
@@ -137,11 +144,11 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
                 val soft by animateDpAsState(if (on) 0.dp else if (kotlin.math.abs(i - current) == 1) 2.dp else 3.5.dp, label = "lineBlur")
                 val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp)
                     .blur(soft, BlurredEdgeTreatment.Unbounded).graphicsLayer { this.alpha = alpha }
-                val style = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
+                val style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
                 when {
-                    line.isGap -> Text("\u266A \u266A \u266A", color = Color.White, style = style, modifier = turned)
-                    line.isWordSynced -> SungLyricLine(line, clock, style, on, turned)
-                    else -> Text(line.text, color = Color.White, style = style, modifier = turned)
+                    line.isGap -> Text("\u266A \u266A \u266A", color = ink, style = style, modifier = turned)
+                    line.isWordSynced -> SungLyricLine(line, clock, style, on, turned, ink)
+                    else -> Text(line.text, color = ink, style = style, modifier = turned)
                 }
             }
         }
@@ -149,19 +156,19 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
 }
 
 /**
- * Four rich colours for the card from the cover's own: each kept colourful and deep enough for
- * white words. A black-and-white cover has no colour to give, so it gets dusk blues and plums.
+ * Three light colours for the card from the cover's own, whatever the song. A cover with
+ * no colour to give gets its own greys, so the card still matches it.
  */
 private fun blendColors(cover: List<Color>): List<Color> {
     val hsv = FloatArray(3)
     val own = cover.mapNotNull {
         android.graphics.Color.colorToHSV(it.toArgb(), hsv)
-        if (hsv[1] < 0.15f || hsv[2] < 0.08f) null
-        else Color.hsv(hsv[0], hsv[1].coerceIn(0.55f, 0.85f), hsv[2].coerceIn(0.45f, 0.62f))
+        if (hsv[1] < 0.06f || hsv[2] < 0.08f) null
+        else Color.hsv(hsv[0], hsv[1].coerceIn(0.4f, 0.8f), hsv[2].coerceIn(0.65f, 0.95f))
     }.distinct()
-    if (own.isEmpty()) return listOf(Color(0xFF26345F), Color(0xFF4B3A7A), Color(0xFF1F5F6B), Color(0xFF6B2F55))
+    if (own.isEmpty()) return (cover.ifEmpty { listOf(Color.Gray) }).let { c -> List(3) { c[it % c.size] } }
     // Too few colours: neighbours of the first fill the rest.
     android.graphics.Color.colorToHSV(own[0].toArgb(), hsv)
-    val more = listOf(40f, -35f, 80f).map { Color.hsv((hsv[0] + it + 360f) % 360f, hsv[1], hsv[2] * 0.9f) }
-    return (own + more).take(4)
+    val more = listOf(45f, -40f).map { Color.hsv((hsv[0] + it + 360f) % 360f, hsv[1], hsv[2]) }
+    return (own + more).take(3)
 }
