@@ -471,6 +471,8 @@ internal fun SpotifyHomePage(
         .distinctBy { it.videoId }.take(8).map { it.card("Audiobook") }
     val showCards = KnownShows.mapNotNull { showCard(it, "Podcast", 300) }
     val bookCards = KnownBooks.mapNotNull { showCard(it, "Audiobook", 1200) }
+    val bookStarts = KnownBooks.take(8).mapNotNull { episodes(it, 1200).firstOrNull()?.videoId }
+    LaunchedEffect(bookStarts) { com.music.bitchord.ui.podcasts.PodcastNav.warm?.invoke(bookStarts) }
 
     // Radio for the stations: seeded by one song from each of the top artists.
     val discovered = remember(round) {

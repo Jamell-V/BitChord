@@ -1763,7 +1763,8 @@ class PlaybackService : MediaLibraryService() {
             // [raceYouTubeOrModule]. Only worth the extra lookup when
             // something actually outranks YouTube; otherwise this is the
             // plain resolve every build before this one made.
-            if (!SourceResolver.canSubstituteForYouTube()) {
+            // Audiomix: no other source holds a book or a long talk, so none is searched.
+            if (!SourceResolver.canSubstituteForYouTube() || (SourceResolver.targetIn(dataSpec.uri).durationSec ?: 0) >= 1200) {
                 val streamUrl = try {
                     runBlocking(about) {
                         withTimeout(RESOLVE_TIMEOUT_MS) { StreamResolver.resolve(videoId) }

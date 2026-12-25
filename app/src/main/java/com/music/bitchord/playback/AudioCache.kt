@@ -1509,6 +1509,35 @@ object AudioCache {
         }
     }
 
+    private val warmAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val warmTurns = kotlinx.coroutines.sync.Semaphore(2)
+
+    /**
+     * Audiomix: audiobooks on screen get their address and opening bytes before
+     * they are tapped, so the tap has nothing left to wait for.
+     */
+    fun warm(ids: List<String>) {
+        ids.filter { !it.startsWith("https://") && SourceRegistry.parseTrackKey(it) == null && it !in Downloads.saved.value }
+            .filter { warmAsked.add(it) }
+            .forEach { id ->
+                scope.launch(TrackLog.about(id)) {
+                    warmTurns.acquire()
+                    try {
+                        StreamResolver.resolve(id)
+                        if (StreamChoice.of(id) == null) fetch(id, 0, PRELOAD_BYTES)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Asked again the next time it is shown.
+                        warmAsked.remove(id)
+                        TrackLog.d(TAG, "warm-up skipped $id: ${e.message}", about = id)
+                    } finally {
+                        warmTurns.release()
+                    }
+                }
+            }
+    }
+
     private var directJob: Job? = null
 
     /**
