@@ -519,6 +519,15 @@ object YtMusicRepository {
                 }
                 // Songs come before videos.
                 if (!anonymous && !filterMore && filter == SearchFilter.ALL) {
+                    val songTitles = rows.mapNotNull { row ->
+                        val song = (row as? SearchResult.Track)?.song ?: (row as? SearchResult.TopTrack)?.song
+                        song?.takeIf { !it.isVideo }?.title?.lowercase()
+                    }.toSet()
+                    // A video is listed only where there is no song of that name.
+                    rows = rows.filterNot { row ->
+                        val song = (row as? SearchResult.Track)?.song ?: (row as? SearchResult.TopTrack)?.song
+                        song?.isVideo == true && song.title.lowercase() in songTitles
+                    }
                     rows = rows.sortedBy { row ->
                         val song = (row as? SearchResult.Track)?.song ?: (row as? SearchResult.TopTrack)?.song
                         if (song?.isVideo == true) 1 else 0

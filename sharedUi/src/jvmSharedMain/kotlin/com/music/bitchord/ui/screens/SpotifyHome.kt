@@ -149,7 +149,7 @@ internal fun SpotifyShelf(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        LazyRow(
+        com.music.bitchord.ui.components.ShelfRow(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -157,7 +157,7 @@ internal fun SpotifyShelf(
                 val round = item.browseId?.startsWith("UC") == true
                 Column(
                     Modifier
-                        .width(if (tidal) 130.dp else 150.dp)
+                        .width(com.music.bitchord.ui.components.fittedWidth(if (tidal) 130.dp else 150.dp))
                         .longPressMenuClickable(onClick = { onItemClick(item) }, onLongClick = onItemLongPress?.let { lp -> { lp(item) } }, markId = item.videoId)
                         .contextClick(onItemLongPress?.let { lp -> { lp(item) } }),
                 ) {

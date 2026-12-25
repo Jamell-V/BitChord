@@ -760,7 +760,7 @@ object InnertubeParser {
 
         return Song(
             videoId = videoId,
-            title = title,
+            title = title.withoutClipWords(),
             // Preserve the whole artist segment even when only some of its
             // names link to artist pages. The "All" tab can list only
             // "Song • 4:30" instead, and an album's own rows can carry no
@@ -819,7 +819,7 @@ object InnertubeParser {
         if (title.isBlank()) return null
         return Song(
             videoId = videoId,
-            title = title,
+            title = title.withoutClipWords(),
             artist = renderer.o("secondTitle").runs().takeIf { it.isNotBlank() }
                 ?: show
                 ?: "Unknown artist",
@@ -895,7 +895,7 @@ object InnertubeParser {
 
         return Song(
             videoId = videoId,
-            title = title,
+            title = title.withoutClipWords(),
             artist = creditedArtists
                 ?: credits.artistName?.takeIf { it.isNotBlank() }
                 ?: artist
@@ -999,7 +999,7 @@ object InnertubeParser {
         val thumbnails = renderer.o("thumbnail").o("musicThumbnailRenderer")
             .o("thumbnail").a("thumbnails")
         return ShelfItem(
-            title = title,
+            title = title.withoutClipWords(),
             subtitle = subtitle,
             thumbnailUrl = thumbnails.best(),
             videoId = null,
@@ -1369,7 +1369,7 @@ object InnertubeParser {
         val credits = creditsOf(bylineRuns)
         return Song(
             videoId = videoId,
-            title = title,
+            title = title.withoutClipWords(),
             artist = artist,
             thumbnailUrl = renderer.o("thumbnail").a("thumbnails").best(),
             durationText = renderer.o("lengthText").runs().takeIf { it.isNotBlank() },
@@ -1857,3 +1857,11 @@ private fun JsonArray?.isNotSquare(): Boolean {
     if (width <= 0 || height <= 0) return false
     return width / height !in 0.85..1.15
 }
+
+private val ClipWords = Regex(
+    "\\s*[\\(\\[][^\\)\\]]*(official|oficial|video ?clip|videoclip|music video|lyric video|visuali[sz]er)[^\\)\\]]*[\\)\\]]",
+    RegexOption.IGNORE_CASE,
+)
+
+/** "Song (Official Video)" is just "Song". */
+internal fun String.withoutClipWords(): String = replace(ClipWords, "").trim().ifEmpty { this }

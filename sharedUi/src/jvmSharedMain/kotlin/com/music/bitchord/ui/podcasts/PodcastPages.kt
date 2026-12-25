@@ -463,8 +463,9 @@ private fun ShowStrip(shows: List<PodcastShow>) {
     com.music.bitchord.ui.components.ShelfRow(PaddingValues(horizontal = 16.dp), Arrangement.spacedBy(14.dp)) {
         items(shows.size) { i ->
             val show = shows[i]
-            Column(Modifier.width(150.dp).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
-                FramedCover(show.art, show.title, Modifier.size(150.dp), 544)
+            val side = com.music.bitchord.ui.components.fittedWidth(150.dp)
+            Column(Modifier.width(side).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
+                FramedCover(show.art, show.title, Modifier.size(side), 544)
                 Spacer(Modifier.height(8.dp))
                 Text(show.title, color = ink(), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("Podcast • ${show.author}", color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -522,16 +523,22 @@ fun PodcastsHome() {
     val top by produceState(emptyList<PodcastShow>()) { value = Podcasts.top(null) }
     // Every refresh, shows not seen yet.
     val popular = freshShows((famous + top).distinctBy { it.id }, 9)
+    val categories = AllCategories.flatMap { it.second }.distinctBy { it.title.lowercase() }
     Column {
-        Pill("Browse all podcasts") { PodcastNav.open(PodcastPage.Hub) }
-        Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
         if (mine.isNotEmpty()) {
             Head("Favourite podcasts")
             mine.chunked(3).forEach { ShowRow(it) }
         }
-        Head("Popular shows")
-        if (famous.isEmpty()) Note("Loading shows…")
-        popular.chunked(3).forEach { ShowRow(it) }
+        Head("All podcasts")
+        if (popular.isEmpty()) Note("Loading shows…") else ShowStrip(popular)
+        Head("Podcast categories")
+        categories.chunked(2).forEach { pair ->
+            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { CategoryTile(it, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
         NewEpisodes()
         if (top.isNotEmpty()) {
             Head("Top podcasts")
