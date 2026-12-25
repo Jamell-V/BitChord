@@ -310,6 +310,26 @@ private val newYears: List<String> = java.time.LocalDate.now().let { d -> if (d.
 /** YouTube Music's own new albums and singles. */
 private val latest = androidx.compose.runtime.mutableStateListOf<ShelfItem>()
 
+/** This year's albums and singles off the pages of artists known to be real. */
+private val fromArtists = mutableStateMapOf<String, List<Pair<String, ShelfItem>>>()
+
+private fun fetchReleases(name: String) {
+    if (name in fromArtists || !asked.add("new:$name")) return
+    fetching.launch {
+        turns.withPermit {
+            val artist = YtMusicRepository.search(name, SearchFilter.ARTISTS).getOrNull().orEmpty()
+                .firstNotNullOfOrNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ARTIST && b.title.equals(name, true) } }
+            val page = artist?.let { YtMusicRepository.artistPage(it.browseId).getOrNull() }
+            if (page != null) {
+                fromArtists[name] = page.sections.flatMap { it.items }
+                    .filter { it.browseId?.startsWith("MPRE") == true && it.subtitle.split("\u2022").any { p -> p.trim() in newYears } }
+                    .take(2).map { name to it }
+            }
+        }
+        asked.remove("new:$name")
+    }
+}
+
 private fun albums(query: String, onlyNew: Boolean = false): List<Card> = found["a:$query"].orEmpty().mapNotNull {
     (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ALBUM && (!onlyNew || b.subtitle.split("\u2022").any { p -> p.trim() in newYears }) }?.let { b ->
         val by = b.subtitle.split("\u2022").map { p -> p.trim() }.filter { p -> p.isNotEmpty() }
@@ -495,7 +515,7 @@ internal fun SpotifyHomePage(
         .let { it[Math.floorMod(round, it.size)] }
     val mine = (history + picks + pool + if (learned) emptyList() else newReleases).distinctBy { it.videoId }.filterNot { it.isLong() || wrongTongue(it.title, it.artist) }
     // A new listener has little to go on: today's popular songs stand in until there is.
-    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:$topQuery")).distinctBy { it.videoId }
+    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:$topQuery").filter { com.music.bitchord.ui.home.TasteArtists.trusted(it.artist) }).distinctBy { it.videoId }
     // Who is played now counts double beside who is liked.
     val weight = HashMap<String, Int>()
     taste.forEach { weight.merge(firstName(it.artist).lowercase(), 2, Int::plus) }
@@ -783,8 +803,17 @@ internal fun SpotifyHomePage(
     sections += Section("lyrics") { HomeSlots.lyrics?.invoke() }
 
     val favourites = topNames.take(20).map { it.lowercase() }.toSet()
-    row("New releases for you", take("t1", (0..3).flatMap { albums("${artist(it)} new album", true).take(3) } +
-        latest.filterNot { wrongTongue(it.title, it.subtitle) }.map { it.card("New") }))
+    // New releases come only from artists who are played, liked, picked or widely known.
+    val mineToo = topNames.take(30)
+    val releaseNames = remember(round, mineToo.take(14), com.music.bitchord.ui.home.TasteArtists.picked) {
+        (com.music.bitchord.ui.home.TasteArtists.picked.take(10) + mineToo.take(14) +
+            com.music.bitchord.ui.home.TasteArtists.kinds.flatMap { it.second }.shuffled(Random(round * 7 + 3)).take(14)).distinctBy { it.lowercase() }
+    }
+    LaunchedEffect(releaseNames) { releaseNames.forEach(::fetchReleases) }
+    val fresher = releaseNames.flatMap { fromArtists[it].orEmpty() }.map { (by, item) -> item.copy(subtitle = by).card("New") }
+    row("New releases for you", take("t1", fresher +
+        latest.filter { com.music.bitchord.ui.home.TasteArtists.trusted(it.subtitle.split("\u2022").map { p -> p.trim() }.firstOrNull { p -> p != "Album" && p != "Single" && p != "EP" }, mineToo) }
+            .map { it.card("New") }))
 
     if (custom.showRecents.value != 0) {
         val recents = take("t3", (recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }).filterNot { it.isLikedMusic() }, 12, mix = false)

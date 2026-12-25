@@ -35,7 +35,7 @@ object ContentFilter {
     )
     // "AI" in capitals only, so names like Ai or Aiden stay.
     private val aiCapitals = Regex("(?<![\\w'])A\\.?I\\.?(?![\\w'])")
-    private val aiWords = Regex("\\b(ai[- ](generated|cover|music|song|version|voice)|suno|udio|made with ai)\\b", RegexOption.IGNORE_CASE)
+    private val aiWords = Regex("\\b(ai[- ](generated|cover|music|song|version|voice)|suno|udio|made with ai|broken veteran|[\\u00e9e]lise noiret)\\b", RegexOption.IGNORE_CASE)
     // The uploads that pass AI songs off as an old star's: "Alan Jackson New Songs 2026".
     private val aiBait = Regex(
         "\\b(new|latest)\\b[^\u2022]{0,30}\\b(songs?|albums?|hits)\\b[^\u2022]{0,16}\\b20\\d\\d\\b|\\b20\\d\\d\\b[^\u2022]{0,16}\\bnew\\b[^\u2022]{0,30}\\b(songs?|hits)\\b|\\bnew (country|gospel|blues|soul) songs\\b",
