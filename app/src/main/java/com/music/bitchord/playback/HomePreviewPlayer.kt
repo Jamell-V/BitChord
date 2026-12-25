@@ -51,8 +51,10 @@ object HomePreviewPlayer {
         player = p
         job = scope.launch {
             for (song in songs.take(5)) {
-                val source = source(song.videoId) ?: continue
-                p.setMediaSource(source, SKIP_MS)
+                // The publisher's own 30 second clip where there is one; else a cut from the song.
+                val clip = clipFor(song)
+                if (clip != null) p.setMediaItem(MediaItem.fromUri(Uri.parse(clip)))
+                else p.setMediaSource(source(song.videoId) ?: continue, SKIP_MS)
                 p.prepare()
                 p.playWhenReady = true
                 var waited = 0
@@ -67,6 +69,21 @@ object HomePreviewPlayer {
             }
             stop()
         }
+    }
+
+    private suspend fun clipFor(song: Song): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            fun plain(s: String) = s.lowercase().replace(Regex("""\([^)]*\)|\[[^\]]*]|[^\p{L}\p{N}]"""), "")
+            val artist = song.artist.substringBefore(',').substringBefore('&').trim()
+            val term = java.net.URLEncoder.encode("$artist ${song.title.substringBefore('(').trim()}", "UTF-8")
+            val request = okhttp3.Request.Builder().url("https://itunes.apple.com/search?media=music&entity=song&limit=8&term=$term").build()
+            com.music.bitchord.data.Http.client.newCall(request).execute().use { r ->
+                val rows = org.json.JSONObject(r.body!!.string()).getJSONArray("results")
+                (0 until rows.length()).map { rows.getJSONObject(it) }.firstOrNull {
+                    plain(it.optString("trackName")) == plain(song.title) && plain(it.optString("artistName")).contains(plain(artist))
+                }?.optString("previewUrl")?.ifEmpty { null }
+            }
+        }.getOrNull()
     }
 
     private suspend fun source(videoId: String): ProgressiveMediaSource? {

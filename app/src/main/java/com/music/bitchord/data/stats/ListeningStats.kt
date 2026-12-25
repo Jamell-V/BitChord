@@ -312,6 +312,32 @@ object ListeningStats {
         }
     }
 
+    /**
+     * Audiomix: what is being listened to now, best first. A day's plays count half as much
+     * two weeks later, so Home follows the listener as their taste moves.
+     */
+    suspend fun taste(): List<Song> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext emptyList()
+        flushAndAwait()
+        val today = LocalDate.now()
+        val scores = HashMap<String, Double>()
+        val tracks = HashMap<String, TrackEntry>()
+        allMonths().takeLast(3).forEach { month ->
+            read(month.toString())?.tracks?.forEach { track ->
+                val id = track.id
+                tracks[id] = track
+                track.days.forEach { (day, stats) ->
+                    val age = runCatching { today.toEpochDay() - LocalDate.parse(day).toEpochDay() }.getOrDefault(60L)
+                    val weight = Math.pow(0.5, age.coerceAtLeast(0L) / 14.0)
+                    scores[id] = (scores[id] ?: 0.0) + (stats.plays * 3 + stats.ms / 180_000.0) * weight
+                }
+            }
+        }
+        scores.entries.sortedByDescending { it.value }.take(80).mapNotNull { (id, _) ->
+            tracks[id]?.let { Song(id, it.title, it.artist, it.art) }
+        }
+    }
+
     // ── Reading ─────────────────────────────────────────────────────────────
 
     /**

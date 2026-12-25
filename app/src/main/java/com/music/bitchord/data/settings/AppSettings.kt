@@ -1180,6 +1180,7 @@ object AppSettings {
         com.music.bitchord.ui.Customize.lastCover.value = prefs.getString("audiomix_last_cover", null)
         com.music.bitchord.ui.CustomizeStore.readText = { name -> prefs.getString("audiomix_$name", null) }
         com.music.bitchord.ui.home.HomeCollections.save = com.music.bitchord.data.spotify.LocalPlaylistStore::keep
+        com.music.bitchord.ui.home.HomeCollections.taste = { com.music.bitchord.data.stats.ListeningStats.taste() }
         com.music.bitchord.ui.home.HomeCollections.listenBrainzToken = { listenBrainzToken.value }
         com.music.bitchord.ui.home.HomeCollections.episodes = {
             com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.value.firstOrNull { it.title == "Your Episodes" }?.songs.orEmpty()

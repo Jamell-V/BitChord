@@ -127,7 +127,7 @@ private fun famousShows(): List<PodcastShow> {
 
 /** The shows given a heart. */
 @Composable
-private fun myShows(): List<PodcastShow> = Loved.shows
+private fun myShows(): List<PodcastShow> = Loved.shows.filter { it.genre != "Audiobook" }
 
 private fun length(seconds: Int) = when {
     seconds <= 0 -> ""
@@ -294,7 +294,7 @@ private fun ShowPage(show: PodcastShow) {
         }
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                listOf("Episodes", "About", "More like this").forEachIndexed { i, name ->
+                (if (show.genre == "Audiobook") listOf("Chapters", "About") else listOf("Episodes", "About", "More like this")).forEachIndexed { i, name ->
                     Column(Modifier.width(IntrinsicSize.Max).clickable { tab = i }) {
                         Text(name, color = if (tab == i) ink() else soft(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(5.dp))
@@ -311,9 +311,9 @@ private fun ShowPage(show: PodcastShow) {
                 val episodes = if (reversed) got.episodes.reversed() else got.episodes
                 item {
                     Text(
-                        if (reversed) "Recent episodes • Oldest first" else "All episodes • Newest",
+                        if (show.genre == "Audiobook") "Full book • ${got.episodes.size} parts" else if (reversed) "Recent episodes • Oldest first" else "All episodes • Newest",
                         color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.clickable(enabled = show.genre != "Audiobook") { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
                 items(episodes) { episode ->
