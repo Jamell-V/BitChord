@@ -22,7 +22,7 @@ private fun isVideoFrame(url: String?) = url != null && "ytimg.com" in url
  */
 @Composable
 fun officialArt(url: String?, title: String, artist: String = "", kind: String = "song"): String? {
-    val wanted = kind != "song" || isVideoFrame(url)
+    val wanted = kind != "song" || url == null || isVideoFrame(url)
     val found by produceState(if (wanted) OfficialArt.cached(kind, title, artist) else null, kind, title, artist, wanted) {
         value = if (wanted) OfficialArt.find(kind, title, artist) else null
     }

@@ -49,6 +49,8 @@ object ListenBrainzCharts {
                 val title = o.text(field) ?: return@mapNotNull null
                 Entry(title, if (kind == "artist") "" else o.text("artist_name").orEmpty(), cover(o), kind)
             }
+            // The same song is counted once for each release it is on.
+            .distinctBy { it.title.lowercase() + "|" + it.artist.lowercase() }
 
     suspend fun topSongs() = chart("recordings", "track_name", "song")
     suspend fun topAlbums() = chart("releases", "release_name", "album")

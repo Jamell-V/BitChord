@@ -583,7 +583,7 @@ internal fun SpotifyHomePage(
                         val photo = if (entries[i].kind == "artist") {
                             LaunchedEffect(card.title) { fetch("r:${card.title}") }
                             artists(card.title).firstOrNull()?.art
-                        } else card.art
+                        } else officialArt(card.art, card.title, card.subtitle)
                         CardView(card, fittedWidth(BigCard), true, { Cover(photo, card.title, Modifier.fillMaxSize()) }, { openChart(entries[i], title) }, {})
                     }
                 }
