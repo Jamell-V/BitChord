@@ -43,6 +43,16 @@ object ContentFilter {
 
     fun blocked(vararg texts: String?): Boolean {
         val text = texts.filterNotNull().joinToString(" \u2022 ")
+        // Asked of every card on every redraw, so each answer is worked out once.
+        val key = "${if (hideIndian) 1 else 0}${if (hideAi) 1 else 0}${if (hideAdult) 1 else 0}$text"
+        answers[key]?.let { return it }
+        if (answers.size > 20_000) answers.clear()
+        return judge(text).also { answers[key] = it }
+    }
+
+    private val answers = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    private fun judge(text: String): Boolean {
         return (hideIndian && (indianScript.containsMatchIn(text) || indianWords.containsMatchIn(text))) ||
             (hideAi && (aiCapitals.containsMatchIn(text) || aiWords.containsMatchIn(text))) ||
             (hideAdult && adultWords.containsMatchIn(text))

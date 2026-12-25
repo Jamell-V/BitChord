@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -151,7 +152,8 @@ fun WavyProgress(playing: Boolean, progress: () -> Float, modifier: Modifier = M
             kotlinx.coroutines.delay(300)
         }
     }
-    Canvas(modifier) {
+    // Its own layer, so the moving wave redraws nothing else.
+    Canvas(modifier.graphicsLayer {}) {
         val mid = size.height / 2f
         val stroke = 2.5.dp.toPx()
         val tall = 1.4.dp.toPx() * height

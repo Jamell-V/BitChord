@@ -1781,12 +1781,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _refreshing.value = _refreshing.value + feed
         viewModelScope.launch {
-            when (feed) {
-                Feed.HOME -> refreshHome(identity)
-                Feed.EXPLORE -> fetchExplore()
-                Feed.LIBRARY -> fetchLibrary(identity)
-                Feed.MIXES -> fetchMixes(identity)
+            val loading = viewModelScope.launch {
+                when (feed) {
+                    Feed.HOME -> refreshHome(identity)
+                    Feed.EXPLORE -> fetchExplore()
+                    Feed.LIBRARY -> fetchLibrary(identity)
+                    Feed.MIXES -> fetchMixes(identity)
+                }
             }
+            // Audiomix: the circle goes after a moment; what is still coming arrives on the page.
+            kotlinx.coroutines.withTimeoutOrNull(900L) { loading.join() }
             _refreshing.value = _refreshing.value - feed
         }
     }
