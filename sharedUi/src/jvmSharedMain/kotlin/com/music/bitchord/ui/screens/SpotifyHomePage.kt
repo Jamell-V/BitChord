@@ -1120,8 +1120,8 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                         val art = Modifier.size(48.dp).clip(CircleShape)
                         when (card.item.browseId) {
                             "VLLM" -> LikedMusicArt(art)
-                            "local:downloads" -> Box(art.background(Color(0xFF0B6B47)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.DownloadForOffline, null, tint = Green, modifier = Modifier.size(26.dp))
+                            "local:downloads" -> Box(art.background(Green), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.DownloadForOffline, null, tint = Color.White, modifier = Modifier.size(26.dp))
                             }
                             else -> Cover(coverOf(card), null, art.background(ink.copy(alpha = 0.08f)), 226)
                         }
