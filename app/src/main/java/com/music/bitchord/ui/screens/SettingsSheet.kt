@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.outlined.Info
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
@@ -3499,9 +3500,9 @@ internal fun SettingsGroup(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + 4.dp,
+                start = GROUP_INSET + 8.dp,
                 end = GROUP_INSET,
-                top = 18.dp,
+                top = 16.dp,
                 bottom = 7.dp,
             ),
         )
@@ -3591,63 +3592,70 @@ internal fun SettingsRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    // As in Prism: a row with a value shows it under the title, and keeps its explanation behind the ⓘ.
+    val tucked = value != null && subtitle != null && subtitleContent == null
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .then(
                 if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier,
             )
-            .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .alpha(if (enabled) 1f else 0.38f),
     ) {
-        // Audiomix: rows carry no icons, as Prism's carry none; only the account's picture stays.
-        if (iconContent != null) {
-            iconContent()
-            Spacer(Modifier.width(ICON_GAP))
-        }
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (badge != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Badge(badge)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (value != null || subtitle != null || subtitleContent != null) 64.dp else 56.dp)
+                .padding(horizontal = ROW_INSET, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Audiomix: rows carry no icons, as Prism's carry none; only the account's picture stays.
+            if (iconContent != null) {
+                iconContent()
+                Spacer(Modifier.width(ICON_GAP))
+            }
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (badge != null) {
+                        Spacer(Modifier.width(8.dp))
+                        Badge(badge)
+                    }
+                    if (tucked) Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = "About $title",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(CircleShape).clickable { open = !open }.padding(6.dp).size(16.dp),
+                    )
+                }
+                val under = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = under)
+                if (subtitleContent != null) {
+                    subtitleContent()
+                } else if (subtitle != null && !tucked) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = under, maxLines = 5)
                 }
             }
-            if (subtitleContent != null) {
-                subtitleContent()
-            } else if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 5,
-                )
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            } else if (value == null && onClick != null) {
+                Spacer(Modifier.width(12.dp))
+                Chevron()
             }
         }
-        Spacer(Modifier.width(12.dp))
-        if (trailing != null) {
-            trailing()
-        } else if (value != null || onClick != null) {
-            if (value != null) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.width(4.dp))
-            }
-            Chevron()
-        }
+        if (tucked && open) Text(
+            subtitle.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+        )
     }
 }
 
@@ -3695,8 +3703,8 @@ internal fun SettingsSubRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )

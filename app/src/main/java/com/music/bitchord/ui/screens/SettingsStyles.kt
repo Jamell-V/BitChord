@@ -134,8 +134,8 @@ internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
     val dark = isDarkBg()
         // Frosted, as Prism's cards are: the page shows through, held by a fine lit edge.
     return this.clip(shape)
-        .background(if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.62f))
-        .border(1.dp, if (dark) Color.White.copy(alpha = 0.10f) else Color.White, shape)
+        .background(if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f))
+        .border(0.7.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.16f else 0.7f), Color.White.copy(alpha = 0.02f))), shape)
 }
 
 /** Behind the whole of Settings: the same background as every other page. */
@@ -174,31 +174,44 @@ internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
     }
 }
 
+/** The root's groups, each with one stop of Prism's light for its tiles. */
+private val ROOT_GROUPS = listOf(
+    Triple("You", Color(0xFFFF4D5E), listOf(SettingsCategory.YOUR_DATA)),
+    Triple("Listening", Color(0xFFFF9F43), listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS)),
+    Triple("Look", Color(0xFF36B8FF), listOf(SettingsCategory.PLAYER, SettingsCategory.THEMES, SettingsCategory.HOME_SCREEN)),
+    Triple("App", Color(0xFF7C5CFF), listOf(SettingsCategory.MISCELLANEOUS)),
+)
+
 @Composable
 private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    // Audiomix: Prism's root: one frosted card, each page with its icon on a soft tile.
-    Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth()
-            .settingsGlassCard(com.music.bitchord.ui.appCorner(20)),
-    ) {
-        SETTINGS_PAGES.forEachIndexed { i, page ->
-            if (i > 0) androidx.compose.material3.HorizontalDivider(
-                Modifier.padding(start = 68.dp), thickness = 1.dp, color = cs.onBackground.copy(alpha = 0.07f),
-            )
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                    Icon(page.icon, null, tint = androidx.compose.ui.graphics.lerp(page.color, cs.onBackground, 0.35f), modifier = Modifier.size(20.dp))
+    val pages = SETTINGS_PAGES
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        ROOT_GROUPS.forEach { (title, tile, members) ->
+            val rows = pages.filter { it.category in members }
+            if (rows.isEmpty()) return@forEach
+            Text(title, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
+            Column(Modifier.fillMaxWidth().settingsGlassCard(com.music.bitchord.ui.appCorner(20))) {
+                rows.forEachIndexed { i, page ->
+                    if (i > 0) androidx.compose.material3.HorizontalDivider(
+                        Modifier.padding(start = 66.dp), thickness = 1.dp, color = cs.onBackground.copy(alpha = 0.08f),
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(tile), contentAlignment = Alignment.Center) {
+                            Icon(page.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(page.category.label, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, maxLines = 2)
+                            Text(page.blurb, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface.copy(alpha = 0.7f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(page.category.label, style = MaterialTheme.typography.titleMedium, color = cs.onBackground, maxLines = 2)
-                    Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
         }
     }
