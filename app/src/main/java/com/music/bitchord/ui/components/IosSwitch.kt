@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -81,14 +84,8 @@ fun IosSwitch(
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 900f),
         label = "iosSwitchStretch",
     )
-    val track by animateColorAsState(
-        targetValue = when {
-            checked && dark -> Color(0xFF30D158)
-            checked -> Color(0xFF34C759)
-            else -> Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
-        },
-        label = "iosSwitchTrack",
-    )
+    val lit by animateFloatAsState(if (checked) 1f else 0f, tween(220), label = "switchLit")
+    val ink = MaterialTheme.colorScheme.onSurface
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
     val haptics = rememberHaptics()
@@ -118,7 +115,10 @@ fun IosSwitch(
             )
             .size(TrackWidth, TrackHeight)
             .clip(CircleShape)
-            .background(track),
+            .background(Color.White.copy(alpha = if (dark) 0.22f else 0.55f))
+            .background(ink.copy(alpha = if (dark) 0f else 0.10f))
+            .background(PrismLight, alpha = lit)
+            .border(1.dp, if (dark) Color.White.copy(alpha = 0.12f) else ink.copy(alpha = 0.40f * (1f - lit)), CircleShape),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -134,13 +134,16 @@ fun IosSwitch(
                 }
                 .size(ThumbWidth, ThumbHeight)
                 .shadow(2.dp, CircleShape)
-                .background(Color.White, CircleShape),
+                .background(if (checked) Color.White else ink.copy(alpha = 0.6f), CircleShape),
         )
     }
 }
 
-private val TrackWidth = 64.dp
-private val TrackHeight = 28.dp
-private val ThumbWidth = 40.dp
-private val ThumbHeight = 24.dp
-private val ThumbPadding = 2.dp
+private val PrismLight = Brush.horizontalGradient(
+    listOf(Color(0xFFFF4D5E), Color(0xFFFF9F43), Color(0xFFFFD84D), Color(0xFF3DDC97), Color(0xFF36B8FF), Color(0xFF7C5CFF)),
+)
+private val TrackWidth = 46.dp
+private val TrackHeight = 27.dp
+private val ThumbWidth = 21.dp
+private val ThumbHeight = 21.dp
+private val ThumbPadding = 3.dp
