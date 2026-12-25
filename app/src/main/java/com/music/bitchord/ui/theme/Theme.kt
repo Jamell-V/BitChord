@@ -230,6 +230,28 @@ private fun androidx.compose.material3.ColorScheme.withPrismInk(dark: Boolean): 
         onSurfaceVariant = Color(0xFFBDBDBD), outline = Color(0xFF737373), outlineVariant = Color(0xFF424242),
     )
 
+/** Material 3's tonal colours, grown from the app's blue. */
+private fun androidx.compose.material3.ColorScheme.material(dark: Boolean): androidx.compose.material3.ColorScheme {
+    fun g(l: Float) = Color(l, l, l)
+    return if (!dark) copy(
+        background = g(0.985f), surface = g(0.985f), onBackground = Color(0xFF1A1B21), onSurface = Color(0xFF1A1B21),
+        primary = Color(0xFF3B5BA8), onPrimary = Color.White, primaryContainer = Color(0xFFDBE1FF), onPrimaryContainer = Color(0xFF001A4D),
+        secondary = Color(0xFF585E71), onSecondary = Color.White, secondaryContainer = Color(0xFFDCE2FA), onSecondaryContainer = Color(0xFF151B2C),
+        tertiary = Color(0xFF735572), onTertiary = Color.White, tertiaryContainer = Color(0xFFFED7F9), onTertiaryContainer = Color(0xFF2A122C),
+        surfaceVariant = Color(0xFFE2E2EC), onSurfaceVariant = Color(0xFF45464F), outline = Color(0xFF757680), outlineVariant = Color(0xFFC5C6D0),
+        surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF3F3FA), surfaceContainer = Color(0xFFEDEEF6),
+        surfaceContainerHigh = Color(0xFFE8E8F1), surfaceContainerHighest = Color(0xFFE2E2EB), surfaceTint = Color(0xFF3B5BA8),
+    ) else copy(
+        background = g(0.055f), surface = g(0.055f), onBackground = Color(0xFFE3E1E9), onSurface = Color(0xFFE3E1E9),
+        primary = Color(0xFFB3C5FF), onPrimary = Color(0xFF0A2A6B), primaryContainer = Color(0xFF22417F), onPrimaryContainer = Color(0xFFDBE1FF),
+        secondary = Color(0xFFC0C6DD), onSecondary = Color(0xFF2A3042), secondaryContainer = Color(0xFF404659), onSecondaryContainer = Color(0xFFDCE2F9),
+        tertiary = Color(0xFFE1BBDD), onTertiary = Color(0xFF422741), tertiaryContainer = Color(0xFF5A3D59), onTertiaryContainer = Color(0xFFFED7F9),
+        surfaceVariant = Color(0xFF45464F), onSurfaceVariant = Color(0xFFC5C6D0), outline = Color(0xFF8F909A), outlineVariant = Color(0xFF45464F),
+        surfaceContainerLowest = g(0.04f), surfaceContainerLow = Color(0xFF1A1B21), surfaceContainer = Color(0xFF1E1F25),
+        surfaceContainerHigh = Color(0xFF282A2F), surfaceContainerHighest = Color(0xFF33343A), surfaceTint = Color(0xFFB3C5FF),
+    )
+}
+
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
@@ -249,6 +271,7 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -324,25 +347,8 @@ fun BitChordTheme(
     if (font.isPrism && backdropPick == 0 && (scheme.background.luminance() > 0.5f) == !darkTheme) {
         scheme = scheme.withPrismInk(darkTheme)
     }
-    // Audiomix: Prism's own white-light colours (ui/theme/Theme.kt, neutralScheme) on the default look.
-    if (!darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
-        fun g(l: Float) = Color(l, l, l)
-        scheme = scheme.copy(
-            background = g(0.985f), surface = g(0.985f), onBackground = g(0.08f), onSurface = g(0.08f),
-            surfaceVariant = g(0.91f), onSurfaceVariant = g(0.34f), outline = g(0.52f), outlineVariant = g(0.82f),
-            surfaceContainerLowest = Color.White, surfaceContainerLow = g(0.965f), surfaceContainer = g(0.95f),
-            surfaceContainerHigh = g(0.93f), surfaceContainerHighest = g(0.905f),
-        )
-    }
-    if (darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
-        fun g(l: Float) = Color(l, l, l)
-        scheme = scheme.copy(
-            background = g(0.055f), surface = g(0.055f), onBackground = g(0.95f), onSurface = g(0.95f),
-            surfaceVariant = g(0.20f), onSurfaceVariant = g(0.74f), outline = g(0.45f), outlineVariant = g(0.26f),
-            surfaceContainerLowest = g(0.04f), surfaceContainerLow = g(0.085f), surfaceContainer = g(0.105f),
-            surfaceContainerHigh = g(0.135f), surfaceContainerHighest = g(0.165f),
-        )
-    }
+    // Audiomix: Material 3's colours in the app's blue on the default look.
+    if (appLook == 4 && backdropPick == 0 && design == null) scheme = scheme.material(darkTheme)
     MaterialTheme(
         colorScheme = scheme,
         typography = (when (font) {
@@ -359,7 +365,12 @@ fun BitChordTheme(
             else -> prismTypography(prismFontFamily(font))
         }).let { if (boldText == 1) it.bolder() else it },
         shapes = if (font.isPrism) PrismShapes else MaterialTheme.shapes,
-        content = content,
+        content = {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(color = Color(0xFF4C6FD0)),
+                content = content,
+            )
+        },
     )
 }
 

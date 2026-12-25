@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.ui.graphics.graphicsLayer
 import com.music.bitchord.ui.components.Busy
 import com.music.bitchord.ui.home.Freshness
 import androidx.compose.foundation.layout.fillMaxSize
@@ -423,6 +424,10 @@ fun PodcastOverlay() {
     ) {
         places.SaveableStateProvider(PodcastNav.stack.size) {
             key(page) {
+                // Each page opened comes in as Material's do: fading up and growing into place.
+                val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                androidx.compose.runtime.LaunchedEffect(Unit) { shown.animateTo(1f, androidx.compose.animation.core.tween(220)) }
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value; scaleX = 0.96f + 0.04f * shown.value; scaleY = scaleX }) {
                 when (page) {
                     PodcastPage.Hub -> HubPage()
                     PodcastPage.AllCategories -> AllCategoriesPage()
@@ -434,6 +439,7 @@ fun PodcastOverlay() {
                     is PodcastPage.Category -> CategoryPage(page.category)
                     is PodcastPage.Show -> ShowPage(page.show)
                     is PodcastPage.Episode -> EpisodePage(page.show, page.episode)
+                }
                 }
             }
         }

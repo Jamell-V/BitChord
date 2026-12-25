@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ fun PillSegmentedControl(
                     .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (off) ink.copy(alpha = 0.35f) else ink, maxLines = 1, softWrap = false)
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (off) ink.copy(alpha = 0.35f) else if (on) Color.White else ink, maxLines = 1, softWrap = false)
             }
         }
     }

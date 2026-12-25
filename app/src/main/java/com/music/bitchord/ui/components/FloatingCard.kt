@@ -29,7 +29,7 @@ internal fun FloatingCard(content: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth(), content = content)
         return
     }
-    val tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.04f)
+    val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(28.dp)
     Column(
         Modifier

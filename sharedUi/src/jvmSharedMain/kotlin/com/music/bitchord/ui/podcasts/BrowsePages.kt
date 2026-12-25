@@ -227,7 +227,7 @@ internal fun CategoryPage(category: PodcastCategory) {
 private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     Text(
         label, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
+        color = if (on) Color.White else MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
             .prismChip(on)
             .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp),

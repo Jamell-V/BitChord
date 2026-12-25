@@ -1130,6 +1130,10 @@ object AppSettings {
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        // Audiomix: once, the screen's fastest speed, for smooth scrolling.
+        if (!prefs.getBoolean("smooth_v1", false)) {
+            prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, true).putBoolean("smooth_v1", true).apply()
+        }
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),

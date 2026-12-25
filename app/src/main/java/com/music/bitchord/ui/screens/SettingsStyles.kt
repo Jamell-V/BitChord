@@ -131,11 +131,7 @@ private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 /** The frosted card the glass look puts rows in. */
 @Composable
 internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
-    val dark = isDarkBg()
-        // Frosted, as Prism's cards are: the page shows through, held by a fine lit edge.
-    return this.clip(shape)
-        .background(if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f))
-        .border(0.7.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.16f else 0.7f), Color.White.copy(alpha = 0.02f))), shape)
+    return this.clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
 }
 
 /** Behind the whole of Settings: the same background as every other page. */
@@ -174,12 +170,12 @@ internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
     }
 }
 
-/** The root's groups, each with one stop of Prism's light for its tiles. */
+/** The root's groups. */
 private val ROOT_GROUPS = listOf(
-    Triple("You", Color(0xFFFF4D5E), listOf(SettingsCategory.YOUR_DATA)),
-    Triple("Listening", Color(0xFFFF9F43), listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS)),
-    Triple("Look", Color(0xFF36B8FF), listOf(SettingsCategory.PLAYER, SettingsCategory.THEMES, SettingsCategory.HOME_SCREEN)),
-    Triple("App", Color(0xFF7C5CFF), listOf(SettingsCategory.MISCELLANEOUS)),
+    "You" to listOf(SettingsCategory.YOUR_DATA),
+    "Listening" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS),
+    "Look" to listOf(SettingsCategory.PLAYER, SettingsCategory.THEMES, SettingsCategory.HOME_SCREEN),
+    "App" to listOf(SettingsCategory.MISCELLANEOUS),
 )
 
 @Composable
@@ -187,7 +183,7 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val pages = SETTINGS_PAGES
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-        ROOT_GROUPS.forEach { (title, tile, members) ->
+        ROOT_GROUPS.forEach { (title, members) ->
             val rows = pages.filter { it.category in members }
             if (rows.isEmpty()) return@forEach
             Text(title, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
@@ -200,8 +196,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                         Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(tile), contentAlignment = Alignment.Center) {
-                            Icon(page.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(page.icon, null, tint = cs.onPrimaryContainer, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
