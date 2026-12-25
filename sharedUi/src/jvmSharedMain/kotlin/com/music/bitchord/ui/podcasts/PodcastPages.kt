@@ -1,0 +1,477 @@
+package com.music.bitchord.ui.podcasts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.music.bitchord.data.PodcastEpisode
+import com.music.bitchord.data.PodcastShow
+import com.music.bitchord.data.Podcasts
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.ui.appCorner
+import com.music.bitchord.ui.components.Cover
+import com.music.bitchord.ui.home.HomeCollections
+import com.music.bitchord.ui.player.PlayerBackHandler
+import com.music.bitchord.ui.prismPage
+
+/** A category: its chart when it has a genre number, else what a search for [term] finds. */
+class PodcastCategory(val title: String, val genre: Int?, val term: String?, val color: Long)
+
+sealed interface PodcastPage {
+    data object Hub : PodcastPage
+    data object AllCategories : PodcastPage
+    data object Saved : PodcastPage
+    class Category(val category: PodcastCategory) : PodcastPage
+    class Show(val show: PodcastShow) : PodcastPage
+    class Episode(val show: PodcastShow, val episode: PodcastEpisode) : PodcastPage
+}
+
+/** The podcast pages open over the app, the last on top. */
+object PodcastNav {
+    val stack = mutableStateListOf<PodcastPage>()
+    /** Set by the Home page, which holds the player. */
+    var play: ((List<Song>, Int) -> Unit)? = null
+
+    fun open(page: PodcastPage) { stack.add(page) }
+    fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+    fun close() = stack.clear()
+}
+
+private val Green = Color(0xFF1DB954)
+
+private fun cat(title: String, genre: Int?, color: Long, term: String? = null) = PodcastCategory(title, genre, term, color)
+
+/** The categories the hub shows as tiles. */
+internal val HubCategories = listOf(
+    cat("Podcast Charts", null, 0xFF1E3264),
+    cat("Educational", 1304, 0xFF477D95),
+    cat("Documentary", 1543, 0xFF503750),
+    cat("Comedy", 1303, 0xFFAF2896),
+    cat("Pop Culture", null, 0xFFE1118C, "pop culture"),
+    cat("Fitness & Nutrition", 1512, 0xFF27856A),
+    cat("Celebrities", null, 0xFF777777, "celebrity interviews"),
+    cat("Video games", 1509, 0xFF0D73EC),
+    cat("Film", 1309, 0xFF1E3264),
+)
+
+private val AllCategories = listOf(
+    "Arts & Entertainment" to listOf(cat("Arts & Entertainment", 1301, 0xFF8D67AB), cat("Comedy", 1303, 0xFFAF2896), cat("Film", 1309, 0xFF1E3264), cat("Pop Culture", null, 0xFFE1118C, "pop culture"), cat("Stories", 1483, 0xFF503750), cat("Video Games", 1509, 0xFF0D73EC)),
+    "Business & Technology" to listOf(cat("Business & Technology", 1321, 0xFFE91429), cat("Economics", null, 0xFF27856A, "economics"), cat("Entrepreneurship", 1493, 0xFFD84000), cat("Finance", null, 0xFF006450, "personal finance"), cat("Investing", 1412, 0xFF1E3264), cat("Technology", 1318, 0xFF477D95)),
+    "Educational" to listOf(cat("Educational", 1304, 0xFF477D95), cat("History", 1487, 0xFF006450), cat("Language", 1498, 0xFF8D67AB), cat("Philosophy", 1443, 0xFF503750), cat("Science", 1533, 0xFF0D73EC)),
+    "Games" to listOf(cat("Games", 1507, 0xFFBA6A3C)),
+    "Health & Lifestyle" to listOf(cat("Fitness & Nutrition", 1512, 0xFF27856A), cat("Self-improvement", 1500, 0xFFD84000), cat("Celebrities", null, 0xFF777777, "celebrity interviews"), cat("Documentary", 1543, 0xFF503750)),
+    "Sports" to listOf(cat("Sports", 1545, 0xFF006450), cat("Baseball", 1549, 0xFFE91429), cat("Basketball", 1548, 0xFFD84000), cat("Boxing", null, 0xFF503750, "boxing"), cat("Golf", 1553, 0xFF27856A), cat("Hockey", 1550, 0xFF1E3264), cat("MMA", null, 0xFF777777, "mma"), cat("Rugby", 1552, 0xFF006450), cat("Soccer", 1546, 0xFF0D73EC), cat("Tennis", 1556, 0xFFBA6A3C), cat("Wrestling", 1555, 0xFFAF2896)),
+    "True crime" to listOf(cat("True Crime", 1488, 0xFF503750)),
+)
+
+/** The shows that lead every list, before the charts. */
+private val Famous = listOf(
+    "The Diary Of A CEO", "The Mindset Mentor", "TED Talks Daily", "On Purpose with Jay Shetty",
+    "The Mel Robbins Podcast", "Huberman Lab", "Hidden Brain", "Think Fast Talk Smart", "Stuff You Should Know",
+)
+
+private suspend fun showsOf(category: PodcastCategory): List<PodcastShow> {
+    val chart = if (category.term == null) Podcasts.top(category.genre) else emptyList()
+    return chart.ifEmpty { Podcasts.search(category.term ?: category.title) }
+}
+
+/** The famous shows, filled in one by one. */
+@Composable
+private fun famousShows(): List<PodcastShow> {
+    val shows by produceState(emptyList<PodcastShow>()) {
+        val found = mutableListOf<PodcastShow>()
+        Famous.forEach { name -> Podcasts.named(name)?.let { found += it; value = found.toList() } }
+    }
+    return shows
+}
+
+/** The shows behind what was saved to "Your Episodes". */
+@Composable
+private fun myShows(): List<PodcastShow> {
+    val names = remember { HomeCollections.episodes?.invoke().orEmpty().map { it.artist }.distinct().take(8) }
+    val shows by produceState(emptyList<PodcastShow>(), names) { value = names.mapNotNull { Podcasts.named(it) } }
+    return shows
+}
+
+private fun Song.isSaved() = HomeCollections.episodes?.invoke().orEmpty().any { it.videoId == videoId }
+
+private fun length(seconds: Int) = when {
+    seconds <= 0 -> ""
+    seconds >= 3600 -> "${seconds / 3600}h ${seconds % 3600 / 60}min"
+    else -> "${(seconds / 60).coerceAtLeast(1)}min"
+}
+
+private fun clock(seconds: Int) = if (seconds <= 0) null else
+    if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    else "%d:%02d".format(seconds / 60, seconds % 60)
+
+/** An episode wears its show's published cover. */
+private fun PodcastEpisode.song(show: PodcastShow) = Song(audio, title, show.title, show.art, clock(seconds))
+
+@Composable
+private fun ink() = MaterialTheme.colorScheme.onBackground
+
+@Composable
+private fun soft() = MaterialTheme.colorScheme.onSurfaceVariant
+
+@Composable
+private fun Head(title: String, modifier: Modifier = Modifier) {
+    Text(title, color = ink(), fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 12.dp))
+}
+
+/** Three square covers across, each whole, with the show and its maker under it. */
+@Composable
+private fun ShowRow(shows: List<PodcastShow>) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        shows.forEach { show ->
+            Column(Modifier.weight(1f).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
+                Cover(show.art, show.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+                Spacer(Modifier.height(6.dp))
+                Text(show.title, color = ink(), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(show.author, color = soft(), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        repeat(3 - shows.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun CategoryTile(category: PodcastCategory, modifier: Modifier) {
+    val cover by produceState<String?>(null, category.title) {
+        // A different show on each tile, where charts overlap.
+        value = showsOf(category).let { it.getOrNull(category.title.length % 3) ?: it.firstOrNull() }?.art
+    }
+    Box(modifier.height(96.dp).clip(appCorner(8)).background(Color(category.color)).clickable { PodcastNav.open(PodcastPage.Category(category)) }) {
+        if (cover != null) Cover(cover, null, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp).size(60.dp).rotate(18f).clip(appCorner(4)), 226)
+        Text(category.title, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(10.dp).fillMaxWidth(0.62f))
+    }
+}
+
+@Composable
+private fun Pill(label: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Text(
+            label, color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(CircleShape).background(ink().copy(alpha = 0.08f)).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit) {
+    var saved by remember(song.videoId) { mutableStateOf(song.isSaved()) }
+    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Cover(art, null, Modifier.size(52.dp).clip(appCorner(6)), 226)
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(song.title, color = ink(), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(show, color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (about.isNotBlank()) Text(about.replace('\n', ' '), color = soft(), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Icon(
+                if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Save episode",
+                tint = if (saved) Green else soft(),
+                modifier = Modifier.size(28.dp).clickable { HomeCollections.save?.invoke("Your Episodes", listOf(song)); saved = true },
+            )
+            Spacer(Modifier.width(18.dp))
+            Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.background)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+
+/** One page: the back arrow, then its list. */
+@Composable
+private fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.3f to Color.Transparent)).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = ink())
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 180.dp)) {
+            item { Text(title, color = ink(), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun HubPage() {
+    val shows = famousShows()
+    Page("Podcasts", Color(0x40006450)) {
+        item { Head("Categories") }
+        items(HubCategories.chunked(2)) { pair ->
+            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { CategoryTile(it, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        item { Pill("See all categories") { PodcastNav.open(PodcastPage.AllCategories) } }
+        item { Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) } }
+        item { Head("Popular shows") }
+        items(shows.chunked(3)) { ShowRow(it) }
+    }
+}
+
+@Composable
+private fun AllCategoriesPage() {
+    Page("All categories") {
+        AllCategories.forEach { (heading, list) ->
+            item { Head(heading) }
+            items(list) { category ->
+                Text(category.title, color = ink(), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { PodcastNav.open(PodcastPage.Category(category)) }.padding(horizontal = 16.dp, vertical = 14.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryPage(category: PodcastCategory) {
+    val shows by produceState<List<PodcastShow>?>(null, category.title) { value = showsOf(category) }
+    Page(category.title, Color(category.color).copy(alpha = 0.25f)) {
+        item { Head(category.title) }
+        when {
+            shows == null -> item { Note("Loading shows…") }
+            shows!!.isEmpty() -> item { Note("Shows could not be loaded. Check your connection and open this again.") }
+            else -> items(shows!!.chunked(3)) { ShowRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun ShowPage(show: PodcastShow) {
+    var tab by remember { mutableIntStateOf(0) }
+    var reversed by remember { mutableStateOf(false) }
+    val feed by produceState(false to null as com.music.bitchord.data.PodcastFeed?, show.id) { value = true to Podcasts.feed(show) }
+    val like by produceState(emptyList<PodcastShow>(), tab == 2) {
+        if (tab == 2) value = Podcasts.search(show.genre.ifEmpty { show.title }).filter { it.id != show.id }
+    }
+    Page(show.title, Color(0x33884433)) {
+        item {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cover(show.art, show.title, Modifier.size(112.dp).clip(appCorner(8)), 544)
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
+                }
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                listOf("Episodes", "About", "More like this").forEachIndexed { i, name ->
+                    Column(Modifier.width(IntrinsicSize.Max).clickable { tab = i }) {
+                        Text(name, color = if (tab == i) ink() else soft(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(5.dp))
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) Green else Color.Transparent))
+                    }
+                }
+            }
+        }
+        val (asked, got) = feed
+        when (tab) {
+            0 -> if (got == null || got.episodes.isEmpty()) {
+                item { Note(if (asked) "This show's episodes could not be loaded." else "Loading episodes…") }
+            } else {
+                val episodes = if (reversed) got.episodes.reversed() else got.episodes
+                item {
+                    Text(
+                        if (reversed) "Recent episodes • Oldest first" else "All episodes • Newest",
+                        color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
+                items(episodes) { episode ->
+                    EpisodeItem(
+                        show.title, show.art, episode.song(show), episode.about,
+                        listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
+                        onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
+                        onPlay = { PodcastNav.play?.invoke(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
+                    )
+                }
+            }
+            1 -> item { Note(got?.about?.ifBlank { null } ?: if (asked) "No description for this show." else "Loading…") }
+            else -> items(like) { other ->
+                Row(Modifier.fillMaxWidth().clickable { PodcastNav.open(PodcastPage.Show(other)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(other.art, other.title, Modifier.size(64.dp).clip(appCorner(6)), 226)
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(other.title, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Podcast • ${other.author}", color = soft(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (other.genre.isNotBlank()) Text(other.genre, color = soft(), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
+    var all by remember { mutableStateOf(false) }
+    Page(episode.title, Color(0x40884433)) {
+        item {
+            Text(
+                show.title, color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { PodcastNav.open(PodcastPage.Show(show)) }.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        item {
+            EpisodeItem(
+                show.title, show.art, episode.song(show), "",
+                listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
+                onOpen = {}, onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+            )
+        }
+        item {
+            Text(
+                episode.about, color = soft(), fontSize = 14.sp, lineHeight = 21.sp,
+                maxLines = if (all) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        if (!all && episode.about.length > 200) item { Text("see more", color = ink(), fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { all = true }.padding(horizontal = 16.dp, vertical = 8.dp)) }
+    }
+}
+
+@Composable
+private fun SavedPage() {
+    val songs = remember { HomeCollections.episodes?.invoke().orEmpty() }
+    Page("Your Episodes", Color(0x40006450)) {
+        item { Note(if (songs.isEmpty()) "Episodes you save with the add button show here." else "${songs.size} saved") }
+        items(songs) { song ->
+            val play = { PodcastNav.play?.invoke(songs, songs.indexOf(song)); Unit }
+            EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
+        }
+    }
+}
+
+/** The podcast pages, drawn over the app and under its bottom bar. */
+@Composable
+fun PodcastOverlay() {
+    val page = PodcastNav.stack.lastOrNull() ?: return
+    PlayerBackHandler(true) { PodcastNav.back() }
+    // Each page keeps its place while a page above it is open.
+    val places = rememberSaveableStateHolder()
+    Box(
+        Modifier.fillMaxSize().prismPage(MaterialTheme.colorScheme.background)
+            // Taps stop here rather than reaching the page underneath.
+            .clickable(remember { MutableInteractionSource() }, null) {},
+    ) {
+        places.SaveableStateProvider(PodcastNav.stack.size) {
+            key(page) {
+                when (page) {
+                    PodcastPage.Hub -> HubPage()
+                    PodcastPage.AllCategories -> AllCategoriesPage()
+                    PodcastPage.Saved -> SavedPage()
+                    is PodcastPage.Category -> CategoryPage(page.category)
+                    is PodcastPage.Show -> ShowPage(page.show)
+                    is PodcastPage.Episode -> EpisodePage(page.show, page.episode)
+                }
+            }
+        }
+    }
+}
+
+/** A row of shows that scrolls sideways, for Home. */
+@Composable
+private fun ShowStrip(shows: List<PodcastShow>) {
+    com.music.bitchord.ui.components.ShelfRow(PaddingValues(horizontal = 16.dp), Arrangement.spacedBy(14.dp)) {
+        items(shows.size) { i ->
+            val show = shows[i]
+            Column(Modifier.width(150.dp).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
+                Cover(show.art, show.title, Modifier.size(150.dp).clip(appCorner(10)), 544)
+                Spacer(Modifier.height(8.dp))
+                Text(show.title, color = ink(), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Podcast • ${show.author}", color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** "Popular podcasts" on Home's first page. */
+@Composable
+fun PopularPodcasts() {
+    val shows = famousShows()
+    if (shows.isEmpty()) return
+    Column {
+        Head("Popular podcasts")
+        ShowStrip(shows)
+    }
+}
+
+/** The newest episode of your shows, then of the famous ones. */
+@Composable
+fun NewEpisodes() {
+    val mine = myShows()
+    val famous = famousShows()
+    val shows = (mine + famous).distinctBy { it.id }.take(4)
+    val latest by produceState(emptyList<Pair<PodcastShow, PodcastEpisode>>(), shows.map { it.id }) {
+        value = shows.mapNotNull { show -> Podcasts.feed(show)?.episodes?.firstOrNull()?.let { show to it } }
+    }
+    if (latest.isEmpty()) return
+    Column {
+        Head("New episodes")
+        latest.forEach { (show, episode) ->
+            EpisodeItem(
+                show.title, show.art, episode.song(show), episode.about,
+                listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
+                onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
+                onPlay = { PodcastNav.play?.invoke(listOf(episode.song(show)), 0) },
+            )
+        }
+    }
+}
+
+/** Home's "Podcasts" chip: your shows first, then the famous ones, then the chart. */
+@Composable
+fun PodcastsHome() {
+    val mine = myShows()
+    val famous = famousShows()
+    val top by produceState(emptyList<PodcastShow>()) { value = Podcasts.top(null) }
+    Column {
+        Pill("Browse all podcasts") { PodcastNav.open(PodcastPage.Hub) }
+        Pill("Your Episodes") { PodcastNav.open(PodcastPage.Saved) }
+        if (mine.isNotEmpty()) {
+            Head("Your shows")
+            mine.chunked(3).forEach { ShowRow(it) }
+        }
+        Head("Popular shows")
+        if (famous.isEmpty()) Note("Loading shows…")
+        famous.chunked(3).forEach { ShowRow(it) }
+        NewEpisodes()
+        if (top.isNotEmpty()) {
+            Head("Top podcasts")
+            top.filter { t -> famous.none { it.id == t.id } }.take(18).chunked(3).forEach { ShowRow(it) }
+        }
+    }
+}

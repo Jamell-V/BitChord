@@ -79,6 +79,9 @@ fun BottomFadeScrim(
 ) {
     // The gesture bar sits below the tab pill and wants covering too, so it is
     // added on rather than being part of the fade's own run.
+    // Audiomix: the podcast pages sit here, over the page and under the bars. Called
+    // from this composable because the app's root has no room left for one more call.
+    com.music.bitchord.ui.podcasts.PodcastOverlay()
     val inset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
     val height by animateDpAsState(
         targetValue = inset + if (withMiniPlayer) FADE_HEIGHT_WITH_MINI_PLAYER else FADE_HEIGHT,

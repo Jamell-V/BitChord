@@ -1,0 +1,165 @@
+package com.music.bitchord.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import okhttp3.Request
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
+import java.io.File
+import java.net.URLEncoder
+import javax.xml.parsers.SAXParserFactory
+
+class PodcastShow(val id: Long, val title: String, val author: String, val art: String, val genre: String = "", val feed: String? = null)
+
+class PodcastEpisode(val title: String, val about: String, val date: String, val seconds: Int, val audio: String, val art: String?)
+
+class PodcastFeed(val about: String, val episodes: List<PodcastEpisode>)
+
+/**
+ * Audiomix: real podcasts. Shows, charts and covers come from Apple's open podcast
+ * directory, and the episodes from each show's own feed.
+ */
+object Podcasts {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val folder by lazy { File(System.getProperty("java.io.tmpdir") ?: ".", "audiomix_podcasts").apply { mkdirs() } }
+    private val lists = java.util.concurrent.ConcurrentHashMap<String, List<PodcastShow>>()
+    private val feeds = java.util.concurrent.ConcurrentHashMap<String, PodcastFeed>()
+
+    private fun JsonElement?.obj() = this as? JsonObject
+    private fun JsonElement?.list() = (this as? JsonArray) ?: listOfNotNull(this as? JsonObject)
+    private fun JsonElement?.text() = (this as? JsonPrimitive)?.contentOrNull
+
+    /** The answer for [url], kept for a day: the directory allows only so many questions. */
+    private fun ask(url: String): JsonObject? {
+        val kept = File(folder, Integer.toHexString(url.hashCode()) + ".json")
+        val fresh = kept.exists() && System.currentTimeMillis() - kept.lastModified() < 86_400_000L
+        fun read(text: String) = runCatching { json.parseToJsonElement(text).obj() }.getOrNull()
+        if (fresh) read(kept.readText())?.let { return it }
+        val body = runCatching {
+            Http.client.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
+        }.getOrNull()
+        if (body != null) return read(body)?.also { runCatching { kept.writeText(body) } }
+        // Refused or offline: an older answer beats none.
+        return if (kept.exists()) read(kept.readText()) else null
+    }
+
+    private fun rows(url: String): List<PodcastShow> = ask(url)?.get("results").list().mapNotNull { row ->
+        val o = row.obj() ?: return@mapNotNull null
+        PodcastShow(
+            o["collectionId"].text()?.toLongOrNull() ?: return@mapNotNull null,
+            o["collectionName"].text() ?: return@mapNotNull null,
+            o["artistName"].text().orEmpty(),
+            o["artworkUrl600"].text() ?: o["artworkUrl100"].text() ?: return@mapNotNull null,
+            o["primaryGenreName"].text().orEmpty(),
+            o["feedUrl"].text(),
+        )
+    }.filterNot { ContentFilter.blocked(it.title, it.author) }
+
+    suspend fun search(term: String): List<PodcastShow> = withContext(Dispatchers.IO) {
+        lists["s:$term"] ?: rows("https://itunes.apple.com/search?media=podcast&limit=30&term=" + URLEncoder.encode(term, "UTF-8"))
+            .also { if (it.isNotEmpty()) lists["s:$term"] = it }
+    }
+
+    /** The chart of one genre, or of everything when [genre] is null. */
+    suspend fun top(genre: Int?): List<PodcastShow> = withContext(Dispatchers.IO) {
+        lists["t:$genre"] ?: ask("https://itunes.apple.com/us/rss/toppodcasts/limit=60/" + (genre?.let { "genre=$it/" } ?: "") + "json")
+            ?.get("feed").obj()?.get("entry").list().mapNotNull { row ->
+                val o = row.obj() ?: return@mapNotNull null
+                val art = o["im:image"].list().lastOrNull().obj()?.get("label").text() ?: return@mapNotNull null
+                PodcastShow(
+                    o["id"].obj()?.get("attributes").obj()?.get("im:id").text()?.toLongOrNull() ?: return@mapNotNull null,
+                    o["im:name"].obj()?.get("label").text() ?: return@mapNotNull null,
+                    o["im:artist"].obj()?.get("label").text().orEmpty(),
+                    art.replace(Regex("/\\d+x\\d+bb"), "/600x600bb"),
+                    o["category"].obj()?.get("attributes").obj()?.get("label").text().orEmpty(),
+                )
+            }.filterNot { ContentFilter.blocked(it.title, it.author) }
+            .also { if (it.isNotEmpty()) lists["t:$genre"] = it }
+    }
+
+    /** The show called [name], as the directory has it. */
+    suspend fun named(name: String): PodcastShow? {
+        val wanted = AppleCatalogue.matchKey(name)
+        return search(name).firstOrNull { AppleCatalogue.matchKey(it.title).contains(wanted) }
+    }
+
+    /** The newest episodes in [show]'s own feed. */
+    suspend fun feed(show: PodcastShow): PodcastFeed? = withContext(Dispatchers.IO) {
+        val url = show.feed ?: rows("https://itunes.apple.com/lookup?id=${show.id}").firstOrNull()?.feed ?: return@withContext null
+        feeds[url] ?: runCatching {
+            Http.client.newCall(Request.Builder().url(url).header("User-Agent", "Audiomix").build()).execute().use { r ->
+                if (!r.isSuccessful) null else parse(InputSource(r.body!!.byteStream()))
+            }
+        }.getOrNull()?.also { feeds[url] = it }
+    }
+
+    private class Enough : SAXException("enough")
+
+    /** A feed can run to thousands of episodes: reading stops after the newest sixty. */
+    private fun parse(source: InputSource): PodcastFeed {
+        var about = ""
+        val episodes = mutableListOf<PodcastEpisode>()
+        val item = mutableMapOf<String, String>()
+        var inItem = false
+        val text = StringBuilder()
+        val handler = object : DefaultHandler() {
+            override fun startElement(uri: String, local: String, name: String, attributes: Attributes) {
+                text.setLength(0)
+                when (name.ifEmpty { local }) {
+                    "item" -> { inItem = true; item.clear() }
+                    "enclosure" -> attributes.getValue("url")?.let { item["audio"] = it }
+                    "itunes:image" -> if (inItem) attributes.getValue("href")?.let { item["art"] = it }
+                }
+            }
+
+            override fun characters(ch: CharArray, start: Int, length: Int) {
+                if (text.length < 4000) text.append(ch, start, length)
+            }
+
+            override fun endElement(uri: String, local: String, name: String) {
+                val tag = name.ifEmpty { local }
+                val value = text.toString().trim()
+                text.setLength(0)
+                if (!inItem) {
+                    if (tag == "description" && about.isEmpty()) about = plain(value)
+                    return
+                }
+                when (tag) {
+                    "title", "description", "pubDate", "itunes:duration" -> item[tag] = value
+                    "item" -> {
+                        inItem = false
+                        val audio = item["audio"]?.replaceFirst("http://", "https://")
+                        val title = item["title"]
+                        if (audio != null && title != null) episodes += PodcastEpisode(
+                            title,
+                            plain(item["description"].orEmpty()),
+                            item["pubDate"].orEmpty().substringAfter(", ").split(' ').take(3).joinToString(" "),
+                            item["itunes:duration"].orEmpty().split(':').fold(0) { sum, part -> sum * 60 + (part.trim().toDoubleOrNull()?.toInt() ?: 0) },
+                            audio,
+                            item["art"],
+                        )
+                        if (episodes.size >= 60) throw Enough()
+                    }
+                }
+            }
+        }
+        try {
+            SAXParserFactory.newInstance().newSAXParser().parse(source, handler)
+        } catch (_: Enough) {
+        }
+        return PodcastFeed(about, episodes)
+    }
+
+    private fun plain(html: String) = html
+        .replace(Regex("(?i)<br\\s*/?>|</p>"), "\n").replace(Regex("<[^>]*>"), "")
+        .replace("&nbsp;", " ").replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"")
+        .replace(Regex("\n{3,}"), "\n\n").trim()
+}
