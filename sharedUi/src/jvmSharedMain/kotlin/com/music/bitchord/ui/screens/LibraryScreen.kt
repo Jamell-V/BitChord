@@ -103,6 +103,8 @@ fun LibraryScreen(
      * their placeholders while the history is read, or nothing at all.
      */
     replay: @Composable () -> Unit,
+    /** Audiomix: artists in the order they are listened to, for the top ten. */
+    topArtists: List<String> = emptyList(),
     onSignIn: () -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
@@ -147,6 +149,7 @@ fun LibraryScreen(
                     links = links,
                     deviceItems = deviceItems,
                     replay = replay,
+                    topArtists = topArtists,
                     chip = libChip,
                     grid = libGrid,
                     onItemClick = onShelfItemClick,

@@ -266,7 +266,6 @@ private fun lerpDark(c: Color): Color = androidx.compose.ui.graphics.lerp(c, Col
 @Composable
 private fun ExploreDiscover(tick: Int) {
     val preview by DiscoverEntry.covers.collectAsState()
-    val ready by DiscoverEntry.ready.collectAsState()
     var genreCover by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(tick) {
         if (preview.isEmpty()) genreCover = ExploreCovers.of(ExploreGenres.random()).randomOrNull()
@@ -285,12 +284,12 @@ private fun ExploreDiscover(tick: Int) {
             AsyncImage(picture, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.72f)))))
-        DiscoverText(ready)
+        DiscoverText()
     }
 }
 
 @Composable
-private fun BoxScope.DiscoverText(ready: Boolean) {
+private fun BoxScope.DiscoverText() {
     Text(
         "NEW TO YOU", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
         modifier = Modifier.align(Alignment.TopStart).padding(18.dp),
@@ -298,17 +297,6 @@ private fun BoxScope.DiscoverText(ready: Boolean) {
     Column(Modifier.align(Alignment.BottomStart).padding(18.dp).fillMaxWidth(0.68f)) {
         Text("Discover", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Swipe through songs you've never heard.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp)
-    }
-    Box(
-        Modifier.align(Alignment.BottomEnd).padding(18.dp).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (ready) Text("Start", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        else Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Start", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        }
     }
 }
 

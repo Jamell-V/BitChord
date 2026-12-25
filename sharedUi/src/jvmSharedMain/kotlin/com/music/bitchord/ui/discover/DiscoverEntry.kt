@@ -84,10 +84,6 @@ fun DiscoverCard(modifier: Modifier = Modifier) {
                     color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Box(
-                Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 9.dp),
-            ) { Text("Start", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
         }
     }
 }

@@ -3567,6 +3567,10 @@ private fun BitChordApp(
                                 listState = replayListState,
                                 onPlaySong = { song -> playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY)) },
                                 onOpenHistory = { navigator.push(AppRoute.History); viewModel.loadHistory() },
+                                onPlayStory = { period ->
+                                    setReplayPeriod(period)
+                                    replayStory = ReplayStoryPage.INTRO
+                                },
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -4348,6 +4352,7 @@ private fun BitChordApp(
                                 onNewPlaylist = { creatingPlaylist = true },
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
+                                topArtists = com.music.bitchord.ui.replay.rememberTopArtists(),
                                 replay = {
                                     com.music.bitchord.ui.replay.LibraryReplayAndStreaks(onOpenReplay = { navigator.push(AppRoute.Replay) })
                                 },
@@ -5640,6 +5645,7 @@ private fun BitChordApp(
             // Only once the numbers asked for have arrived, so it never opens on the wrong period.
             replay.summary?.takeUnless { it.isEmpty }?.takeIf { it.period == replay.period }?.let { summary ->
                 // Audiomix: the rebuilt, Wrapped-style story.
+                BackHandler(enabled = !showReplayShare) { replayStory = null }
                 com.music.bitchord.ui.replay.WrappedStories(
                     summary = summary,
                     start = start,

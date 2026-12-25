@@ -295,6 +295,23 @@ internal fun AllBooksPage() {
     Page("Audiobooks", Color(0x401E3264)) { item { AudiobookCategories() } }
 }
 
+@Composable
+internal fun LikedBooksPage() {
+    val books = Loved.books
+    val shows = Loved.shows.filter { it.genre == "Audiobook" }
+    Page("Liked Audiobooks", Color(0x401E3264)) {
+        if (books.isEmpty() && shows.isEmpty()) item { Note("Audiobooks you like show here.") }
+        items(shows.chunked(3).size) { i -> ShowRow(shows.chunked(3)[i]) }
+        items(books.chunked(2).size) { i ->
+            val pair = books.chunked(2)[i]
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { BookCard(it, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 private val songCache = HashMap<String, List<Song>>()
 private val chartLists = mutableStateListOf<ShelfItem>()
 

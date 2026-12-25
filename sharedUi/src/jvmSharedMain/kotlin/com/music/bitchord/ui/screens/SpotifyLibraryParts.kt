@@ -24,6 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.music.bitchord.ui.home.Loved
+import com.music.bitchord.ui.podcasts.PodcastNav
+import com.music.bitchord.ui.podcasts.PodcastPage
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +79,9 @@ private fun kindOf(shelf: HomeShelf): Int {
 private fun isArtist(item: ShelfItem) = item.browseId?.startsWith("UC") == true
 
 /** One row of the library: the item, what kind it is, and its line under the name. */
-private class LibraryEntry(val item: ShelfItem, val kind: Int, val line: String)
+private class LibraryEntry(val item: ShelfItem, val kind: Int, val line: String, val icon: ImageVector? = null, val open: (() -> Unit)? = null)
+
+private const val TOP_ARTISTS = 10
 
 internal fun LazyListScope.spotifyLibrary(
     shelves: List<HomeShelf>,
@@ -81,6 +89,7 @@ internal fun LazyListScope.spotifyLibrary(
     links: List<LibraryLink>,
     deviceItems: List<ShelfItem>,
     replay: @Composable () -> Unit,
+    topArtists: List<String>,
     chip: Int,
     grid: Boolean,
     onItemClick: (ShelfItem) -> Unit,
@@ -96,14 +105,33 @@ internal fun LazyListScope.spotifyLibrary(
         ShelfItem(title = "Liked Songs", subtitle = "", thumbnailUrl = null, videoId = null, browseId = "VLLM"),
         0, "Playlist" + if (likedCount > 0) " \u2022 $likedCount songs" else "",
     )
-    val all = listOf(liked) + shelves.flatMap { s ->
+    val shows = Loved.shows.filter { it.genre != "Audiobook" }
+    val episodes = Loved.episodes
+    val bookShows = Loved.shows.filter { it.genre == "Audiobook" }
+    val books = Loved.books
+    val podcasts = LibraryEntry(
+        ShelfItem(title = "Liked Podcasts", subtitle = "", thumbnailUrl = shows.firstOrNull()?.art ?: episodes.firstOrNull()?.thumbnailUrl, videoId = null, browseId = "audiomix:podcasts"),
+        1, counted(shows.size, "show") + " \u2022 " + counted(episodes.size, "episode"),
+        Icons.Rounded.Podcasts,
+    ) { PodcastNav.open(PodcastPage.LikedPodcasts) }
+    val audiobooks = LibraryEntry(
+        ShelfItem(title = "Liked Audiobooks", subtitle = "", thumbnailUrl = books.firstOrNull()?.thumbnailUrl ?: bookShows.firstOrNull()?.art, videoId = null, browseId = "audiomix:audiobooks"),
+        0, "Playlist \u2022 " + counted(books.size + bookShows.size, "audiobook"),
+        Icons.Rounded.Headphones,
+    ) { PodcastNav.open(PodcastPage.LikedBooks) }
+    val saved = shelves.flatMap { s ->
         val k = kindOf(s)
         s.items.filterNot { isLikedMusicId(it.browseId) }.map { item ->
             val kind = if (isArtist(item)) 3 else k
             LibraryEntry(item, kind, listOfNotNull(kinds[kind], item.subtitle.takeIf { it.isNotBlank() && !it.equals(kinds[kind], true) }).joinToString(" \u2022 "))
         }
-    }.distinctBy { it.item.browseId ?: it.item.videoId ?: it.item.title } +
-        deviceItems.map { LibraryEntry(it, 2, "On this phone") }
+    }.distinctBy { it.item.browseId ?: it.item.videoId ?: it.item.title }
+    // Only the ten artists listened to most, after everything else.
+    val rank = topArtists.withIndex().associate { it.value.lowercase() to it.index }
+    val (artists, others) = saved.partition { it.kind == 3 }
+    val all = listOf(liked, podcasts, audiobooks) + others +
+        deviceItems.map { LibraryEntry(it, 2, "On this phone") } +
+        artists.sortedBy { rank[it.item.title.lowercase()] ?: Int.MAX_VALUE }.take(TOP_ARTISTS)
     val shown = if (chip < 0) all else all.filter { it.kind == chip }
     // One lazy row each, so only what is on screen is drawn.
     if (grid) {
@@ -128,6 +156,8 @@ internal fun LazyListScope.spotifyLibrary(
     }
     item { Spacer(Modifier.height(16.dp)) }
 }
+
+private fun counted(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
 @Composable
 private fun LibraryHeader(onNewPlaylist: () -> Unit) {
@@ -176,11 +206,16 @@ private fun LibrarySortRow() {
 }
 
 @Composable
-private fun EntryArt(item: ShelfItem, modifier: Modifier) {
+private fun EntryArt(e: LibraryEntry, modifier: Modifier) {
+    val item = e.item
     val ink = MaterialTheme.colorScheme.onBackground
     val shape = if (isArtist(item)) CircleShape else com.music.bitchord.ui.appCorner(4)
     Box(modifier.clip(shape).background(ink.copy(alpha = 0.08f))) {
-        if (isLikedMusicId(item.browseId)) LikedMusicArt(Modifier.fillMaxWidth().aspectRatio(1f))
+        if (e.icon != null && item.thumbnailUrl == null) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Icon(e.icon, null, tint = ink.copy(alpha = 0.55f), modifier = Modifier.fillMaxWidth(0.45f).aspectRatio(1f))
+            }
+        } else if (isLikedMusicId(item.browseId)) LikedMusicArt(Modifier.fillMaxWidth().aspectRatio(1f))
         else AsyncImage(item.thumbnailUrl.artworkAt(226), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
     }
 }
@@ -190,11 +225,11 @@ private fun EntryArt(item: ShelfItem, modifier: Modifier) {
 private fun ListEntry(e: LibraryEntry, onClick: (ShelfItem) -> Unit, onLongPress: (ShelfItem) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = { onClick(e.item) }, onLongClick = { onLongPress(e.item) })
+        Modifier.fillMaxWidth().combinedClickable(onClick = { e.open?.invoke() ?: onClick(e.item) }, onLongClick = { if (e.open == null) onLongPress(e.item) })
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EntryArt(e.item, Modifier.size(64.dp))
+        EntryArt(e, Modifier.size(64.dp))
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(e.item.title, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(e.line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
@@ -206,8 +241,8 @@ private fun ListEntry(e: LibraryEntry, onClick: (ShelfItem) -> Unit, onLongPress
 @Composable
 private fun GridEntry(e: LibraryEntry, modifier: Modifier, onClick: (ShelfItem) -> Unit, onLongPress: (ShelfItem) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
-    Column(modifier.combinedClickable(onClick = { onClick(e.item) }, onLongClick = { onLongPress(e.item) })) {
-        EntryArt(e.item, Modifier.fillMaxWidth())
+    Column(modifier.combinedClickable(onClick = { e.open?.invoke() ?: onClick(e.item) }, onLongClick = { if (e.open == null) onLongPress(e.item) })) {
+        EntryArt(e, Modifier.fillMaxWidth())
         Text(e.item.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         Text(e.line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

@@ -55,6 +55,8 @@ sealed interface PodcastPage {
     data object Hub : PodcastPage
     data object AllCategories : PodcastPage
     data object Saved : PodcastPage
+    data object LikedPodcasts : PodcastPage
+    data object LikedBooks : PodcastPage
     data object Music : PodcastPage
     data object AllBooks : PodcastPage
     class Books(val category: PodcastCategory) : PodcastPage
@@ -426,6 +428,24 @@ private fun SavedPage() {
     }
 }
 
+@Composable
+private fun LikedPodcastsPage() {
+    val shows = myShows()
+    val songs = Loved.episodes
+    Page("Liked Podcasts", Color(0x40006450)) {
+        if (shows.isEmpty() && songs.isEmpty()) item { Note("Podcasts and episodes you like show here.") }
+        if (shows.isNotEmpty()) {
+            item { Head("Shows") }
+            items(shows.chunked(3)) { ShowRow(it) }
+        }
+        if (songs.isNotEmpty()) item { Head("Episodes") }
+        items(songs) { song ->
+            val play = { PodcastNav.start(songs, songs.indexOf(song)); Unit }
+            EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
+        }
+    }
+}
+
 /** The podcast pages, drawn over the app and under its bottom bar. */
 @Composable
 fun PodcastOverlay() {
@@ -448,6 +468,8 @@ fun PodcastOverlay() {
                     PodcastPage.Hub -> HubPage()
                     PodcastPage.AllCategories -> AllCategoriesPage()
                     PodcastPage.Saved -> SavedPage()
+                    PodcastPage.LikedPodcasts -> LikedPodcastsPage()
+                    PodcastPage.LikedBooks -> LikedBooksPage()
                     PodcastPage.Music -> MusicPage()
                     PodcastPage.AllBooks -> AllBooksPage()
                     is PodcastPage.Books -> BooksPage(page.category)
