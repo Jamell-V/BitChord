@@ -1169,6 +1169,8 @@ object AppSettings {
         // Audiomix: shared screens (the player, Home) save their settings through here.
         com.music.bitchord.ui.CustomizeStore.save = { name, value -> setCustom(name, value) }
         com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
+        com.music.bitchord.ui.CustomizeStore.readText = { name -> prefs.getString("audiomix_$name", null) }
+        com.music.bitchord.ui.home.HomeCollections.save = com.music.bitchord.data.spotify.LocalPlaylistStore::keep
         com.music.bitchord.ui.HomeEdits.load(prefs.getString("audiomix_home_hidden", null), prefs.getString("audiomix_home_order", null))
         com.music.bitchord.ui.screens.SettingsOrder.load(prefs.getString("audiomix_settings_order", null))
         val existingUser = prefs.getBoolean("look_dial_v2", false)

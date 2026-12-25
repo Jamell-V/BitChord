@@ -72,6 +72,13 @@ object LocalPlaylistStore {
         return playlist
     }
 
+    /** Audiomix: saves [songs] under [title], adding to the playlist of that name if there is one. */
+    fun keep(title: String, songs: List<Song>) {
+        val old = _playlists.value.firstOrNull { it.title == title }
+        if (old != null) deletePlaylist(old.id)
+        savePlaylist(title, (songs + old?.songs.orEmpty()).distinctBy { it.videoId })
+    }
+
     fun deletePlaylist(id: String) {
         val updated = _playlists.value.filterNot { it.id == id || it.browseId == id || it.id == id.removePrefix("local:playlist:") }
         _playlists.value = updated

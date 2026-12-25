@@ -72,7 +72,13 @@ internal fun SpotifyReleaseHeader(
     val liked = isLikedMusicId(page.browseId)
     Column(
         Modifier.fillMaxWidth()
-            .background(Brush.verticalGradient(0f to wash, 0.75f to page0, 1f to page0)),
+            // The cover's colour thins out gently, all the way into the page.
+            .background(
+                Brush.verticalGradient(
+                    0f to wash, 0.2f to lerp(wash, page0, 0.2f), 0.4f to lerp(wash, page0, 0.48f),
+                    0.6f to lerp(wash, page0, 0.74f), 0.8f to lerp(wash, page0, 0.92f), 1f to page0,
+                ),
+            ),
     ) {
         Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -112,7 +118,8 @@ internal fun SpotifyReleaseHeader(
                 if (onDownloadAll != null) {
                     Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDownloadAll).padding(7.dp))
                 }
-                Icon(
+                // A list made on this phone has no address to share.
+                if (!page.browseId.startsWith("local:")) Icon(
                     Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
                     modifier = Modifier.size(40.dp).clip(CircleShape).clickable {
                         val id = page.browseId.removePrefix("VL")
