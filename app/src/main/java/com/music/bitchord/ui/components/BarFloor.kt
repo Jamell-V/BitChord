@@ -32,7 +32,8 @@ internal fun Modifier.barFloor(fade: Dp): Modifier {
     val page = MaterialTheme.colorScheme.background
     var at by remember { mutableStateOf(Offset.Zero) }
     return onGloballyPositioned { at = it.positionInRoot() }
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        // A separate layer only where the fade needs one: it costs time on every frame.
+        .graphicsLayer { if (fade > 0.dp) compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             clipRect {
                 drawRect(page)

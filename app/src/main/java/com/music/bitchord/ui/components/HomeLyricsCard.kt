@@ -2,7 +2,6 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -118,9 +116,9 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
                 val on = i == current
                 val scale by animateFloatAsState(if (on) 1f else 0.9f, spring(dampingRatio = 0.75f, stiffness = 120f), label = "lineScale")
                 val alpha by animateFloatAsState(if (on) 1f else if (i < current) 0.25f else 0.42f, spring(stiffness = 90f), label = "lineAlpha")
-                val soft by animateDpAsState(if (on) 0.dp else 1.5.dp, spring(stiffness = 90f), label = "lineBlur")
                 val text = if (line.isGap) "\u266A \u266A \u266A" else line.text
-                val lit = if (on) litChars(line, lines.getOrNull(i + 1)?.timeMs, now, text.length) else text.length
+                // Redrawn only when another letter is reached, not on every frame.
+                val lit by remember(on, text) { derivedStateOf { if (on) litChars(line, lines.getOrNull(i + 1)?.timeMs, now, text.length) else text.length } }
                 val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp)
                     .graphicsLayer {
                         scaleX = scale
@@ -128,8 +126,7 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
                         this.alpha = alpha
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
-                    .blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
-                WaveWords(text, lit, if (on && playing) now - line.timeMs else null, turned)
+                WaveWords(text, lit, if (on && playing) ({ now - line.timeMs }) else null, turned)
             }
         }
     }
@@ -141,7 +138,7 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WaveWords(text: String, lit: Int, since: Long?, modifier: Modifier) {
+private fun WaveWords(text: String, lit: Int, since: (() -> Long)?, modifier: Modifier) {
     val lift by animateFloatAsState(if (since != null) 1f else 0f, spring(stiffness = 60f), label = "waveLift")
     FlowRow(modifier) {
         var start = 0
@@ -156,7 +153,8 @@ private fun WaveWords(text: String, lit: Int, since: Long?, modifier: Modifier) 
                 color = Color.White.copy(alpha = 0.4f + 0.6f * sung),
                 fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.graphicsLayer {
-                    val at = (since ?: 0L) / 1_300f * 6.2832f
+                    // Read while drawing, so the wave moves without redrawing the card.
+                    val at = (since?.invoke() ?: 0L) / 1_300f * 6.2832f
                     translationY = -4.dp.toPx() * lift * near * kotlin.math.sin(at - n * 0.8f)
                 },
             )

@@ -377,7 +377,11 @@ private fun Song.isLong(): Boolean {
 }
 
 /** The same recording under another upload counts as the same song. */
-private fun Song.sameAs() = title.lowercase().replace(Regex("\\([^)]*\\)|\\[[^\\]]*]"), "").trim() + "|" + firstName(artist).lowercase()
+private val bracketed = Regex("\\([^)]*\\)|\\[[^\\]]*]")
+private val sameNames = HashMap<String, String>()
+private fun Song.sameAs(): String = sameNames.getOrPut("$title|$artist") {
+    title.lowercase().replace(bracketed, "").trim() + "|" + firstName(artist).lowercase()
+}
 
 private fun Song.isBook() = listOf(title, artist).any { it.contains("audiobook", true) || it.contains("audio book", true) }
 
@@ -697,7 +701,7 @@ internal fun SpotifyHomePage(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
                 albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() } +
-                found.filterKeys { it.startsWith("s:") || it.startsWith("t:") }.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() || it.isBook() }.map { it.card() },
+                found.entries.asSequence().filter { it.key.startsWith("s:") || it.key.startsWith("t:") }.flatMap { it.value.asSequence() }.mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() || it.isBook() }.take(90).map { it.card() }.toList(),
         ),
         4,
         mix = false,

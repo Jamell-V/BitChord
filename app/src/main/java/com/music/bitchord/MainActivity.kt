@@ -4849,7 +4849,12 @@ private fun BitChordApp(
                 /** Scroll the current tab's list back to top when the active tab is tapped (excludes Search). */
                 val onActiveTabTap: () -> Unit = fun() {
                     // Capture overlay state at tap time, before any navigation handler clears it.
-                    if (route != null || detail != null || selectedMoodGenre != null) return
+                    // Audiomix: with a page open over the tab, one tap goes back to the tab.
+                    if (route != null || detail != null || selectedMoodGenre != null) {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        return
+                    }
                     if (selectedTab == TAB_SEARCH) return
                     haptics.play(Haptic.Select)
                     scrollJob?.cancel()

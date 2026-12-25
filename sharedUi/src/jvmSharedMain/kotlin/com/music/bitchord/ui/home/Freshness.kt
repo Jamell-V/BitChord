@@ -28,6 +28,8 @@ object Freshness {
     /** On the page now: still allowed, or the page would change under the finger. */
     private val showing = LinkedHashSet<String>()
     private var loaded = false
+    /** How long ago each was seen; worked out once a deal. */
+    private var ages: HashMap<String, Int>? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var saving: Job? = null
 
@@ -57,8 +59,7 @@ object Freshness {
         var chosen = items.filterNot { seen(key(it)) }.take(count)
         val need = minOf(least, count) - chosen.size
         if (need > 0) {
-            val age = HashMap<String, Int>()
-            gone.forEachIndexed { i, k -> age[k] = i }
+            val age = ages ?: HashMap<String, Int>().also { map -> gone.forEachIndexed { i, k -> map[k] = i }; ages = map }
             chosen = chosen + items.filter { seen(key(it)) }.sortedBy { age[key(it)] }.take(need)
         }
         chosen.forEach { mark(key(it)) }
@@ -70,6 +71,7 @@ object Freshness {
         gone.removeAll(showing)
         gone.addAll(showing)
         showing.clear()
+        ages = null
         round++
         save()
     }

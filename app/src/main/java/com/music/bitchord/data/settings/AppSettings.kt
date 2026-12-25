@@ -1231,6 +1231,11 @@ object AppSettings {
             setCustom("lyrics_anim", 8)
             prefs.edit().putBoolean("word_wave_v1", true).apply()
         }
+        // Audiomix: once, hold-to-edit off: its hold detectors got in the way of taps and scrolling.
+        if (!prefs.getBoolean("no_hold_edit_v1", false)) {
+            setCustom("hold_to_edit", 0)
+            prefs.edit().putBoolean("no_hold_edit_v1", true).apply()
+        }
         com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
         com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
