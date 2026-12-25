@@ -48,13 +48,13 @@ import kotlin.math.sin
  * white while lyrics or the queue are open, which keep their own white text.
  */
 @Composable
-internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modifier: Modifier = Modifier, lyrics: Boolean = false) {
+internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modifier: Modifier = Modifier) {
     // Audiomix: on the default look the player wears Prism's own background, its blurred,
     // drifting field of the cover's colours (see [PrismMeshBackdrop]), with white type.
     val look by Customize.appLook.collectAsStateWithLifecycle()
     if (look == 4) {
         SideEffect { PlayerInk.color = Color.White; LyricGlow.color = null }
-        PrismMeshBackdrop(imageUrl ?: song.thumbnailUrl, modifier, speed = if (dim && !lyrics) 0f else 0.5f, rich = lyrics)
+        PrismMeshBackdrop(imageUrl ?: song.thumbnailUrl, modifier, speed = if (dim) 0f else 0.5f)
         return
     }
     val d = PlayerDesigns.rememberActive()
