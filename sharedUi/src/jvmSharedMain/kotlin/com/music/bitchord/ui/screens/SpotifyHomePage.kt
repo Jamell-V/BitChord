@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.home.Freshness
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.animation.core.LinearEasing
@@ -435,9 +436,14 @@ internal fun SpotifyHomePage(
     val history = (taste + yearInMusic?.songList?.mapNotNull { it.song }.orEmpty()).distinctBy { it.videoId }
     // With enough plays to go on, nothing generic is put on the page.
     val learned = history.size >= 5
+    // Each deal asks a little differently, so there is always something not yet seen.
+    val angle = listOf("", " new", " best", " latest", " greatest hits", " live", " remix", " deluxe", " acoustic", " essentials")
+    fun angled(salt: Int) = angle[Math.floorMod(round + salt, angle.size)]
+    val topQuery = listOf("top hits this week", "new songs this week", "trending songs", "viral hits", "new afrobeats", "amapiano new", "new hip hop songs", "new r&b songs", "new gospel songs", "new dancehall", "new pop songs", "zambian music new")
+        .let { it[Math.floorMod(round, it.size)] }
     val mine = (history + picks + pool + if (learned) emptyList() else newReleases).distinctBy { it.videoId }.filterNot { it.isLong() }
     // A new listener has little to go on: today's popular songs stand in until there is.
-    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:top hits this week")).distinctBy { it.videoId }
+    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:$topQuery")).distinctBy { it.videoId }
     val topNames = (taste.map { firstName(it.artist) } + yearInMusic?.artistList?.map { it.name }.orEmpty() + everySong.map { firstName(it.artist) })
         .map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
     fun artist(i: Int): String = topNames.getOrNull(i) ?: listOf("Top artists", "New artists", "Popular artists", "Rising artists", "Classic artists")[i % 5]
@@ -459,7 +465,14 @@ internal fun SpotifyHomePage(
     val bookCards = KnownBooks.mapNotNull { showCard(it, "Audiobook", 1200) }
 
     // Radio for the stations: seeded by one song from each of the top artists.
-    val seeds = topNames.take(10).shuffled(deal(4)).mapNotNull { n -> everySong.firstOrNull { firstName(it.artist).equals(n, true) } }
+    val discovered = remember(round) {
+        found.filterKeys { it.startsWith("t:") }.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }
+            .filterNot { it.isLong() || Freshness.seen("s:" + it.sameAs()) }
+    }
+    val own = topNames.take(10).shuffled(deal(4)).mapNotNull { n -> everySong.filter { firstName(it.artist).equals(n, true) }.shuffled(deal(6)).firstOrNull() }
+    val others = discovered.shuffled(deal(7)).distinctBy { firstName(it.artist).lowercase() }.take(5)
+    // The listener's own and newly found, turn about.
+    val seeds = (0 until maxOf(own.size, others.size)).flatMap { listOfNotNull(own.getOrNull(it), others.getOrNull(it)) }.distinctBy { it.videoId }
 
     fun seedName(i: Int): String = seeds.getOrNull(i)?.let { firstName(it.artist) } ?: artist(i)
 
@@ -467,11 +480,11 @@ internal fun SpotifyHomePage(
     val wanted = buildList<String> {
         bookQueries.forEach { add("v:$it") }
         showQueries.forEach { add("v:$it") }
-        add("s:top hits this week")
-        repeat(4) { add("a:${artist(it)} album"); add("r:${artist(it)}") }
+        add("s:$topQuery")
+        repeat(4) { add("a:${artist(it)} album${angled(it)}"); add("r:${artist(it)}") }
         repeat(3) { add("r:${seedName(it)}") }
-        add("p:${artist(0)} mix"); add("p:${artist(1)} mix"); add("p:${seedName(2)} mix")
-        genreNames.forEach { add("p:$it mix") }
+        add("p:${artist(0)} mix${angled(1)}"); add("p:${artist(1)} mix${angled(2)}"); add("p:${seedName(2)} mix${angled(3)}")
+        genreNames.forEach { add("p:$it mix${angled(4)}") }
         repeat(4) { add("a:${artist(it)} new album") }
         if (friday) repeat(4) { add("p:${artist(it)} new songs") }
         if (genre != null) {
@@ -489,6 +502,7 @@ internal fun SpotifyHomePage(
     LaunchedEffect(seeds.map { it.videoId }) { seeds.take(8).forEach { fetchTracks("t:${it.videoId}") } }
     LaunchedEffect(refreshing) {
         if (refreshing) {
+            Freshness.refresh()
             round++
             fresh.clear()
             wanted.forEach(::fetch)
@@ -502,12 +516,14 @@ internal fun SpotifyHomePage(
     val used = HashSet<String>()
     val heard = HashSet<String>()
     fun unheard(songs: List<Song>) = songs.distinctBy { it.sameAs() }.filter { it.sameAs() !in heard }
-    fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs() }
+        .let { all -> all.filterNot { Freshness.seen("s:" + it.sameAs()) }.ifEmpty { all } }
+    fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs(); Freshness.mark("s:" + it.sameAs()) }
     var dealt = 10
-    fun take(cards: List<Card>, count: Int = 12, mix: Boolean = true): List<Card> {
+    fun take(cards: List<Card>, count: Int = 12, mix: Boolean = true, least: Int = 3): List<Card> {
         val free = cards.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) }.distinctBy { it.song?.sameAs() ?: it.key }
         dealt++
-        return (if (mix) free.shuffled(deal(dealt)) else free).take(count).onEach {
+        val order = if (mix) free.shuffled(deal(dealt)) else free
+        return Freshness.pick(order, count, least) { c -> c.song?.let { "s:" + it.sameAs() } ?: ("c:" + c.key) }.onEach {
             used += it.key
             it.song?.let { song -> heard += song.sameAs() }
         }
@@ -603,7 +619,7 @@ internal fun SpotifyHomePage(
         songs.drop(1).distinctBy { firstName(it.artist) }.map { it.card("Single") }
     }
 
-    fun chartCards(key: String): List<Card> = charts[key].orEmpty().mapIndexed { i, e ->
+    fun chartCards(key: String, entries: List<ListenBrainzCharts.Entry>): List<Card> = entries.mapIndexed { i, e ->
         Card("lb:$key:${e.title}:${e.artist}", e.title, e.artist, e.cover, round = e.kind == "artist", item = ShelfItem(e.title, e.artist, e.cover, null, null))
     }
     /** A chart line is found on YouTube Music when it is tapped. */
@@ -620,9 +636,9 @@ internal fun SpotifyHomePage(
         }
     }
     fun chartRow(title: String, key: String) {
-        val entries = charts[key].orEmpty()
+        val entries = Freshness.pick(charts[key].orEmpty().shuffled(deal(key.hashCode())), 12) { "l:${it.title}|${it.artist}" }
         if (entries.isEmpty()) return
-        val cards = chartCards(key)
+        val cards = chartCards(key, entries)
         sections += Section(title) {
             Column {
                 Heading(title)
@@ -657,10 +673,11 @@ internal fun SpotifyHomePage(
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
-                albums("${artist(0)} album").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() },
+                albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() },
         ),
         6,
         mix = false,
+        least = 6,
     )
     sections += Section("quick") { QuickGrid(quick) { open(it, "Home", quick) } }
 
@@ -700,8 +717,8 @@ internal fun SpotifyHomePage(
         }
     }
 
-    row("Albums featuring songs you like", take(albums("${artist(0)} album") + albums("${artist(1)} album"), 8))
-    row("Jump back in", take(artists(artist(0)).take(1) + playlists("${artist(0)} mix").take(1) + artists(artist(2)).take(1) + playlists("${artist(1)} mix").take(1) + artists(artist(3)).take(1), 8))
+    row("Albums featuring songs you like", take(albums("${artist(0)} album${angled(0)}") + albums("${artist(1)} album"), 8))
+    row("Jump back in", take(artists(artist(0)).take(1) + playlists("${artist(0)} mix${angled(1)}").take(1) + artists(artist(2)).take(1) + playlists("${artist(1)} mix${angled(2)}").take(1) + artists(artist(3)).take(1), 8))
 
     sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes() }
 
@@ -714,7 +731,7 @@ internal fun SpotifyHomePage(
     row("More like ${seedName(1)}", take(more(1), 10), header = avatarHeader("More like", seedName(1)))
     row("Albums by artists you follow", take(albums("${artist(2)} album") + albums("${artist(3)} album"), 8))
 
-    val featured = take(albums("${artist(0)} album"), 1).firstOrNull()
+    val featured = take(albums("${artist(0)} album${angled(0)}"), 1).firstOrNull()
     preview("album", "More like ${artist(0)}", releasePreview(featured, featured?.subtitle?.ifBlank { artist(0) } ?: artist(0), featured?.let { "${it.title} \u2022 ${it.label ?: "Album"}" }.orEmpty(), (featured?.label ?: "Album").lowercase()))
 
     val radios = seeds.mapNotNull { seed -> unheard(stationSongs(seed)).take(15).takeIf { it.size >= 3 }?.let { seed to claim(it) } }
@@ -751,7 +768,7 @@ internal fun SpotifyHomePage(
 
     station(seeds.getOrNull(2), "Made for you", seedName(2), "made-1")
 
-    val fans = take(playlists("${seedName(2)} mix"), 1).firstOrNull()
+    val fans = take(playlists("${seedName(2)} mix${angled(3)}"), 1).firstOrNull()
     preview("fans", "For fans of ${seedName(2)}", releasePreview(fans, fans?.title.orEmpty(), "Playlist", "playlist"))
 
     val throwbacks = take(decades.flatMap { playlists(it).take(1) }, 6)
@@ -806,7 +823,7 @@ internal fun SpotifyHomePage(
         }
     }
     if (!learned) sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
-    row("Audiobooks for you", if (learned) myBooks else myBooks + bookCards)
+    row("Audiobooks for you", if (learned) myBooks else myBooks + take(bookCards, 8))
     if (genre != null) row("New in $genre", take(albums("new $genre releases"), 10))
 
     if (yearCard != null) sections += Section("year") { yearCard() }
