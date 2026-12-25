@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.LinearEasing
@@ -55,7 +58,7 @@ import com.music.bitchord.ui.Customize
 /** Audiomix: Home's lyrics card, as handed to the page. */
 internal val HomeLyrics: @Composable () -> Unit = { HomeLyricsCard() }
 
-private val CARD_HEIGHT = 112.dp
+private val CARD_HEIGHT = 132.dp
 
 /**
  * The playing song's words in one card: the sung line large and bright, lighting up as it goes,
@@ -130,7 +133,25 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
             spring(dampingRatio = 0.9f, stiffness = 90f),
         )
     }
-    Box(modifier) {
+    // No edge above or below: the words come up out of nothing and melt away again, the
+    // column itself fading to clear over its top and bottom.
+    Box(
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.10f to Color.Black.copy(alpha = 0.18f),
+                        0.27f to Color.Black,
+                        0.73f to Color.Black,
+                        0.90f to Color.Black.copy(alpha = 0.18f),
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
         LazyColumn(
             Modifier.fillMaxSize(), state = state, userScrollEnabled = false,
             // Room above and below, so the first and last lines can reach the middle too.
