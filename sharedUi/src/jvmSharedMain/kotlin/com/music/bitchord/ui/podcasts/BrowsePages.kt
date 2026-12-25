@@ -156,7 +156,7 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
             rows[i].forEach { song ->
                 Column(Modifier.weight(1f).clickable { PodcastNav.start(feed.songs.toList(), feed.songs.indexOf(song)) }) {
                     Box {
-                        Cover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+                        FramedCover(song.thumbnailUrl, song.title, Modifier.fillMaxWidth().aspectRatio(1f), 544)
                         if (query.contains("audiobook", ignoreCase = true)) Box(
                             Modifier.align(Alignment.TopEnd).padding(6.dp).size(34.dp).clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.55f)).clickable {

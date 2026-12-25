@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.data.model.artworkAt
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.music.bitchord.ui.home.AddRequest
@@ -172,9 +173,13 @@ internal fun Head(title: String, modifier: Modifier = Modifier) {
 /** Three square covers across, each whole, with the show and its maker under it. */
 /** A show's or book's art held within its card, so the rounded corners never cut it. */
 @Composable
-internal fun FramedCover(url: String?, label: String?, modifier: Modifier, px: Int = 544) {
-    Box(modifier.clip(appCorner(8)).background(ink().copy(alpha = 0.07f)).padding(6.dp)) {
-        Cover(url, label, Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)), px)
+internal fun FramedCover(url: String?, label: String?, modifier: Modifier, px: Int = 544, inset: androidx.compose.ui.unit.Dp = 6.dp) {
+    Box(modifier.clip(appCorner(8)).background(ink().copy(alpha = 0.07f)).padding(inset)) {
+        // The whole picture, square-cornered and clear of the frame's curve: nothing of it is cut.
+        coil3.compose.AsyncImage(
+            url.artworkAt(px), label, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
@@ -228,7 +233,7 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Cover(art, null, Modifier.size(52.dp).clip(appCorner(6)), 226)
+            FramedCover(art, null, Modifier.size(56.dp), 226, 4.dp)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(song.title, color = ink(), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(show, color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -368,7 +373,7 @@ private fun ShowPage(show: PodcastShow) {
             1 -> item { Note(got?.about?.ifBlank { null } ?: if (asked) "No description for this show." else "Loading…") }
             else -> items(like) { other ->
                 Row(Modifier.fillMaxWidth().clickable { PodcastNav.open(PodcastPage.Show(other)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(other.art, other.title, Modifier.size(64.dp).clip(appCorner(6)), 226)
+                    FramedCover(other.art, other.title, Modifier.size(64.dp), 226, 4.dp)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(other.title, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("Podcast • ${other.author}", color = soft(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
