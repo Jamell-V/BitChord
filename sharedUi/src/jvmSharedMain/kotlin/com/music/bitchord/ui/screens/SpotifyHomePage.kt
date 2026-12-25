@@ -86,6 +86,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.ContentFilter
 import com.music.bitchord.data.ListenBrainzCharts
 import com.music.bitchord.ui.components.Cover
+import com.music.bitchord.ui.components.cardArt
 import com.music.bitchord.ui.components.officialArt
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.BrowseType
@@ -342,8 +343,18 @@ private fun episodes(known: Known, atLeast: Int): List<Song> {
         (known.words.containsMatchIn(it.title) || known.words.containsMatchIn(it.artist)) &&
             (seconds(it.durationText) ?: atLeast) >= atLeast
     }
-    val own = all.filter { known.words.containsMatchIn(it.artist) }
-    return if (own.size >= 3) own else all
+    if (known !in KnownShows) {
+        val own = all.filter { known.words.containsMatchIn(it.artist) }
+        return if (own.size >= 3) own else all
+    }
+    // A show is its own uploads only: "Ted Nugent" and "CannaBus TeD" are not TED.
+    val own = all.filter {
+        val by = it.artist.trim()
+        if (known.match != "ted") known.words.containsMatchIn(by)
+        else by.equals("TED", true) || by.startsWith("TEDx", true) || by.startsWith("TED Talks", true)
+    }
+    // Uploads by others are only let in when they name the show in full.
+    return own.ifEmpty { all.filter { it.title.contains(known.name, ignoreCase = true) } }
 }
 
 private fun showCard(known: Known, label: String, atLeast: Int): Card? {
@@ -1003,7 +1014,7 @@ private fun CardView(
 @Composable
 private fun BandArt(cover: String?, name: String, plate: Color, ink: Color) {
     Box(Modifier.fillMaxSize().background(Color(0xFF12314A))) {
-        AsyncImage(cover.artworkAt(544), name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, name, Modifier.fillMaxSize())
         Text(
             name, color = ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 12.dp, end = 8.dp).background(plate).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1015,7 +1026,7 @@ private fun BandArt(cover: String?, name: String, plate: Color, ink: Color) {
 @Composable
 private fun BigTextArt(cover: String?, title: String) {
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(cover.artworkAt(544), title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, title, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Text(
             title.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 21.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold,
@@ -1028,7 +1039,7 @@ private fun BigTextArt(cover: String?, title: String) {
 @Composable
 private fun StripeArt(cover: String?, name: String, colour: Color) {
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(cover.artworkAt(544), name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, name, Modifier.fillMaxSize())
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 28.dp)) {
             Box(Modifier.width(7.dp).height(28.dp).background(colour))
             Spacer(Modifier.width(7.dp))
@@ -1074,13 +1085,10 @@ private val PagedKinds = setOf("Single", "Audiobook", "Podcast")
 /** The published cover for a card: a show's or book's own, or a song's where YouTube has a video frame. */
 @Composable
 private fun coverOf(card: Card): String? {
-    val kind = card.label ?: card.subtitle
-    return when {
-        kind == "Audiobook" -> officialArt(card.art, card.title, "", "audiobook")
-        // An episode wears its show's cover.
-        kind == "Podcast" -> officialArt(card.art, if (card.song != null) card.song.artist else card.title, "", "podcast")
-        else -> officialArt(card.art, card.title, card.subtitle)
-    }
+    val kind = card.label ?: card.subtitle.substringBefore(" \u2022 ")
+    // An episode is looked up by its show.
+    val line = if (kind == "Podcast" && card.song != null) "Podcast \u2022 ${card.song.artist}" else card.label ?: card.subtitle
+    return cardArt(card.art, card.title, line)
 }
 
 /** What one large preview card shows, and the page it opens. */

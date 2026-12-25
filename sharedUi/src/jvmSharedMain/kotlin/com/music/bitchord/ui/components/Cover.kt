@@ -29,6 +29,23 @@ fun officialArt(url: String?, title: String, artist: String = "", kind: String =
     return found ?: url
 }
 
+/**
+ * [officialArt] for a card as it is labelled: a subtitle of "Podcast • show" or
+ * "Audiobook • reader" says what to look for.
+ */
+@Composable
+fun cardArt(url: String?, title: String, subtitle: String): String? {
+    val said = subtitle.substringBefore(" \u2022 ")
+    val who = subtitle.substringAfter(" \u2022 ", "")
+    return when {
+        said == "Audiobook" -> officialArt(url, title, "", "audiobook")
+        // An episode wears its show's cover.
+        said == "Podcast" -> officialArt(url, who.ifEmpty { title }, "", "podcast")
+        // "Song \u2022 artist" names its artist second.
+        else -> officialArt(url, title, if (said == "Song" || said == "Video" || said == "Episode") who else subtitle)
+    }
+}
+
 /** A cover shown whole: nothing of it is cropped, and a wide picture rests on a soft copy of itself. */
 @Composable
 fun Cover(url: String?, label: String?, modifier: Modifier = Modifier, px: Int = 544) {
