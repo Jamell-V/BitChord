@@ -1,2 +1,2 @@
-home; wait 40; shot; pull; wait 30; shot; pull; wait 30; shot
-home; wait 20; taptext Podcasts; wait 30; tap 15 54; wait 20; shot; tap 92 55; wait 20; shot; back; wait 5; taptext =All; wait 12; shot
+home; wait 20; taptext Podcasts; wait 30; tap 15 54; wait 20; taptext =Play; wait 15; back; wait 5; taptext =All; wait 12; shot
+home; wait 25; tap 7 6; wait 5; taptext Settings and privacy; wait 8; shot; taptext Home screen; wait 6; shot
