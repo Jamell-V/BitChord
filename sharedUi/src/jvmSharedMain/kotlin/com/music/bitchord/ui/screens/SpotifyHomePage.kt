@@ -1199,8 +1199,9 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
 /** Liked Songs and Downloaded: drawn and coloured like the chosen icon on the bottom bar. */
 @Composable
 private fun TileIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) =
-    Box(modifier.background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(25.dp))
+    // The soft grey disc of the bar's resting icons, such as Browse.
+    Box(modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(25.dp))
     }
 
 /** Two to a row: flat pills, the cover set into the left end, the full title beside it. */
