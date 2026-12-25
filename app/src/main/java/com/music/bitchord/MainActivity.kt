@@ -3448,7 +3448,7 @@ private fun BitChordApp(
                         if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            com.music.bitchord.ui.components.materialThrough()
                         }
                     },
                     modifier = Modifier
