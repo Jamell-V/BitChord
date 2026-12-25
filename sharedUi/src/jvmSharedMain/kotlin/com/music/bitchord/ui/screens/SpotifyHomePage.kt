@@ -388,6 +388,11 @@ private fun names(songs: List<Song>, max: Int = 3): String {
     return all.take(max).joinToString(", ") + if (all.size > max) " and more" else ""
 }
 
+/** What the app itself draws on this page. */
+object HomeSlots {
+    var lyrics by mutableStateOf<(@Composable () -> Unit)?>(null)
+}
+
 /** One section of the page. */
 private class Section(val id: String, val body: @Composable () -> Unit)
 
@@ -694,11 +699,12 @@ internal fun SpotifyHomePage(
                 albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() } +
                 found.filterKeys { it.startsWith("s:") || it.startsWith("t:") }.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() || it.isBook() }.map { it.card() },
         ),
-        6,
+        4,
         mix = false,
-        least = 6,
+        least = 4,
     )
     sections += Section("quick") { QuickGrid(quick) { open(it, "Home", quick) } }
+    sections += Section("lyrics") { HomeSlots.lyrics?.invoke() }
 
     val favourites = topNames.take(20).map { it.lowercase() }.toSet()
     row("New releases for you", take(newReleases.filterNot { it.isLong() || (learned && firstName(it.artist).lowercase() !in favourites) }.map { it.card("Single") } + (0..3).flatMap { albums("${artist(it)} new album").take(3) }))

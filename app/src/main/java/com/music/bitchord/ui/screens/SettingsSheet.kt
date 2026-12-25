@@ -1540,6 +1540,7 @@ fun SettingsScreen(
             }
             if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home screen") {
                 listOf(
+                    Triple("home_lyrics", "Lyrics card", "The words of the playing song, on Home"),
                     Triple("show_greeting", "Greeting", "Good morning and your name at the top"),
                     Triple("show_picks", "Morning picks", "Big album covers picked for you"),
                     Triple("show_song_mix", "Song Mix", "Your AI mix of new songs"),

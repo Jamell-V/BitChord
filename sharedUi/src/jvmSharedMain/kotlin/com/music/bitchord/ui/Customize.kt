@@ -22,6 +22,7 @@ object Customize {
     val showSongMix = MutableStateFlow(1)
     val showMoods = MutableStateFlow(1)
     val showRecents = MutableStateFlow(1)
+    val homeLyrics = MutableStateFlow(1)
     val showListenAgain = MutableStateFlow(1)
     val showGreeting = MutableStateFlow(1)
 
@@ -306,6 +307,7 @@ object Customize {
         "show_song_mix" to showSongMix,
         "show_moods" to showMoods,
         "show_recents" to showRecents,
+        "home_lyrics" to homeLyrics,
         "show_listen_again" to showListenAgain,
         "show_greeting" to showGreeting,
         "picks_across" to picksAcross,
