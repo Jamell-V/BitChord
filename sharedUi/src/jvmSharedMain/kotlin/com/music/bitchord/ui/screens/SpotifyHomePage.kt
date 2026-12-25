@@ -515,7 +515,13 @@ internal fun SpotifyHomePage(
         .let { it[Math.floorMod(round, it.size)] }
     val mine = (history + picks + pool + if (learned) emptyList() else newReleases).distinctBy { it.videoId }.filterNot { it.isLong() || wrongTongue(it.title, it.artist) }
     // A new listener has little to go on: today's popular songs stand in until there is.
-    val everySong = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:$topQuery").filter { com.music.bitchord.ui.home.TasteArtists.trusted(it.artist) }).distinctBy { it.videoId }
+    // Songs by the picked artists, one of each in turn.
+    val liking = com.music.bitchord.ui.home.TasteArtists.picked.take(8).map { name ->
+        spokenOrSongs("s:$name").filter { firstName(it.artist).equals(name, true) && !it.isLong() }.take(6)
+    }
+    val tastes = (0 until 6).flatMap { n -> liking.mapNotNull { it.getOrNull(n) } }
+    val found0 = if (learned || mine.size >= 12) mine else (mine + spokenOrSongs("s:$topQuery").filter { com.music.bitchord.ui.home.TasteArtists.trusted(it.artist) }).distinctBy { it.videoId }
+    val everySong = (if (learned) found0.take(6) + tastes + found0.drop(6) else tastes + found0).distinctBy { it.videoId }
     // Who is played now counts double beside who is liked.
     val weight = HashMap<String, Int>()
     taste.forEach { weight.merge(firstName(it.artist).lowercase(), 2, Int::plus) }
@@ -523,6 +529,11 @@ internal fun SpotifyHomePage(
     val topNames = history.map { firstName(it.artist) }.sortedByDescending { weight[it.lowercase()] ?: 0 }
         .ifEmpty { everySong.map { firstName(it.artist) } }
         .map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+        // Those picked on first opening lead until there is listening to go on, then stay close behind.
+        .let { played ->
+            val picks = com.music.bitchord.ui.home.TasteArtists.picked
+            (if (learned) played.take(3) + picks.take(4) + played.drop(3) else picks + played).distinctBy { it.lowercase() }
+        }
     fun artist(i: Int): String = topNames.getOrNull(i) ?: listOf("Top artists", "New artists", "Popular artists", "Rising artists", "Classic artists")[i % 5]
     val genre = yearInMusic?.genreList?.firstOrNull()?.first?.takeIf { yearInMusic?.genresFromArtists == false && it.isNotBlank() }
     val genreNames = (yearInMusic?.genreList?.takeIf { yearInMusic?.genresFromArtists == false }?.map { it.first }.orEmpty() ).ifEmpty { topNames.drop(4).take(4) }.distinct().take(4)
@@ -564,6 +575,7 @@ internal fun SpotifyHomePage(
 
     // Everything the chips show is asked for as Home opens, so a tap on one finds it there.
     val wanted = buildList<String> {
+        com.music.bitchord.ui.home.TasteArtists.picked.take(8).forEach { add("s:$it") }
         bookQueries.forEach { add("v:$it") }
         showQueries.forEach { add("v:$it") }
         add("s:$topQuery")
