@@ -179,11 +179,16 @@ private val MixBands = listOf(
 internal fun buildHomeMixes(pool: List<Song>): List<HomeMix> {
     val songs = pool.distinctBy { it.videoId }
     if (songs.size < 8) return emptyList()
-    val count = (songs.size / 6).coerceIn(1, 6)
+    val count = (songs.size / 6).coerceIn(3, 6).coerceAtMost(songs.size / 3)
     val byArtist = songs.groupBy { it.artist.substringBefore(",").substringBefore("&").trim().lowercase() }
         .values.sortedByDescending { it.size }
     val buckets = List(count) { mutableListOf<Song>() }
     byArtist.forEachIndexed { i, group -> buckets[i % count] += group }
+    // Too few artists to make three mixes by artist: deal the songs out one at a time.
+    if (buckets.count { it.size >= 3 } < minOf(3, count)) {
+        buckets.forEach { it.clear() }
+        songs.forEachIndexed { i, song -> buckets[i % count] += song }
+    }
     return buckets.filter { it.size >= 3 }.mapIndexed { i, list ->
         val names = list.map { it.artist.substringBefore(",").trim() }.distinct()
         HomeMix(
