@@ -1,6 +1,6 @@
-home; wait 25
-home; wait 10; taptext Music; wait 12
-home; wait 10; taptext Podcasts; wait 20; scroll
-home; wait 10; taptext Audiobooks; wait 20
-home; wait 10; taptext Browse; wait 8; taptext Podcasts; wait 15
-home; wait 10; taptext Browse; wait 8; taptext Chill; wait 15; scroll
+home; wait 20
+home; wait 25; taptext Music; wait 8; scroll
+home; wait 10; taptext Browse; wait 8; taptext Podcasts; wait 15; shot; taptext Show as a list; wait 5
+home; wait 10; taptext Browse; wait 8; scroll; scroll; wait 10
+home; wait 30; tap 25 70; wait 15; shot; scroll
+home; wait 10; tap 7 8; wait 5; shot; taptext Appearance; wait 4; shot; scroll; shot; scroll; shot; scroll

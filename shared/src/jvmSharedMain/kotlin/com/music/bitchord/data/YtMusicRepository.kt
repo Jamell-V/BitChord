@@ -505,7 +505,8 @@ object YtMusicRepository {
     suspend fun searchPage(query: String, filter: SearchFilter, anonymous: Boolean = true): Result<SearchPage> =
         call("search:${filter.name}") {
             InnertubeParser.parseSearchPage(
-                Innertube.search(query, filter.params, anonymous),
+                // With no account the signed-in route adds nothing, and YouTube can refuse it.
+                Innertube.search(query, filter.params, anonymous || Innertube.cookie == null),
                 includeVideos = filter == SearchFilter.VIDEOS,
             ).let { page ->
                 if (!anonymous) filterMore = ContentFilter.isCategory(query)
