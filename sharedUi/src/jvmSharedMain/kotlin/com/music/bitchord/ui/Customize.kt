@@ -141,7 +141,7 @@ object Customize {
     /** Tab labels under the icons. */
     val navLabels = MutableStateFlow(1)
     /** Replay cards and the widget as glass, and how opaque. */
-    val replayGlass = MutableStateFlow(1)
+    val replayGlass = MutableStateFlow(0)
     /** Audiomix: the Library card's design: 0 the original, 1..20 the others. */
     val replayCardLook = MutableStateFlow(21)
     val glassOpacity = MutableStateFlow(60)
@@ -175,7 +175,7 @@ object Customize {
     val cardAuto = MutableStateFlow(0)
 
     /** 1 while Liquid glass is on in Settings: the Home cards, widget and Explore cards take the glass look too. Set by the app. */
-    val liquidAll = MutableStateFlow(1)
+    val liquidAll = MutableStateFlow(0)
 
     /** The mini player's progress look that matches the widget's [yearProgress] choice, so the bars look the same everywhere. */
     fun miniFromYear(y: Int): Int = if (miniBar.value in 0..3) miniBar.value else when (y) {
@@ -200,6 +200,8 @@ object Customize {
 
     /** The cover of the song playing now, for the glass Settings background. Set by the app. */
     val nowCover = MutableStateFlow<String?>(null)
+    /** The cover of what was on last, so the background keeps its colours after playing stops. */
+    val lastCover = MutableStateFlow<String?>(null)
 
     /** The line under the mini player: -1 same as the widget, 0 off, 1 line, 2 glow, 3 dots. */
     val miniBar = MutableStateFlow(-1)

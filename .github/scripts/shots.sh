@@ -9,6 +9,7 @@
 #   hold X Y          a long press there
 #   taptext TEXT      tap the first thing on screen showing TEXT
 #   holdtext TEXT     long-press it
+#   seek TEXT         scroll down until TEXT shows, then tap it
 #   back              the back button
 #   scroll            move the page up by half a screen
 #   shot              take a picture now (one is always taken at the end)
@@ -85,6 +86,15 @@ while IFS= read -r -u 3 line; do
         if [ -z "$xy" ]; then echo "  could not find '$arg' on screen"; snap "missing $arg"; continue; fi
         if [ "$cmd" = taptext ]; then adb shell input tap $xy; else adb shell input swipe $xy $xy 1300; fi
         sleep 2 ;;
+      seek)
+        # Scroll down until the text is on screen, then tap it.
+        xy=""
+        for i in $(seq 1 18); do
+          xy=$(find_text "$arg"); [ -n "$xy" ] && break
+          adb shell input swipe $(( W / 2 )) $(( H * 70 / 100 )) $(( W / 2 )) $(( H * 35 / 100 )) 700 </dev/null; sleep 2
+        done
+        if [ -z "$xy" ]; then echo "  could not find '$arg'"; snap "missing $arg"; continue; fi
+        snap "found $arg"; adb shell input tap $xy </dev/null; sleep 2 ;;
       back) adb shell input keyevent 4; sleep 2 ;;
       scroll) adb shell input swipe $(( W / 2 )) $(( H * 74 / 100 )) $(( W / 2 )) $(( H * 24 / 100 )) 1200; sleep 3 ;;
       shot) snap "$line" ;;

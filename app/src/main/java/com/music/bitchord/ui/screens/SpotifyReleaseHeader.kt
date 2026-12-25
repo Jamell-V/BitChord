@@ -76,7 +76,7 @@ internal fun SpotifyReleaseHeader(
             .background(
                 Brush.verticalGradient(
                     0f to wash, 0.2f to lerp(wash, page0, 0.2f), 0.4f to lerp(wash, page0, 0.48f),
-                    0.6f to lerp(wash, page0, 0.74f), 0.8f to lerp(wash, page0, 0.92f), 1f to page0,
+                    0.6f to lerp(wash, page0, 0.74f), 0.8f to lerp(wash, page0, 0.92f).copy(alpha = 0.35f), 1f to page0.copy(alpha = 0f),
                 ),
             ),
     ) {

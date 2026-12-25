@@ -324,21 +324,23 @@ fun BitChordTheme(
     if (font.isPrism && backdropPick == 0 && (scheme.background.luminance() > 0.5f) == !darkTheme) {
         scheme = scheme.withPrismInk(darkTheme)
     }
-    // Audiomix: Prism's warm page and brown-black words on the Spotify look in light.
+    // Audiomix: Prism's own white-light colours (ui/theme/Theme.kt, neutralScheme) on the default look.
     if (!darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
-        val page = Color(0xFFF4EBE9)
-        val ink = Color(0xFF140D0A)
+        fun g(l: Float) = Color(l, l, l)
         scheme = scheme.copy(
-            background = page, surface = page, onBackground = ink, onSurface = ink,
-            onSurfaceVariant = Color(0xFF6B5D58),
+            background = g(0.985f), surface = g(0.985f), onBackground = g(0.08f), onSurface = g(0.08f),
+            surfaceVariant = g(0.91f), onSurfaceVariant = g(0.34f), outline = g(0.52f), outlineVariant = g(0.82f),
+            surfaceContainerLowest = Color.White, surfaceContainerLow = g(0.965f), surfaceContainer = g(0.95f),
+            surfaceContainerHigh = g(0.93f), surfaceContainerHighest = g(0.905f),
         )
     }
-    // Audiomix: in dark, the Spotify look's near-black page, white words and grey second lines.
     if (darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
-        val page = Color(0xFF121212)
+        fun g(l: Float) = Color(l, l, l)
         scheme = scheme.copy(
-            background = page, surface = page, onBackground = Color.White, onSurface = Color.White,
-            onSurfaceVariant = Color(0xFFB3B3B3),
+            background = g(0.055f), surface = g(0.055f), onBackground = g(0.95f), onSurface = g(0.95f),
+            surfaceVariant = g(0.20f), onSurfaceVariant = g(0.74f), outline = g(0.45f), outlineVariant = g(0.26f),
+            surfaceContainerLowest = g(0.04f), surfaceContainerLow = g(0.085f), surfaceContainer = g(0.105f),
+            surfaceContainerHigh = g(0.135f), surfaceContainerHighest = g(0.165f),
         )
     }
     MaterialTheme(

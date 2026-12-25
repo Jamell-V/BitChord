@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.prismPage
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,35 +138,14 @@ private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 @Composable
 internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
     val dark = isDarkBg()
-    return this
-        .clip(shape)
-        .background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.55f))
-        .border(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f), shape)
+    // Audiomix: a plain solid card, no glass.
+    return this.clip(shape).background(if (dark) Color(0xFF1C1C1E) else Color.White)
 }
 
-/** Glass look: a soft blur of the song playing now, behind the whole of Settings. */
+/** Behind the whole of Settings: the same background as every other page. */
 @Composable
 internal fun SettingsGlassBackdrop(modifier: Modifier = Modifier) {
-    val cover by Customize.nowCover.collectAsStateWithLifecycle()
-    val mesh = com.music.bitchord.ui.player.rememberArtworkColors(cover).colors
-    val cs = MaterialTheme.colorScheme
-    val a = mesh.getOrNull(0) ?: cs.primary
-    val b = mesh.getOrNull(1) ?: cs.tertiary
-    Box(
-        modifier.background(
-            Brush.linearGradient(listOf(a.copy(alpha = 0.55f), cs.background, b.copy(alpha = 0.45f))),
-        ),
-    ) {
-        if (cover != null && Build.VERSION.SDK_INT >= 31) {
-            AsyncImage(
-                model = cover,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize().blur(80.dp).alpha(0.55f),
-            )
-        }
-        Box(Modifier.matchParentSize().background(cs.background.copy(alpha = if (isDarkBg()) 0.45f else 0.35f)))
-    }
+    Box(modifier.prismPage(MaterialTheme.colorScheme.background))
 }
 
 /** The main page's list of pages, in glass cards. */

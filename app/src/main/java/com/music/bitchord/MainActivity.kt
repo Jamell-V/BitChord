@@ -249,6 +249,7 @@ import com.music.bitchord.download.MediaTagger
 import com.music.bitchord.download.DownloadTarget
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.components.BrowseActionsMenu
+import com.music.bitchord.ui.prismPage
 import com.music.bitchord.ui.components.BrowseTarget
 import com.music.bitchord.ui.components.ConfirmationAlert
 import com.music.bitchord.ui.components.InfoAlert
@@ -509,7 +510,8 @@ class MainActivity : AppCompatActivity() {
                 ) {
                 // Audiomix: the theme's page colour painted under everything, so
                 // Theme, Dark look and Light look actually show.
-                BoxWithConstraints(Modifier.fillMaxSize().background(windowBackground)) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(windowBackground).prismPage(windowBackground)) {
+                    AudiomixBackground(darkTheme, constraints.maxWidth, constraints.maxHeight, windowBackground)
                     BitChordApp(
                         darkTheme = darkTheme,
                         windowWidth = maxWidth,
@@ -568,6 +570,20 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
+    }
+}
+
+/** Audiomix: makes Prism's background from the cover playing now, on the default look. */
+@Composable
+private fun AudiomixBackground(dark: Boolean, width: Int, height: Int, page: androidx.compose.ui.graphics.Color) {
+    val look by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
+    val backdrop by com.music.bitchord.ui.Customize.backdrop.collectAsStateWithLifecycle()
+    val cover by com.music.bitchord.ui.Customize.nowCover.collectAsStateWithLifecycle()
+    val last by com.music.bitchord.ui.Customize.lastCover.collectAsStateWithLifecycle()
+    if (look == 4 && backdrop == 0 && com.music.bitchord.ui.HomeDesigns.rememberActive() == null) {
+        com.music.bitchord.ui.theme.PrismFrostHost(cover ?: last, width, height, dark, page)
+    } else {
+        androidx.compose.runtime.SideEffect { com.music.bitchord.ui.PrismPage.picture = null }
     }
 }
 
@@ -3338,7 +3354,7 @@ private fun BitChordApp(
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .prismPage(MaterialTheme.colorScheme.background)
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the

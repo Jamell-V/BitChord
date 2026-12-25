@@ -1158,7 +1158,8 @@ object AppSettings {
             prefs.edit().putBoolean(KEY_LIQUID_GLASS, false).putBoolean("no_liquid_glass_v1", true).apply()
         }
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
-        com.music.bitchord.ui.Customize.liquidAll.value = if (liquidGlass.value) 1 else 0
+        // Audiomix: no glass anywhere, whatever was saved before.
+        com.music.bitchord.ui.Customize.liquidAll.value = 0
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
@@ -1169,8 +1170,13 @@ object AppSettings {
         // Audiomix: shared screens (the player, Home) save their settings through here.
         com.music.bitchord.ui.CustomizeStore.save = { name, value -> setCustom(name, value) }
         com.music.bitchord.ui.CustomizeStore.saveText = { name, value -> prefs.edit().putString("audiomix_$name", value).apply() }
+        com.music.bitchord.ui.Customize.replayGlass.value = 0
+        com.music.bitchord.ui.Customize.lastCover.value = prefs.getString("audiomix_last_cover", null)
         com.music.bitchord.ui.CustomizeStore.readText = { name -> prefs.getString("audiomix_$name", null) }
         com.music.bitchord.ui.home.HomeCollections.save = com.music.bitchord.data.spotify.LocalPlaylistStore::keep
+        com.music.bitchord.ui.home.HomeCollections.episodes = {
+            com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.value.firstOrNull { it.title == "Your Episodes" }?.songs.orEmpty()
+        }
         com.music.bitchord.ui.HomeEdits.load(prefs.getString("audiomix_home_hidden", null), prefs.getString("audiomix_home_order", null))
         com.music.bitchord.ui.screens.SettingsOrder.load(prefs.getString("audiomix_settings_order", null))
         val existingUser = prefs.getBoolean("look_dial_v2", false)
