@@ -572,6 +572,11 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
             com.music.bitchord.ui.CustomizeStore.saveText?.invoke("last_cover", art)
         }
     }
+    androidx.compose.runtime.SideEffect {
+        com.music.bitchord.ui.podcasts.PodcastNav.playingId = state.song?.videoId
+        com.music.bitchord.ui.podcasts.PodcastNav.playing = state.isPlaying
+        com.music.bitchord.ui.podcasts.PodcastNav.toggle = { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    }
     return state
 }
 

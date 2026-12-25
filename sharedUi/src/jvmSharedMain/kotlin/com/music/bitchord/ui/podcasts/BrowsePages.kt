@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.lazy.LazyRow
+import com.music.bitchord.ui.screens.shortTitle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
@@ -189,6 +191,36 @@ fun AudiobookCategories() {
     Column {
         Head("Audiobook categories")
         BookTiles(BookCategories)
+    }
+}
+
+/** The categories shown as rows of their own on Home's "Audiobooks" chip. */
+val HomeBookShelves: List<PodcastCategory> get() = BookCategories.drop(1).take(12)
+
+/** One category's books in a row that goes on as it is scrolled. */
+@Composable
+fun BookShelf(category: PodcastCategory) {
+    val query = category.term.orEmpty()
+    val feed = rememberFeed(query)
+    LaunchedEffect(query) { if (feed.songs.isEmpty()) feed.more(query) }
+    Column {
+        Box(Modifier.clickable { PodcastNav.open(PodcastPage.Books(category)) }) { Head(category.title) }
+        if (feed.failed && feed.songs.isEmpty()) Text(
+            "YouTube did not answer. Tap to try again.\n${LongForm.trouble}", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clickable { feed.more(query) }.padding(16.dp),
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(feed.songs.size) { i ->
+                val song = feed.songs[i]
+                if (i >= feed.songs.size - 3) LaunchedEffect(feed.songs.size) { feed.more(query) }
+                Column(Modifier.width(150.dp).clickable { PodcastNav.start(feed.songs.toList(), i) }) {
+                    Cover(song.thumbnailUrl, song.title, Modifier.size(150.dp).clip(appCorner(8)), 544)
+                    Spacer(Modifier.height(6.dp))
+                    Text(shortTitle(song.title), color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 

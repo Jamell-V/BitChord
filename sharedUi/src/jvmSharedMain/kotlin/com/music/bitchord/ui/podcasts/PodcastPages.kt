@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -66,6 +67,11 @@ object PodcastNav {
         play?.invoke(songs, index)
     }
 
+    /** What the player holds, so an episode's own button can show pause. */
+    var playingId by mutableStateOf<String?>(null)
+    var playing by mutableStateOf(false)
+    var toggle: (() -> Unit)? = null
+
     fun open(page: PodcastPage) { stack.add(page) }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     fun close() = stack.clear()
@@ -122,8 +128,6 @@ private fun famousShows(): List<PodcastShow> {
 /** The shows given a heart. */
 @Composable
 private fun myShows(): List<PodcastShow> = Loved.shows
-
-private fun Song.isSaved() = HomeCollections.episodes?.invoke().orEmpty().any { it.videoId == videoId }
 
 private fun length(seconds: Int) = when {
     seconds <= 0 -> ""
@@ -189,7 +193,9 @@ private fun Pill(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit) {
-    var saved by remember(song.videoId) { mutableStateOf(song.isSaved()) }
+    val saved = Loved.hasEpisode(song)
+    val current = PodcastNav.playingId == song.videoId
+    val sounding = current && PodcastNav.playing
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(art, null, Modifier.size(52.dp).clip(appCorner(6)), 226)
@@ -204,11 +210,11 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
             Icon(
                 if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love episode",
                 tint = if (saved) Green else soft(),
-                modifier = Modifier.size(28.dp).clickable { HomeCollections.save?.invoke("Your Episodes", listOf(song)); saved = true },
+                modifier = Modifier.size(28.dp).clickable { Loved.toggleEpisode(song) },
             )
             Spacer(Modifier.width(18.dp))
-            Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.background)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
+                Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
             }
         }
     }
@@ -364,7 +370,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
 
 @Composable
 private fun SavedPage() {
-    val songs = remember { HomeCollections.episodes?.invoke().orEmpty() }
+    val songs = Loved.episodes
     Page("Your Episodes", Color(0x40006450)) {
         item { Note(if (songs.isEmpty()) "Episodes you give a heart show here." else "${songs.size} saved") }
         items(songs) { song ->
@@ -474,7 +480,7 @@ fun PodcastsHome() {
         NewEpisodes()
         if (top.isNotEmpty()) {
             Head("Top podcasts")
-            top.filter { t -> famous.none { it.id == t.id } }.take(18).chunked(3).forEach { ShowRow(it) }
+            top.filter { t -> famous.none { it.id == t.id } }.take(60).chunked(3).forEach { ShowRow(it) }
         }
     }
 }
