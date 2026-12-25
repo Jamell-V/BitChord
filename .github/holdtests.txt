@@ -1,2 +1,1 @@
-home; wait 40; shot
-home; wait 25; taptext Audiobooks; wait 30; shot
+home; wait 45; seek =Add to library; wait 4; shot; taptext =Play; wait 12; shot; log; taptext Preview ; wait 10; shot; log
