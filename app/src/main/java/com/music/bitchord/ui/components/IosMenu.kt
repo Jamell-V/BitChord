@@ -164,7 +164,7 @@ fun GroupedMenuCard(content: @Composable () -> Unit) {
             .background(g.card)
             .drawBehind {
                 dividerYs.forEach { y ->
-                    drawLine(g.divider, Offset(insetPx, y), Offset(size.width - 16.dp.toPx(), y), 0.6.dp.toPx())
+                    // No lines between rows.
                 }
             },
     ) { measurables, constraints ->
