@@ -634,7 +634,7 @@ fun MiniPlayer(
         if (twoRows) {
             // Only the wave and the buttons; the wave ends about over "Your Library".
             Row(
-                Modifier.fillMaxWidth().height(40.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp).height(40.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).padding(start = 22.dp).height(10.dp))
