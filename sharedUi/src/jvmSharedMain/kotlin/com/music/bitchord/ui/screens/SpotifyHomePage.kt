@@ -1261,11 +1261,9 @@ private fun CardView(
             if (art != null) art() else when (card.item.browseId) {
                 "VLLM" -> LikedMusicArt(Modifier.fillMaxSize())
                 // A show's or book's art sits within its card, so no corner of it is cut.
-                else -> Cover(
-                    coverOf(card), card.title,
-                    if (card.label == "Podcast" || card.label == "Audiobook") Modifier.fillMaxSize().padding(6.dp).clip(RoundedCornerShape(4.dp))
-                    else Modifier.fillMaxSize(),
-                )
+                else -> if (card.label == "Podcast" || card.label == "Audiobook") {
+                    com.music.bitchord.ui.podcasts.FramedCover(coverOf(card), card.title, Modifier.fillMaxSize())
+                } else Cover(coverOf(card), card.title, Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1483,7 +1481,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
     val added = card.song?.let { com.music.bitchord.ui.home.Loved.hasEpisode(it) } == true
     val art = coverOf(card)
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = PAGE_GUTTER, vertical = 9.dp)) {
-        Cover(coverOf(card), null, Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)), 226)
+        com.music.bitchord.ui.podcasts.FramedCover(coverOf(card), null, Modifier.size(95.dp), 226)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(shortTitle(card.title), color = ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
             Text(card.subtitle, color = grey, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
