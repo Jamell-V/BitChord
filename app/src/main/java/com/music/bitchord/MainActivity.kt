@@ -4861,11 +4861,6 @@ private fun BitChordApp(
                     scrollJob = scrollScope.launch {
                         currentListState.scrollToTopEased()
                     }
-                    // Tapping Home again brings in fresh things, as pulling down does.
-                    if (selectedTab == TAB_HOME) {
-                        viewModel.refresh(MainViewModel.Feed.HOME)
-                        buildAiMix()
-                    }
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)

@@ -28,7 +28,9 @@ fun officialArt(url: String?, title: String, artist: String = "", kind: String =
     val found by produceState(if (wanted) OfficialArt.cached(kind, title, artist) else null, kind, title, artist, wanted) {
         value = if (wanted) OfficialArt.find(kind, title, artist) else null
     }
-    return found ?: url
+    // What a card opened with is what it keeps; a cover found later is there next time.
+    val opened = remember(kind, title, artist, url) { if (wanted) OfficialArt.cached(kind, title, artist) ?: url else url }
+    return opened ?: found
 }
 
 /**
