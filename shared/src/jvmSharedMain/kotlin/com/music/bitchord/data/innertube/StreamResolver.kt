@@ -443,7 +443,11 @@ object StreamResolver {
     private suspend fun resolveUncached(videoId: String): Stream {
         val resolveStart = MonotonicClock.nowMs()
         val stream = try {
-            timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
+            // Prism's way first: one request and a plain link, so a tap plays at once.
+            (if (premiumAudio() || UploadedTracks.contains(videoId)) null
+            else timed("$videoId direct") { withContext(Dispatchers.IO) { PrismDirect.audio(videoId, maxKbps()) } }
+                ?.let { Stream(it.url, it.kbps, it.mimeType, it.loudnessDb) })
+                ?: timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
                 ?.let { found ->
                     // A live broadcast's adaptive URL is one window of a stream
                     // that keeps growing: it plays the few seconds that exist
@@ -584,7 +588,8 @@ object StreamResolver {
 
     /** The headers a media fetch for [url] must carry to match whoever minted it. */
     fun mediaHeadersFor(url: String): Map<String, String> =
-        InnerTubeXResolver.headersFor(url) ?: PlayerClient.forStreamUrl(url).mediaHeaders()
+        if (PrismDirect.isOurs(url)) PrismDirect.headers()
+        else InnerTubeXResolver.headersFor(url) ?: PlayerClient.forStreamUrl(url).mediaHeaders()
 
     private const val INNERTUBEX_ATTEMPTS = 3
 
@@ -943,6 +948,7 @@ object StreamResolver {
      */
     fun onPlaybackRefused(url: String, responseCode: Int) {
         if (responseCode !in REFUSAL_CODES) return
+        PrismDirect.onRefused(url)
         // Only googlevideo's URLs say anything about the client that minted
         // them. A module's stream URL answering 404 is that server's business,
         // and must not bench a YouTube client.
