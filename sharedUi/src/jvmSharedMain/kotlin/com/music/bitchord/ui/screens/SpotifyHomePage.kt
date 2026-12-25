@@ -338,7 +338,7 @@ internal fun SpotifyHomePage(
     val downloaded = ShelfItem("Downloaded", "Playlist", null, null, "local:downloads").card()
     // YouTube's own "Liked Music" is the same list as Liked Songs, so it is never shown twice;
     // very long titles would not sit in a pill, and stay in Recents instead.
-    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 34 }
+    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 34 }.distinctBy { it.title.trim().lowercase() }
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
@@ -445,8 +445,7 @@ internal fun SpotifyHomePage(
     if (yearCard != null) sections += Section("year") { yearCard() }
 
     val groups: List<Pair<String, List<Card>>> = when (chosen) {
-        1 -> music
-        2 -> showQueries.mapIndexed { i, q ->
+        1 -> listOf("Quick picks" to quick.drop(2)) + music        2 -> showQueries.mapIndexed { i, q ->
             listOf("Episodes you might like", "Business", "Interviews", "Comedy", "History")[i] to spoken(q).map { it.card("Podcast") }.distinctBy { it.key }.take(8)
         }
         3 -> bookQueries.mapIndexed { i, q ->
