@@ -63,6 +63,8 @@ object PodcastNav {
     val stack = mutableStateListOf<PodcastPage>()
     /** Set by the Home page, which holds the player. */
     var play: ((List<Song>, Int) -> Unit)? = null
+    /** Fetches the start of these before anyone taps them. */
+    var warm: ((List<String>) -> Unit)? = null
 
     /** Plays [songs] from [index], leaving a line in the log to trace a tap that does nothing. */
     fun start(songs: List<Song>, index: Int) {

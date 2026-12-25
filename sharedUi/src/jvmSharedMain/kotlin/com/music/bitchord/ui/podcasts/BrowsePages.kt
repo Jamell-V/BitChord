@@ -146,6 +146,9 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
     val rows = feed.songs.chunked(2)
     items(rows.size) { i ->
         if (i >= rows.size - 3) LaunchedEffect(feed.songs.size) { feed.more(query) }
+        if (query.contains("audiobook", ignoreCase = true)) LaunchedEffect(rows[i].map { it.videoId }) {
+            PodcastNav.warm?.invoke(rows[i].map { it.videoId })
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             rows[i].forEach { song ->
                 Column(Modifier.weight(1f).clickable { PodcastNav.start(feed.songs.toList(), feed.songs.indexOf(song)) }) {
