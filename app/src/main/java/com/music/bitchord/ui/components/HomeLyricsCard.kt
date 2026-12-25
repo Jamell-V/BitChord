@@ -1,15 +1,13 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -78,10 +76,18 @@ private fun HomeLyricsCard() {
     // One song's colours melt into the next's.
     val colors = List(3) { animateColorAsState(tints[it], tween(900), label = "tint$it").value }
     val ink = MaterialTheme.colorScheme.onBackground
-    // The song's colours drift slowly into one another behind the words.
-    val drift by rememberInfiniteTransition(label = "blend").animateFloat(
-        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "drift",
-    )
+    // With no words being sung the colours wander gently from place to place; while the
+    // words play they rest where they are.
+    val idle = lines == null || !MiniLyrics.playing
+    var drift by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(idle) {
+        if (!idle) return@LaunchedEffect
+        var last = -1L
+        while (true) withFrameNanos { now ->
+            if (last >= 0) drift = ((drift + (now - last) / 1e9 / 12.0 * 2 * Math.PI) % (2 * Math.PI)).toFloat()
+            last = now
+        }
+    }
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
             // Barely there, like the tiles above: a faint wash with a different colour to each side.
@@ -91,8 +97,8 @@ private fun HomeLyricsCard() {
                     val at = Offset(size.width * x, size.height * y)
                     drawRect(Brush.radialGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), center = at, radius = size.width * 0.6f))
                 }
-                glow(colors[0], 0.05f + 0.15f * cos(drift), 0.3f + 0.3f * sin(drift))
-                glow(colors[1], 0.95f - 0.15f * sin(drift), 0.7f + 0.3f * cos(drift))
+                glow(colors[0], 0.25f + 0.3f * cos(drift), 0.4f + 0.45f * sin(drift))
+                glow(colors[1], 0.75f - 0.3f * sin(drift), 0.6f + 0.45f * cos(drift))
                 glow(colors[2], 0.5f + 0.25f * cos(drift + 2.4f), 0.5f + 0.5f * sin(drift + 2.4f))
             }
             .clickable { MiniLyrics.open() }

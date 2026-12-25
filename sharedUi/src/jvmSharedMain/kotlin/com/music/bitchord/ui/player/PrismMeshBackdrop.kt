@@ -181,7 +181,7 @@ private fun DrawScope.drawDeepening() {
  * (0 still, 1 lively; Prism's own loop of 16 s at full), deepened at the bottom.
  */
 @Composable
-fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float = 0.5f) {
+fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float = 0.5f, still: Boolean = false) {
     val mesh = rememberPrismMesh(url)
     var shown by remember { mutableStateOf(mesh) }
     var incoming by remember { mutableStateOf<PrismMesh?>(null) }
@@ -207,7 +207,8 @@ fun PrismMeshBackdrop(url: String?, modifier: Modifier = Modifier, speed: Float 
     val scale = 1f + 2f * maxOf(reachX, reachY) + 0.08f
     val loopMs = (16_000 / v).roundToInt()
     var phase by remember { mutableFloatStateOf(0f) }
-    if (speed > 0.01f) LaunchedEffect(loopMs) {
+    // Held still, the colours rest where they are; no jump back to the start.
+    if (speed > 0.01f && !still) LaunchedEffect(loopMs) {
         var last = -1L
         while (true) androidx.compose.animation.core.withInfiniteAnimationFrameNanos { now ->
             if (last >= 0) phase = ((phase + (now - last) / 1_000_000.0 / loopMs * 2 * Math.PI) % (2 * Math.PI)).toFloat()
