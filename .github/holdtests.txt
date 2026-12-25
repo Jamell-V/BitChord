@@ -1,7 +1,4 @@
-home; wait 5
-home; wait 30
-home; wait 25; taptext Podcasts; wait 12; scroll; scroll; shot
-home; wait 8; taptext Audiobooks; wait 12
-home; wait 20; seek Preview; wait 12; shot; taptext songs •; wait 8; shot; scroll; scroll; shot
-home; wait 15; tap 6 6; wait 5; shot; taptext Look; wait 5
-home; wait 15; taptext Browse; wait 8
+home; wait 45; seek Global top songs; wait 8; shot; scroll; shot; scroll; shot; scroll; shot
+home; wait 25; taptext Audiobooks; wait 20; shot; scroll; shot
+home; wait 25; taptext Podcasts; wait 20; shot; scroll; shot
+home; wait 30; shot; scroll; shot; scroll; shot
