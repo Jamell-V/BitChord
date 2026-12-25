@@ -78,6 +78,7 @@ internal fun SpotifyReleaseHeader(
     saved: Boolean?,
     onToggleLibrary: (() -> Unit)?,
     onDownloadAll: (() -> Unit)?,
+    search: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val ink = MaterialTheme.colorScheme.onBackground
@@ -158,7 +159,8 @@ internal fun SpotifyReleaseHeader(
                         )
                     }.padding(9.dp),
                 )
-                Spacer(Modifier.weight(1f))
+                if (search != null) search(Modifier.weight(1f).padding(start = if (liked) 8.dp else 0.dp, end = 8.dp))
+                else Spacer(Modifier.weight(1f))
                 Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(
@@ -198,15 +200,18 @@ private fun rememberCollectionCover(page: DetailPage, songs: List<Song>): String
 private fun CollectionHero(url: String) {
     AsyncImage(
         url.artworkAt(1080), null, contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 44.dp).aspectRatio(1f)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
                 drawRect(
                     Brush.verticalGradient(
-                        0.45f to Color.Black,
-                        0.65f to Color.Black.copy(alpha = 0.7f),
-                        0.82f to Color.Black.copy(alpha = 0.28f),
+                        0f to Color.Transparent,
+                        0.05f to Color.Black.copy(alpha = 0.45f),
+                        0.14f to Color.Black,
+                        0.55f to Color.Black,
+                        0.7f to Color.Black.copy(alpha = 0.7f),
+                        0.85f to Color.Black.copy(alpha = 0.28f),
                         1f to Color.Transparent,
                     ),
                     blendMode = BlendMode.DstIn,
