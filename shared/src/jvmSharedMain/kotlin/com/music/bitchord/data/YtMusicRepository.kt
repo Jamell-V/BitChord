@@ -517,6 +517,13 @@ object YtMusicRepository {
                 if (!anonymous && !filterMore && (filter == SearchFilter.ALL || filter == SearchFilter.SONGS)) {
                     rows = anyOrder(query, rows)
                 }
+                // Songs come before videos.
+                if (!anonymous && !filterMore && filter == SearchFilter.ALL) {
+                    rows = rows.sortedBy { row ->
+                        val song = (row as? SearchResult.Track)?.song ?: (row as? SearchResult.TopTrack)?.song
+                        if (song?.isVideo == true) 1 else 0
+                    }
+                }
                 SearchPage(rows.distinctBy { it.identityKey() }, page.continuation)
             }
         }

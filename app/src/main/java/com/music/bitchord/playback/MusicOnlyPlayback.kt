@@ -58,7 +58,12 @@ object MusicOnlyPlayback {
         AppSettings.preferMusicOnly.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
-    fun showsPicture(videoId: String): Boolean = !isActive() || videoId in kept.value
+    fun showsPicture(videoId: String): Boolean {
+        redraw.intValue // read, so what is drawn follows a switch made by hand
+        return !isActive() || videoId in kept.value
+    }
+
+    private val redraw = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
@@ -80,10 +85,16 @@ object MusicOnlyPlayback {
     fun forgetExcept(videoIds: Set<String>) = settled.update { it intersect videoIds }
 
     /** The listener switched to [videoId] by hand. */
-    fun keep(videoId: String) = kept.update { it + videoId }
+    fun keep(videoId: String) {
+        kept.update { it + videoId }
+        redraw.intValue++
+    }
 
     /** The listener switched away from [videoId] by hand. */
-    fun letGo(videoId: String) = kept.update { it - videoId }
+    fun letGo(videoId: String) {
+        kept.update { it - videoId }
+        redraw.intValue++
+    }
 
     /** The setting changed, so nothing decided under the old value stands. */
     fun reset() {

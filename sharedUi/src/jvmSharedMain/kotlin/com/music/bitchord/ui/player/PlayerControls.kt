@@ -798,7 +798,7 @@ internal fun PlayerActionRow(
     if (capPlayer != null && !queueOpen && !showPartyButton && !inParty &&
         DesignActionRow(
             d = capPlayer, lyricsOpen = lyricsOpen, shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
-            videoAvailable = videoAvailable, onToggleLyrics = onToggleLyrics, onToggleQueue = onToggleQueue,
+            videoAvailable = videoAvailable, videoActive = videoActive, onToggleLyrics = onToggleLyrics, onToggleQueue = onToggleQueue,
             onToggleShuffle = onToggleShuffle, onCycleRepeat = onCycleRepeat, onOpenOutput = onOpenOutput,
             onOpenVideo = onOpenVideo,
         )

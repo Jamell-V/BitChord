@@ -52,6 +52,7 @@ internal fun DesignActionRow(
     shuffleEnabled: Boolean,
     repeatMode: Int,
     videoAvailable: Boolean,
+    videoActive: Boolean,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
     onToggleShuffle: () -> Unit,
@@ -62,13 +63,15 @@ internal fun DesignActionRow(
     val ink = PlayerInk.color
     val accent = d.colours.accent
     val onAccent = if (accent.luminance() > 0.55f) Color(0xFF1E1E22) else Color.White
-    val videoInk = if (videoAvailable) ink else ink.copy(alpha = 0.3f)
+    // Lit while the video is showing.
+    val videoInk = if (videoActive) accent else if (videoAvailable) ink else ink.copy(alpha = 0.3f)
     when (d.capsule) {
         // Soft chips: icon and word in each chip, the first one filled with the design's colour.
         1 -> Row(Modifier.playerRowHold(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             playerRowOrder().forEachIndexed { i, k ->
-                val fill = if (i == 0) accent else ink.copy(alpha = 0.08f)
-                val tint = if (i == 0) onAccent else if (k == 1) videoInk else ink
+                val on = if (k == 1) videoActive else i == 0
+                val fill = if (on) accent else ink.copy(alpha = 0.08f)
+                val tint = if (on) onAccent else ink
                 when (k) {
                     0 -> Chip(BitChordIcons.ChatQuote, "Lyrics", tint, fill, onToggleLyrics)
                     1 -> Chip(BitChordIcons.VideoCamera, "Video", tint, fill, onOpenVideo)
@@ -79,7 +82,7 @@ internal fun DesignActionRow(
         // Labelled tabs: four icons with their names under them, the first in the design's colour.
         2 -> Row(Modifier.fillMaxWidth().playerRowHold(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Tab(BitChordIcons.ChatQuote, "Lyrics", accent, onToggleLyrics)
-            Tab(BitChordIcons.VideoCamera, "Video", videoInk.copy(alpha = videoInk.alpha * 0.7f), onOpenVideo)
+            Tab(BitChordIcons.VideoCamera, "Video", if (videoActive) accent else ink.copy(alpha = 0.7f), onOpenVideo)
             Tab(BitChordIcons.QueuePlay, "Queue", ink.copy(alpha = 0.7f), onToggleQueue, Haptic.Expand)
             Tab(BitChordIcons.AirPlay, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
         }
@@ -116,8 +119,9 @@ internal fun DesignActionRow(
         // Underline tabs: three words, the first underlined in the design's colour.
         7 -> Row(Modifier.playerRowHold(), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
             playerRowOrder().forEachIndexed { i, k ->
-                val c = if (i == 0) ink else if (k == 1 && !videoAvailable) ink.copy(alpha = 0.25f) else ink.copy(alpha = 0.5f)
-                val line = if (i == 0) accent else null
+                val on = if (k == 1) videoActive else i == 0
+                val c = if (on) ink else ink.copy(alpha = 0.5f)
+                val line = if (on) accent else null
                 when (k) {
                     0 -> Word("Lyrics", c, line, onToggleLyrics)
                     1 -> Word("Video", c, line, onOpenVideo)
