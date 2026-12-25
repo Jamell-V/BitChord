@@ -95,6 +95,9 @@ object YtMusicRepository {
         ContentFilter.shelves(shelvesOf(browseId))
     }
 
+    /** YouTube Music's charts page. */
+    suspend fun chartShelves(): Result<List<HomeShelf>> = call("charts") { ContentFilter.shelves(shelvesOf("FEmusic_charts")) }
+
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
         "FEmusic_new_releases",
         "FEmusic_explore",

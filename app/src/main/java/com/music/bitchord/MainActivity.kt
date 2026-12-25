@@ -4803,7 +4803,7 @@ private fun BitChordApp(
                     // easing out of it and into this, so this is what is actually
                     // under the tab bar.
                     pageColor = chromePageColor,
-                    solidFoot = com.music.bitchord.ui.Customize.appLook.value == 4,
+                    solidFoot = false,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
@@ -4951,6 +4951,7 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
+                    com.music.bitchord.ui.components.FloatingCard {
                     miniSong?.let { song ->
                         MiniPlayer(
                             song = song,
@@ -4993,6 +4994,7 @@ private fun BitChordApp(
                             alpha = 1f - navAway
                         },
                     )
+                    }
                 }
                 }
             }

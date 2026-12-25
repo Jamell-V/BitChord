@@ -36,6 +36,11 @@ object ContentFilter {
     // "AI" in capitals only, so names like Ai or Aiden stay.
     private val aiCapitals = Regex("(?<![\\w'])A\\.?I\\.?(?![\\w'])")
     private val aiWords = Regex("\\b(ai[- ](generated|cover|music|song|version|voice)|suno|udio|made with ai)\\b", RegexOption.IGNORE_CASE)
+    // The uploads that pass AI songs off as an old star's: "Alan Jackson New Songs 2026".
+    private val aiBait = Regex(
+        "\\b(new|latest)\\b[^\u2022]{0,30}\\b(songs?|albums?|hits)\\b[^\u2022]{0,16}\\b20\\d\\d\\b|\\b20\\d\\d\\b[^\u2022]{0,16}\\bnew\\b[^\u2022]{0,30}\\b(songs?|hits)\\b|\\bnew (country|gospel|blues|soul) songs\\b",
+        RegexOption.IGNORE_CASE,
+    )
     private val adultWords = Regex(
         "\\b(porn\\w*|xxx|nsfw|18\\+|onlyfans|nude\\w*|naked|erotic\\w*|hentai|strip ?club|striptease|sex tape|sex stor\\w+|asmr kissing)\\b",
         RegexOption.IGNORE_CASE,
@@ -54,7 +59,7 @@ object ContentFilter {
 
     private fun judge(text: String): Boolean {
         return (hideIndian && (indianScript.containsMatchIn(text) || indianWords.containsMatchIn(text))) ||
-            (hideAi && (aiCapitals.containsMatchIn(text) || aiWords.containsMatchIn(text))) ||
+            (hideAi && (aiCapitals.containsMatchIn(text) || aiWords.containsMatchIn(text) || aiBait.containsMatchIn(text))) ||
             (hideAdult && adultWords.containsMatchIn(text))
     }
 

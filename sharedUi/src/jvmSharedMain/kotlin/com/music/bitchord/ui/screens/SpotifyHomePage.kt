@@ -189,10 +189,12 @@ private fun fetchCharts(token: String) {
             asked.remove("lb:$key")
         }
     }
-    chart("songs") { ListenBrainzCharts.topSongs() }
-    chart("albums") { ListenBrainzCharts.topAlbums() }
-    chart("artists") { ListenBrainzCharts.topArtists() }
-    chart("fresh") { ListenBrainzCharts.freshReleases() }
+    if (latest.isEmpty() && asked.add("yt:new")) fetching.launch {
+        val items = com.music.bitchord.data.YtMusicRepository.homeSupplement("FEmusic_new_releases").getOrNull().orEmpty()
+            .flatMap { it.items }.filter { it.browseId?.startsWith("MPRE") == true }
+        if (items.isNotEmpty()) { latest.clear(); latest.addAll(items.distinctBy { it.browseId }) }
+        asked.remove("yt:new")
+    }
     if (token.isNotBlank() && token !in madeFor && asked.add("lb:you")) fetching.launch {
         ListenBrainzCharts.userName(token)?.let { user ->
             val mine = ListenBrainzCharts.topSongsOf(user)
@@ -302,8 +304,14 @@ private fun ShelfItem.card(label: String? = null, round: Boolean = false) = Card
     videoId ?: browseId ?: title, title, subtitle, thumbnailUrl, label, round, item = this,
 )
 
-private fun albums(query: String): List<Card> = found["a:$query"].orEmpty().mapNotNull {
-    (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ALBUM }?.let { b ->
+/** The years a release may carry and still be called new: this one, and in January the last one too. */
+private val newYears: List<String> = java.time.LocalDate.now().let { d -> if (d.monthValue == 1) listOf("${d.year}", "${d.year - 1}") else listOf("${d.year}") }
+
+/** YouTube Music's own new albums and singles. */
+private val latest = androidx.compose.runtime.mutableStateListOf<ShelfItem>()
+
+private fun albums(query: String, onlyNew: Boolean = false): List<Card> = found["a:$query"].orEmpty().mapNotNull {
+    (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ALBUM && (!onlyNew || b.subtitle.split("\u2022").any { p -> p.trim() in newYears }) }?.let { b ->
         val by = b.subtitle.split("\u2022").map { p -> p.trim() }.filter { p -> p.isNotEmpty() }
         val kind = by.firstOrNull { p -> p == "Album" || p == "Single" || p == "EP" } ?: "Album"
         ShelfItem(b.title, by.firstOrNull { p -> p != kind && p.toIntOrNull() == null }.orEmpty(), b.thumbnailUrl, null, b.browseId).card(kind)
@@ -510,7 +518,6 @@ internal fun SpotifyHomePage(
     val moods = listOf("feel good", "workout", "chill", "road trip", "party", "late night", "focus", "morning")
         .shuffled(deal(1)).take(4).map { "${genre ?: "Pop"} $it" }
     val decades = listOf("90s", "80s", "2000s", "70s", "2010s", "60s").shuffled(deal(2)).take(4).map { "$it ${genre ?: "hits"}" }
-    val friday = remember { java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.FRIDAY }
     val bookQueries = KnownBooks.map { it.query }
     val showQueries = KnownShows.map { it.query }
     // A favourite is what was given a heart, never something that was only played.
@@ -545,7 +552,6 @@ internal fun SpotifyHomePage(
         add("p:${artist(0)} mix${angled(1)}"); add("p:${artist(1)} mix${angled(2)}"); add("p:${seedName(2)} mix${angled(3)}")
         genreNames.forEach { add("p:$it mix${angled(4)}") }
         repeat(4) { add("a:${artist(it)} new album") }
-        if (friday) repeat(4) { add("p:${artist(it)} new songs") }
         if (genre != null) {
             (moods + decades).forEach { add("p:$it") }
             add("a:new $genre releases")
@@ -777,8 +783,8 @@ internal fun SpotifyHomePage(
     sections += Section("lyrics") { HomeSlots.lyrics?.invoke() }
 
     val favourites = topNames.take(20).map { it.lowercase() }.toSet()
-    row("New releases for you", take("t1", newReleases.filterNot { it.isLong() || (learned && firstName(it.artist).lowercase() !in favourites) }.map { it.card("Single") } + (0..3).flatMap { albums("${artist(it)} new album").take(3) }))
-    if (friday) row("It's New Music Friday!", take("t2", (0..3).flatMap { playlists("${artist(it)} new songs").take(2) }, 8))
+    row("New releases for you", take("t1", (0..3).flatMap { albums("${artist(it)} new album", true).take(3) } +
+        latest.filterNot { wrongTongue(it.title, it.subtitle) }.map { it.card("New") }))
 
     if (custom.showRecents.value != 0) {
         val recents = take("t3", (recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }).filterNot { it.isLikedMusic() }, 12, mix = false)
@@ -895,10 +901,6 @@ internal fun SpotifyHomePage(
 
     // ---- audiobooks sit near the bottom ----
     chartRow("Your top songs this month", "mine:$token")
-    if (!learned) chartRow("Global top songs", "songs")
-    if (!learned) chartRow("Top albums worldwide", "albums")
-    if (!learned) chartRow("Top artists worldwide", "artists")
-    if (!learned) chartRow("Fresh releases", "fresh")
     madeFor[token]?.let { lists ->
         sections += Section("ListenBrainz for you") {
             Column {
@@ -919,7 +921,7 @@ internal fun SpotifyHomePage(
     }
     if (!learned) sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
     row("Audiobooks for you", if (learned) myBooks else myBooks + take("t19", bookCards, 8))
-    if (genre != null) row("New in $genre", take("t20", albums("new $genre releases"), 10))
+    if (genre != null) row("New in $genre", take("t20", albums("new $genre releases", true), 10))
 
 
     val groups: List<Pair<String, List<Card>>> = when (chosen) {
