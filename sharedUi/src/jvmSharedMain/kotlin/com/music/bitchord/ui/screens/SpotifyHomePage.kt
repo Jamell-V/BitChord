@@ -789,7 +789,12 @@ internal fun SpotifyHomePage(
             .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else order[it.id.lowercase()] ?: 0 }
     } else if (chosen == 2) listOf(Section("podcasts-home") { com.music.bitchord.ui.podcasts.PodcastsHome() })
     else buildList {
-        if (chosen == 3) add(Section("book-categories") { com.music.bitchord.ui.podcasts.AudiobookCategories() })
+        if (chosen == 3) {
+            add(Section("book-categories") { com.music.bitchord.ui.podcasts.AudiobookCategories() })
+            com.music.bitchord.ui.podcasts.HomeBookShelves.forEach { shelf ->
+                add(Section("books-${shelf.title}") { com.music.bitchord.ui.podcasts.BookShelf(shelf) })
+            }
+        }
         if (groups.isNotEmpty()) add(Section("switch") {
             ViewSwitch(listView == 1, { com.music.bitchord.ui.CustomizeStore.set("list_view", if (it) 1 else 0) })
         })

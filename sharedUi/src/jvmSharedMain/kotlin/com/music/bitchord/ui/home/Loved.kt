@@ -10,6 +10,7 @@ import com.music.bitchord.ui.CustomizeStore
 object Loved {
     private val showList = mutableStateListOf<PodcastShow>()
     private val bookList = mutableStateListOf<Song>()
+    private val episodeList = mutableStateListOf<Song>()
     private var read = false
 
     private fun load() {
@@ -19,9 +20,20 @@ object Loved {
         text("loved_shows").orEmpty().lines().map { it.split('\t') }.filter { it.size == 6 }.forEach {
             showList += PodcastShow(it[0].toLongOrNull() ?: return@forEach, it[1], it[2], it[3], it[4], it[5].ifEmpty { null })
         }
-        text("loved_books").orEmpty().lines().map { it.split('\t') }.filter { it.size == 5 }.forEach {
-            bookList += Song(it[0], it[1], it[2], it[3].ifEmpty { null }, it[4].ifEmpty { null })
-        }
+        bookList += songsIn(text("loved_books"))
+        val kept = text("loved_episodes")
+        // Episodes saved before there was a heart to take back start out loved.
+        episodeList += if (kept != null) songsIn(kept) else HomeCollections.episodes?.invoke().orEmpty()
+    }
+
+    private fun songsIn(text: String?) = text.orEmpty().lines().map { it.split('\t') }.filter { it.size == 5 }.map {
+        Song(it[0], it[1], it[2], it[3].ifEmpty { null }, it[4].ifEmpty { null })
+    }
+
+    private fun keep(key: String, songs: List<Song>) {
+        CustomizeStore.saveText?.invoke(key, songs.joinToString("\n") {
+            listOf(it.videoId, clean(it.title), clean(it.artist), clean(it.thumbnailUrl), clean(it.durationText)).joinToString("\t")
+        })
     }
 
     private fun clean(text: String?) = text.orEmpty().replace('\t', ' ').replace('\n', ' ')
@@ -43,11 +55,20 @@ object Loved {
         })
     }
 
+    val episodes: List<Song>
+        get() { load(); return episodeList.filterNot { ContentFilter.blocked(it.title, it.artist) } }
+
+    fun hasEpisode(song: Song) = episodes.any { it.videoId == song.videoId }
+
     fun toggle(book: Song) {
         load()
         if (!bookList.removeAll { it.videoId == book.videoId }) bookList.add(0, book)
-        CustomizeStore.saveText?.invoke("loved_books", bookList.joinToString("\n") {
-            listOf(it.videoId, clean(it.title), clean(it.artist), clean(it.thumbnailUrl), clean(it.durationText)).joinToString("\t")
-        })
+        keep("loved_books", bookList)
+    }
+
+    fun toggleEpisode(song: Song) {
+        load()
+        if (!episodeList.removeAll { it.videoId == song.videoId }) episodeList.add(0, song)
+        keep("loved_episodes", episodeList)
     }
 }

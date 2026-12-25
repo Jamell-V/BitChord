@@ -1,15 +1,17 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.OfficialArt
 import com.music.bitchord.data.model.artworkAt
@@ -46,14 +48,21 @@ fun cardArt(url: String?, title: String, subtitle: String): String? {
     }
 }
 
-/** A cover shown whole: nothing of it is cropped, and a wide picture rests on a soft copy of itself. */
+/**
+ * A cover that fills its card edge to edge. YouTube's smaller thumbnails are 4:3 with black bars
+ * above and below a wide picture, so those are enlarged until the bars fall outside the card.
+ */
 @Composable
 fun Cover(url: String?, label: String?, modifier: Modifier = Modifier, px: Int = 544) {
-    val sized = url.artworkAt(px)
-    Box(modifier) {
-        if (isVideoFrame(url)) {
-            AsyncImage(sized, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(18.dp).alpha(0.45f))
-        }
-        AsyncImage(sized, label, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+    var bars by remember(url) { mutableStateOf(false) }
+    Box(modifier.clipToBounds()) {
+        AsyncImage(
+            url.artworkAt(px), label, contentScale = ContentScale.Crop,
+            onSuccess = {
+                val image = it.result.image
+                bars = isVideoFrame(url) && image.height > 0 && image.width * 3 == image.height * 4
+            },
+            modifier = Modifier.fillMaxSize().scale(if (bars) 4f / 3f else 1f),
+        )
     }
 }
