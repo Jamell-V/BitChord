@@ -49,6 +49,9 @@ import kotlin.math.sin
 object MiniLyrics {
     var lines by mutableStateOf<List<LyricLine>?>(null)
     var position: PlaybackPosition? = null
+    /** 0..1 along the song, and whether it runs: for the line on the bar's top edge. */
+    var progress: () -> Float = { 0f }
+    var playing by mutableStateOf(false)
 }
 
 /** The playhead carried forward between the player's readings, a frame at a time. */
@@ -86,7 +89,7 @@ fun MiniLyricsText(song: Song, playing: Boolean, modifier: Modifier = Modifier) 
         val line = lines?.getOrNull(i)
         val ink = MaterialTheme.colorScheme.onBackground
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-            if (line == null) Column {
+            if (line == null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(song.title, color = ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(song.artist, color = ink.copy(alpha = 0.65f), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {

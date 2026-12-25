@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -119,14 +121,18 @@ internal fun MergedBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val navStyle by Customize.navStyle.collectAsStateWithLifecycle()
+    val miniShown by DockState.miniShown.collectAsStateWithLifecycle()
     val r = 26.dp
     // Audiomix: the mini player floats just above, so the bar keeps all its corners.
     val shape = RoundedCornerShape(r)
-    Row(
-        modifier = modifier
+    Box(
+        modifier
             .windowInsetsPadding(floatingBarInsets)
             .padding(horizontal = NAV_BAR_GUTTER)
-            .padding(bottom = NAV_BAR_LIFT)
+            .padding(bottom = NAV_BAR_LIFT),
+    ) {
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
@@ -144,5 +150,12 @@ internal fun MergedBottomBar(
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp),
             )
         }
+    }
+        // The song's progress is the bar's own top edge, a wave running from the left.
+        if (miniShown) WavyProgress(
+            playing = MiniLyrics.playing,
+            progress = MiniLyrics.progress,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).offset(y = (-4).dp).height(8.dp),
+        )
     }
 }

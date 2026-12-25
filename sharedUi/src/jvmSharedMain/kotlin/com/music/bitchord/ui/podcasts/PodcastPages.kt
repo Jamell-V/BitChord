@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -154,12 +155,20 @@ internal fun Head(title: String, modifier: Modifier = Modifier) {
 }
 
 /** Three square covers across, each whole, with the show and its maker under it. */
+/** A show's or book's art held within its card, so the rounded corners never cut it. */
+@Composable
+internal fun FramedCover(url: String?, label: String?, modifier: Modifier, px: Int = 544) {
+    Box(modifier.clip(appCorner(8)).background(ink().copy(alpha = 0.07f)).padding(6.dp)) {
+        Cover(url, label, Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)), px)
+    }
+}
+
 @Composable
 internal fun ShowRow(shows: List<PodcastShow>) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         shows.forEach { show ->
             Column(Modifier.weight(1f).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
-                Cover(show.art, show.title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+                FramedCover(show.art, show.title, Modifier.fillMaxWidth().aspectRatio(1f), 544)
                 Spacer(Modifier.height(6.dp))
                 Text(show.title, color = ink(), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(show.author, color = soft(), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -280,7 +289,7 @@ private fun ShowPage(show: PodcastShow) {
     Page(show.title, Color(0x33884433)) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(show.art, show.title, Modifier.size(112.dp).clip(appCorner(8)), 544)
+                FramedCover(show.art, show.title, Modifier.size(112.dp), 544)
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
@@ -418,7 +427,7 @@ private fun ShowStrip(shows: List<PodcastShow>) {
         items(shows.size) { i ->
             val show = shows[i]
             Column(Modifier.width(150.dp).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
-                Cover(show.art, show.title, Modifier.size(150.dp).clip(appCorner(10)), 544)
+                FramedCover(show.art, show.title, Modifier.size(150.dp), 544)
                 Spacer(Modifier.height(8.dp))
                 Text(show.title, color = ink(), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("Podcast • ${show.author}", color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

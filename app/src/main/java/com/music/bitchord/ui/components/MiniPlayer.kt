@@ -235,6 +235,8 @@ internal fun Modifier.miniPlayerGestures(
     // Read at draw only, in the layer below: a pull moves the bar without
     // recomposing it.
     val lift = remember { mutableFloatStateOf(0f) }
+    // Sideways the bar gives a little with the finger, then wobbles back as the song changes.
+    val shift = remember { mutableFloatStateOf(0f) }
     val settle = remember { arrayOfNulls<Job>(1) }
     return pointerInput(Unit) {
         val trackThreshold = TRACK_SWIPE_THRESHOLD.toPx()
@@ -270,6 +272,15 @@ internal fun Modifier.miniPlayerGestures(
                 val finished = drag(pointer) { change ->
                     dragged += change.positionChange().x
                     change.consume()
+                    shift.floatValue = dragged * 0.3f
+                }
+                settle[0]?.cancel()
+                settle[0] = scope.launch {
+                    animate(
+                        initialValue = shift.floatValue,
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.28f, stiffness = Spring.StiffnessMedium),
+                    ) { value, _ -> shift.floatValue = value }
                 }
                 if (!finished) return@awaitEachGesture
                 val crossed = dragged <= -trackThreshold || dragged >= trackThreshold
@@ -317,7 +328,10 @@ internal fun Modifier.miniPlayerGestures(
                 ) { value, _ -> lift.floatValue = value }
             }
         }
-    }.graphicsLayer { translationY = -lift.floatValue }
+    }.graphicsLayer {
+        translationY = -lift.floatValue
+        translationX = shift.floatValue
+    }
 }
 
 /**
@@ -525,8 +539,12 @@ fun MiniPlayer(
         }
         MaterialTheme(colorScheme = inkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         // Audiomix: while lyrics run, the cover, buttons and progress line step aside for them.
+        androidx.compose.runtime.SideEffect {
+            MiniLyrics.progress = progress
+            MiniLyrics.playing = isPlaying && !isLoading
+        }
         val singing = isPlaying && !isLoading && MiniLyrics.lines?.any { it.timeMs > 0 } == true
-        Column(Modifier.height(50.dp)) {
+        Column(Modifier.height(46.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -621,13 +639,6 @@ fun MiniPlayer(
             }
             }
             }
-        }
-        androidx.compose.animation.AnimatedVisibility(!singing) {
-        WavyProgress(
-            playing = isPlaying && !isLoading,
-            progress = progress,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 3.dp).height(7.dp),
-        )
         }
         }
         }

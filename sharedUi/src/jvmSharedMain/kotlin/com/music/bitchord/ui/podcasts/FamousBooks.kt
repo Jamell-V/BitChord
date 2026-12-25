@@ -91,7 +91,7 @@ internal fun BookCard(book: Book, modifier: Modifier = Modifier) {
         ) {
             // The title stands in until, or unless, the cover is found.
             if (art == null) Text(book.title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(10.dp))
-            else Cover(art, book.title, Modifier.coverShape(), 544)
+            else FramedCover(art, book.title, Modifier.coverShape())
         }
         Spacer(Modifier.height(6.dp))
         Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

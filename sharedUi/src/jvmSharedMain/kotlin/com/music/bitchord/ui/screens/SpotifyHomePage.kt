@@ -518,16 +518,30 @@ internal fun SpotifyHomePage(
     fun page(id: String, title: String, subtitle: String, art: String?, songs: List<Song>, shelf: String) =
         onItemClick(HomeCollections.card(id, HomeCollection(title, subtitle, art, songs)), shelf)
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun open(card: Card, shelf: String, all: List<Card>) {
         val song = card.song
         if (song != null && card.label in PagedKinds) {
             val more = all.mapNotNull { it.song }.filter { it.videoId != song.videoId && firstName(it.artist) == firstName(song.artist) }
             val songs = listOf(song) + if (card.label == "Single") emptyList() else more
-            page(song.videoId, song.title, "${card.label} \u2022 ${song.artist}", song.thumbnailUrl, songs, shelf)
+            // One song is simply played; a page is only for a list to choose from.
+            if (songs.size == 1) onPlaySongs(songs, 0)
+            else page(song.videoId, song.title, "${card.label} \u2022 ${song.artist}", song.thumbnailUrl, songs, shelf)
         } else if (song != null) {
             val songs = all.mapNotNull { it.song }
             onPlaySongs(songs, songs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0))
-        } else onItemClick(card.item, shelf)
+        } else {
+            val id = card.item.browseId
+            val local = id?.let { HomeCollections.get(it) }?.songs
+            when {
+                local?.size == 1 -> onPlaySongs(local, 0)
+                id != null && card.label == "Single" -> scope.launch {
+                    val songs = YtMusicRepository.browseSongs(id).getOrNull()?.songs.orEmpty()
+                    if (songs.size == 1) onPlaySongs(songs, 0) else onItemClick(card.item, shelf)
+                }
+                else -> onItemClick(card.item, shelf)
+            }
+        }
     }
     // A list made here has no menu of its own.
     val hold: (Card) -> Unit = { if (it.item.browseId?.startsWith(HomeCollections.PREFIX) != true) onItemLongPress?.invoke(it.item) }
@@ -557,7 +571,7 @@ internal fun SpotifyHomePage(
                 Heading(title)
                 PreviewCard(
                     data,
-                    onOpen = { onItemClick(data.item, "Home") },
+                    onOpen = { if (data.songs.size == 1) onPlaySongs(data.songs, 0) else onItemClick(data.item, "Home") },
                     onPlay = { onPlaySongs(data.songs, 0) },
                     // A list made here has no menu of its own, so its first song's is shown.
                     onMore = {
@@ -1029,7 +1043,12 @@ private fun CardView(
         Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f))) {
             if (art != null) art() else when (card.item.browseId) {
                 "VLLM" -> LikedMusicArt(Modifier.fillMaxSize())
-                else -> Cover(coverOf(card), card.title, Modifier.fillMaxSize())
+                // A show's or book's art sits within its card, so no corner of it is cut.
+                else -> Cover(
+                    coverOf(card), card.title,
+                    if (card.label == "Podcast" || card.label == "Audiobook") Modifier.fillMaxSize().padding(6.dp).clip(RoundedCornerShape(4.dp))
+                    else Modifier.fillMaxSize(),
+                )
             }
         }
         Spacer(Modifier.height(10.dp))
