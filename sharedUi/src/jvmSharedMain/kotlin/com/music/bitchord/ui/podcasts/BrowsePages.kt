@@ -27,14 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.music.bitchord.data.ListenBrainzCharts
+import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.LongForm
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.appCorner
 import com.music.bitchord.ui.components.Cover
-import com.music.bitchord.ui.components.officialArt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -291,78 +290,92 @@ internal fun AllBooksPage() {
     Page("Audiobooks", Color(0x401E3264)) { item { AudiobookCategories() } }
 }
 
-private val chartCache = HashMap<String, List<ListenBrainzCharts.Entry>>()
+private val songCache = HashMap<String, List<Song>>()
+private val chartLists = mutableStateListOf<ShelfItem>()
 
-/** Music as ListenBrainz orders it: its charts, and its listeners' genre tags. */
+/** YouTube Music's chart playlists, or its playlists of top songs where it lists none. */
+private suspend fun loadCharts() {
+    if (chartLists.isNotEmpty()) return
+    var found = YtMusicRepository.chartShelves().getOrNull().orEmpty().flatMap { it.items }.filter { it.browseId?.startsWith("VL") == true }
+    if (found.size < 4) found = found + listOf("Top 100 songs global", "Top 50 songs this week", "Trending songs", "Biggest hits right now")
+        .flatMap { playlistsFor(it).take(3) }
+    if (chartLists.isEmpty()) chartLists.addAll(found.distinctBy { it.browseId })
+}
+
+private suspend fun playlistsFor(query: String): List<ShelfItem> =
+    YtMusicRepository.search(query, com.music.bitchord.data.model.SearchFilter.PLAYLISTS).getOrNull().orEmpty()
+        .mapNotNull { (it as? SearchResult.Browse)?.item }
+        .filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle) || com.music.bitchord.data.ContentFilter.foreign(it.title, null) }
+        .map { ShelfItem(it.title, "Playlist", it.thumbnailUrl, null, it.browseId) }
+
+private val TileColors = listOf(0xFF1E3264, 0xFF5F8100, 0xFF006450, 0xFFE13300, 0xFFD84000, 0xFF27856A, 0xFF477D95, 0xFF503750, 0xFFE8105B, 0xFF8D67AB)
+
+/** A square cover with its name under it, two to a row. */
+@Composable
+private fun GridCard(art: String?, title: String, under: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick)) {
+        Cover(art, title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+        Spacer(Modifier.height(6.dp))
+        Text(title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(under, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private fun <T> LazyListScope.grid(list: List<T>, card: @Composable (Int, T, Modifier) -> Unit) {
+    val rows = list.chunked(2)
+    items(rows.size) { i ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            rows[i].forEachIndexed { j, item -> card(i * 2 + j, item, Modifier.weight(1f)) }
+            if (rows[i].size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Music: YouTube Music's charts as cards, then the genres as tiles. */
 @Composable
 internal fun MusicPage() {
+    LaunchedEffect(Unit) { loadCharts() }
     Page("Music", Color(0x40E13300)) {
         item { Head("Charts") }
-        items(
-            listOf(
-                "Top songs this week" to "songs:week", "Top songs this month" to "songs:month", "Top songs this year" to "songs:year",
-                "Top songs of all time" to "songs:all_time", "Fresh releases" to "fresh",
-            ),
-        ) { (title, key) -> Line(title) { PodcastNav.open(PodcastPage.Chart(title, key)) } }
-        item { Head("Genres") }
-        items(Tags) { tag ->
-            val title = tag.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
-            Line(title) { PodcastNav.open(PodcastPage.Chart(title, "tag:$tag")) }
+        if (chartLists.isEmpty()) item { Note("Loading charts…") }
+        grid(chartLists.toList()) { _, list, m ->
+            GridCard(list.thumbnailUrl, list.title, "YouTube Music", m) { PodcastNav.open(PodcastPage.Chart(list.title, "b:${list.browseId}")) }
         }
-    }
-}
-
-@Composable
-private fun Line(title: String, onClick: () -> Unit) {
-    Text(title, color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp))
-}
-
-private suspend fun entries(key: String): List<ListenBrainzCharts.Entry> = when {
-    key == "fresh" -> ListenBrainzCharts.freshReleases()
-    key.startsWith("tag:") -> ListenBrainzCharts.tagSongs(key.removePrefix("tag:"))
-    else -> ListenBrainzCharts.topSongs(key.substringAfter(':'))
-}
-
-/** The song on YouTube Music that a chart line names. */
-private suspend fun find(entry: ListenBrainzCharts.Entry): Song? =
-    YtMusicRepository.search("${entry.title} ${entry.artist}", com.music.bitchord.data.model.SearchFilter.SONGS).getOrNull().orEmpty()
-        .firstNotNullOfOrNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
-
-/** One chart or genre: tapping a line plays it, with the lines after it queued. */
-@Composable
-internal fun ChartPage(title: String, key: String) {
-    val list by produceState(chartCache[key], key) {
-        if (value == null) value = entries(key).also { if (it.isNotEmpty()) chartCache[key] = it }
-    }
-    var finding by remember { mutableStateOf<String?>(null) }
-    Page(title, Color(0x40E13300)) {
-        val rows = list
-        if (rows == null) item { Note("Loading from ListenBrainz…") }
-        else if (rows.isEmpty()) item { Note("ListenBrainz sent nothing back. Try again later.") }
-        else items(rows.size) { i ->
-            val entry = rows[i]
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    finding = entry.title
-                    work.launch {
-                        // The tapped song and the next few, looked up together so it starts soon.
-                        val songs = rows.drop(i).take(6).map { e -> async { find(e) } }.awaitAll()
-                        if (finding == entry.title) {
-                            val found = songs.filterNotNull()
-                            if (found.isNotEmpty()) PodcastNav.start(found, 0)
-                            finding = null
-                        }
-                    }
-                }.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("${i + 1}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.width(34.dp))
-                Cover(officialArt(entry.cover, entry.title, entry.artist), null, Modifier.size(56.dp).clip(appCorner(6)), 226)
-                Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(entry.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(if (finding == entry.title) "Finding…" else entry.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+        item { Head("Genres") }
+        grid(Tags) { i, tag, m ->
+            val title = tag.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+            Box(m.height(96.dp).clip(appCorner(8)).background(Color(TileColors[i % TileColors.size])).clickable { PodcastNav.open(PodcastPage.Chart(title, "tag:$tag")) }) {
+                Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(12.dp))
             }
         }
+    }
+}
+
+private suspend fun songsOf(key: String): List<Song> {
+    val list = if (key.startsWith("b:")) {
+        YtMusicRepository.browseSongs(key.removePrefix("b:")).getOrNull()?.songs.orEmpty()
+    } else {
+        val tag = key.removePrefix("tag:")
+        listOf("$tag hits", "top $tag songs").flatMap { q ->
+            YtMusicRepository.search(q, com.music.bitchord.data.model.SearchFilter.SONGS).getOrNull().orEmpty()
+                .mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+        }
+    }
+    return com.music.bitchord.data.ContentFilter.songs(list)
+        .filterNot { com.music.bitchord.data.ContentFilter.foreign(it.title, it.artist) }
+        .distinctBy { it.videoId }
+}
+
+/** One chart or genre as cards: tapping one plays it, with the rest queued after it. */
+@Composable
+internal fun ChartPage(title: String, key: String) {
+    val list by produceState(songCache[key], key) {
+        if (value == null) value = songsOf(key).also { if (it.isNotEmpty()) songCache[key] = it }
+    }
+    Page(title, Color(0x40E13300)) {
+        val songs = list
+        if (songs == null) item { Note("Loading…") }
+        else if (songs.isEmpty()) item { Note("Nothing came back. Try again later.") }
+        else grid(songs) { i, song, m -> GridCard(song.thumbnailUrl, song.title, "${i + 1} • ${song.artist}", m) { PodcastNav.start(songs, i) } }
     }
 }

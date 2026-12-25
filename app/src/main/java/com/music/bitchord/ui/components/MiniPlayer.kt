@@ -634,7 +634,7 @@ fun MiniPlayer(
                 Modifier.fillMaxWidth().height(40.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).height(10.dp))
+                WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).padding(start = 22.dp).height(10.dp))
                 Row(Modifier.weight(0.3f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
             }
         } else {
