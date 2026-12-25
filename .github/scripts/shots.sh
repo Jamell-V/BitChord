@@ -11,6 +11,7 @@
 #   holdtext TEXT     long-press it
 #   seek TEXT         scroll down until TEXT shows, then tap it
 #   back              the back button
+#   pull              pull down from the top, to refresh
 #   scroll            move the page up by half a screen
 #   shot              take a picture now (one is always taken at the end)
 set -uo pipefail
@@ -97,6 +98,7 @@ while IFS= read -r -u 3 line; do
         if [ -z "$xy" ]; then echo "  could not find '$arg'"; snap "missing $arg"; continue; fi
         snap "found $arg"; adb shell input tap $xy </dev/null; sleep 2 ;;
       back) adb shell input keyevent 4; sleep 2 ;;
+      pull) adb shell input swipe $(( W / 2 )) $(( H * 25 / 100 )) $(( W / 2 )) $(( H * 80 / 100 )) 500; sleep 3 ;;
       scroll) adb shell input swipe $(( W / 2 )) $(( H * 74 / 100 )) $(( W / 2 )) $(( H * 24 / 100 )) 1200; sleep 3 ;;
       shot) snap "$line" ;;
       log)
