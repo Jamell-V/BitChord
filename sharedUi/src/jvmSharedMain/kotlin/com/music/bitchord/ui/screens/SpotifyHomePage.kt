@@ -166,8 +166,12 @@ private fun fetchCharts(token: String) {
     chart("artists") { ListenBrainzCharts.topArtists() }
     chart("fresh") { ListenBrainzCharts.freshReleases() }
     if (token.isNotBlank() && token !in madeFor && asked.add("lb:you")) fetching.launch {
-        val lists = ListenBrainzCharts.userName(token)?.let { ListenBrainzCharts.madeFor(it) }.orEmpty()
-        if (lists.isNotEmpty()) madeFor[token] = lists
+        ListenBrainzCharts.userName(token)?.let { user ->
+            val mine = ListenBrainzCharts.topSongsOf(user)
+            if (mine.isNotEmpty()) charts["mine:$token"] = mine
+            val lists = ListenBrainzCharts.madeFor(user)
+            if (lists.isNotEmpty()) madeFor[token] = lists
+        }
         asked.remove("lb:you")
     }
 }
@@ -730,6 +734,7 @@ internal fun SpotifyHomePage(
     })
 
     // ---- audiobooks sit near the bottom ----
+    chartRow("Your top songs this month", "mine:$token")
     chartRow("Global top songs", "songs")
     chartRow("Top albums worldwide", "albums")
     chartRow("Top artists worldwide", "artists")

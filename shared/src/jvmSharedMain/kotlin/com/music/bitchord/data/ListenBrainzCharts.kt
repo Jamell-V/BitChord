@@ -42,8 +42,8 @@ object ListenBrainzCharts {
         return "https://coverartarchive.org/release/$release/$id-500.jpg"
     }
 
-    private suspend fun chart(what: String, field: String, kind: String): List<Entry> =
-        get("/stats/sitewide/$what?count=25&range=week")?.get("payload").obj()?.get(what.replace('-', '_')).list()
+    private suspend fun chart(what: String, field: String, kind: String, whose: String = "sitewide", range: String = "week"): List<Entry> =
+        get("/stats/$whose/$what?count=25&range=$range")?.get("payload").obj()?.get(what).list()
             .mapNotNull { row ->
                 val o = row.obj() ?: return@mapNotNull null
                 val title = o.text(field) ?: return@mapNotNull null
@@ -66,6 +66,10 @@ object ListenBrainzCharts {
                 Entry(o.text("release_name") ?: return@mapNotNull null, o.text("artist_credit_name").orEmpty(), art, "album")
             }
             .take(25)
+
+    /** What [user] has played most this month. */
+    suspend fun topSongsOf(user: String) =
+        chart("recordings", "track_name", "song", "user/" + java.net.URLEncoder.encode(user, "UTF-8").replace("+", "%20"), "month")
 
     /** Whose [token] this is. */
     suspend fun userName(token: String): String? = get("/validate-token", token)?.text("user_name")
