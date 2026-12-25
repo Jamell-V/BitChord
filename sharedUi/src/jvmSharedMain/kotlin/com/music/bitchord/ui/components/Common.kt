@@ -844,7 +844,18 @@ fun PullToRefresh(
         modifier = modifier.fillMaxSize(),
         indicator = {},
     ) {
-        content()
+        // Audiomix: the page follows the pull, breathes while it reloads and settles back softly.
+        val drop by animateFloatAsState(
+            if (refreshing) 0.45f else state.distanceFraction.coerceIn(0f, 1.3f),
+            spring(dampingRatio = 0.85f, stiffness = 260f), label = "pullDrop",
+        )
+        val fade by animateFloatAsState(if (refreshing) 0.6f else 1f, androidx.compose.animation.core.tween(320), label = "pullFade")
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                translationY = drop * 44.dp.toPx()
+                alpha = fade
+            },
+        ) { content() }
     }
 }
 
