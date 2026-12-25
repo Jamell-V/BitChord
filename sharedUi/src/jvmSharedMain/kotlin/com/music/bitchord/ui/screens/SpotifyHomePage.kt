@@ -632,7 +632,7 @@ internal fun SpotifyHomePage(
     val downloaded = ShelfItem("Downloaded", "Playlist", null, null, "local:downloads").card()
     // YouTube's own "Liked Music" is the same list as Liked Songs, so it is never shown twice;
     // very long titles would not sit in a pill, and stay in Recents instead.
-    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 60 }.distinctBy { it.title.trim().lowercase() }
+    fun tiles(cards: List<Card>) = cards.filterNot { it.isLikedMusic() }.filter { it.title.length <= 60 }.distinctBy { shortTitle(it.title).trim().lowercase() }
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +

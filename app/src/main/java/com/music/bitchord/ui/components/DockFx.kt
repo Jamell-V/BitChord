@@ -47,10 +47,7 @@ internal object DockState {
 
 /** The gap between the mini player and the bar: none when they are one card. */
 @Composable
-internal fun dockGap(): Dp {
-    val merged by Customize.navMerge.collectAsStateWithLifecycle()
-    return if (merged == 1) 0.dp else 8.dp
-}
+internal fun dockGap(): Dp = 6.dp
 
 /**
  * Tints whatever is drawn, only where it is already drawn, with the colour of the cover that is
@@ -121,10 +118,10 @@ internal fun MergedBottomBar(
     onActiveTabTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val miniShown by DockState.miniShown.collectAsStateWithLifecycle()
     val navStyle by Customize.navStyle.collectAsStateWithLifecycle()
     val r = 26.dp
-    val shape = if (miniShown) RoundedCornerShape(bottomStart = r, bottomEnd = r) else RoundedCornerShape(r)
+    // Audiomix: the mini player floats just above, so the bar keeps all its corners.
+    val shape = RoundedCornerShape(r)
     Row(
         modifier = modifier
             .windowInsetsPadding(floatingBarInsets)

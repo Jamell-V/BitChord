@@ -413,7 +413,7 @@ fun MiniPlayer(
     }
     androidx.compose.runtime.LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
     val awayNow by remember { androidx.compose.runtime.derivedStateOf { away() } }
-    androidx.compose.runtime.SideEffect { DockState.merged = merged == 1 }
+    androidx.compose.runtime.SideEffect { DockState.merged = false }
     val inkScheme = if (dm == 2 && dpal != null) {
         MaterialTheme.colorScheme.copy(onBackground = dpal.page, onSurface = dpal.page, onSurfaceVariant = dpal.page.copy(alpha = 0.7f))
     } else if (dm >= 0) {
@@ -429,17 +429,12 @@ fun MiniPlayer(
         dm == 1 -> com.music.bitchord.ui.appCorner(24)
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
-        merged == 1 -> {
-            // Joined to the bar below; as the bar slides away the lower corners round off again.
-            val a = awayNow.coerceIn(0f, 1f)
-            RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 26.dp * a, bottomEnd = 26.dp * a)
-        }
         // Audiomix: a small card with round corners, resting on the bar below.
         else -> RoundedCornerShape(26.dp)
     }
     Box(
         modifier = modifier
-            .dockTint()
+            .then(if (dm >= 0) Modifier.dockTint() else Modifier)
             .padding(horizontal = if (dm == 2) 40.dp else if (dm == 3) 0.dp else if (dm >= 0) NAV_BAR_GUTTER else if (merged == 1) NAV_BAR_GUTTER else if (navStyle == 15 || navStyle == 16) 8.dp else if (navLook != null) NAV_BAR_GUTTER else BAR_GUTTER)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
@@ -479,8 +474,9 @@ fun MiniPlayer(
                             else -> dpal.card
                         },
                     )
-                } else if (merged == 1) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                } else if (dm < 0) {
+                    // Audiomix: almost the bar's own colour, with only a breath of the cover in it.
+                    Modifier.background(androidx.compose.ui.graphics.lerp(navLook?.bg?.compositeOver(MaterialTheme.colorScheme.surface) ?: MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f))
                 } else if (navLook != null) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
