@@ -90,13 +90,13 @@ internal fun SpotifyReleaseHeader(
     val hero = if (own) rememberCollectionCover(page, songs) else null
     Column(
         Modifier.fillMaxWidth()
-            // The cover's colour thins out gently, all the way into the page.
-            .background(
+            // Home's background on the usual look; elsewhere the cover's colour thins into the page.
+            .then(if (com.music.bitchord.ui.Customize.appLook.value == 4) Modifier else Modifier.background(
                 Brush.verticalGradient(
                     0f to wash, 0.2f to lerp(wash, page0, 0.2f), 0.4f to lerp(wash, page0, 0.48f),
                     0.6f to lerp(wash, page0, 0.74f), 0.8f to lerp(wash, page0, 0.92f).copy(alpha = 0.35f), 1f to page0.copy(alpha = 0f),
                 ),
-            ),
+            )),
     ) {
         if (own && hero != null) CollectionHero(hero)
         else Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
@@ -127,26 +127,20 @@ internal fun SpotifyReleaseHeader(
             }
             // The small buttons on the left, Shuffle and Play on the right.
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!own) {
-                    Box(Modifier.size(width = 30.dp, height = 38.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.08f))) {
-                        AsyncImage(page.thumbnailUrl.artworkAt(120), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth())
-                    }
-                    Spacer(Modifier.width(14.dp))
-                }
                 if (saved != null && onToggleLibrary != null) {
                     Icon(
                         if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Saved" else "Save",
                         tint = if (saved) MaterialTheme.colorScheme.primary else ink.copy(alpha = 0.75f),
-                        modifier = Modifier.padding(end = 8.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onToggleLibrary).padding(8.dp),
+                        modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onToggleLibrary).padding(11.dp),
                     )
                 }
                 if (onDownloadAll != null) {
-                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onDownloadAll).padding(8.dp))
+                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onDownloadAll).padding(11.dp))
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(
                     Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable {
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable {
                         val id = page.browseId.removePrefix("VL")
                         context.startActivity(
                             Intent.createChooser(
@@ -157,9 +151,9 @@ internal fun SpotifyReleaseHeader(
                                 page.title,
                             ),
                         )
-                    }.padding(9.dp),
+                    }.padding(12.dp),
                 )
-                if (search != null) search(Modifier.weight(1f).padding(start = if (liked) 8.dp else 0.dp, end = 8.dp))
+                if (search != null && own) search(Modifier.weight(1f).padding(horizontal = 10.dp))
                 else Spacer(Modifier.weight(1f))
                 Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
@@ -168,6 +162,7 @@ internal fun SpotifyReleaseHeader(
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp)) }
             }
+            if (search != null && !own) search(Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }
     }
 }

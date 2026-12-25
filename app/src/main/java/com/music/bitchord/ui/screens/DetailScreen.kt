@@ -568,7 +568,7 @@ fun DetailScreen(
     }
 
     // Liked Songs and Downloaded: search and sort sit beside Shuffle.
-    val headerSearch = onFilter != null && !isArtist && page.isCollectionPage() &&
+    val headerSearch = onFilter != null && !isArtist &&
         com.music.bitchord.ui.Customize.appLook.value == 4
 
     AnimatedContent(
@@ -606,9 +606,6 @@ fun DetailScreen(
                 // both need to agree on its height without being able to ask each
                 // other — see [artHeight]. A release has no such layer: its sleeve
                 // is an ordinary item at the top of the list.
-                if (com.music.bitchord.ui.Customize.appLook.value == 4) {
-                    com.music.bitchord.ui.FrostBackdrop(page.thumbnailUrl, Modifier.matchParentSize())
-                }
                 if (isArtist) {
                     PageBackground(
                         page = page,
@@ -650,7 +647,6 @@ fun DetailScreen(
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                         search = if (!headerSearch) null else { place ->
                             DetailSearchField(
-                                onFilter = onFilter,
                                 query = query,
                                 onQueryChange = { query = it },
                                 onClose = closeSearch,
@@ -669,7 +665,7 @@ fun DetailScreen(
             if ((searching || onFilter != null) && !headerSearch) {
                 item(key = "search") {
                     DetailSearchField(
-                        onFilter = onFilter,
+                        onFilter = onFilter.takeIf { isArtist },
                         query = query,
                         onQueryChange = { query = it },
                         onClose = closeSearch,
@@ -839,6 +835,20 @@ fun DetailScreen(
                             list = listView == 1,
                             onChange = { AppSettings.setCustom("list_view", if (it) 1 else 0) },
                             ink = palette.onBackground,
+                            // Sort sits on this line, across from grid and list.
+                            leading = onFilter?.let { sort ->
+                                {
+                                    Row(
+                                        Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer)
+                                            .clickable(onClick = sort).padding(horizontal = 14.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(BitChordIcons.SpotifySort, null, tint = palette.onBackground, modifier = Modifier.size(20.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Sort", color = palette.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            },
                         )
                     }
                     // Audiomix: two covers across unless the list is chosen.
@@ -1360,10 +1370,10 @@ private fun DetailSearchField(
     Row(
         modifier = Modifier
             .weight(1f)
-            .height(if (inRow != null) 42.dp else 46.dp)
-            .clip(PILL_SHAPE)
+            .height(48.dp)
+            .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), PILL_SHAPE)
+            .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1418,7 +1428,7 @@ private fun DetailSearchField(
     if (onFilter != null) {
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(if (inRow != null) 42.dp else 46.dp).clip(PILL_SHAPE)
+            Modifier.size(if (inRow != null) 42.dp else 46.dp).clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
                 .clickable(onClick = onFilter),
             contentAlignment = Alignment.Center,

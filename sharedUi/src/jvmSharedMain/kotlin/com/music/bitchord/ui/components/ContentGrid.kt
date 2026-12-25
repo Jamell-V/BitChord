@@ -74,8 +74,12 @@ fun GridPair(
 
 /** The grid / list switch, at the right. */
 @Composable
-fun ViewSwitch(list: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onBackground) {
+fun ViewSwitch(list: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onBackground, leading: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        if (leading != null) {
+            leading()
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        }
         listOf(false to Icons.Rounded.GridView, true to Icons.AutoMirrored.Rounded.ViewList).forEach { (asList, icon) ->
             Box(
                 Modifier.padding(start = 6.dp).size(36.dp).clip(CircleShape)
