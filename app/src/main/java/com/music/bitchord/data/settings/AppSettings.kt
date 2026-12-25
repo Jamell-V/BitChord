@@ -1004,6 +1004,8 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
+        val app = context.applicationContext
+        com.music.bitchord.ui.home.HomeCollections.downloads = { com.music.bitchord.download.Downloads.getDownloadedSongs(app) }
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(

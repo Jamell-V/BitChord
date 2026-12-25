@@ -71,6 +71,9 @@ object HomeCollections {
     /** Set by the app: what is being listened to now, best first. */
     @Volatile var taste: (suspend () -> List<Song>)? = null
 
+    /** Set by the app: the songs kept on the phone. */
+    @Volatile var downloads: (suspend () -> List<Song>)? = null
+
     /** Set by the app: the ListenBrainz token from Settings, or blank. */
     @Volatile var listenBrainzToken: (() -> String)? = null
 

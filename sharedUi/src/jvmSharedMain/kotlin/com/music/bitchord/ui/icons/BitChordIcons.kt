@@ -349,6 +349,24 @@ object BitChordIcons {
      */
     val TabLibrary: ImageVector get() = libraryBox
 
+    val TileHeart: ImageVector by lazy {
+        ImageVector.Builder("am_tile_heart", 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = androidx.compose.ui.graphics.vector.addPathNodes(
+                "M12 20.8C11.6 20.8 11.2 20.65 10.85 20.4C6 16.8 2.8 13.7 2.8 9.5C2.8 6.5 5.1 4.2 7.9 4.2C9.6 4.2 11.1 5 12 6.35C12.9 5 14.4 4.2 16.1 4.2C18.9 4.2 21.2 6.5 21.2 9.5C21.2 13.7 18 16.8 13.15 20.4C12.8 20.65 12.4 20.8 12 20.8Z",
+            ),
+            fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+        ).build()
+    }
+
+    val TileDownload: ImageVector by lazy {
+        ImageVector.Builder("am_tile_download", 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = androidx.compose.ui.graphics.vector.addPathNodes(
+                "M12 2.6C12.8 2.6 13.4 3.2 13.4 4V11.4L15.7 9.1C16.25 8.55 17.15 8.55 17.7 9.1C18.25 9.65 18.25 10.55 17.7 11.1L13 15.8C12.45 16.35 11.55 16.35 11 15.8L6.3 11.1C5.75 10.55 5.75 9.65 6.3 9.1C6.85 8.55 7.75 8.55 8.3 9.1L10.6 11.4V4C10.6 3.2 11.2 2.6 12 2.6ZM5.2 18.4H18.8C19.7 18.4 20.4 19.1 20.4 20C20.4 20.9 19.7 21.6 18.8 21.6H5.2C4.3 21.6 3.6 20.9 3.6 20C3.6 19.1 4.3 18.4 5.2 18.4Z",
+            ),
+            fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+        ).build()
+    }
+
     /** Audiomix's library: one line over a filled box, the note cut out of it. */
     private val libraryBox: ImageVector by lazy {
         ImageVector.Builder("am_library", 24.dp, 24.dp, 24f, 24f).addPath(
