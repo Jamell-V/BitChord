@@ -397,6 +397,17 @@ object MusicVideoEngine {
         }?.also { ageGated += videoId }
     }
 
+    /** Finds [videoId]'s picture ahead of time, so switching to video starts at once. */
+    fun prefetch(videoId: String) {
+        val cap = capFor(videoId)
+        if (videoId in noPicture || cachedStream(videoId, cap) != null) return
+        scope.launch {
+            val stream = runCatching { resolve(videoId, cap) }.getOrNull() ?: return@launch
+            streams[videoId] = Triple(stream, cap, System.currentTimeMillis())
+            while (streams.size > 8) streams.remove(streams.keys.first())
+        }
+    }
+
     private fun load(videoId: String) {
         unload()
         loadedId = videoId
