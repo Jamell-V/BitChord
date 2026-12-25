@@ -520,25 +520,37 @@ private fun freshShows(shows: List<PodcastShow>, count: Int): List<PodcastShow> 
     return Freshness.pick(shows.shuffled(kotlin.random.Random(round * 31 + shows.size)), count) { "p:${it.id}" }
 }
 
-/** The newest episode of your shows, then of the famous ones. */
+/**
+ * The newest episodes from a different hand of shows on every refresh: one of yours,
+ * then others out of the chart and the famous ones. On Home, audiobooks sit among them.
+ */
 @Composable
-fun NewEpisodes() {
+fun NewEpisodes(mixBooks: Boolean = false) {
+    val round = Freshness.round
     val mine = myShows()
     val famous = famousShows()
-    val shows = (mine.shuffled(kotlin.random.Random(Freshness.round)).take(1) + freshShows(famous, 3)).distinctBy { it.id }
+    val top by produceState<List<PodcastShow>?>(null) { value = runCatching { Podcasts.top(null) }.getOrDefault(emptyList()) }
+    val chart = top ?: return
+    val pool = (chart + famous).distinctBy { it.id }.shuffled(kotlin.random.Random(round * 57 + 11))
+    val shows = (mine.shuffled(kotlin.random.Random(round)).take(1) + Freshness.pick(pool, 4) { "n:${it.id}" }).distinctBy { it.id }
     val latest by produceState(emptyList<Pair<PodcastShow, PodcastEpisode>>(), shows.map { it.id }) {
         value = shows.mapNotNull { show -> Podcasts.feed(show)?.episodes?.firstOrNull()?.let { show to it } }
     }
+    val books = if (!mixBooks) emptyList() else Freshness.pick(
+        famousBooks("All audiobooks").shuffled(kotlin.random.Random(round * 13 + 5)), 2, 2,
+    ) { "nb:${it.title}" }
     if (latest.isEmpty()) return
     Column {
         Head("New episodes")
-        latest.forEach { (show, episode) ->
+        latest.forEachIndexed { i, (show, episode) ->
             EpisodeItem(
                 show.title, show.art, episode.song(show), episode.about,
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                 onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
                 onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
+            // A book after the first episode, and another after the third.
+            if (i == 0 || i == 2) books.getOrNull(i / 2)?.let { BookLine(it) }
         }
     }
 }

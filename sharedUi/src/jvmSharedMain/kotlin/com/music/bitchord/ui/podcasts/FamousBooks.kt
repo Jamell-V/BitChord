@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.sync.withPermit
 import androidx.compose.runtime.LaunchedEffect
@@ -113,5 +114,31 @@ internal fun BookCard(book: Book, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(6.dp))
         Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(state.ifEmpty { book.author }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** An audiobook as one line among the new episodes; a tap opens its chapters. */
+@Composable
+internal fun BookLine(book: Book) {
+    val scope = rememberCoroutineScope()
+    var state by remember(book.title) { mutableStateOf("") }
+    val art = officialArt(null, "${book.title} by ${book.author}", "", "audiobook")
+    Row(
+        Modifier.fillMaxWidth().clickable {
+            if (state == "Opening\u2026") return@clickable
+            state = "Opening\u2026"
+            scope.launch {
+                val show = LibriVox.book(book.title, book.author, art)
+                state = if (show == null) "Couldn't open. Tap to retry." else ""
+                if (show != null) PodcastNav.open(PodcastPage.Show(show))
+            }
+        }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FramedCover(art, book.title, Modifier.size(56.dp), 226, 4.dp)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(state.ifEmpty { "Audiobook \u2022 ${book.author}" }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
