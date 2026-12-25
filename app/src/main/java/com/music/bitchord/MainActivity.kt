@@ -3556,32 +3556,11 @@ private fun BitChordApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Replay) {
-                            ReplayScreen(
-                                state = replay,
-                                holder = account?.name.orEmpty(),
-                                onPeriodChange = setReplayPeriod,
-                                onOpenStory = { replayStory = it },
-                                // A track tapped on a chart is one the user already
-                                // knows they like, so it starts a station off itself
-                                // rather than queueing the chart it was on — the
-                                // same reading [playRadio] makes of a search hit.
-                                onPlaySong = { song ->
-                                    playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
-                                },
-                                // Pushed over Replay, so back returns to it.
-                                onOpenArtist = { id, name ->
-                                    openByName(id, name, null, BrowseType.ARTIST)
-                                },
-                                onOpenAlbum = { id, title, artist, art ->
-                                    openByName(id, title, artist, BrowseType.ALBUM, art)
-                                },
-                                onShare = {
-                                    replaySharePage = null
-                                    showReplayShare = true
-                                },
+                            com.music.bitchord.ui.replay.MiniReplayScreen(
                                 contentPadding = listPadding,
                                 listState = replayListState,
-                                landingPage = replayLandingPage,
+                                onPlaySong = { song -> playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY)) },
+                                onOpenHistory = { navigator.push(AppRoute.History); viewModel.loadHistory() },
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -4137,7 +4116,7 @@ private fun BitChordApp(
                                 refreshing = MainViewModel.Feed.EXPLORE in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
-                                contentPadding = listPadding,
+                                contentPadding = rootPadding(listPadding),
                                 onSearch = { q -> selectedTab = TAB_SEARCH; viewModel.searchFor(q) },
                             )
                             TAB_SEARCH -> SearchScreen(
@@ -4362,24 +4341,14 @@ private fun BitChordApp(
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = account?.name.orEmpty(),
-                                        memberSince = replay.memberSince,
-                                        // Audiomix: the card opens this year's Replay story straight away.
-                                        onOpenReplay = { _ ->
-                                            setReplayPeriod(com.music.bitchord.data.stats.ReplayPeriod.THIS_YEAR)
-                                            replayStory = ReplayStoryPage.INTRO
-                                        },
-                                    )
+                                    com.music.bitchord.ui.replay.LibraryReplayAndStreaks(onOpenReplay = { navigator.push(AppRoute.Replay) })
                                 },
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onRetry = viewModel::loadLibrary,
                                 refreshing = MainViewModel.Feed.LIBRARY in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                                 pullState = libraryPull,
-                                contentPadding = listPadding,
+                                contentPadding = rootPadding(listPadding),
                                 links = libraryLinks(downloadedReleases),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
                             )
@@ -4653,23 +4622,6 @@ private fun BitChordApp(
                         // None on Settings or the pages opened from it: those are
                         // about the account, and the photo would only reopen them.
                         if (!(route != null && AppRoute.Settings in navigator)) {
-                            // Left of the account photo, and only on Library itself:
-                            // a history is a record of what was played, which reads
-                            // as that tab's business rather than every tab's.
-                            if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
-                                IconButton(
-                                    onClick = {
-                                        navigator.push(AppRoute.History)
-                                        viewModel.loadHistory()
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.History,
-                                        contentDescription = stringResource(R.string.listening_history),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
                             // Left of the account photo, and only on a Library
                             // "Show all" grid — the same control the Downloads
                             // folder offers (see `LocalSearchField`), adapted to
@@ -4811,17 +4763,6 @@ private fun BitChordApp(
                             if (route != AppRoute.Downloads) {
                                 TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
                             }
-                            // Not on a release page, whose pill already carries
-                            // three of its own controls — Apple Music leaves the
-                            // profile off its album pages too.
-                            if (!isReleaseDetail && !ownSearchRow) TopBarAccountButton(
-                                account = account,
-                                onClick = {
-                                    if (signedIn) viewModel.loadChannels()
-                                    showAccountSelector = true
-                                },
-                                onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
-                            )
                         }
                     },
                 )
@@ -7201,6 +7142,13 @@ private fun homeYearPlayer(
         },
     )
 }
+
+/** A tab's first page has no buttons above it, so it starts just under the status bar. */
+@Composable
+private fun rootPadding(page: PaddingValues) = PaddingValues(
+    top = com.music.bitchord.ui.components.topBarHeight() - 48.dp,
+    bottom = page.calculateBottomPadding(),
+)
 
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()
