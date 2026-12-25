@@ -640,7 +640,13 @@ internal fun SpotifyHomePage(
     val ready = readyFor == round
     // No card and no song is shown twice on the page: each section takes only what is still unused.
     val used = HashSet<String>()
+    /** The titles already on the page, so a song, its single and its album never show twice. */
+    val titles = HashSet<String>()
+    fun named(c: Card) = (if (c.round) "artist:" else "") + c.title.substringBefore(" (").substringBefore(" [").trim().lowercase()
+    val justPlayed = com.music.bitchord.ui.home.RecentPlays.songs
+    // Recents has these, so nothing else offers them.
     val heard = HashSet<String>()
+    if (custom.showRecents.value != 0) justPlayed.take(12).forEach { titles += named(it.card()); heard += it.sameAs() }
     // Two songs off one album look like the same thing twice, so a cover is used once.
     val covers = HashSet<String>()
     fun unheard(songs: List<Song>) = songs.filter { sure(it.artist) }.filterNot { wrongTongue(it.title, it.artist) }.distinctBy { it.sameAs() }.filter { it.sameAs() !in heard }
@@ -648,7 +654,7 @@ internal fun SpotifyHomePage(
     fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs(); Freshness.mark("s:" + it.sameAs()) }
     var dealt = 10
     // What other sections already hold is taken, so a late arrival never doubles it.
-    held.values.forEach { list -> list.forEach { c -> used += c.key; c.art?.let { covers += it }; c.song?.let { heard += it.sameAs() } } }
+    held.values.forEach { list -> list.forEach { c -> used += c.key; titles += named(c); c.art?.let { covers += it }; c.song?.let { heard += it.sameAs() } } }
     fun take(slot: String, cards: List<Card>, count: Int = 12, mix: Boolean = true, least: Int = 3): List<Card> {
         if (!ready) return emptyList()
         val kept = held[slot].orEmpty()
@@ -666,12 +672,14 @@ internal fun SpotifyHomePage(
             // Songs only: a video clip is reached from the player's video button.
             c.label != "Podcast" && c.label != "Audiobook" && c.label != "Episode" &&
                 (c.item.isVideo || c.song?.isVideo == true) && c.song?.isLong() != true
-        }.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) || wrongTongue(it.title, it.song?.artist ?: it.subtitle) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) && (it.art == null || it.art !in covers) }
+        }.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) || wrongTongue(it.title, it.song?.artist ?: it.subtitle) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) && (it.art == null || it.art !in covers) && named(it) !in titles }
+            .distinctBy { named(it) }
             .distinctBy { it.song?.sameAs() ?: it.key }.distinctBy { it.art ?: it.key }
         dealt++
         val order = if (mix) free.shuffled(deal(slot.hashCode())) else free
         val more = Freshness.pick(order, count - kept.size, (least - kept.size).coerceAtLeast(0)) { c -> c.song?.let { "s:" + it.sameAs() } ?: ("c:" + c.key) }.onEach {
             used += it.key
+            titles += named(it)
             it.art?.let { art -> covers += art }
             it.song?.let { song -> heard += song.sameAs() }
         }
@@ -841,7 +849,7 @@ internal fun SpotifyHomePage(
     val mineToo = topNames.take(30)
     val releaseNames = remember(round, mineToo.take(14), com.music.bitchord.ui.home.TasteArtists.picked) {
         (com.music.bitchord.ui.home.TasteArtists.picked.take(10) + mineToo.take(14) +
-            com.music.bitchord.ui.home.TasteArtists.kinds.flatMap { it.second }.shuffled(Random(round * 7 + 3)).take(14)).distinctBy { it.lowercase() }
+            com.music.bitchord.ui.home.TasteArtists.kinds.flatMap { it.second }.shuffled(Random(round * 7 + 3)).take(30)).distinctBy { it.lowercase() }
     }
     LaunchedEffect(releaseNames) { releaseNames.forEach(::fetchReleases) }
     val fresher = releaseNames.flatMap { fromArtists[it].orEmpty() }.map { (by, item) -> item.copy(subtitle = by).card("New") }
@@ -850,7 +858,9 @@ internal fun SpotifyHomePage(
             .map { it.card("New") }))
 
     if (custom.showRecents.value != 0) {
-        val recents = take("t3", (recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() }).filterNot { it.isLikedMusic() }, 12, mix = false)
+        // What was played, in the order it was played; older history only fills the end.
+        val recents = (justPlayed.map { it.card() } + recentShelf?.items.orEmpty().map { it.card() } + history.map { it.card() })
+            .filterNot { it.isLikedMusic() }.distinctBy { it.song?.videoId ?: it.key }.distinctBy { named(it) }.take(12)
         row("Recents", recents, SmallCard, showAll = onShowRecents)
     }
 
@@ -1054,7 +1064,8 @@ internal fun SpotifyHomePage(
     }
 
     // The middle of the page is dealt afresh; the top and the foot keep their places.
-    val top = setOf("quick", "lyrics", "New releases for you", "It's New Music Friday!", "Recents", "Made For")
+    // Only the tiles and the lyrics card stay put; the rest change places on every refresh.
+    val top = setOf("quick", "lyrics")
     val foot = setOf("Popular podcasts", "Audiobooks for you", "New in $genre", "year")
     val dealtSections = sections.filter { it.id in top } +
         sections.filter { it.id !in top && it.id !in foot }.shuffled(deal(5)) +
