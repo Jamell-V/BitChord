@@ -297,7 +297,7 @@ private fun BoxScope.DiscoverText(ready: Boolean) {
     )
     Column(Modifier.align(Alignment.BottomStart).padding(18.dp).fillMaxWidth(0.68f)) {
         Text("Discover", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Swipe through songs you've never heard. Each plays its best part.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp)
+        Text("Swipe through songs you've never heard.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp)
     }
     Box(
         Modifier.align(Alignment.BottomEnd).padding(18.dp).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),

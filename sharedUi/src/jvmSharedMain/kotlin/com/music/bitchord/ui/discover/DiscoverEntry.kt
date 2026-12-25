@@ -80,7 +80,7 @@ fun DiscoverCard(modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text("Discover", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Swipe through songs you've never heard, picked for you. Each plays its best part.",
+                    "Swipe through songs you've never heard, picked for you.",
                     color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2,
                 )
             }

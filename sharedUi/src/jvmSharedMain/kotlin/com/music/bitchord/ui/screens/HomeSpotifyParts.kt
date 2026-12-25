@@ -209,7 +209,7 @@ internal fun MadeForYouRow(mixes: List<HomeMix>, onPlay: (List<Song>, Int) -> Un
             item(key = "discover") {
                 MixCard(
                     cover = discoverCovers.firstOrNull(), band = Color(0xFF7C5CFF), label = "Discover",
-                    who = "New songs picked for you, each at its best part",
+                    who = "New songs picked for you",
                 ) { DiscoverEntry.open.value = true }
             }
             items(mixes, key = { it.name }) { mix ->
@@ -227,15 +227,13 @@ private fun MixCard(cover: String?, band: Color, label: String, who: String, onC
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         Box(Modifier.size(150.dp).clip(com.music.bitchord.ui.appCorner(6)).background(band)) {
             if (cover != null) AsyncImage(cover, label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            // Spotify's mix look: a coloured band along the bottom with the mix's name.
-            Box(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(34.dp)
-                    .background(Brush.verticalGradient(listOf(band.copy(alpha = 0.92f), band))),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
-            }
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.25f)))
+            // The mix's name in a centred pill.
+            Text(
+                label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).clip(RoundedCornerShape(50))
+                    .background(band).padding(horizontal = 14.dp, vertical = 5.dp),
+            )
         }
         Text(
             who, color = ink.copy(alpha = 0.65f), fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,

@@ -651,6 +651,7 @@ object InnertubeParser {
         }
         collectRenderers(root, "musicResponsiveListItemRenderer").forEach { renderer ->
             val item = parseBrowseItem(renderer) ?: return@forEach
+            if (item.title.trim().equals("Sounds from Shorts", ignoreCase = true)) return@forEach
             out.putIfAbsent(
                 item.browseId,
                 ShelfItem(item.title, item.subtitle, item.thumbnailUrl, null, item.browseId),
@@ -1667,7 +1668,7 @@ object InnertubeParser {
     private fun parseTwoRowItem(renderer: JsonObject?): ShelfItem? {
         if (renderer == null) return null
         val title = renderer.o("title").runs()
-        if (title.isBlank()) return null
+        if (title.isBlank() || title.trim().equals("Sounds from Shorts", ignoreCase = true)) return null
         val endpoint = renderer.o("navigationEndpoint")
         val browseId = endpoint.o("browseEndpoint").s("browseId")
         // History/"Listen again" cards for tracks YouTube never catalogued

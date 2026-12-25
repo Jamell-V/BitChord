@@ -12,7 +12,7 @@ object Corners {
 }
 
 /** A card's corner: [base] is the size it was drawn with before the roundness setting. */
-fun appCorner(base: Int): RoundedCornerShape = RoundedCornerShape(((10f + base * 0.6f) * Corners.level / 60f).dp)
+fun appCorner(base: Int): RoundedCornerShape = RoundedCornerShape(((2f + base * 0.45f) * Corners.level / 60f).dp)
 
 /** The top tiles: full pills at the default and above. */
 fun pillCorner(): RoundedCornerShape = RoundedCornerShape(percent = (Corners.level * 50 / 60).coerceIn(0, 50))
