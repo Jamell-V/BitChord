@@ -29,7 +29,11 @@ object LongForm {
         fileFor(query).readLines().map { it.split('\t') }.filter { it.size == 5 }
             .map { Song(it[0], it[1], it[2], it[3].ifEmpty { null }, it[4].ifEmpty { null }) }
             .filterNot { ContentFilter.blocked(it.title, it.artist) }
+            .also { mark(query, it) }
     }.getOrDefault(emptyList())
+
+    /** So the covers know a book from a show. */
+    private fun mark(query: String, songs: List<Song>) = songs.forEach { OfficialArt.longForm[it.videoId] = query.contains("book", true) }
 
     private fun save(query: String, songs: List<Song>) = runCatching {
         fileFor(query).writeText(songs.take(40).joinToString("\n") { s ->
@@ -67,6 +71,7 @@ object LongForm {
             fromMusic(query)
         } else if (answer == null) null
         else Page(songs.filterNot { ContentFilter.blocked(it.title, it.artist) }, token)
+        page?.let { mark(query, it.songs) }
         if (next == null && page != null && page.songs.isNotEmpty()) save(query, page.songs)
         page
     }
