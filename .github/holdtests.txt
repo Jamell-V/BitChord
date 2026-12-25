@@ -1,4 +1,4 @@
-# The Spotify-style Home, top to bottom, then its chips and Browse.
-home; wait 25; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll
-home; wait 10; taptext Podcasts; wait 8; shot; taptext Audiobooks; wait 8
-home; wait 8; taptext Browse; wait 8
+# The chips, the two renamed tabs, and the foot of Home.
+home; wait 20; shot; taptext Podcasts; wait 20; shot; taptext Audiobooks; wait 20
+home; wait 10; taptext Browse; wait 8; shot; taptext Your Library; wait 8
+home; wait 40; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll
