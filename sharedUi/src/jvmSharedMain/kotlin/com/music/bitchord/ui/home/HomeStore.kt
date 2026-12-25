@@ -68,6 +68,9 @@ object HomeCollections {
     /** Set by the app: the episodes and books saved with the add button. */
     @Volatile var episodes: (() -> List<Song>)? = null
 
+    /** Set by the app: the ListenBrainz token from Settings, or blank. */
+    @Volatile var listenBrainzToken: (() -> String)? = null
+
     /** Set by the app: keeps these songs in the library as a playlist. */
     @Volatile var save: ((String, List<Song>) -> Unit)? = null
 }

@@ -84,6 +84,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.ContentFilter
+import com.music.bitchord.data.ListenBrainzCharts
+import com.music.bitchord.ui.components.Cover
+import com.music.bitchord.ui.components.cardArt
+import com.music.bitchord.ui.components.officialArt
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.HomeShelf
@@ -145,6 +149,39 @@ private var signedFirst = false
 private var round by mutableIntStateOf((System.currentTimeMillis() / 60_000L % 9_973L).toInt())
 private var saving: Job? = null
 private var cacheRead = false
+/** ListenBrainz's charts, and the playlists it makes for whoever's token is in Settings. */
+private val charts = mutableStateMapOf<String, List<ListenBrainzCharts.Entry>>()
+private val madeFor = mutableStateMapOf<String, List<Pair<String, String>>>()
+
+private fun fetchCharts(token: String) {
+    fun chart(key: String, ask: suspend () -> List<ListenBrainzCharts.Entry>) {
+        if (key in charts || !asked.add("lb:$key")) return
+        fetching.launch {
+            val rows = ask()
+            if (rows.isNotEmpty()) charts[key] = rows
+            asked.remove("lb:$key")
+        }
+    }
+    chart("songs") { ListenBrainzCharts.topSongs() }
+    chart("albums") { ListenBrainzCharts.topAlbums() }
+    chart("artists") { ListenBrainzCharts.topArtists() }
+    chart("fresh") { ListenBrainzCharts.freshReleases() }
+    if (token.isNotBlank() && token !in madeFor && asked.add("lb:you")) fetching.launch {
+        ListenBrainzCharts.userName(token)?.let { user ->
+            val mine = ListenBrainzCharts.topSongsOf(user)
+            if (mine.isNotEmpty()) charts["mine:$token"] = mine
+            val lists = ListenBrainzCharts.madeFor(user)
+            if (lists.isNotEmpty()) madeFor[token] = lists
+        }
+        asked.remove("lb:you")
+    }
+}
+
+/** The song on YouTube Music that a chart line names. */
+private suspend fun songFor(title: String, artist: String): Song? = turns.withPermit {
+    YtMusicRepository.shelfSearch("$title $artist", SearchFilter.SONGS, signedFirst)
+        .firstNotNullOfOrNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+}
 
 private fun readCache() {
     if (cacheRead) return
@@ -306,8 +343,18 @@ private fun episodes(known: Known, atLeast: Int): List<Song> {
         (known.words.containsMatchIn(it.title) || known.words.containsMatchIn(it.artist)) &&
             (seconds(it.durationText) ?: atLeast) >= atLeast
     }
-    val own = all.filter { known.words.containsMatchIn(it.artist) }
-    return if (own.size >= 3) own else all
+    if (known !in KnownShows) {
+        val own = all.filter { known.words.containsMatchIn(it.artist) }
+        return if (own.size >= 3) own else all
+    }
+    // A show is its own uploads only: "Ted Nugent" and "CannaBus TeD" are not TED.
+    val own = all.filter {
+        val by = it.artist.trim()
+        if (known.match != "ted") known.words.containsMatchIn(by)
+        else by.equals("TED", true) || by.startsWith("TEDx", true) || by.startsWith("TED Talks", true)
+    }
+    // Uploads by others are only let in when they name the show in full.
+    return own.ifEmpty { all.filter { it.title.contains(known.name, ignoreCase = true) } }
 }
 
 private fun showCard(known: Known, label: String, atLeast: Int): Card? {
@@ -423,6 +470,8 @@ internal fun SpotifyHomePage(
         add("a:new ${genre ?: "pop"} releases")
     }.distinct()
     LaunchedEffect(wanted) { wanted.forEach(::fetch) }
+    val token = HomeCollections.listenBrainzToken?.invoke().orEmpty()
+    LaunchedEffect(token, refreshing) { fetchCharts(token) }
     LaunchedEffect(seeds.map { it.videoId }) { seeds.take(8).forEach { fetchTracks("t:${it.videoId}") } }
     LaunchedEffect(refreshing) {
         if (refreshing) {
@@ -517,6 +566,51 @@ internal fun SpotifyHomePage(
     }
     fun more(i: Int): List<Card> = seeds.getOrNull(i)?.let { stationSongs(it) }.orEmpty().let { songs ->
         songs.drop(1).distinctBy { firstName(it.artist) }.map { it.card("Single") }
+    }
+
+    fun chartCards(key: String): List<Card> = charts[key].orEmpty().mapIndexed { i, e ->
+        Card("lb:$key:${e.title}:${e.artist}", e.title, e.artist, e.cover, round = e.kind == "artist", item = ShelfItem(e.title, e.artist, e.cover, null, null))
+    }
+    /** A chart line is found on YouTube Music when it is tapped. */
+    fun openChart(entry: ListenBrainzCharts.Entry, shelf: String) {
+        fetching.launch {
+            if (entry.kind == "song") {
+                songFor(entry.title, entry.artist)?.let { onPlaySongs(listOf(it), 0) }
+            } else {
+                val (filter, type) = if (entry.kind == "artist") SearchFilter.ARTISTS to BrowseType.ARTIST else SearchFilter.ALBUMS to BrowseType.ALBUM
+                turns.withPermit { YtMusicRepository.shelfSearch("${entry.title} ${entry.artist}".trim(), filter, signedFirst) }
+                    .firstNotNullOfOrNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == type } }
+                    ?.let { b -> onItemClick(ShelfItem(b.title, b.subtitle, b.thumbnailUrl, null, b.browseId), shelf) }
+            }
+        }
+    }
+    fun chartRow(title: String, key: String) {
+        val entries = charts[key].orEmpty()
+        if (entries.isEmpty()) return
+        val cards = chartCards(key)
+        sections += Section(title) {
+            Column {
+                Heading(title)
+                ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(16.dp)) {
+                    items(cards.size) { i ->
+                        val card = cards[i]
+                        // No published picture for an artist here: YouTube Music's own photo.
+                        val photo = if (entries[i].kind == "artist") {
+                            LaunchedEffect(card.title) { fetch("r:${card.title}") }
+                            artists(card.title).firstOrNull()?.art
+                        } else officialArt(card.art, card.title, card.subtitle)
+                        CardView(card, fittedWidth(BigCard), true, { Cover(photo, card.title, Modifier.fillMaxSize()) }, { openChart(entries[i], title) }, {})
+                    }
+                }
+            }
+        }
+    }
+    /** A weekly playlist: its songs are found, then it opens as a page. */
+    fun openWeekly(name: String, id: String) {
+        fetching.launch {
+            val songs = ListenBrainzCharts.tracks(id, token).take(30).mapNotNull { (t, a) -> songFor(t, a) }
+            if (songs.isNotEmpty()) page("lb-$id", name, "ListenBrainz", songs.first().thumbnailUrl, songs, "ListenBrainz")
+        }
     }
 
     // ---- the quick grid ----
@@ -651,6 +745,29 @@ internal fun SpotifyHomePage(
     })
 
     // ---- audiobooks sit near the bottom ----
+    chartRow("Your top songs this month", "mine:$token")
+    chartRow("Global top songs", "songs")
+    chartRow("Top albums worldwide", "albums")
+    chartRow("Top artists worldwide", "artists")
+    chartRow("Fresh releases", "fresh")
+    madeFor[token]?.let { lists ->
+        sections += Section("ListenBrainz for you") {
+            Column {
+                Heading("ListenBrainz for you")
+                ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(16.dp)) {
+                    items(lists.size) { i ->
+                        val (name, id) = lists[i]
+                        val card = Card("lbyou:$id", name, "Made from your listens", null, item = ShelfItem(name, "ListenBrainz", null, null, null))
+                        CardView(card, fittedWidth(BigCard), false, {
+                            Box(Modifier.fillMaxSize().background(MixStripes[i % MixStripes.size]), contentAlignment = Alignment.Center) {
+                                Text(name, color = Color.Black, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp))
+                            }
+                        }, { openWeekly(name, id) }, {})
+                    }
+                }
+            }
+        }
+    }
     row("Popular podcasts", showCards)
     row("Audiobooks for you", myBooks + bookCards)
     row("New in ${genre ?: "Pop"}", take(albums("new ${genre ?: "pop"} releases"), 10))
@@ -751,9 +868,9 @@ private fun ListCard(card: Card, onClick: () -> Unit, onHold: () -> Unit) {
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            card.art.artworkAt(226), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(64.dp).clip(if (card.round) CircleShape else appCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant),
+        Cover(
+            coverOf(card), null,
+            Modifier.size(64.dp).clip(if (card.round) CircleShape else appCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant), 226,
         )
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(card.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
@@ -832,7 +949,8 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
 private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val shape = pillCorner()
-    val coverShape = pillCorner()
+    // A circle would cut a cover's corners off.
+    val coverShape = appCorner(6)
     val face = if (isLight()) ink.copy(alpha = 0.07f) else Color(0xFF2A2A2A)
     Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cards.chunked(2).forEach { pair ->
@@ -851,10 +969,7 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                             "local:downloads" -> Box(art.background(Color(0xFF0B6B47)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.DownloadForOffline, null, tint = Green, modifier = Modifier.size(26.dp))
                             }
-                            else -> AsyncImage(
-                                card.art.artworkAt(226), null, contentScale = ContentScale.Crop,
-                                modifier = art.background(ink.copy(alpha = 0.08f)),
-                            )
+                            else -> Cover(coverOf(card), null, art.background(ink.copy(alpha = 0.08f)), 226)
                         }
                         // Every pill is one size: a long name shows what fits.
                         Text(
@@ -885,7 +1000,7 @@ private fun CardView(
         Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f))) {
             if (art != null) art() else when (card.item.browseId) {
                 "VLLM" -> LikedMusicArt(Modifier.fillMaxSize())
-                else -> AsyncImage(card.art.artworkAt(544), card.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else -> Cover(coverOf(card), card.title, Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -899,7 +1014,7 @@ private fun CardView(
 @Composable
 private fun BandArt(cover: String?, name: String, plate: Color, ink: Color) {
     Box(Modifier.fillMaxSize().background(Color(0xFF12314A))) {
-        AsyncImage(cover.artworkAt(544), name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, name, Modifier.fillMaxSize())
         Text(
             name, color = ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 12.dp, end = 8.dp).background(plate).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -911,7 +1026,7 @@ private fun BandArt(cover: String?, name: String, plate: Color, ink: Color) {
 @Composable
 private fun BigTextArt(cover: String?, title: String) {
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(cover.artworkAt(544), title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, title, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Text(
             title.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 21.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold,
@@ -924,7 +1039,7 @@ private fun BigTextArt(cover: String?, title: String) {
 @Composable
 private fun StripeArt(cover: String?, name: String, colour: Color) {
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(cover.artworkAt(544), name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Cover(cover, name, Modifier.fillMaxSize())
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 28.dp)) {
             Box(Modifier.width(7.dp).height(28.dp).background(colour))
             Spacer(Modifier.width(7.dp))
@@ -967,6 +1082,15 @@ private fun RadioArt(name: String, centre: String?, left: String?, right: String
 
 private val PagedKinds = setOf("Single", "Audiobook", "Podcast")
 
+/** The published cover for a card: a show's or book's own, or a song's where YouTube has a video frame. */
+@Composable
+private fun coverOf(card: Card): String? {
+    val kind = card.label ?: card.subtitle.substringBefore(" \u2022 ")
+    // An episode is looked up by its show.
+    val line = if (kind == "Podcast" && card.song != null) "Podcast \u2022 ${card.song.artist}" else card.label ?: card.subtitle
+    return cardArt(card.art, card.title, line)
+}
+
 /** What one large preview card shows, and the page it opens. */
 private class Preview(
     val id: String,
@@ -998,7 +1122,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             .clickable(onClick = onOpen).padding(14.dp),
     ) {
         Row {
-            AsyncImage(data.art.artworkAt(226), null, contentScale = ContentScale.Crop, modifier = Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(4)))
+            Cover(officialArt(data.art, data.line.substringBefore(" \u2022 "), data.name), null, Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(4)), 226)
             Column(Modifier.weight(1f).padding(start = 14.dp, top = 2.dp)) {
                 Text(data.name, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 Text(data.line, color = soft, fontSize = 14.sp, lineHeight = 19.sp)
@@ -1071,10 +1195,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     var added by remember(card.key) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = PAGE_GUTTER, vertical = 9.dp)) {
-        AsyncImage(
-            card.art.artworkAt(226), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)),
-        )
+        Cover(coverOf(card), null, Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)), 226)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(card.title, color = ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
             Text(card.subtitle, color = grey, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
