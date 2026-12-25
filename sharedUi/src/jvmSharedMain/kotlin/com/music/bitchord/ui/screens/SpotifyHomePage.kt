@@ -1426,6 +1426,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val added = card.song?.let { com.music.bitchord.ui.home.Loved.hasEpisode(it) } == true
+    val art = coverOf(card)
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = PAGE_GUTTER, vertical = 9.dp)) {
         Cover(coverOf(card), null, Modifier.size(95.dp).clip(com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f)), 226)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1437,7 +1438,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
                     tint = if (added) Green else grey,
                     modifier = Modifier.size(26.dp).clip(CircleShape).clickable {
                         card.song?.let { song ->
-                            AddTo.request = AddRequest(card.title, coverOf(card), listOf(song), if (added) "Remove from Your Episodes" else "Add to Your Episodes", added) {
+                            AddTo.request = AddRequest(card.title, art, listOf(song), if (added) "Remove from Your Episodes" else "Add to Your Episodes", added) {
                                 com.music.bitchord.ui.home.Loved.toggleEpisode(song)
                             }
                         }
