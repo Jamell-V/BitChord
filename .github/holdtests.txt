@@ -1,5 +1,4 @@
-home; wait 25; taptext Audiobooks; wait 20; shot; taptext Self-Help; wait 20; shot; scroll; scroll; scroll; shot
-home; wait 15; taptext Browse; wait 15; shot; taptext Music; wait 10; shot; taptext Top songs this week; wait 25; shot
-home; wait 15; taptext Browse; wait 8; taptext Music; wait 8; seek Afrobeats; wait 30; shot
-home; wait 15; taptext Browse; wait 8; taptext Comedy; wait 20; shot; taptext From YouTube; wait 20; shot; scroll; shot
-home; wait 25; taptext Audiobooks; wait 15; taptext Self-Help; wait 20; tap 25 35; wait 30; shot
+home; wait 20; taptext Browse; wait 8; taptext Comedy; wait 20; shot; taptext From YouTube; wait 25; shot; scroll; scroll; shot
+home; wait 20; taptext Browse; wait 8; taptext Music; wait 8; shot; taptext Top songs this week; wait 25; shot
+home; wait 20; taptext Browse; wait 8; taptext Music; wait 8; seek Afrobeats; wait 30; shot
+home; wait 20; taptext Browse; wait 8; taptext Audiobooks; wait 8; shot; taptext Self-Help; wait 30; shot; scroll; scroll; shot

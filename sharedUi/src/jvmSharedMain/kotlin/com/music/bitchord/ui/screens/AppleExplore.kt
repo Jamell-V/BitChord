@@ -190,7 +190,7 @@ internal fun LazyListScope.appleExplore(
 ) {
     item(key = "discover") { ExploreDiscover(refreshTick) }
     // Audiomix: Podcasts, Audiobooks and the rest of Browse; no genre or year tiles.
-    val open: (ExploreTile) -> Unit = { t -> onSearch?.invoke(t.query) }
+    val open: (ExploreTile) -> Unit = { t -> if (!openPodcasts(t)) onSearch?.invoke(t.query) }
     BrowseSections.forEach { (heading, tiles) ->
         item(key = "explore-title-$heading") { SectionTitle(heading) }
         items(tiles.chunked(2), key = { "ex-" + it.first().title }) { row -> TileRow(row, 2, refreshTick, open) }
@@ -245,7 +245,8 @@ private fun GenreTile(t: ExploreTile, columns: Int, tick: Int, modifier: Modifie
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 12.dp, bottom = 12.dp)
-                .fillMaxWidth(if (small) 0.62f else 0.48f)
+                // Small enough to stay under a two-line name.
+                .fillMaxWidth(if (small) 0.62f else 0.38f)
                 .aspectRatio(1f)
                 .rotate(8f)
                 .shadow(10.dp, com.music.bitchord.ui.appCorner(8))

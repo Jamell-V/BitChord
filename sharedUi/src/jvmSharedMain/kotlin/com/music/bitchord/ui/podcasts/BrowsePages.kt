@@ -99,7 +99,7 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
     item {
         LaunchedEffect(query) { if (feed.songs.isEmpty()) feed.more(query) }
         when {
-            feed.failed -> Text("YouTube did not answer. Tap to try again.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { feed.more(query) }.padding(16.dp))
+            feed.failed -> Text("YouTube did not answer. Tap to try again.\n${LongForm.trouble}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { feed.more(query) }.padding(16.dp))
             !feed.ended -> Text("Loading more…", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
         }
     }

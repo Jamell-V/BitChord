@@ -1,6 +1,8 @@
 package com.music.bitchord.data
 
 import com.music.bitchord.data.innertube.Innertube
+import com.music.bitchord.data.model.SearchFilter
+import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,8 +16,14 @@ import kotlinx.serialization.json.contentOrNull
 object LongForm {
     class Page(val songs: List<Song>, val next: String?)
 
+    /** Why youtube.com last gave nothing, for the page to say. */
+    @Volatile var trouble: String = ""
+
     suspend fun search(query: String, next: String? = null): Page? = withContext(Dispatchers.IO) {
-        val answer = runCatching { Innertube.youtubeSearch(query, next) }.getOrNull() ?: return@withContext null
+        val answer = runCatching { Innertube.youtubeSearch(query, next) }
+            .onFailure { trouble = it.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(160) }
+            .getOrNull()
+            ?: return@withContext if (next == null) fromMusic(query) else null
         val songs = mutableListOf<Song>()
         var token: String? = null
         fun walk(e: JsonElement) {
@@ -30,7 +38,17 @@ object LongForm {
             }
         }
         walk(answer)
+        if (songs.isEmpty() && next == null) return@withContext fromMusic(query)
         Page(songs.filterNot { ContentFilter.blocked(it.title, it.artist) }, token)
+    }
+
+    /** YouTube Music's videos, when youtube.com itself will not answer: one page only. */
+    private suspend fun fromMusic(query: String): Page? {
+        val found = listOf(false, true).firstNotNullOfOrNull { signedIn ->
+            runCatching { YtMusicRepository.shelfSearch(query, SearchFilter.VIDEOS, signedIn) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        } ?: return null
+        val songs = ContentFilter.results(found).mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+        return Page(songs, null)
     }
 
     private fun JsonElement?.string() = (this as? JsonPrimitive)?.contentOrNull
