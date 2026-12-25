@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.compose.material3.Icon
@@ -91,11 +92,12 @@ fun AccountProfileSelector(
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(0.84f)
+                .fillMaxWidth()
                 .graphicsLayer { translationX = slide.value * size.width }
                 .clickable(onClick = {}),
         ) {
             LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item { SelectorAction(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = onDismiss) }
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),

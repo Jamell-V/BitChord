@@ -251,6 +251,7 @@ fun SettingsScreen(
     account: Account?,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onSwitchAccount: () -> Unit = {},
     onAccountScrobbling: () -> Unit,
     onEqualizer: () -> Unit,
     onOpenReplay: () -> Unit,
@@ -682,6 +683,7 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (section == null && !searching) {
+                SettingsAccount(signedIn, account, onSignIn, onSwitchAccount, onSignOut)
                 SettingsMainList(onOpen = onOpenSection)
             }
             if (shows(SettingsCategory.MISCELLANEOUS) && !searching) {
@@ -4568,5 +4570,17 @@ internal fun SettingsGlyph(icon: ImageVector, size: Dp = ICON_SIZE + 2.dp) {
         }
     } else {
         Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(size))
+    }
+}
+
+/** The account at the top of Settings: who is signed in, and changing it. */
+@Composable
+private fun SettingsAccount(signedIn: Boolean, account: Account?, onSignIn: () -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit) {
+    SettingsGroup(topSpacing = 16.dp) {
+        AccountCard(signedIn, account, onSignIn, grouped = true)
+        if (signedIn) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            androidx.compose.material3.TextButton(onClick = onSwitch) { Text("Switch or add account", color = MaterialTheme.colorScheme.onSurface) }
+            androidx.compose.material3.TextButton(onClick = onSignOut) { Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.onSurface) }
+        }
     }
 }
