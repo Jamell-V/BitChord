@@ -20,6 +20,7 @@ object ContentFilter {
         "\\b(bhagavad|gita|krishna|bhakti|vedanta|indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
             "bhajan|aarti|desi|t-series|tseries|zee music|saregama|sony music india|tips official|speed records|aditya music|yrf|" +
             "kuku fm|pocket fm|beerbiceps|ranveer allahbadia|raj shamani|" +
+            "mika singh|gurlez akhtar|karamjit anmol|gulab sidhu|kambi|sidhu moose ?wala|diljit|karan aujla|ap dhillon|arijit|neha kakkar|badshah|yo yo honey|guru randhawa|jass manak|parmish verma|ammy virk|shreya ghoshal|anirudh|pritam|a\\.? ?r\\.? rahman|sidhu|jatt|sardaar|sarpanch|" +
             "india|hindustani|sandeep maheshwari|sadhguru|gaur gopal|vivek bindra|josh talks|kahani|akshar|" +
             "arijit singh|neha kakkar|badshah|shreya ghoshal|pritam|jubin nautiyal|diljit|ap dhillon|karan aujla|sidhu moose ?wala|" +
             "jio|dhurandhar|jiosaavn|saavn|sony liv|zee ?5|eros now|shemaroo|lahari|think music|mango music|white hill|geet mp3|desi melodies|" +

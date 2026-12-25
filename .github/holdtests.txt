@@ -1,3 +1,2 @@
-home; wait 45; shot; scroll; wait 4; shot
-home; wait 40; shot; pull; wait 25; shot; pull; wait 25; shot
-home; wait 20; taptext Podcasts; wait 30; taptext =The Mindset Mentor; wait 25; taptext =Play; wait 15; shot; back; wait 5; taptext =All; wait 10; shot
+home; wait 40; shot; pull; wait 30; shot; pull; wait 30; shot
+home; wait 20; taptext Podcasts; wait 30; tap 15 54; wait 20; shot; tap 92 55; wait 20; shot; back; wait 5; taptext =All; wait 12; shot
