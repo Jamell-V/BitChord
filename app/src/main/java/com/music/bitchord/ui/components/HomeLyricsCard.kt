@@ -1,7 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -24,16 +22,16 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.music.bitchord.ui.player.SungLyricLine
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,12 +83,12 @@ private fun HomeLyricsCard() {
 @Composable
 private fun Words(lines: List<LyricLine>, modifier: Modifier) {
     val playing = MiniLyrics.playing
-    var now by remember { mutableLongStateOf(playhead()) }
+    val clock = remember { mutableLongStateOf(playhead()) }
     LaunchedEffect(playing, lines) {
-        now = playhead()
-        while (playing) withFrameNanos { now = playhead() }
+        clock.longValue = playhead()
+        while (playing) withFrameNanos { clock.longValue = playhead() }
     }
-    val current by remember(lines) { derivedStateOf { lines.indexOfLast { it.timeMs <= now }.coerceAtLeast(0) } }
+    val current by remember(lines) { derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue }.coerceAtLeast(0) } }
     val state = rememberLazyListState()
     LaunchedEffect(current, lines) {
         // One line stays above the sung one.
@@ -114,50 +112,15 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
             items(lines.size) { i ->
                 val line = lines[i]
                 val on = i == current
-                val scale by animateFloatAsState(if (on) 1f else 0.9f, spring(dampingRatio = 0.75f, stiffness = 120f), label = "lineScale")
-                val alpha by animateFloatAsState(if (on) 1f else if (i < current) 0.25f else 0.42f, spring(stiffness = 90f), label = "lineAlpha")
-                val text = if (line.isGap) "\u266A \u266A \u266A" else line.text
-                // Redrawn only when another letter is reached, not on every frame.
-                val lit by remember(on, text) { derivedStateOf { if (on) litChars(line, lines.getOrNull(i + 1)?.timeMs, now, text.length) else text.length } }
-                val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        this.alpha = alpha
-                        transformOrigin = TransformOrigin(0f, 0.5f)
-                    }
-                WaveWords(text, lit, if (on && playing) ({ now - line.timeMs }) else null, turned)
+                val alpha by animateFloatAsState(if (on) 1f else if (i < current) 0.35f else 0.6f, label = "lineAlpha")
+                val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp).graphicsLayer { this.alpha = alpha }
+                val style = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
+                when {
+                    line.isGap -> Text("\u266A \u266A \u266A", color = Color.White, style = style, modifier = turned)
+                    line.isWordSynced -> SungLyricLine(line, clock, style, on, turned)
+                    else -> Text(line.text, color = Color.White, style = style, modifier = turned)
+                }
             }
-        }
-    }
-}
-
-/**
- * A line word by word. While it is sung, the words around the voice ride a wave, up and
- * down one after another, and each lights as it is reached.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun WaveWords(text: String, lit: Int, since: (() -> Long)?, modifier: Modifier) {
-    val lift by animateFloatAsState(if (since != null) 1f else 0f, spring(stiffness = 60f), label = "waveLift")
-    FlowRow(modifier) {
-        var start = 0
-        text.split(' ').forEachIndexed { n, word ->
-            val from = start
-            start += word.length + 1
-            val sung = ((lit - from).toFloat() / word.length.coerceAtLeast(1)).coerceIn(0f, 1f)
-            // Words near the one being sung move most; the rest barely stir.
-            val near = (1f - kotlin.math.abs(lit - (from + word.length / 2f)) / 16f).coerceIn(0.2f, 1f)
-            Text(
-                "$word ",
-                color = Color.White.copy(alpha = 0.4f + 0.6f * sung),
-                fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.graphicsLayer {
-                    // Read while drawing, so the wave moves without redrawing the card.
-                    val at = (since?.invoke() ?: 0L) / 1_300f * 6.2832f
-                    translationY = -4.dp.toPx() * lift * near * kotlin.math.sin(at - n * 0.8f)
-                },
-            )
         }
     }
 }

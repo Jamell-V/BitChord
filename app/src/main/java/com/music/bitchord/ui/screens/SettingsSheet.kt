@@ -1781,18 +1781,19 @@ fun SettingsScreen(
                 }
             }
             if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
-                row("Lyric animation", "lyrics", "animation", "animate", "zoom", "slide", "tilt", "bounce", "blur", "style") {
+                row("Lyrics style", "lyrics", "animation", "word", "pop", "gradient", "style") {
+                    val wordPop by AppSettings.lyricWordPop.collectAsStateWithLifecycle()
                     SettingsRow(
                         icon = Icons.Rounded.AutoAwesome,
-                        title = "Lyric animation",
-                        subtitle = "How the sung line moves. The sample below shows it live.",
+                        title = "Lyrics style",
+                        value = if (wordPop) "Word pop" else "Gradient",
                     )
-                    DesignChips(
-                        options = LyricAnimNames,
-                        selected = pick("lyrics_anim"),
-                        onSelect = { AppSettings.setCustom("lyrics_anim", it) },
+                    SegmentedControl(
+                        options = listOf("Word pop", "Gradient"),
+                        selectedIndex = if (wordPop) 0 else 1,
+                        onSelect = { AppSettings.setLyricWordPop(it == 0) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
-                    LyricsAnimPreview(pick("lyrics_anim"))
                 }
                 row("Lyrics size", "lyrics", "text", "size", "big") {
                     SettingsRow(icon = Icons.Rounded.FormatSize, title = "Lyrics size")
@@ -2132,16 +2133,6 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                    )
-                }
-                row(GONE, "Lyric sparkle", "lyrics", "sparkle", "glitter", "particles") {
-                    val sparkle by com.music.bitchord.ui.player.LyricEffects.sparkle.collectAsStateWithLifecycle()
-                    SettingsRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "Lyric sparkle",
-                        subtitle = "Tiny glimmers rise off the words being sung",
-                        trailing = { IosSwitch(checked = sparkle, onCheckedChange = AppSettings::setLyricSparkle) },
-                        onClick = { AppSettings.setLyricSparkle(!sparkle) },
                     )
                 }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
