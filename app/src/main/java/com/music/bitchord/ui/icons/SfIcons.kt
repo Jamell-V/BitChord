@@ -256,7 +256,7 @@ object SfIcons {
     val RemoveFromPlaylist: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.RemoveCircleOutline
     val Reorder: ImageVector get() = com.music.bitchord.ui.icons.Sym.SwapVert
     val Revert: ImageVector get() = com.music.bitchord.ui.icons.Sym.Undo
-    val Shuffle: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Shuffle
+    val Shuffle: ImageVector get() = BitChordIcons.Shuffle
     val SleepTimer: ImageVector get() = com.music.bitchord.ui.icons.Sym.Bedtime
     val Sliders: ImageVector get() = com.music.bitchord.ui.icons.Sym.Tune
     val Star: ImageVector get() = com.music.bitchord.ui.icons.Sym.Star

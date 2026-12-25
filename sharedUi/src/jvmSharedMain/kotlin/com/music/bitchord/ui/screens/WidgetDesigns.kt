@@ -288,7 +288,7 @@ internal fun WidgetControls(
         ) {
             Icon(
                 when (kind) {
-                    0 -> Icons.Rounded.Shuffle
+                    0 -> com.music.bitchord.ui.icons.BitChordIcons.Shuffle
                     1 -> Icons.Rounded.Repeat
                     else -> Icons.Rounded.AllInclusive
                 },
