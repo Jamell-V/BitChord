@@ -89,6 +89,7 @@ internal fun LazyListScope.spotifyLibrary(
 ) {
     item(key = "sp-lib-head") { LibraryHeader(onNewPlaylist) }
     item(key = "sp-lib-chips") { LibraryChips() }
+    item(key = "sp-lib-replay") { replay() }
     item(key = "sp-lib-sort") { LibrarySortRow() }
     val kinds = listOf("Playlist", "Podcast", "Album", "Artist")
     val liked = LibraryEntry(

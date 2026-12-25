@@ -484,6 +484,20 @@ object ListeningStats {
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
         listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
 
+    /** Milliseconds listened on each day there is a record of, for the streak. */
+    suspend fun dayTotals(): Map<LocalDate, Long> = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val out = HashMap<LocalDate, Long>()
+        allMonths().forEach { month ->
+            bucketsOf(month).forEach { bucket ->
+                bucket.days.forEach { (day, ms) ->
+                    runCatching { month.atDay(day) }.getOrNull()?.let { out[it] = (out[it] ?: 0L) + ms }
+                }
+            }
+        }
+        out
+    }
+
     /** Every month with a file, oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
