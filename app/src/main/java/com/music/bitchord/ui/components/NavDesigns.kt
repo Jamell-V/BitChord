@@ -325,21 +325,24 @@ internal fun SpotifyBottomBar(
     tidal: Boolean = false,
     /** Audiomix: Spotify's bar on Prism's light page: the page's own colour, its ink, labels always. */
     onPage: Boolean = false,
+    /** The mini player sits on top: no fade or gap between them. */
+    joined: Boolean = false,
 ) {
     val page = androidx.compose.material3.MaterialTheme.colorScheme.background
     val ink = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
     Row(
         modifier
             .fillMaxWidth()
+            .then(if (onPage) Modifier.barFloor(if (joined) 0.dp else 14.dp) else Modifier)
             .background(
                 when {
-                    onPage -> Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = 0.92f), page))
+                    onPage -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                     tidal -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
                     else -> Brush.verticalGradient(listOf(Color(0x00000000), Color(0xE6000000), Color(0xFF000000)))
                 },
             )
             .windowInsetsPadding(floatingBarInsets)
-            .padding(top = 14.dp, bottom = 6.dp),
+            .padding(top = if (joined) 10.dp else 14.dp, bottom = 6.dp),
     ) {
         tabs.forEachIndexed { i, tab ->
             val on = i == selectedIndex

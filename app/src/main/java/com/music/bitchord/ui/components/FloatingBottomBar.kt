@@ -198,7 +198,9 @@ fun FloatingBottomBar(
     }
     // Audiomix: the default look has Spotify's bar: icons over their names, on the page's colour.
     val look by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
-    if (look == 4 && merged != 1) {
+    if (look == 4) {
+        val miniShown by DockState.miniShown.collectAsStateWithLifecycle()
+        androidx.compose.foundation.layout.Box {
         SpotifyBottomBar(
             tabs, selectedIndex,
             // A tab leaves the podcast pages too.
@@ -206,7 +208,16 @@ fun FloatingBottomBar(
             heldModifier,
             { com.music.bitchord.ui.podcasts.PodcastNav.close(); onActiveTabTap() },
             onPage = true,
+            joined = miniShown,
         )
+        // The song's progress runs along the bar's top edge, a wave from the left.
+        if (miniShown) WavyProgress(
+            playing = MiniLyrics.playing,
+            progress = MiniLyrics.progress,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).fillMaxWidth()
+                .padding(horizontal = 20.dp).height(8.dp),
+        )
+        }
         return
     }
     @Suppress("NAME_SHADOWING")

@@ -107,12 +107,6 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
     // Read inside the drawing only, so the drift redraws without recomposing.
     val drift = rememberInfiniteTransition(label = "pwMove")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Restart), label = "pwT")
-    val screenGrain by Customize.screenGrain.collectAsStateWithLifecycle()
-    val grain = remember(light) { grainBrush(if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK) }
-    // Audiomix: the grain drifting like sand on the wind, unless switched off in Settings.
-    val grainMotion by Customize.grainMotion.collectAsStateWithLifecycle()
-    val sand = rememberInfiniteTransition(label = "pwSand")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart), label = "pwSandT")
     Canvas(modifier) {
         val t = if (moving != 0) drift.value else 0.12f
         if (fromArt) {
@@ -129,19 +123,6 @@ internal fun DesignPlayerWash(song: Song, imageUrl: String?, dim: Boolean, modif
         glow(deep, 0.42f, w * (0.40f + 0.32f * cos(4.2f - a)), h * (0.84f + 0.08f * sin(4.2f - a)), w * 0.85f)
         // A slate patch low in one corner, as in a soft photograph, then the grain over it all.
         glow(lerp(deep, Color(0xFF6F7886), 0.5f), if (light) 0.55f else 0.35f, w * 1.02f, h * 0.98f, w * 1.1f)
-        // With a grain chosen for every page, that one is the player's too.
-        // The zone where a full-screen cover fades away: from a little above the cover's
-        // lower part to just past its bottom edge. Only there does the grain drift.
-        val bandTop = w * 0.55f
-        val bandBottom = (w * 1.12f).coerceAtMost(h)
-        val g = if (light) GRAIN_ON_LIGHT else GRAIN_ON_DARK
-        if (screenGrain == 0) {
-            if (grainMotion == 1) drawGrainMovingIn(g, 2, sand.value, bandTop, bandBottom)
-            else drawRect(grain)
-        } else if (grainMotion == 1) {
-            // The page grain is drawn over everything already; add the drift in the band only.
-            drawGrainMovingIn(g * 0.8f, 2, sand.value, bandTop, bandBottom, still = false)
-        }
     }
 }
 
