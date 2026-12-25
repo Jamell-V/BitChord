@@ -305,7 +305,7 @@ fun HomeScreen(
                 signIn = if (!signedIn && onSignIn != null) {
                     { SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 16.dp), motion = false) }
                 } else null,
-                yearCard = if (custom.showYear.value == 1 && yearInMusic != null && onYearClick != null) {
+                yearCard = if (custom.showYear.value == 1 && yearInMusic != null && yearInMusic.songList.isNotEmpty() && onYearClick != null) {
                     { YearInMusicCard(yearInMusic, onYearClick, currentSong, isPlaying, yearPlayer, onOpenPlayer) }
                 } else null,
             )

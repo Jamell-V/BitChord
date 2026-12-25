@@ -1,4 +1,3 @@
-# The chips, the two renamed tabs, and the foot of Home.
-home; wait 20; shot; taptext Podcasts; wait 20; shot; taptext Audiobooks; wait 20
+# The foot of Home, then the two renamed pages.
+home; wait 60; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll
 home; wait 10; taptext Browse; wait 8; shot; taptext Your Library; wait 8
-home; wait 40; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll; shot; scroll

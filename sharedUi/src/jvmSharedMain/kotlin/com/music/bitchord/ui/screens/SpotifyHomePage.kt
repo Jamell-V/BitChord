@@ -73,7 +73,10 @@ import com.music.bitchord.ui.discover.DiscoverEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Audiomix: Home laid out as on Spotify — the pinned photo and chips, the quick grid,
@@ -93,6 +96,8 @@ private val ownPlaylists = mutableStateMapOf<Int, List<ShelfItem>>()
 /** Searches outlive a redraw of Home, so a change to what is wanted never cancels one half way. */
 private val fetching = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 private val asked = mutableSetOf<String>()
+/** A few at a time: asked for all at once, some searches fail and their section never shows. */
+private val turns = Semaphore(4)
 
 /** Runs [key]'s search once; a failed or empty one may be asked again later. */
 private fun fetch(key: String) {
@@ -105,8 +110,13 @@ private fun fetch(key: String) {
             's' -> SearchFilter.SONGS
             else -> SearchFilter.VIDEOS
         }
-        val result = YtMusicRepository.search(key.drop(2), filter).getOrNull().orEmpty()
-        if (result.isNotEmpty()) found[key] = result
+        var tries = 0
+        while (key !in found && tries < 3) {
+            if (tries > 0) delay(2000L * tries)
+            val result = turns.withPermit { YtMusicRepository.search(key.drop(2), filter).getOrNull().orEmpty() }
+            if (result.isNotEmpty()) found[key] = result
+            tries++
+        }
         asked.remove(key)
     }
 }
@@ -228,6 +238,7 @@ internal fun SpotifyHomePage(
         if (chosen == 3) bookQueries.forEach { add("v:$it") }
         if (chosen == 2) showQueries.forEach { add("v:$it") }
         add("s:top hits this week")
+        add("v:${bookQueries[0]}"); add("v:${showQueries[0]}")
         repeat(4) { add("a:${artist(it)} album"); add("r:${artist(it)}") }
         repeat(3) { add("r:${seedName(it)}") }
         add("a:new album releases"); add("p:${artist(0)} mix"); add("p:${artist(1)} mix")
