@@ -36,6 +36,7 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.innertube.InnerTubeXResolver
+import com.music.bitchord.data.innertube.PrismDirect
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.playback.ChunkedDataSource
@@ -382,6 +383,15 @@ object MusicVideoEngine {
      */
     private suspend fun resolve(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
         val skip = refused[videoId].orEmpty().toSet()
+        // Prism's way first: the picture's link in one request.
+        if (PrismDirect.PROFILE_ID !in skip) {
+            withContext(Dispatchers.IO) { PrismDirect.video(videoId, cap) }?.let {
+                return InnerTubeXResolver.VideoStream(
+                    videoId = videoId, url = it.url, width = it.width, height = it.height, mimeType = it.mimeType,
+                    headers = PrismDirect.headers(), heights = it.heights, profileId = PrismDirect.PROFILE_ID,
+                )
+            }
+        }
         if (videoId !in ageGated) {
             val plain = try {
                 withContext(Dispatchers.IO) { InnerTubeXResolver.extractVideo(videoId, cap, skip) }
