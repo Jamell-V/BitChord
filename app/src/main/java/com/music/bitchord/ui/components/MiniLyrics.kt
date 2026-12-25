@@ -52,10 +52,12 @@ object MiniLyrics {
     /** 0..1 along the song, and whether it runs: for the line on the bar's top edge. */
     var progress: () -> Float = { 0f }
     var playing by mutableStateOf(false)
+    var song by mutableStateOf<Song?>(null)
+    var open: () -> Unit = {}
 }
 
 /** The playhead carried forward between the player's readings, a frame at a time. */
-private fun playhead(): Long {
+internal fun playhead(): Long {
     val at = MiniLyrics.position ?: return 0L
     val since = if (at.isPlaying == true) (System.nanoTime() - at.sampledAtNanos) / 1_000_000 else 0L
     return at.positionMs + since.coerceIn(0L, 2_000L)
@@ -112,7 +114,7 @@ fun MiniLyricsText(song: Song, playing: Boolean, modifier: Modifier = Modifier) 
 }
 
 /** How much of [line] has been sung: by its own word timings, else spread over its time. */
-private fun litChars(line: LyricLine, nextMs: Long?, now: Long, length: Int): Int {
+internal fun litChars(line: LyricLine, nextMs: Long?, now: Long, length: Int): Int {
     if (line.isWordSynced) {
         val spans = line.wordSpans
         var lit = 0

@@ -534,6 +534,9 @@ fun MiniPlayer(
         androidx.compose.runtime.SideEffect {
             MiniLyrics.progress = progress
             MiniLyrics.playing = isPlaying && !isLoading
+            MiniLyrics.song = song
+            MiniLyrics.open = onExpand
+            com.music.bitchord.ui.screens.HomeSlots.lyrics = HomeLyrics
         }
         val ink = MaterialTheme.colorScheme.onBackground
         // Audiomix: the name on top; below it the progress wave with the buttons on its line.
