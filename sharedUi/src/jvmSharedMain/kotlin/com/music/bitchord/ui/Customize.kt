@@ -130,7 +130,6 @@ object Customize {
     val djListen = MutableStateFlow(1)
 
     /** Lyric animation: 0 classic, 1 zoom, 2 slide, 3 focus fade, 4 rise, 5 tilt, 6 bounce, 7 soft blur. */
-    val lyricsAnim = MutableStateFlow(0)
 
     /** Whole-app look: 0 Audiomix, 1 Spotify, 2 Apple Music, 3 Tidal, 4 Spotify on Prism's light page (the default). */
     val appLook = MutableStateFlow(0)
@@ -343,7 +342,6 @@ object Customize {
         "home_layout" to homeLayout,
         "nav_style2" to navStyle,
         "widget_style" to widgetStyle,
-        "lyrics_anim" to lyricsAnim,
         "app_look" to appLook,
         "dj_host_show" to djHostShow,
         "dj_voice" to djVoice,

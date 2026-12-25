@@ -1226,11 +1226,6 @@ object AppSettings {
             setCustom("screen_grain", 0)
             prefs.edit().putBoolean("no_grain_v1", true).apply()
         }
-        // Audiomix: once, the sung line moves as a word wave; Settings can change it.
-        if (!prefs.getBoolean("word_wave_v1", false)) {
-            setCustom("lyrics_anim", 8)
-            prefs.edit().putBoolean("word_wave_v1", true).apply()
-        }
         // Audiomix: once, hold-to-edit off: its hold detectors got in the way of taps and scrolling.
         if (!prefs.getBoolean("no_hold_edit_v1", false)) {
             setCustom("hold_to_edit", 0)
@@ -1241,8 +1236,7 @@ object AppSettings {
             hideRecents.value = false
             prefs.edit().putBoolean(KEY_HIDE_RECENTS, false).putBoolean("one_recents_v1", true).apply()
         }
-        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = prefs.getBoolean(KEY_LIQUID_FLOW, false)
-        com.music.bitchord.ui.player.LyricEffects.sparkle.value = prefs.getBoolean(KEY_LYRIC_SPARKLE, false)
+        lyricWordPop.value = prefs.getBoolean(KEY_LYRIC_WORD_POP, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -1817,16 +1811,11 @@ object AppSettings {
         prefs.edit().putInt(KEY_PERFORMANCE_REFRESH_RATE, normalized).apply()
     }
 
-    /** Audiomix: LiquidFlow lyrics — see [com.music.bitchord.ui.player.LyricEffects]. */
-    fun setLiquidFlow(value: Boolean) {
-        com.music.bitchord.ui.player.LyricEffects.liquidFlow.value = value
-        prefs.edit().putBoolean(KEY_LIQUID_FLOW, value).apply()
-    }
+    val lyricWordPop = kotlinx.coroutines.flow.MutableStateFlow(true)
 
-    /** Audiomix: lyric sparkle — see [com.music.bitchord.ui.player.LyricEffects]. */
-    fun setLyricSparkle(value: Boolean) {
-        com.music.bitchord.ui.player.LyricEffects.sparkle.value = value
-        prefs.edit().putBoolean(KEY_LYRIC_SPARKLE, value).apply()
+    fun setLyricWordPop(value: Boolean) {
+        lyricWordPop.value = value
+        prefs.edit().putBoolean(KEY_LYRIC_WORD_POP, value).apply()
     }
 
     /** Audiomix: one look the listener kept — every look and layout choice as it was. */
@@ -2741,8 +2730,7 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_UI_SCALE = "audiomix_ui_scale"
-    private const val KEY_LIQUID_FLOW = "audiomix_liquid_flow_v2"
-    private const val KEY_LYRIC_SPARKLE = "audiomix_lyric_sparkle_v2"
+    private const val KEY_LYRIC_WORD_POP = "lyric_word_pop"
     private const val KEY_GLASS_BAR_SCALE = "audiomix_glass_bar_scale"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"

@@ -1,15 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,69 +52,6 @@ internal fun playhead(): Long {
     val at = MiniLyrics.position ?: return 0L
     val since = if (at.isPlaying == true) (System.nanoTime() - at.sampledAtNanos) / 1_000_000 else 0L
     return at.positionMs + since.coerceIn(0L, 2_000L)
-}
-
-/**
- * The song's name while paused. While it plays, the line being sung: each line rises into place
- * on a soft spring as the last one lifts away, and lights up word by word.
- */
-@Composable
-fun MiniLyricsText(song: Song, playing: Boolean, modifier: Modifier = Modifier) {
-    val lines = MiniLyrics.lines?.takeIf { all -> all.any { it.timeMs > 0 } }
-    var now by remember { mutableLongStateOf(0L) }
-    androidx.compose.runtime.LaunchedEffect(playing, lines) {
-        while (playing && lines != null) withFrameNanos { now = playhead() }
-    }
-    // Which line, kept apart from the clock so the page only turns when the line does.
-    val index by remember(lines) { androidx.compose.runtime.derivedStateOf { lines?.indexOfLast { it.timeMs <= now } ?: -1 } }
-    val shown = if (playing && lines != null) index else -1
-    AnimatedContent(
-        targetState = shown,
-        modifier = modifier,
-        contentAlignment = Alignment.CenterStart,
-        transitionSpec = {
-            val soft = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
-            (slideInVertically(soft) { it * 3 / 4 } + fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) + scaleIn(initialScale = 0.94f, transformOrigin = TransformOrigin(0f, 0.5f)))
-                .togetherWith(slideOutVertically(soft) { -it * 3 / 4 } + fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(targetScale = 0.94f, transformOrigin = TransformOrigin(0f, 0.5f)))
-        },
-        label = "miniLyric",
-    ) { i ->
-        val line = lines?.getOrNull(i)
-        val ink = MaterialTheme.colorScheme.onBackground
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-            if (line == null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(song.title, color = ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artist, color = ink.copy(alpha = 0.65f), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else {
-                val text = if (line.isGap) "\u266A \u266A \u266A" else line.text
-                val lit = litChars(line, lines.getOrNull(i + 1)?.timeMs, now, text.length)
-                Text(
-                    buildAnnotatedString {
-                        for ((from, to, alpha) in listOf(Triple(0, lit, 1f), Triple(lit, lit + 3, 0.65f), Triple(lit + 3, text.length, 0.38f))) {
-                            val a = from.coerceIn(0, text.length)
-                            val b = to.coerceIn(a, text.length)
-                            if (b > a) withStyle(SpanStyle(color = ink.copy(alpha = alpha))) { append(text.substring(a, b)) }
-                        }
-                    },
-                    fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-/** How much of [line] has been sung: by its own word timings, else spread over its time. */
-internal fun litChars(line: LyricLine, nextMs: Long?, now: Long, length: Int): Int {
-    if (line.isWordSynced) {
-        val spans = line.wordSpans
-        var lit = 0
-        line.words.forEachIndexed { i, word -> if (word.startMs <= now) lit = spans[i].last + 1 }
-        return lit.coerceIn(0, length)
-    }
-    val end = line.sungUntilMs ?: nextMs ?: (line.timeMs + 4_000)
-    val through = (now - line.timeMs).toFloat() / (end - line.timeMs).coerceAtLeast(400L)
-    return (length * through * 1.15f).toInt().coerceIn(0, length)
 }
 
 /** The song's progress as a fine, small wave: it flows while playing and lies flat when paused. */

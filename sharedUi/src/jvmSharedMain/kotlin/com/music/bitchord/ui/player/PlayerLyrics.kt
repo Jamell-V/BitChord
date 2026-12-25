@@ -785,6 +785,21 @@ private fun rememberLyricClock(
 /** A frame time this close to [System.nanoTime] is on the same clock. */
 private const val SAME_CLOCK_NANOS = 250_000_000L
 
+
+/** A sung line drawn with the player's own animation, for places outside the player. */
+@Composable
+fun SungLyricLine(line: LyricLine, clock: MutableLongState, style: TextStyle, current: Boolean, modifier: Modifier = Modifier) {
+    SweptLyricLine(
+        line = line,
+        clock = clock,
+        style = style,
+        dimAlpha = UNSUNG_ALPHA,
+        modifier = modifier,
+        feather = current,
+        rise = current,
+        holdLast = current,
+    )
+}
 /**
  * A lyric line with the sung part of it lit, the rest dimmed, and the boundary
  * travelling across the words in time with the vocal.
@@ -824,24 +839,24 @@ private fun SweptLyricLine(
     translationProgress: State<Float>? = null,
     /** What the words are set in — see [PanelVoice] for which lines differ. */
     color: Color = Color.White,
+    /** The line is still the one being sung: in the Pop style its last word stays lit. */
+    holdLast: Boolean = false,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
-    // Audiomix: LiquidFlow and sparkle, only on a page of lyrics ([rise]).
-    val liquidFlowOn by LyricEffects.liquidFlow.collectAsStateWithLifecycle()
-    val sparkleOn by LyricEffects.sparkle.collectAsStateWithLifecycle()
-    val liquid = false // the circular glow was removed
-    val sparkles = rise && sparkleOn
-    val risePeak = if (liquid) WORD_RISE * 2.2f else WORD_RISE
-
+    val hold = animateFloatAsState(
+        targetValue = if (holdLast) 1f else 0f,
+        animationSpec = tween(POP_DIM_MS.toInt()),
+        label = "lyricHoldLast",
+    )
+    val popStyle by PlayerSettings.lyricWordPop.collectAsStateWithLifecycle()
+    val pop = popStyle && line.words.isNotEmpty() && line.timingSource == null
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
     // the same thread, so there is only ever one letter in hand. Held here
     // rather than allocated per frame: a held word is seven letters at the
     // outside, but this runs on every frame of every line that has one.
     val growth = remember { CharGrowth() }
-    // Audiomix: wave animations (8 word wave, 9 letter wave, 10 big swell, 11 ripple).
-    val waveMode by com.music.bitchord.ui.Customize.lyricsAnim.collectAsStateWithLifecycle()
-
     // Where this line is in its own animation — not started, moving, or done —
     // which changes three times a line rather than sixty times a second. The
     // draw passes below read the clock only while it says moving; on either
@@ -894,25 +909,32 @@ private fun SweptLyricLine(
     // and the slider it has nothing to rise away from and reads as the strip
     // itself twitching.
     val riseAgainst: (Modifier) -> Modifier = { inner ->
-        if (!rise) {
+        if (pop) {
+            // On the strip as well: the growth is the whole of this style.
+            Modifier
+                .drawWithContent {
+                    val measured = layout
+                    if (measured == null) {
+                        drawContent()
+                    } else {
+                        popWith(
+                            layout = measured,
+                            line = line,
+                            positionMs = drawnAt(),
+                            inset = glowRoom.toPx(),
+                            lift = POP_LIFT.toPx(),
+                            hold = hold.value,
+                        )
+                    }
+                }
+                .then(inner)
+        } else if (!rise) {
             inner
         } else {
             Modifier
                 .drawWithContent {
                     val measured = layout
-                    if (waveMode >= 8 && measured != null && phase.value == PHASE_MOVING) {
-                        try {
-                            waveWith(
-                                layout = measured,
-                                line = line,
-                                positionMs = clock.longValue,
-                                inset = glowRoom.toPx(),
-                                mode = waveMode,
-                            )
-                        } catch (_: Throwable) {
-                            drawContent()
-                        }
-                    } else if (measured == null || line.words.isEmpty()) {
+                    if (measured == null || line.words.isEmpty()) {
                         drawContent()
                     } else {
                         riseWith(
@@ -920,7 +942,7 @@ private fun SweptLyricLine(
                             line = line,
                             positionMs = drawnAt(),
                             inset = glowRoom.toPx(),
-                            peak = risePeak.toPx(),
+                            peak = WORD_RISE.toPx(),
                             growth = growth,
                         )
                     }
@@ -932,10 +954,17 @@ private fun SweptLyricLine(
     val sweep = Modifier.drawWithContent {
         val position = drawnAt()
         when {
+            // The Pop style: whole words, each lit as it starts.
+            pop -> layout?.let { litWords(it, line, position, dimAlpha, hold.value) }
             // Sung and done with: all of it is lit. Checked first so the lines
             // above and below the playing one — which are in this same state
             // for minutes at a time — cost a comparison per frame rather than
             // a walk of their words.
+            // The last word just finished: its soft edge runs on off the end
+            // of the line rather than the end lighting up in one step.
+            feather && position >= line.endMs && position < line.endMs + FEATHER_TAIL_MS ->
+                layout?.let { featherTail(it, (position - line.endMs).toFloat() / FEATHER_TAIL_MS) }
+                    ?: drawContent()
             position >= line.endMs -> drawContent()
             // Not started: nothing lit, the dim copy is the whole of it.
             position <= line.timeMs -> Unit
@@ -947,18 +976,7 @@ private fun SweptLyricLine(
 
     val right = alignsRight(line.text, alignEnd, laneLocked)
     Box(
-        modifier
-            .lyricParticles(layout, translationProgress, glowRoom)
-            .liquidAndSparkle(
-                layout = { layout },
-                line = line,
-                moving = { phase.value == PHASE_MOVING },
-                positionMs = { clock.longValue },
-                inset = glowRoom,
-                liquid = liquid,
-                sparkle = sparkles,
-                color = color,
-            ),
+        modifier.lyricParticles(layout, translationProgress, glowRoom),
         contentAlignment = if (right) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft,
     ) {
         Text(
@@ -970,7 +988,34 @@ private fun SweptLyricLine(
             onTextLayout = { layout = it },
             modifier = riseAgainst(room),
         )
-        if (glowAlpha > 0.01f) {
+        // The Pop style's own glow: a faint one, on the word being sung only.
+        if (pop && !reduceDynamicBlur) {
+            Text(
+                text = line.text,
+                style = style,
+                color = color,
+                maxLines = maxLines,
+                overflow = overflow,
+                modifier = Modifier
+                    .graphicsLayer { alpha = POP_GLOW_ALPHA }
+                    .blur(POP_GLOW_RADIUS, BlurredEdgeTreatment.Unbounded)
+                    // Grown and lifted as the word is, so the glow stays on it.
+                    .then(riseAgainst(room))
+                    .drawWithContent {
+                        val measured = layout ?: return@drawWithContent
+                        val position = drawnAt()
+                        val held = hold.value
+                        if (!line.isPopping(position) && held <= 0f) return@drawWithContent
+                        for (index in line.words.indices) {
+                            val grown = line.popHeld(index, position, held).coerceIn(0f, 1f)
+                            if (grown <= 0.001f) continue
+                            val span = line.wordSpans[index]
+                            drawChars(measured, span.first, span.last + 1, grown)
+                        }
+                    },
+            )
+        }
+        if (glowAlpha > 0.01f && !pop) {
             val glowAlphaLayer = if (glowLayerOutset > 0.dp) {
                 Modifier.alphaLayerWithOutset(alpha = { glowAlpha }, outset = glowLayerOutset)
             } else {
@@ -1001,7 +1046,7 @@ private fun SweptLyricLine(
                             line = line,
                             positionMs = drawnAt(),
                             inset = glowRoom.toPx(),
-                            peak = risePeak.toPx(),
+                            peak = WORD_RISE.toPx(),
                             growth = growth,
                         )
                     },
@@ -1185,60 +1230,177 @@ private fun ContentDrawScope.riseWith(
 
 
 /**
- * Audiomix: a wave that travels along the line being sung. Word modes lift whole
- * words one after another, letter modes lift every letter a little behind the one
- * before it. Pieces only ever rise (never dip below the row), so the clip stays
- * exactly the row's own box and nothing from the row below is drawn twice.
+ * [LyricLine.wordPop], with the last word kept at its size by [hold] once it
+ * has started: see [SweptLyricLine]'s holdLast.
  */
-private fun ContentDrawScope.waveWith(
+private fun LyricLine.popHeld(index: Int, positionMs: Long, hold: Float): Float {
+    val pop = wordPop(index, positionMs)
+    if (hold <= 0f || index != words.lastIndex || positionMs <= words[index].startMs) return pop
+    return maxOf(pop, hold)
+}
+
+/** How much a word grows in the Pop style, and how far it comes up off the line as it does. */
+private const val POP_GROWTH = 0.02f
+
+/** How bright a word is once it has been sung, in the Pop style: the one being sung is at full. */
+private const val POP_PAST_ALPHA = 0.85f
+
+/** How long a word takes to go from full to [POP_PAST_ALPHA] when the next one starts. */
+private const val POP_DIM_MS = 220f
+
+/** The Pop style's glow on the word being sung: faint, and close to the letters. */
+private const val POP_GLOW_ALPHA = 0.30f
+private val POP_GLOW_RADIUS = 5.dp
+
+/**
+ * Room above and below the one-line strip, inside the layer its marquee
+ * draws in: a grown word and its glow reach past the row, and the layer cut
+ * them off. The strip's own height does not change.
+ */
+private val STRIP_POP_ROOM = 12.dp
+
+/** The same room at the strip's sides, for the glow on its first and last word. */
+private val STRIP_POP_SIDE = 12.dp
+private val POP_LIFT = 1.5.dp
+
+/** How long a word takes to come alight in the Pop style: at once, to the eye, with no step. */
+private const val POP_LIGHT_MS = 90f
+
+/**
+ * The Pop style's movement: redraws this row with the word being sung grown
+ * by [POP_GROWTH] about its own middle, and the one before it going back.
+ *
+ * Cut at word boundaries as [riseWith] is, so no glyph is sliced, and the
+ * words at rest go down in one piece between them. Each grown piece is
+ * clipped to where its word is going: the box it was laid out in, grown by
+ * the same amount, which is exactly that word and nothing of its neighbours.
+ */
+private fun ContentDrawScope.popWith(
     layout: TextLayoutResult,
     line: LyricLine,
     positionMs: Long,
     inset: Float,
-    mode: Int,
+    lift: Float,
+    hold: Float,
 ) {
-    val letters = mode == 9 || mode == 11
-    val ampDp = when (mode) { 8 -> 5f; 9 -> 4.5f; 10 -> 9f; else -> 3.5f }
-    val period = when (mode) { 8 -> 1500f; 9 -> 1300f; 10 -> 2200f; else -> 850f }
-    val step = when (mode) { 8 -> 0.8f; 9 -> 0.5f; 10 -> 0.55f; else -> 0.7f }
-    val amp = ampDp.dp.toPx()
-    val fadeMs = 400f
-    val env = minOf(
-        1f,
-        (positionMs - line.timeMs) / fadeMs,
-        (line.endMs - positionMs) / fadeMs,
-    ).coerceIn(0f, 1f)
-    val text = layout.layoutInput.text.text
-    // Only the part being sung moves: letters (or words) just behind the head of the sweep lift in turn.
-    val head = line.revealedChars(positionMs)
-    val window = if (letters) 7f else 12f
-    val twoPi = (2.0 * Math.PI).toFloat()
-    val base = positionMs / period * twoPi
-    var piece = 0
+    if (!line.isPopping(positionMs) && hold <= 0f) {
+        drawContent()
+        return
+    }
     for (visualLine in 0 until layout.lineCount) {
         val lineStart = layout.getLineStart(visualLine)
         val lineEnd = layout.getLineEnd(visualLine, visibleEnd = true)
         val top = layout.getLineTop(visualLine) + inset
         val bottom = layout.getLineBottom(visualLine) + inset
-        var start = lineStart
-        while (start < lineEnd) {
-            var end = start + 1
-            if (!letters) {
-                while (end < lineEnd && text[end - 1] != ' ') end++
-            }
+        val middle = (top + bottom) / 2f
+        var at = lineStart
+        var edge = layout.getLineLeft(visualLine) + inset
+        for (index in line.words.indices) {
+            val span = line.wordSpans[index]
+            val start = maxOf(span.first, lineStart)
+            val end = minOf(span.last + 1, lineEnd)
+            if (start >= end) continue
+            val pop = line.popHeld(index, positionMs, hold)
+            if (pop <= 0.001f) continue
             val from = layout.xOn(start, visualLine, inset)
             val to = layout.xOn(end, visualLine, inset)
-            if (to > from) {
-                val behind = head - start
-                val near = if (behind < -1f) 0f else (1f - behind / window).coerceIn(0f, 1f)
-                val hump = 0.5f + 0.5f * kotlin.math.sin(base - piece * step)
-                val dy = -amp * env * near * hump * hump
-                clipShiftedDown(left = from, top = top - amp, right = to, bottom = bottom, dy = dy) {
-                    this@waveWith.drawContent()
+            if (to <= from) continue
+            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            val grown = 1f + POP_GROWTH * pop
+            val centre = (from + to) / 2f
+            val halfWidth = (to - from) / 2f * grown
+            val halfHeight = (bottom - top) / 2f * grown
+            val dy = -lift * pop.coerceIn(0f, 1f)
+            clipRect(
+                left = centre - halfWidth,
+                top = middle - halfHeight + dy,
+                right = centre + halfWidth,
+                bottom = middle + halfHeight + dy,
+            ) {
+                translate(top = dy) {
+                    scale(grown, grown, Offset(centre, middle)) {
+                        this@popWith.drawContent()
+                    }
                 }
             }
-            piece++
-            start = end
+            at = end
+            edge = to
+        }
+        if (at < lineEnd) {
+            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+        }
+    }
+}
+
+/**
+ * The Pop style's light, over the dim copy of the line: the word being sung
+ * at full, coming alight over [POP_LIGHT_MS] so it is all lit at once with
+ * no hard step; the words before it at [POP_PAST_ALPHA], the last of them
+ * going down to that over [POP_DIM_MS]. What follows a word up to the next
+ * one (a space, a comma) goes with it.
+ *
+ * [dimAlpha] is the dim copy under this one: two see-through copies add up,
+ * so this one is drawn at what brings the pair to the brightness wanted.
+ */
+private fun ContentDrawScope.litWords(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    dimAlpha: Float,
+    hold: Float,
+) {
+    val index = line.wordAt(positionMs)
+    if (index < 0) return
+    val length = layout.layoutInput.text.length
+    val over: (Float) -> Float = { wanted ->
+        if (dimAlpha >= wanted) 0f else ((wanted - dimAlpha) / (1f - dimAlpha)).coerceIn(0f, 1f)
+    }
+    val past = over(POP_PAST_ALPHA)
+    val word = line.words[index]
+    val from = line.wordSpans[index].first
+    val text = layout.layoutInput.text
+    var to = line.wordSpans.getOrNull(index + 1)?.first ?: length
+    while (to > from + 1 && text[to - 1].isWhitespace()) to--
+    // The word being sung is at full until it ends, then goes down as a
+    // sung word does: in a pause, and at the end of the line.
+    val light = ((positionMs - word.startMs) / POP_LIGHT_MS).coerceIn(0f, 1f)
+    // Lit until the next word starts, and the last word while the line is held.
+    val held = if (index == line.words.lastIndex) hold else 0f
+    val dimmed = (((positionMs - line.popEndMs(index)) / POP_DIM_MS).coerceIn(0f, 1f)).coerceAtMost(1f - held)
+    val current = light * over(1f - (1f - POP_PAST_ALPHA) * dimmed)
+    if (index > 0) {
+        // The one before it, still on its way down when this one starts early.
+        val before = line.words[index - 1]
+        val beforeFrom = line.wordSpans[index - 1].first
+        val gone = ((positionMs - line.popEndMs(index - 1)) / POP_DIM_MS).coerceIn(0f, 1f)
+        drawChars(layout, 0, beforeFrom, past)
+        drawChars(layout, beforeFrom, from, over(1f - (1f - POP_PAST_ALPHA) * gone))
+    }
+    drawChars(layout, from, to, current)
+}
+
+/** This text's characters from [from] up to [to], at [alpha], a visual line at a time. */
+private fun ContentDrawScope.drawChars(layout: TextLayoutResult, from: Int, to: Int, alpha: Float) {
+    if (alpha <= 0.001f || to <= from) return
+    val paint = if (alpha < 0.999f) androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha } else null
+    for (visualLine in 0 until layout.lineCount) {
+        val start = maxOf(from, layout.getLineStart(visualLine))
+        val end = minOf(to, layout.getLineEnd(visualLine, visibleEnd = true))
+        if (start >= end) continue
+        val left = layout.xOn(start, visualLine, 0f)
+        val right = layout.xOn(end, visualLine, 0f)
+        if (right <= left) continue
+        val top = layout.getLineTop(visualLine)
+        val bottom = layout.getLineBottom(visualLine)
+        clipRect(left = left, top = top, right = right, bottom = bottom) {
+            if (paint == null) {
+                this@drawChars.drawContent()
+            } else {
+                val canvas = drawContext.canvas
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(left, top, right, bottom), paint)
+                this@drawChars.drawContent()
+                canvas.restore()
+            }
         }
     }
 }
@@ -1429,6 +1591,38 @@ private fun horizontalAt(
         layout.xOn(rawNext, visualLine, 0f)
     }
     return here + (next - here) * (chars - index)
+}
+
+/**
+ * How long the soft edge of the sweep takes to run off the end of the line
+ * once the last word is done. Inside the line's own window ([LyricLine.animatesUntilMs]).
+ */
+private const val FEATHER_TAIL_MS = 320L
+
+/**
+ * The whole line lit, with the sweep's soft edge [tail] (0 to 1) of the way
+ * off the end of its last visual line: at 0 exactly the edge the last word
+ * left, at 1 gone past the end.
+ */
+private fun ContentDrawScope.featherTail(layout: TextLayoutResult, tail: Float) {
+    drawContent()
+    val last = layout.lineCount - 1
+    if (last < 0) return
+    val right = layout.getLineRight(last)
+    val left = layout.getLineLeft(last)
+    val width = WIPE_FEATHER.toPx()
+    val shift = width * tail.coerceIn(0f, 1f)
+    clipRect(top = layout.getLineTop(last), bottom = layout.getLineBottom(last)) {
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.White,
+                1f to Color.Transparent,
+                startX = (right - width + shift).coerceAtLeast(left),
+                endX = right + shift,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 }
 
 /**
@@ -2402,18 +2596,6 @@ internal fun LyricsPanel(
                     animationSpec = tween(durationMillis = 420),
                     label = "lyricGlow",
                 )
-                // Audiomix: the lyric animation chosen in Settings → Player.
-                val animStyle by com.music.bitchord.ui.Customize.lyricsAnim.collectAsStateWithLifecycle()
-                val act by animateFloatAsState(
-                    targetValue = if (isActive) 1f else 0f,
-                    animationSpec = tween(durationMillis = 420, easing = LYRIC_EASING),
-                    label = "lyricAct",
-                )
-                val bounce by animateFloatAsState(
-                    targetValue = if (isActive) 1f else 0.9f,
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 260f),
-                    label = "lyricBounce",
-                )
                 // No width held back for the swell any more: nothing draws past
                 // its own bounds now that the playing line tops out at 1, so the
                 // text gets the full column and wraps where the panel does.
@@ -2427,21 +2609,10 @@ internal fun LyricsPanel(
                         end = if (duet && !alignEnd) DUET_LANE else 0.dp,
                     )
                     .graphicsLayer {
-                        val sc = when (animStyle) {
-                            1 -> 0.82f + 0.24f * act
-                            3, 7 -> 1f
-                            6 -> bounce
-                            else -> scale
-                        }
-                        scaleX = sc
-                        scaleY = sc
+                        scaleX = scale
+                        scaleY = scale
                         transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
-                        alpha = if (animStyle == 3) lineAlpha * (0.25f + 0.75f * act) else lineAlpha
-                        if (animStyle == 2) translationX = (1f - act) * 28.dp.toPx() * (if (alignEnd) -1f else 1f)
-                        if (animStyle == 5) {
-                            rotationX = (if (sung) 1f else -1f) * (1f - act) * 28f
-                            cameraDistance = 14f * density
-                        }
+                        alpha = lineAlpha
                         // Held back against the list's own movement: the list
                         // has already taken this row part of the way, so giving
                         // back what it has not earned yet is what leaves it
@@ -2452,7 +2623,7 @@ internal fun LyricsPanel(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = (if (animStyle == 4) (1f - act) * 14.dp.toPx() else 0f) + if (staggerDelay <= 0f) {
+                        translationY = if (staggerDelay <= 0f) {
                             0f
                         } else {
                             val elapsed = since.floatValue
@@ -2466,7 +2637,7 @@ internal fun LyricsPanel(
                                 )
                         }
                     }
-                    .blur(if (animStyle == 7) (7f * (1f - act)).dp else blur, BlurredEdgeTreatment.Unbounded)
+                    .blur(blur, BlurredEdgeTreatment.Unbounded)
                     .clip(com.music.bitchord.ui.appCorner(10))
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would
@@ -2756,6 +2927,7 @@ private fun PanelVoice(
             laneLocked = laneLocked,
             translationProgress = translationProgress,
             color = Color.White,
+            holdLast = isActive,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -3116,6 +3288,7 @@ private fun CurrentLyricLine(
                     glowLayerOutset = GLOW_ROOM,
                     feather = itemIndex == index,
                     rise = false,
+                    holdLast = itemIndex == index,
                     modifier = fading,
                     color = PlayerInk.color,
                 )
@@ -3449,74 +3622,3 @@ internal fun rememberLyricsTranslation(
         toggleRomanization = toggleRomanization,
     )
 }
-
-
-/**
- * Audiomix: LiquidFlow and sparkle for the line being sung.
- *
- * LiquidFlow is a soft light riding the head of the sweep, so the highlight
- * reads as flowing through the words rather than a hard edge moving across
- * them. Sparkle is a handful of tiny glimmers that rise off the letters just
- * sung and fade. Both are worked out from the playback position alone — no
- * state, no allocation per frame — and draw nothing on a line nobody is singing.
- */
-private fun Modifier.liquidAndSparkle(
-    layout: () -> TextLayoutResult?,
-    line: LyricLine,
-    moving: () -> Boolean,
-    positionMs: () -> Long,
-    inset: Dp,
-    liquid: Boolean,
-    sparkle: Boolean,
-    color: Color,
-): Modifier {
-    if (!liquid && !sparkle) return this
-    return drawWithContent {
-        drawContent()
-        val measured = layout() ?: return@drawWithContent
-        if (!moving()) return@drawWithContent
-        val now = positionMs()
-        if (now <= line.timeMs || now >= line.endMs) return@drawWithContent
-        val length = measured.layoutInput.text.length
-        if (length == 0) return@drawWithContent
-        val pad = inset.toPx()
-        val em = measured.layoutInput.style.fontSize.toPx()
-
-        fun headAt(ms: Long): Offset? {
-            if (ms <= line.timeMs || ms >= line.endMs) return null
-            val revealed = line.revealedChars(ms)
-            val index = revealed.toInt().coerceIn(0, length - 1)
-            val visualLine = measured.getLineForOffset(index)
-            val x = measured.xOn(index, visualLine, pad)
-            val y = (measured.getLineTop(visualLine) + measured.getLineBottom(visualLine)) / 2f + pad
-            return Offset(x, y)
-        }
-
-        if (sparkle) {
-            val bucket = now / SPARKLE_EVERY_MS
-            for (b in (bucket - SPARKLE_BUCKETS + 1)..bucket) {
-                val born = b * SPARKLE_EVERY_MS
-                val origin = headAt(born) ?: continue
-                val age = (now - born).toFloat() / SPARKLE_LIFE_MS
-                if (age < 0f || age > 1f) continue
-                val rnd = Random(line.text.hashCode() * 31 + b.toInt())
-                repeat(SPARKLES_PER_BURST) {
-                    val dx = (rnd.nextFloat() - 0.5f) * em * 0.9f
-                    val lift = (0.15f + rnd.nextFloat() * 0.45f) * em
-                    val size = (0.025f + rnd.nextFloat() * 0.03f) * em
-                    val ease = 1f - (1f - age) * (1f - age)
-                    val center = origin + Offset(dx * ease, -lift * ease)
-                    val alpha = sin(PI * age).toFloat() * (0.25f + rnd.nextFloat() * 0.3f)
-                    // Only a tiny, faint four-point twinkle.
-                    drawLine(color, center - Offset(size * 2f, 0f), center + Offset(size * 2f, 0f), size * 0.5f, alpha = alpha)
-                    drawLine(color, center - Offset(0f, size * 2f), center + Offset(0f, size * 2f), size * 0.5f, alpha = alpha)
-                }
-            }
-        }
-    }
-}
-
-private const val SPARKLE_EVERY_MS = 260L
-private const val SPARKLE_LIFE_MS = 1_000f
-private const val SPARKLE_BUCKETS = 4
-private const val SPARKLES_PER_BURST = 2
