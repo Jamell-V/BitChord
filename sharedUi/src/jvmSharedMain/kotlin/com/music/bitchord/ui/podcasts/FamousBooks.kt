@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.sync.withPermit
+import androidx.compose.runtime.LaunchedEffect
+import com.music.bitchord.data.Podcasts
+import com.music.bitchord.ui.components.Busy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -69,11 +74,20 @@ internal fun famousBooks(category: String): List<Book> = Shelves[category] ?: if
 private fun Modifier.coverShape() = this.fillMaxWidth().aspectRatio(1f)
 
 /** A book under its own published cover; a tap opens its chapters. */
+/** A couple at a time, so finding books never crowds out what was asked for. */
+private val preloading = kotlinx.coroutines.sync.Semaphore(2)
+
 @Composable
 internal fun BookCard(book: Book, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var state by remember(book.title) { mutableStateOf("") }
     val art = officialArt(null, "${book.title} by ${book.author}", "", "audiobook")
+    // Found while the cover is on screen, so a tap opens it at once.
+    LaunchedEffect(book.title, art) {
+        if (art == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(700)
+        preloading.withPermit { runCatching { LibriVox.book(book.title, book.author, art)?.let { Podcasts.feed(it) } } }
+    }
     Column(
         modifier.clickable {
             if (state == "Opening\u2026") return@clickable
@@ -92,6 +106,9 @@ internal fun BookCard(book: Book, modifier: Modifier = Modifier) {
             // The title stands in until, or unless, the cover is found.
             if (art == null) Text(book.title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(10.dp))
             else FramedCover(art, book.title, Modifier.coverShape())
+            if (state == "Opening\u2026") Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
+                Busy(24.dp, Color.White)
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(book.title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

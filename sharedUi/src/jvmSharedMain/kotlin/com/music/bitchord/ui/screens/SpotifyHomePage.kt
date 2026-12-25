@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.zIndex
+import com.music.bitchord.ui.components.Busy
 import com.music.bitchord.ui.home.Freshness
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -412,6 +414,12 @@ internal fun SpotifyHomePage(
     signIn: (@Composable () -> Unit)?,
     yearCard: (@Composable () -> Unit)?,
 ) {
+    // Audiomix: whatever is tapped shows a turning circle until the player has it.
+    @Suppress("NAME_SHADOWING")
+    val onPlaySongs: (List<Song>, Int) -> Unit = { songs, at ->
+        com.music.bitchord.ui.podcasts.PodcastNav.pendingId = songs.getOrNull(at)?.videoId
+        onPlaySongs(songs, at)
+    }
     remember { readCache() }
     val chosen by HomeFilter.chosen.collectAsState()
     val hidden by com.music.bitchord.ui.HomeEdits.hidden.collectAsState()
@@ -1058,6 +1066,10 @@ private fun CardView(
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.width(width).longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)) {
         Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f))) {
+            if (com.music.bitchord.ui.podcasts.PodcastNav.busy(card.song?.videoId)) Box(
+                Modifier.align(Alignment.Center).zIndex(1f).size(44.dp).clip(CircleShape).background(Color(0xB3000000)),
+                contentAlignment = Alignment.Center,
+            ) { Busy(24.dp, Color.White) }
             if (art != null) art() else when (card.item.browseId) {
                 "VLLM" -> LikedMusicArt(Modifier.fillMaxSize())
                 // A show's or book's art sits within its card, so no corner of it is cut.
@@ -1246,7 +1258,8 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                 contentAlignment = Alignment.Center,
             ) {
                 val pause = mineNow && nav.playing
-                Icon(if (pause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (pause) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(28.dp))
+                if (data.songs.any { nav.busy(it.videoId) }) Busy(24.dp, Color.Black)
+                else Icon(if (pause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (pause) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
     }
@@ -1289,7 +1302,8 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
                 )
                 Text(card.song?.durationText.orEmpty(), color = grey, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
                 Box(Modifier.size(32.dp).clip(CircleShape).background(ink).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(22.dp))
+                    if (com.music.bitchord.ui.podcasts.PodcastNav.busy(card.song?.videoId)) Busy(16.dp, MaterialTheme.colorScheme.background)
+                    else Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(22.dp))
                 }
             }
         }

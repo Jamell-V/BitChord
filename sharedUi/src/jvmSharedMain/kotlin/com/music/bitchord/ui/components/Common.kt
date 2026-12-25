@@ -537,6 +537,8 @@ private fun SongRowContent(
             ) {
                 if (searchPlayingStyle && isCurrent && isPlaying) {
                     SearchPlayingBars()
+                } else if (isCurrent && com.music.bitchord.ui.podcasts.PodcastNav.loading) {
+                    Busy(20.dp, activeTint)
                 } else if (isCurrent) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
