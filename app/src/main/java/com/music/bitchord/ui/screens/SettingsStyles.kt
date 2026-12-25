@@ -115,16 +115,13 @@ internal val SETTINGS_PAGES: List<SettingsPageInfo>
 
 private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
-        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Account, Spotify, local music, backup", Color(0xFFC28099), AmxIcons.Library),
-        SettingsPageInfo(SettingsCategory.CONTENT_PREFERENCES, "Music only, videos, language", Color(0xFF8A8F98), AmxIcons.Content),
-        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
-        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
-        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.NAVIGATION, "Bar style, tab names, mini player", Color(0xFF74AE8F), AmxIcons.Bar),
-        SettingsPageInfo(SettingsCategory.THEMES, "Theme, designs, colours, font, text size", Color(0xFFCF8793), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, cards, widget", Color(0xFFD4A06A), AmxIcons.Home),
-        SettingsPageInfo(SettingsCategory.PERFORMANCE, "Smoothness, animations, battery", Color(0xFF8FAE7C), AmxIcons.Speed),
-        SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, VPN, licence", Color(0xFF6B7280), AmxIcons.About),
+        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Sign in, library, backup, language", Color(0xFFC28099), AmxIcons.Library),
+        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade", Color(0xFF9288C4), AmxIcons.Sound),
+        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Quality, folder, space", Color(0xFFA98BC0), AmxIcons.Download),
+        SettingsPageInfo(SettingsCategory.PLAYER, "Player and lyrics", Color(0xFF6FA9B4), AmxIcons.Player),
+        SettingsPageInfo(SettingsCategory.THEMES, "Dark mode, corners, text", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Lyrics card and what shows", Color(0xFFD4A06A), AmxIcons.Home),
+        SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, speed, VPN", Color(0xFF6B7280), AmxIcons.About),
     )
 }
 
@@ -200,9 +197,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
 /** A live picture at the top of a page, for the pages whose changes show on screen. */
 @Composable
 internal fun SettingsPagePreview(section: SettingsCategory) {
-    val live = section == SettingsCategory.THEMES || section == SettingsCategory.HOME_SCREEN ||
-        section == SettingsCategory.NAVIGATION || section == SettingsCategory.WIDGET
-    if (!live) return
+    // Audiomix: no preview pictures; the pages are short enough without them.
+    if (section != SettingsCategory.WIDGET) return
     Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(26)).padding(vertical = 4.dp)) {
         LiveLookPreview()
     }
