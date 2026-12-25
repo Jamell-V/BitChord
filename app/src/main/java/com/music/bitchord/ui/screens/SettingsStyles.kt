@@ -131,7 +131,11 @@ private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 /** The frosted card the glass look puts rows in. */
 @Composable
 internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
-    return this.clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
+    // Prism's glass pane: see-through, with a light edge.
+    val dark = isDarkBg()
+    return this.clip(shape)
+        .background(if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f))
+        .border(1.dp, if (dark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), shape)
 }
 
 /** Behind the whole of Settings: the same background as every other page. */
