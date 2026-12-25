@@ -131,7 +131,7 @@ private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 /** The frosted card the glass look puts rows in. */
 @Composable
 internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
-    return this.clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+    return this.clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
 }
 
 /** Behind the whole of Settings: the same background as every other page. */
@@ -186,7 +186,7 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
         ROOT_GROUPS.forEach { (title, members) ->
             val rows = pages.filter { it.category in members }
             if (rows.isEmpty()) return@forEach
-            Text(title, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
+            Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 7.dp))
             Column(Modifier.fillMaxWidth().settingsGlassCard(com.music.bitchord.ui.appCorner(20))) {
                 rows.forEachIndexed { i, page ->
                     if (i > 0) androidx.compose.material3.HorizontalDivider(
@@ -196,8 +196,8 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
                         Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC4EFC0)), contentAlignment = Alignment.Center) {
-                            Icon(page.icon, null, tint = Color(0xFF15531A), modifier = Modifier.size(20.dp))
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4CB85C)), contentAlignment = Alignment.Center) {
+                            Icon(page.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {

@@ -100,7 +100,7 @@ internal fun SpotifyReleaseHeader(
             Text(if (liked) "Liked Songs" else page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
             if (credit.isNotBlank()) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF7C5CFF)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
                         Text(credit.take(1).uppercase(), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(credit, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
@@ -120,17 +120,17 @@ internal fun SpotifyReleaseHeader(
                 if (saved != null && onToggleLibrary != null) {
                     Icon(
                         if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Saved" else "Save",
-                        tint = if (saved) Color(0xFF7C5CFF) else ink.copy(alpha = 0.75f),
-                        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onToggleLibrary).padding(7.dp),
+                        tint = if (saved) MaterialTheme.colorScheme.primary else ink.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(end = 8.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onToggleLibrary).padding(8.dp),
                     )
                 }
                 if (onDownloadAll != null) {
-                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDownloadAll).padding(7.dp))
+                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onDownloadAll).padding(8.dp))
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(
                     Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable {
+                    modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable {
                         val id = page.browseId.removePrefix("VL")
                         context.startActivity(
                             Intent.createChooser(
@@ -144,12 +144,12 @@ internal fun SpotifyReleaseHeader(
                     }.padding(9.dp),
                 )
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onShuffle).padding(9.dp))
+                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(Color(0xFF7C5CFF)).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
+                    Modifier.size(width = 68.dp, height = 56.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(32.dp)) }
+                ) { Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp)) }
             }
         }
     }

@@ -132,6 +132,8 @@ fun LibraryScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        val libChip by SpotifyLibraryState.chip.collectAsStateWithLifecycle()
+        val libGrid by SpotifyLibraryState.grid.collectAsStateWithLifecycle()
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -145,6 +147,8 @@ fun LibraryScreen(
                     links = links,
                     deviceItems = deviceItems,
                     replay = replay,
+                    chip = libChip,
+                    grid = libGrid,
                     onItemClick = onShelfItemClick,
                     onItemLongPress = onShelfItemLongPress,
                     onNewPlaylist = onNewPlaylist,
