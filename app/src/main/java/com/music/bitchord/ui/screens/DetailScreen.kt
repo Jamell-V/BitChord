@@ -567,6 +567,10 @@ fun DetailScreen(
         }
     }
 
+    // Liked Songs and Downloaded: search and sort sit beside Shuffle.
+    val headerSearch = onFilter != null && !isArtist && page.isCollectionPage() &&
+        com.music.bitchord.ui.Customize.appLook.value == 4
+
     AnimatedContent(
         targetState = activeShelf,
         transitionSpec = {
@@ -644,12 +648,25 @@ fun DetailScreen(
                         onArtistClick = onArtistClick.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                        search = if (!headerSearch) null else { place ->
+                            DetailSearchField(
+                                onFilter = onFilter,
+                                query = query,
+                                onQueryChange = { query = it },
+                                onClose = closeSearch,
+                                autoFocus = false,
+                                onFocused = {},
+                                palette = palette,
+                                type = page.type,
+                                inRow = place,
+                            )
+                        },
                     )
                 }
               }
             }
 
-            if (searching || onFilter != null) {
+            if ((searching || onFilter != null) && !headerSearch) {
                 item(key = "search") {
                     DetailSearchField(
                         onFilter = onFilter,
@@ -1021,6 +1038,7 @@ private fun ReleaseHeader(
     onToggleLibrary: (() -> Unit)?,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
+    search: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Audiomix: on the default look, Spotify's playlist top on Prism's page.
@@ -1030,6 +1048,7 @@ private fun ReleaseHeader(
             onPlay = onPlay, onShuffle = onShuffle,
             saved = page.library?.saved, onToggleLibrary = onToggleLibrary.takeIf { page.library != null },
             onDownloadAll = onDownloadAll,
+            search = search,
         )
         return
     }
@@ -1318,6 +1337,8 @@ private fun DetailSearchField(
     palette: ArtworkPalette,
     type: BrowseType,
     onFilter: (() -> Unit)? = null,
+    /** In the header's row of buttons, beside Shuffle. */
+    inRow: Modifier? = null,
 ) {
     // Opened by a tap on a button, which is as clear a statement of intent as
     // the keyboard is going to get — so it comes up with the field rather than
@@ -1331,13 +1352,13 @@ private fun DetailSearchField(
     }
 
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER).padding(bottom = 10.dp),
+        inRow ?: Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER).padding(bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
     Row(
         modifier = Modifier
             .weight(1f)
-            .height(46.dp)
+            .height(if (inRow != null) 42.dp else 46.dp)
             .clip(PILL_SHAPE)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
             .border(0.5.dp, Color.White.copy(alpha = 0.10f), PILL_SHAPE)
@@ -1354,7 +1375,7 @@ private fun DetailSearchField(
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.search_this_list),
+                    text = if (inRow != null) "Search" else stringResource(R.string.search_this_list),
                     style = MaterialTheme.typography.bodyLarge,
                     color = palette.onBackgroundVariant,
                     maxLines = 1,
@@ -1372,7 +1393,7 @@ private fun DetailSearchField(
                     .focusRequester(focus),
             )
         }
-        Box(
+        if (inRow == null || query.isNotEmpty()) Box(
             modifier = Modifier
                 .size(30.dp)
                 .clip(CircleShape)
@@ -1395,12 +1416,12 @@ private fun DetailSearchField(
     if (onFilter != null) {
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(46.dp).clip(PILL_SHAPE)
+            Modifier.size(if (inRow != null) 42.dp else 46.dp).clip(PILL_SHAPE)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
                 .clickable(onClick = onFilter),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.sort_songs), tint = palette.onBackground)
+            Icon(BitChordIcons.SpotifySort, contentDescription = stringResource(R.string.sort_songs), tint = palette.onBackground)
         }
     }
     }

@@ -1192,11 +1192,11 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
     }
 }
 
-/** Liked Songs and Downloaded: white on near black, drawn like the bottom bar's icons. */
+/** Liked Songs and Downloaded: drawn and coloured like the chosen icon on the bottom bar. */
 @Composable
 private fun TileIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) =
-    Box(modifier.background(Color(0xFF17171A)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+    Box(modifier.background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(25.dp))
     }
 
 /** Two to a row: flat pills, the cover set into the left end, the full title beside it. */

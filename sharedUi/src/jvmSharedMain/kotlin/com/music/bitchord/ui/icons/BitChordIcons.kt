@@ -367,6 +367,16 @@ object BitChordIcons {
         ).build()
     }
 
+    val SpotifySort: ImageVector by lazy {
+        ImageVector.Builder("am_sort", 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = androidx.compose.ui.graphics.vector.addPathNodes("M8 7.5L12 3.5L16 7.5M5 12H19M8 16.5L12 20.5L16 16.5"),
+            stroke = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+        ).build()
+    }
+
     /** Audiomix's library: one line over a filled box, the note cut out of it. */
     private val libraryBox: ImageVector by lazy {
         ImageVector.Builder("am_library", 24.dp, 24.dp, 24f, 24f).addPath(
