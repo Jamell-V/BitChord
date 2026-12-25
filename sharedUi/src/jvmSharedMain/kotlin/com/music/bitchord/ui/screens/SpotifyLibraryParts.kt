@@ -81,6 +81,8 @@ internal fun LazyListScope.spotifyLibrary(
     links: List<LibraryLink>,
     deviceItems: List<ShelfItem>,
     replay: @Composable () -> Unit,
+    chip: Int,
+    grid: Boolean,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
     onNewPlaylist: () -> Unit,
@@ -88,45 +90,42 @@ internal fun LazyListScope.spotifyLibrary(
     item(key = "sp-lib-head") { LibraryHeader(onNewPlaylist) }
     item(key = "sp-lib-chips") { LibraryChips() }
     item(key = "sp-lib-sort") { LibrarySortRow() }
-    item(key = "sp-lib-list") {
-        val chip by SpotifyLibraryState.chip.collectAsState()
-        val grid by SpotifyLibraryState.grid.collectAsState()
-        val kinds = listOf("Playlist", "Podcast", "Album", "Artist")
-        val liked = LibraryEntry(
-            ShelfItem(title = "Liked Songs", subtitle = "", thumbnailUrl = null, videoId = null, browseId = "VLLM"),
-            0, "Playlist" + if (likedCount > 0) " \u2022 $likedCount songs" else "",
-        )
-        val all = listOf(liked) + shelves.flatMap { s ->
-            val k = kindOf(s)
-            s.items.filterNot { isLikedMusicId(it.browseId) }.map { item ->
-                val kind = if (isArtist(item)) 3 else k
-                LibraryEntry(item, kind, listOfNotNull(kinds[kind], item.subtitle.takeIf { it.isNotBlank() && !it.equals(kinds[kind], true) }).joinToString(" \u2022 "))
-            }
-        }.distinctBy { it.item.browseId ?: it.item.videoId ?: it.item.title } +
-            deviceItems.map { LibraryEntry(it, 2, "On this phone") }
-        val shown = if (chip < 0) all else all.filter { it.kind == chip }
-        Column(Modifier.padding(bottom = 16.dp)) {
-            if (grid) {
-                shown.chunked(3).forEach { row ->
-                    Row(Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { e -> GridEntry(e, Modifier.weight(1f), onItemClick, onItemLongPress) }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            } else {
-                shown.forEach { e -> ListEntry(e, onItemClick, onItemLongPress) }
-            }
-            if (chip < 0 && links.isNotEmpty()) {
-                links.forEach { link -> LinkEntry(link, onItemClick) }
-            }
-            if (shown.isEmpty()) {
-                Text(
-                    "Nothing here yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
-                    modifier = Modifier.padding(PAGE_GUTTER),
-                )
+    val kinds = listOf("Playlist", "Podcast", "Album", "Artist")
+    val liked = LibraryEntry(
+        ShelfItem(title = "Liked Songs", subtitle = "", thumbnailUrl = null, videoId = null, browseId = "VLLM"),
+        0, "Playlist" + if (likedCount > 0) " \u2022 $likedCount songs" else "",
+    )
+    val all = listOf(liked) + shelves.flatMap { s ->
+        val k = kindOf(s)
+        s.items.filterNot { isLikedMusicId(it.browseId) }.map { item ->
+            val kind = if (isArtist(item)) 3 else k
+            LibraryEntry(item, kind, listOfNotNull(kinds[kind], item.subtitle.takeIf { it.isNotBlank() && !it.equals(kinds[kind], true) }).joinToString(" \u2022 "))
+        }
+    }.distinctBy { it.item.browseId ?: it.item.videoId ?: it.item.title } +
+        deviceItems.map { LibraryEntry(it, 2, "On this phone") }
+    val shown = if (chip < 0) all else all.filter { it.kind == chip }
+    // One lazy row each, so only what is on screen is drawn.
+    if (grid) {
+        val rows = shown.chunked(3)
+        items(rows.size) { i ->
+            Row(Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rows[i].forEach { e -> GridEntry(e, Modifier.weight(1f), onItemClick, onItemLongPress) }
+                repeat(3 - rows[i].size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    } else {
+        items(shown.size) { i -> ListEntry(shown[i], onItemClick, onItemLongPress) }
     }
+    if (chip < 0) items(links.size) { i -> LinkEntry(links[i], onItemClick) }
+    if (shown.isEmpty()) {
+        item {
+            Text(
+                "Nothing here yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
+                modifier = Modifier.padding(PAGE_GUTTER),
+            )
+        }
+    }
+    item { Spacer(Modifier.height(16.dp)) }
 }
 
 @Composable

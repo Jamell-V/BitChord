@@ -4431,8 +4431,11 @@ private fun BitChordApp(
                 }
                 // Audiomix: Spotify's Home has its own header (photo and chips), so the bar stays off it.
                 val ownHomeHeader = hasOwnHomeHeader(route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_HOME)
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                // Audiomix: an opened page fades firmly under the buttons at the top.
+                val firmTop = detail != null && com.music.bitchord.ui.Customize.appLook.value == 4
+                if (firmTop || reduceDynamicBlur || !glassActive || !progressiveBlur) {
                     BottomFadeScrim(
+                        solidFoot = firmTop,
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -4843,10 +4846,8 @@ private fun BitChordApp(
 
                     // Every search tab tap resets the field, focuses it, and opens
                     // the keyboard through SearchScreen's focus request.
-                    if (index == TAB_SEARCH) {
-                        viewModel.onQueryChange("")
-                        searchFocusRequested = true
-                    }
+                    // The page opens at once; the keyboard comes on a second tap or a tap on the field.
+                    if (index == TAB_SEARCH) viewModel.onQueryChange("")
                 }
 
                 val haptics = rememberHaptics()

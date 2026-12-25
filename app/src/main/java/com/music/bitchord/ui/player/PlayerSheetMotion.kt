@@ -30,7 +30,10 @@ import kotlin.math.abs
  * spends most of its time settling, slower and slower, into place, which is
  * where the eye is following the artwork home.
  */
-private const val SLIDE_STIFFNESS = 195f
+private const val SLIDE_STIFFNESS = 700f
+
+/** Closing is quicker still. */
+private const val CLOSE_STIFFNESS = 2600f
 
 /** Close enough to stop, in pixels — rather than a spring's whole long tail. */
 private const val SLIDE_SETTLED_PX = 0.5f
@@ -266,7 +269,7 @@ class PlayerSheetMotion(
         val velocity = if (holding) 0f else recentSheetVelocity()
         held = from
         settle = scope.launch {
-            slide(from = from, to = travel(), velocity = velocity.coerceAtLeast(0f))
+            slide(from = from, to = offScreen(), velocity = velocity.coerceAtLeast(0f))
             dismissQuietly()
         }
     }
@@ -312,7 +315,7 @@ class PlayerSheetMotion(
             // The finger's own speed goes into the spring, so the player
             // carries on as it was moving and then settles — a flick fast,
             // a slow pull gently.
-            slide(from = from, to = if (open) 0f else travel, velocity = speed)
+            slide(from = from, to = if (open) 0f else offScreen(), velocity = speed)
             if (open) held = Float.NaN else dismissQuietly()
         }
     }
@@ -330,16 +333,19 @@ class PlayerSheetMotion(
         window = null
     }
 
+    /** Past the foot of the window, so no strip of the player is left standing on the way out. */
+    private fun offScreen(): Float = maxOf(travel(), (windowInfo?.containerSize?.height ?: 0).toFloat())
+
     private suspend fun slide(from: Float, to: Float, velocity: Float = 0f) {
-        val travel = travel()
+        val travel = maxOf(travel(), to)
         animate(
             initialValue = from,
             targetValue = to,
             initialVelocity = velocity,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = SLIDE_STIFFNESS,
-                visibilityThreshold = SLIDE_SETTLED_PX,
+                stiffness = if (to >= travel()) CLOSE_STIFFNESS else SLIDE_STIFFNESS,
+                visibilityThreshold = if (to >= travel()) 24f else SLIDE_SETTLED_PX,
             ),
         ) { value, _ ->
             // Critically damped never bounces from rest, but thrown hard

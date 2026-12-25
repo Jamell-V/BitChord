@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.PlayArrow
 import com.music.bitchord.ui.prismPage
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
@@ -864,7 +865,7 @@ fun DetailScreen(
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             // Audiomix: Spotify marks the playing song in its green.
-                            activeTint = if (com.music.bitchord.ui.Customize.appLook.value == 4) Color(0xFF7C5CFF) else palette.accent,
+                            activeTint = if (com.music.bitchord.ui.Customize.appLook.value == 4) MaterialTheme.colorScheme.primary else palette.accent,
                             searchPlayingStyle = true,
                         )
                         }
@@ -1600,12 +1601,34 @@ private fun PageBackground(
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
 
+    // Audiomix: the picture itself fades away into the page, so no line of colour is left under it.
+    val melt = com.music.bitchord.ui.Customize.appLook.value == 4
     Box(modifier.clipToBounds()) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(artHeight)
-                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) },
+                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) }
+                .then(
+                    if (melt) {
+                        Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0.4f to Color.Black,
+                                        0.6f to Color.Black.copy(alpha = 0.72f),
+                                        0.8f to Color.Black.copy(alpha = 0.28f),
+                                        1f to Color.Transparent,
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             AsyncImage(
                 model = art,
@@ -1656,7 +1679,7 @@ private fun PageBackground(
             // left where the artwork stops. Eased rather than run straight: a
             // gradient that changes slope at a stop shows a line at that stop,
             // however close the colours either side of it are.
-            Box(
+            if (!melt) Box(
                 Modifier
                     .matchParentSize()
                     .background(
@@ -1831,6 +1854,21 @@ private fun PlayCircle(
 ) {
     val haptics = rememberHaptics()
     val description = stringResource(R.string.play)
+    // Audiomix: Material's large action button.
+    if (com.music.bitchord.ui.Customize.appLook.value == 4) {
+        Box(
+            Modifier.size(size).shadow(6.dp, RoundedCornerShape(26.dp)).clip(RoundedCornerShape(26.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable {
+                    haptics.play(Haptic.Resume)
+                    onClick()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, description, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(size * 0.5f))
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(size)
@@ -1895,7 +1933,7 @@ private fun CircleIconButton(
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+            .background(if (com.music.bitchord.ui.Customize.appLook.value == 4) MaterialTheme.colorScheme.secondaryContainer else Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
             // only: over the page's flat tint a blurred fill would look the same.
             .liquidGlassRim(CircleShape)
@@ -2358,8 +2396,8 @@ private fun TopReleaseCard(
             // A light veil rather than the dark glass: Apple's containers read
             // slightly white against the page, and a dark panel reads as a hole.
             .clip(shape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
+            .background(if (com.music.bitchord.ui.Customize.appLook.value == 4) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
+            .border(1.dp, if (com.music.bitchord.ui.Customize.appLook.value == 4) Color.Transparent else Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
             .clip(shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .padding(
@@ -2416,7 +2454,7 @@ private fun TopReleaseCard(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                    .background(if (com.music.bitchord.ui.Customize.appLook.value == 4) MaterialTheme.colorScheme.secondaryContainer else Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
                     .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
                     .clickable {
                         haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)

@@ -565,8 +565,7 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT).clip(CircleShape)
-                        .background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFFBDCDF1) else Color(0xFF3B5BA8)),
+                    modifier = Modifier.size(GLYPH_SLOT),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,

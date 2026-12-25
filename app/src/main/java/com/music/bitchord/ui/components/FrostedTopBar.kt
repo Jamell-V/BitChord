@@ -503,6 +503,9 @@ private fun artworkPageSurface(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
 
+    // Audiomix: Material's tonal button, no glass and no rim.
+    if (com.music.bitchord.ui.Customize.appLook.value == 4) return Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+
     return Modifier
         .clip(shape)
         .then(
