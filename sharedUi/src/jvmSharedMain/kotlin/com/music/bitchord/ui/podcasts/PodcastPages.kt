@@ -267,7 +267,8 @@ internal fun Note(text: String) = Row(Modifier.padding(16.dp), verticalAlignment
 /** One page: the back arrow, then its list. */
 @Composable
 internal fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.3f to Color.Transparent)).statusBarsPadding()) {
+    // Home's own background shows through: no colour of the page's own.
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = ink())
