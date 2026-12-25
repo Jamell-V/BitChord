@@ -449,7 +449,7 @@ fun MiniPlayer(
         dm == 2 || dm == 4 -> RoundedCornerShape(percent = 50)
         dm == 3 -> RoundedCornerShape(0.dp)
         // Audiomix: no shape of its own: it is the top of the bar below.
-        else -> androidx.compose.ui.graphics.RectangleShape
+        else -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     }
     Box(
         modifier = modifier
@@ -498,11 +498,11 @@ fun MiniPlayer(
             // Audiomix: the page's own background, so the player and the bar read as one.
             .then(
                 if (dm < 0) {
-                    val edge = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.09f)
-                    // One faint line where the player begins; below it, it is the bar.
+                    val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.055f)
+                    // No line: the top curves down at both sides, shaded softly into the bar below.
                     Modifier.barFloor(0.dp)
-                        .drawBehind { drawRect(edge, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
-                        .padding(top = 4.dp, start = 12.dp, end = 12.dp)
+                        .drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(shade, Color.Transparent))) }
+                        .padding(top = 2.dp, start = 12.dp, end = 12.dp)
                 } else {
                     Modifier
                 },
@@ -628,23 +628,23 @@ fun MiniPlayer(
             }
             Spacer(Modifier.width(10.dp))
         }
-        Column(Modifier.height(if (twoRows) 72.dp else 46.dp)) {
+        if (twoRows) {
+            // Only the wave and the buttons; the wave ends about over "Your Library".
             Row(
-                Modifier.fillMaxWidth().weight(1f).padding(horizontal = ROW_PADDING_HORIZONTAL),
+                Modifier.fillMaxWidth().height(40.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).height(10.dp))
+                Row(Modifier.weight(0.3f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 art()
                 title(Modifier.weight(1f))
-                // As wide as the cover, so the name sits in the middle of the screen.
-                if (twoRows) Spacer(Modifier.width(40.dp)) else Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
-            }
-            if (twoRows) Row(
-                Modifier.fillMaxWidth().height(36.dp).padding(horizontal = ROW_PADDING_HORIZONTAL),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The wave ends about over "Your Library"; the buttons follow it.
-                WavyProgress(MiniLyrics.playing, MiniLyrics.progress, Modifier.weight(0.7f).height(10.dp))
-                Row(Modifier.weight(0.3f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
+                Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
             }
         }
         }

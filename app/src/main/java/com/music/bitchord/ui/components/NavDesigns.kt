@@ -342,7 +342,7 @@ internal fun SpotifyBottomBar(
                 },
             )
             .windowInsetsPadding(floatingBarInsets)
-            .padding(top = if (joined) 10.dp else 14.dp, bottom = 6.dp),
+            .padding(top = if (joined) 0.dp else 14.dp, bottom = if (joined) 2.dp else 6.dp),
     ) {
         tabs.forEachIndexed { i, tab ->
             val on = i == selectedIndex

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -33,11 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +46,7 @@ import com.music.bitchord.ui.Customize
 /** Audiomix: Home's lyrics card, as handed to the page. */
 internal val HomeLyrics: @Composable () -> Unit = { HomeLyricsCard() }
 
-private val CARD_HEIGHT = 230.dp
+private val CARD_HEIGHT = 112.dp
 
 /**
  * The playing song's words in one card: the sung line large and bright, lighting up as it goes,
@@ -71,17 +70,16 @@ private fun HomeLyricsCard() {
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(top, bottom)))
             .clickable { MiniLyrics.open() }
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Text("Lyrics", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text("${song.title} \u2022 ${song.artist}", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (lines == null) {
             Text(
                 "No synced lyrics for this song yet", color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp),
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp),
             )
         } else {
-            Words(lines, Modifier.padding(top = 10.dp).fillMaxWidth().height(CARD_HEIGHT))
+            Words(lines, Modifier.padding(top = 4.dp).fillMaxWidth().height(CARD_HEIGHT))
         }
     }
 }
@@ -123,25 +121,45 @@ private fun Words(lines: List<LyricLine>, modifier: Modifier) {
                 val soft by animateDpAsState(if (on) 0.dp else 1.5.dp, spring(stiffness = 90f), label = "lineBlur")
                 val text = if (line.isGap) "\u266A \u266A \u266A" else line.text
                 val lit = if (on) litChars(line, lines.getOrNull(i + 1)?.timeMs, now, text.length) else text.length
-                Text(
-                    buildAnnotatedString {
-                        for ((from, to, a) in listOf(Triple(0, lit, 1f), Triple(lit, lit + 4, 0.65f), Triple(lit + 4, text.length, 0.4f))) {
-                            val s = from.coerceIn(0, text.length)
-                            val e = to.coerceIn(s, text.length)
-                            if (e > s) withStyle(SpanStyle(color = Color.White.copy(alpha = a))) { append(text.substring(s, e)) }
-                        }
-                    },
-                    fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            this.alpha = alpha
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                        }
-                        .blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
-                )
+                val turned = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    }
+                    .blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                WaveWords(text, lit, if (on && playing) now - line.timeMs else null, turned)
             }
+        }
+    }
+}
+
+/**
+ * A line word by word. While it is sung, the words around the voice ride a wave, up and
+ * down one after another, and each lights as it is reached.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WaveWords(text: String, lit: Int, since: Long?, modifier: Modifier) {
+    val lift by animateFloatAsState(if (since != null) 1f else 0f, spring(stiffness = 60f), label = "waveLift")
+    FlowRow(modifier) {
+        var start = 0
+        text.split(' ').forEachIndexed { n, word ->
+            val from = start
+            start += word.length + 1
+            val sung = ((lit - from).toFloat() / word.length.coerceAtLeast(1)).coerceIn(0f, 1f)
+            // Words near the one being sung move most; the rest barely stir.
+            val near = (1f - kotlin.math.abs(lit - (from + word.length / 2f)) / 16f).coerceIn(0.2f, 1f)
+            Text(
+                "$word ",
+                color = Color.White.copy(alpha = 0.4f + 0.6f * sung),
+                fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.graphicsLayer {
+                    val at = (since ?: 0L) / 1_300f * 6.2832f
+                    translationY = -4.dp.toPx() * lift * near * kotlin.math.sin(at - n * 0.8f)
+                },
+            )
         }
     }
 }
