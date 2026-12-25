@@ -66,7 +66,7 @@ internal fun SpotifyChips() {
                     .clickable { selected = i }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(names[i], color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(names[i], color = if (on) Color.White else MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

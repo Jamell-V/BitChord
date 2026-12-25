@@ -249,6 +249,7 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -332,6 +333,8 @@ fun BitChordTheme(
             surfaceVariant = g(0.91f), onSurfaceVariant = g(0.34f), outline = g(0.52f), outlineVariant = g(0.82f),
             surfaceContainerLowest = Color.White, surfaceContainerLow = g(0.965f), surfaceContainer = g(0.95f),
             surfaceContainerHigh = g(0.93f), surfaceContainerHighest = g(0.905f),
+            primary = Color(0xFF3B5BA8), onPrimary = Color.White, primaryContainer = Color(0xFFD0DAFE), onPrimaryContainer = Color(0xFF001A4D),
+            secondaryContainer = Color(0xFFDCE2FA), onSecondaryContainer = Color(0xFF001A4D),
         )
     }
     if (darkTheme && appLook == 4 && backdropPick == 0 && design == null) {
@@ -341,6 +344,8 @@ fun BitChordTheme(
             surfaceVariant = g(0.20f), onSurfaceVariant = g(0.74f), outline = g(0.45f), outlineVariant = g(0.26f),
             surfaceContainerLowest = g(0.04f), surfaceContainerLow = g(0.085f), surfaceContainer = g(0.105f),
             surfaceContainerHigh = g(0.135f), surfaceContainerHighest = g(0.165f),
+            primary = Color(0xFFB3C5FF), onPrimary = Color(0xFF0A2A6B), primaryContainer = Color(0xFF2F3B66), onPrimaryContainer = Color(0xFFDBE1FF),
+            secondaryContainer = Color(0xFF2F3B66), onSecondaryContainer = Color(0xFFDBE1FF),
         )
     }
     MaterialTheme(
@@ -359,7 +364,12 @@ fun BitChordTheme(
             else -> prismTypography(prismFontFamily(font))
         }).let { if (boldText == 1) it.bolder() else it },
         shapes = if (font.isPrism) PrismShapes else MaterialTheme.shapes,
-        content = content,
+        content = {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(color = Color(0xFF4C6FD0)),
+                content = content,
+            )
+        },
     )
 }
 

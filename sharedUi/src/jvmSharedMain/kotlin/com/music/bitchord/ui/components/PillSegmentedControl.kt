@@ -50,7 +50,7 @@ fun PillSegmentedControl(
                     .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (off) ink.copy(alpha = 0.35f) else ink, maxLines = 1, softWrap = false)
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (off) ink.copy(alpha = 0.35f) else if (on) Color.White else ink, maxLines = 1, softWrap = false)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -563,7 +565,8 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT),
+                    modifier = Modifier.size(GLYPH_SLOT).clip(CircleShape)
+                        .background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFFBDCDF1) else Color(0xFF3B5BA8)),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,

@@ -1063,7 +1063,7 @@ private fun ChipsBar(chosen: Int, avatarUrl: String?, onProfile: () -> Unit) {
                     .clickable { HomeFilter.chosen.value = if (on) 0 else i },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, softWrap = false)
+                Text(name, color = if (on) Color.White else ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, softWrap = false)
             }
         }
     }
@@ -1076,8 +1076,10 @@ private fun Heading(title: String, showAll: (() -> Unit)? = null) {
         Text(title, color = ink, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         if (showAll != null) {
             Text(
-                "Show all", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = showAll).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                "Show all", color = if (ink.luminance() < 0.5f) Color(0xFF001A4D) else Color(0xFFDBE1FF), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 12.dp).clip(CircleShape)
+                    .background(if (ink.luminance() < 0.5f) Color(0xFFDCE2FA) else Color(0xFF2F3B66))
+                    .clickable(onClick = showAll).padding(horizontal = 14.dp, vertical = 7.dp),
             )
         }
     }

@@ -1,32 +1,28 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
-/** Audiomix: Prism's colour, where a single one is wanted. */
-val PrismViolet = Color(0xFF6A44F0)
+/** Audiomix: the app's blue, taken from the pictures you sent. */
+val PrismViolet = Color(0xFF3B5BA8)
 
-/** Prism's split light, the ring round whatever is chosen. */
-val PrismRing = Brush.linearGradient(
-    listOf(Color(0xFFFF4D5E), Color(0xFFFF9F43), Color(0xFFFFD84D), Color(0xFF3DDC97), Color(0xFF36B8FF), Color(0xFF7C5CFF)),
-)
-
-/** A chip as Prism draws one: frosted glass, and the chosen one lifted inside the ring of light. */
+/** A button as in those pictures: soft blue-grey, and deep blue once chosen. */
 @Composable
 fun Modifier.prismChip(on: Boolean): Modifier {
-    val cs = MaterialTheme.colorScheme
-    val light = cs.background.luminance() > 0.5f
-    val fill = if (light) Color.White.copy(alpha = if (on) 0.96f else 0.62f) else Color.White.copy(alpha = if (on) 0.18f else 0.07f)
-    val frosted = clip(CircleShape).background(fill)
-    return if (on) frosted.border(1.8.dp, PrismRing, CircleShape)
-    else frosted.border(1.dp, cs.onBackground.copy(alpha = 0.10f), CircleShape)
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val fill by animateColorAsState(
+        if (on) PrismViolet else if (light) Color(0xFFDDE1ED) else Color(0xFF292D38),
+        spring(stiffness = 500f), label = "chip",
+    )
+    return clip(CircleShape).background(fill)
 }
