@@ -366,7 +366,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
 private fun SavedPage() {
     val songs = remember { HomeCollections.episodes?.invoke().orEmpty() }
     Page("Your Episodes", Color(0x40006450)) {
-        item { Note(if (songs.isEmpty()) "Episodes you save with the add button show here." else "${songs.size} saved") }
+        item { Note(if (songs.isEmpty()) "Episodes you give a heart show here." else "${songs.size} saved") }
         items(songs) { song ->
             val play = { PodcastNav.start(songs, songs.indexOf(song)); Unit }
             EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
