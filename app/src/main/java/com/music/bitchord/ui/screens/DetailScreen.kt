@@ -864,7 +864,7 @@ fun DetailScreen(
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             // Audiomix: Spotify marks the playing song in its green.
-                            activeTint = if (com.music.bitchord.ui.Customize.appLook.value == 4) Color(0xFF1ED760) else palette.accent,
+                            activeTint = if (com.music.bitchord.ui.Customize.appLook.value == 4) Color(0xFF7C5CFF) else palette.accent,
                             searchPlayingStyle = true,
                         )
                         }

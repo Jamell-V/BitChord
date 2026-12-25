@@ -4834,6 +4834,7 @@ private fun BitChordApp(
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
+                    if (index == TAB_HOME) com.music.bitchord.ui.screens.newHomeDeal()
 
                     // Every search tab tap resets the field, focuses it, and opens
                     // the keyboard through SearchScreen's focus request.
@@ -4849,6 +4850,7 @@ private fun BitChordApp(
                 /** Scroll the current tab's list back to top when the active tab is tapped (excludes Search). */
                 val onActiveTabTap: () -> Unit = fun() {
                     // Capture overlay state at tap time, before any navigation handler clears it.
+                    if (selectedTab == TAB_HOME) com.music.bitchord.ui.screens.newHomeDeal()
                     // Audiomix: with a page open over the tab, one tap goes back to the tab.
                     if (route != null || detail != null || selectedMoodGenre != null) {
                         navigator.clear()

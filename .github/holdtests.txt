@@ -1,3 +1,3 @@
-home; wait 30; shot; wait 8; shot; scroll; wait 4; shot
-home; wait 25; tap 7 6; wait 5; taptext Settings and privacy; wait 8; shot; taptext Look; wait 6; shot
-home; wait 20; taptext Podcasts; wait 30; tap 15 54; wait 20; taptext =Play; wait 15; back; wait 5; taptext =All; wait 12; shot
+home; wait 30; shot; scroll; scroll; scroll; scroll; wait 3; shot; tap 87 96; wait 2; tap 12 96; wait 6; shot
+home; wait 25; tap 7 6; wait 5; taptext Settings and privacy; wait 8; shot
+home; wait 20; taptext Podcasts; wait 30; shot

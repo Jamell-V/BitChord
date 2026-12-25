@@ -87,7 +87,6 @@ internal fun LazyListScope.spotifyLibrary(
 ) {
     item(key = "sp-lib-head") { LibraryHeader(onNewPlaylist) }
     item(key = "sp-lib-chips") { LibraryChips() }
-    item(key = "sp-lib-replay") { replay() }
     item(key = "sp-lib-sort") { LibrarySortRow() }
     item(key = "sp-lib-list") {
         val chip by SpotifyLibraryState.chip.collectAsState()

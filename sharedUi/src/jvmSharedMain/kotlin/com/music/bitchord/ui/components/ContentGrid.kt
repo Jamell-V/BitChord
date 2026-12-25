@@ -53,7 +53,7 @@ fun GridPair(
     modifier: Modifier = Modifier,
     ink: Color = MaterialTheme.colorScheme.onBackground,
     soft: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    accent: Color = Color(0xFF1ED760),
+    accent: Color = Color(0xFF7C5CFF),
 ) {
     Row(modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         entries.forEach { e ->

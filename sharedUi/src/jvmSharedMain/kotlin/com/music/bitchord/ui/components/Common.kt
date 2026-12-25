@@ -161,7 +161,7 @@ val FLOATING_BAR_MAX_WIDTH = 440.dp
  * Sized so a phone-width row shows two cards whole with the edge of a third
  * showing: enough to say the row scrolls without a card being half a card.
  */
-val SHELF_CARD_WIDTH = 150.dp
+val SHELF_CARD_WIDTH = 172.dp
 
 /**
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
@@ -170,7 +170,7 @@ val SHELF_CARD_WIDTH = 150.dp
  * for square, see [VideoThumbnails].
  */
 fun Modifier.trackArtSize(height: Dp, isVideo: Boolean): Modifier =
-    if (isVideo && !VideoThumbnails.square) size(width = height * (16f / 9f), height = height) else size(height)
+    size(height)
 
 /**
  * The "Square video thumbnails" setting, as every surface that sizes a music

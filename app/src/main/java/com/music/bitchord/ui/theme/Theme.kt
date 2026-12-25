@@ -293,7 +293,7 @@ fun BitChordTheme(
     val tinted = when (appLook) {
         1 -> base.copy(
             background = Color(0xFF121212), surface = Color(0xFF1A1A1A), surfaceVariant = Color(0xFF2A2A2A),
-            primary = Color(0xFF1ED760), onPrimary = Color.Black,
+            primary = Color(0xFF6A44F0), onPrimary = Color.White,
         )
         3 -> base.copy(
             background = Color(0xFF000000), surface = Color(0xFF0D0D0D), surfaceVariant = Color(0xFF1C1C1E),

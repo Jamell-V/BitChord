@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.components.prismChip
 import com.music.bitchord.ui.home.Freshness
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyRow
@@ -161,7 +162,7 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
                         ) {
                             Icon(
                                 if (Loved.has(song)) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Love audiobook",
-                                tint = if (Loved.has(song)) Color(0xFF1ED760) else Color.White, modifier = Modifier.size(20.dp),
+                                tint = if (Loved.has(song)) com.music.bitchord.ui.components.PrismViolet else Color.White, modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -227,9 +228,9 @@ internal fun CategoryPage(category: PodcastCategory) {
 private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     Text(
         label, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        color = if (on) Color.Black else MaterialTheme.colorScheme.onBackground,
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (on) Color(0xFF1ED760) else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))
+            .prismChip(on)
             .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp),
     )
 }
