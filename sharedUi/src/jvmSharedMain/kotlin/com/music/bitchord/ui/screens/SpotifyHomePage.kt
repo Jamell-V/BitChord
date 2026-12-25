@@ -528,7 +528,7 @@ internal fun SpotifyHomePage(
     fun claim(songs: List<Song>) = songs.onEach { heard += it.sameAs(); Freshness.mark("s:" + it.sameAs()) }
     var dealt = 10
     fun take(cards: List<Card>, count: Int = 12, mix: Boolean = true, least: Int = 3): List<Card> {
-        val free = cards.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) }.distinctBy { it.song?.sameAs() ?: it.key }
+        val free = cards.filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.subtitle, it.song?.artist) }.filter { it.key !in used && (it.song == null || it.song.sameAs() !in heard) }.distinctBy { it.song?.sameAs() ?: it.key }
         dealt++
         val order = if (mix) free.shuffled(deal(dealt)) else free
         return Freshness.pick(order, count, least) { c -> c.song?.let { "s:" + it.sameAs() } ?: ("c:" + c.key) }.onEach {
@@ -644,7 +644,7 @@ internal fun SpotifyHomePage(
         }
     }
     fun chartRow(title: String, key: String) {
-        val entries = Freshness.pick(charts[key].orEmpty().shuffled(deal(key.hashCode())), 12) { "l:${it.title}|${it.artist}" }
+        val entries = Freshness.pick(charts[key].orEmpty().filterNot { com.music.bitchord.data.ContentFilter.blocked(it.title, it.artist) }.shuffled(deal(key.hashCode())), 12) { "l:${it.title}|${it.artist}" }
         if (entries.isEmpty()) return
         val cards = chartCards(key, entries)
         sections += Section(title) {
@@ -681,7 +681,8 @@ internal fun SpotifyHomePage(
     val quick = listOf(liked, downloaded) + take(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
-                albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() },
+                albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() } +
+                found.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() }.map { it.card() },
         ),
         6,
         mix = false,
