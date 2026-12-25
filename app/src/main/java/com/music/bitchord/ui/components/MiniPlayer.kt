@@ -476,7 +476,7 @@ fun MiniPlayer(
                     )
                 } else if (dm < 0) {
                     // Audiomix: almost the bar's own colour, with only a breath of the cover in it.
-                    Modifier.background(androidx.compose.ui.graphics.lerp(navLook?.bg?.compositeOver(MaterialTheme.colorScheme.surface) ?: MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f))
+                    Modifier.background(androidx.compose.ui.graphics.lerp(if (navLook?.light == true) Color.White else MaterialTheme.colorScheme.surface, coverTint.copy(alpha = 1f), 0.09f))
                 } else if (navLook != null) {
                     Modifier.background(navLook.bg)
                 } else if (spotify) {
