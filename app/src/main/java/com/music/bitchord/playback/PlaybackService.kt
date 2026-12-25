@@ -1601,6 +1601,8 @@ class PlaybackService : MediaLibraryService() {
                     )
                     .build()
             }
+            // Audiomix: a podcast's file is already where it says it is.
+            if (dataSpec.uri.scheme == "https" || dataSpec.uri.scheme == "http") return@Resolver dataSpec
             val videoId = dataSpec.uri.getQueryParameter("v")
                 ?: return@Resolver dataSpec
             // Direct Source Stream holds every playback open of a track that

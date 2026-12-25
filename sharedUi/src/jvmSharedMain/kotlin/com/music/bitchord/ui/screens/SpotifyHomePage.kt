@@ -64,6 +64,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -664,15 +665,7 @@ internal fun SpotifyHomePage(
     row("Albums featuring songs you like", take(albums("${artist(0)} album") + albums("${artist(1)} album"), 8))
     row("Jump back in", take(artists(artist(0)).take(1) + playlists("${artist(0)} mix").take(1) + artists(artist(2)).take(1) + playlists("${artist(1)} mix").take(1) + artists(artist(3)).take(1), 8))
 
-    val latest = take(myShows + KnownShows.take(4).mapNotNull { episodes(it, 300).firstOrNull()?.card("Podcast") }, 4, mix = false)
-    if (latest.isNotEmpty()) sections += Section("New episodes") {
-        Column {
-            Heading("New episodes")
-            latest.forEach { card ->
-                EpisodeRow(card, onOpen = { open(card, "New episodes", latest) }, onPlay = { card.song?.let { onPlaySongs(listOf(it), 0) } })
-            }
-        }
-    }
+    sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes() }
 
     fun avatarHeader(small: String, name: String): @Composable () -> Unit {
         val photo = artists(name).firstOrNull()
@@ -768,16 +761,14 @@ internal fun SpotifyHomePage(
             }
         }
     }
-    row("Popular podcasts", showCards)
+    sections += Section("Popular podcasts") { com.music.bitchord.ui.podcasts.PopularPodcasts() }
     row("Audiobooks for you", myBooks + bookCards)
     row("New in ${genre ?: "Pop"}", take(albums("new ${genre ?: "pop"} releases"), 10))
 
     if (yearCard != null) sections += Section("year") { yearCard() }
 
     val groups: List<Pair<String, List<Card>>> = when (chosen) {
-        1 -> listOf("Quick picks" to quick.drop(2)) + music        2 -> listOf("Your favourites" to myShows, "Popular shows" to showCards) +
-            KnownShows.take(4).map { show -> show.name to episodes(show, 300).take(4).map { it.card("Podcast") } }
-        3 -> listOf("Your favourites" to myBooks, "Famous audiobooks" to bookCards)
+        1 -> listOf("Quick picks" to quick.drop(2)) + music        3 -> listOf("Your favourites" to myBooks, "Famous audiobooks" to bookCards)
         else -> emptyList()
     }.filter { it.second.isNotEmpty() }
     val filterKeys = when (chosen) {
@@ -798,7 +789,8 @@ internal fun SpotifyHomePage(
             .filterNot { it.id.lowercase() in hidden }
             // The quick grid stays first; sections moved by hand go up or down from their place.
             .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else order[it.id.lowercase()] ?: 0 }
-    } else buildList {
+    } else if (chosen == 2) listOf(Section("podcasts-home") { com.music.bitchord.ui.podcasts.PodcastsHome() })
+    else buildList {
         if (groups.isNotEmpty()) add(Section("switch") {
             ViewSwitch(listView == 1, { com.music.bitchord.ui.CustomizeStore.set("list_view", if (it) 1 else 0) })
         })
@@ -819,6 +811,8 @@ internal fun SpotifyHomePage(
         }
     }
 
+    SideEffect { com.music.bitchord.ui.podcasts.PodcastNav.play = onPlaySongs }
+
     val page = shown.distinctBy { it.id }
     Column(Modifier.fillMaxSize()) {
         ChipsBar(chosen, avatarUrl, onProfile)
@@ -826,7 +820,7 @@ internal fun SpotifyHomePage(
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)) {
             item(key = "extra") { headerExtra() }
             if (signIn != null) item(key = "sign-in") { signIn() }
-            if (chosen > 0 && groups.isEmpty()) {
+            if (chosen > 0 && chosen != 2 && groups.isEmpty()) {
                 val gaveUp = filterKeys.isNotEmpty() && filterKeys.all { it in failed }
                 if (gaveUp) item(key = "finding") {
                     Text(

@@ -42,6 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.podcasts.PodcastCategory
+import com.music.bitchord.ui.podcasts.PodcastNav
+import com.music.bitchord.ui.podcasts.PodcastPage
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.MoodGenre
 import com.music.bitchord.data.model.SearchFilter
@@ -154,6 +157,10 @@ internal object ExploreCovers {
     }
 
     suspend fun of(t: ExploreTile): List<String> = found[t.query] ?: withContext(Dispatchers.IO) {
+        if (t.query.startsWith("pod:")) {
+            return@withContext com.music.bitchord.data.Podcasts.top(t.query.removePrefix("pod:").toInt().takeIf { it > 0 })
+                .take(8).map { it.art }.also { if (it.isNotEmpty()) found[t.query] = it }
+        }
         gate.withPermit {
             found[t.query] ?: run {
                 val covers = com.music.bitchord.data.ContentFilter.results(YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty())
@@ -309,6 +316,22 @@ private val BrowseSections = listOf(
         browseTile("Podcasts", "podcast", 0xFF006450),
         browseTile("Audiobooks", "audiobook", 0xFF1E3264),
     ),
+    "Podcasts" to listOf(
+        browseTile("Podcast Charts", "pod:0", 0xFF1E3264),
+        browseTile("Arts & Entertainment", "pod:1301", 0xFF8D67AB),
+        browseTile("Business & Technology", "pod:1321", 0xFFE91429),
+        browseTile("Comedy", "pod:1303", 0xFFE91429),
+        browseTile("Educational", "pod:1304", 0xFFE1118C),
+        browseTile("History", "pod:1487", 0xFF006450),
+    ),
+    "Audiobooks" to listOf(
+        browseTile("Nonfiction", "nonfiction audiobook", 0xFF5F8100),
+        browseTile("Biography & Memoir", "biography audiobook", 0xFF006450),
+        browseTile("Business & Careers", "business audiobook", 0xFFE13300),
+        browseTile("Comedy & Humor", "comedy audiobook", 0xFFE8105B),
+        browseTile("Fiction & Literature", "fiction audiobook", 0xFF477D95),
+        browseTile("History", "history audiobook", 0xFF777777),
+    ),
     "More for you" to listOf(
         browseTile("Made For You", "daily mix", 0xFF8D67AB),
         browseTile("New Releases", "new releases", 0xFFD84000),
@@ -334,8 +357,22 @@ private val BrowseSections = listOf(
     ),
 )
 
+/** The Podcasts tile and its categories open the podcast pages rather than a search. */
+private fun openPodcasts(t: ExploreTile): Boolean {
+    val page = when {
+        t.query == "podcast" -> PodcastPage.Hub
+        t.query.startsWith("pod:") -> {
+            val genre = t.query.removePrefix("pod:").toInt().takeIf { it > 0 }
+            PodcastPage.Category(PodcastCategory(t.title, genre, null, t.color))
+        }
+        else -> return false
+    }
+    PodcastNav.open(page)
+    return true
+}
+
 internal fun LazyListScope.browseAll(onPick: (String) -> Unit) {
-    val open: (ExploreTile) -> Unit = { t -> onPick(t.query) }
+    val open: (ExploreTile) -> Unit = { t -> if (!openPodcasts(t)) onPick(t.query) }
     item(key = "discover-new") { DiscoverSomethingNew(onPick) }
     BrowseSections.forEach { (heading, tiles) ->
         item(key = "browse-title-$heading") { SectionTitle(heading) }

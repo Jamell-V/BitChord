@@ -199,7 +199,14 @@ fun FloatingBottomBar(
     // Audiomix: the default look has Spotify's bar: icons over their names, on the page's colour.
     val look by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
     if (look == 4 && merged != 1) {
-        SpotifyBottomBar(tabs, selectedIndex, onTabSelected, heldModifier, onActiveTabTap, onPage = true)
+        SpotifyBottomBar(
+            tabs, selectedIndex,
+            // A tab leaves the podcast pages too.
+            { com.music.bitchord.ui.podcasts.PodcastNav.close(); onTabSelected(it) },
+            heldModifier,
+            { com.music.bitchord.ui.podcasts.PodcastNav.close(); onActiveTabTap() },
+            onPage = true,
+        )
         return
     }
     @Suppress("NAME_SHADOWING")
