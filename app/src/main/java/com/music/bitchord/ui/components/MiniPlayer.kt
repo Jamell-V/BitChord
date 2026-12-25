@@ -229,6 +229,8 @@ internal fun Modifier.miniPlayerGestures(
     /** Listening in a party whose host holds the controls. Swipes say so instead of skipping. */
     locked: Boolean = false,
     onBlocked: () -> Unit = {},
+    /** The sideways give, when the card around the bar draws it so the navigation moves too. */
+    sideways: androidx.compose.runtime.MutableFloatState? = null,
 ): Modifier {
     // Playback state updates can recompose the bar while a finger is down.
     // Keep the gesture coroutine alive through those updates while still
@@ -243,7 +245,7 @@ internal fun Modifier.miniPlayerGestures(
     // recomposing it.
     val lift = remember { mutableFloatStateOf(0f) }
     // Sideways the bar gives a little with the finger, then wobbles back as the song changes.
-    val shift = remember { mutableFloatStateOf(0f) }
+    val shift = sideways ?: remember { mutableFloatStateOf(0f) }
     val settle = remember { arrayOfNulls<Job>(1) }
     return pointerInput(Unit) {
         val trackThreshold = TRACK_SWIPE_THRESHOLD.toPx()
@@ -337,7 +339,7 @@ internal fun Modifier.miniPlayerGestures(
         }
     }.graphicsLayer {
         translationY = -lift.floatValue
-        translationX = shift.floatValue
+        if (sideways == null) translationX = shift.floatValue
     }
 }
 
@@ -469,8 +471,7 @@ fun MiniPlayer(
                     onPrevious()
                 },
                 locked = controlsLocked,
-                onBlocked = onBlockedControl,
-            )
+                onBlocked = onBlockedControl, sideways = com.music.bitchord.ui.components.LocalCardShift.current)
             .then(
                 if (dm == 4) {
                     Modifier.fillMaxWidth().wrapContentWidth(Alignment.End).size(62.dp)
@@ -521,7 +522,8 @@ fun MiniPlayer(
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
-            .clickable(onClick = onExpand),
+            // No press shade or shrink: the dark square it left behind showed before the player rose.
+            .clickable(interactionSource = null, indication = null, onClick = onExpand),
     ) {
         if (dm == 4) {
             // The floating circle: just the cover, with the play state on it.

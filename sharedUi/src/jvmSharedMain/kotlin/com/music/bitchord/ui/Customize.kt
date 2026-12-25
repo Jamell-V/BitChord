@@ -216,7 +216,7 @@ object Customize {
     /** Audiomix: 1 once a Player theme is picked in Settings, so it shows instead of the soft wash. */
     val playerThemeChosen = MutableStateFlow(0)
     /** Cover entrance: 0 off, 1 soft, 2 deep. The cover starts large in the upper half and settles down with a fade. */
-    val playerCoverDrop = MutableStateFlow(1)
+    val playerCoverDrop = MutableStateFlow(0)
     /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
     /** Audiomix: the grain drifts like sand in the wind: 1 on, 0 still. */
@@ -273,7 +273,7 @@ object Customize {
         "player_moving" to playerMoving,
         "player_soft_bg" to playerSoftBg,
         "player_theme_chosen" to playerThemeChosen,
-        "player_cover_drop" to playerCoverDrop,
+        "player_cover_drop2" to playerCoverDrop,
         "screen_grain" to screenGrain,
         "grain_motion" to grainMotion,
         "player_handle" to playerHandle,
