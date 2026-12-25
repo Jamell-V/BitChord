@@ -44,6 +44,10 @@ sealed interface PodcastPage {
     data object Hub : PodcastPage
     data object AllCategories : PodcastPage
     data object Saved : PodcastPage
+    data object Music : PodcastPage
+    data object AllBooks : PodcastPage
+    class Books(val category: PodcastCategory) : PodcastPage
+    class Chart(val title: String, val key: String) : PodcastPage
     class Category(val category: PodcastCategory) : PodcastPage
     class Show(val show: PodcastShow) : PodcastPage
     class Episode(val show: PodcastShow, val episode: PodcastEpisode) : PodcastPage
@@ -93,7 +97,7 @@ private val Famous = listOf(
     "The Mel Robbins Podcast", "Huberman Lab", "Hidden Brain", "Think Fast Talk Smart", "Stuff You Should Know",
 )
 
-private suspend fun showsOf(category: PodcastCategory): List<PodcastShow> {
+internal suspend fun showsOf(category: PodcastCategory): List<PodcastShow> {
     val chart = if (category.term == null) Podcasts.top(category.genre) else emptyList()
     return chart.ifEmpty { Podcasts.search(category.term ?: category.title) }
 }
@@ -138,13 +142,13 @@ private fun ink() = MaterialTheme.colorScheme.onBackground
 private fun soft() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-private fun Head(title: String, modifier: Modifier = Modifier) {
+internal fun Head(title: String, modifier: Modifier = Modifier) {
     Text(title, color = ink(), fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 12.dp))
 }
 
 /** Three square covers across, each whole, with the show and its maker under it. */
 @Composable
-private fun ShowRow(shows: List<PodcastShow>) {
+internal fun ShowRow(shows: List<PodcastShow>) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         shows.forEach { show ->
             Column(Modifier.weight(1f).clickable { PodcastNav.open(PodcastPage.Show(show)) }) {
@@ -208,11 +212,11 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
 }
 
 @Composable
-private fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+internal fun Note(text: String) = Text(text, color = soft(), fontSize = 14.sp, modifier = Modifier.padding(16.dp))
 
 /** One page: the back arrow, then its list. */
 @Composable
-private fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+internal fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.3f to Color.Transparent)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
@@ -252,19 +256,6 @@ private fun AllCategoriesPage() {
             items(list) { category ->
                 Text(category.title, color = ink(), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { PodcastNav.open(PodcastPage.Category(category)) }.padding(horizontal = 16.dp, vertical = 14.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun CategoryPage(category: PodcastCategory) {
-    val shows by produceState<List<PodcastShow>?>(null, category.title) { value = showsOf(category) }
-    Page(category.title, Color(category.color).copy(alpha = 0.25f)) {
-        item { Head(category.title) }
-        when {
-            shows == null -> item { Note("Loading shows…") }
-            shows!!.isEmpty() -> item { Note("Shows could not be loaded. Check your connection and open this again.") }
-            else -> items(shows!!.chunked(3)) { ShowRow(it) }
         }
     }
 }
@@ -393,6 +384,10 @@ fun PodcastOverlay() {
                     PodcastPage.Hub -> HubPage()
                     PodcastPage.AllCategories -> AllCategoriesPage()
                     PodcastPage.Saved -> SavedPage()
+                    PodcastPage.Music -> MusicPage()
+                    PodcastPage.AllBooks -> AllBooksPage()
+                    is PodcastPage.Books -> BooksPage(page.category)
+                    is PodcastPage.Chart -> ChartPage(page.title, page.key)
                     is PodcastPage.Category -> CategoryPage(page.category)
                     is PodcastPage.Show -> ShowPage(page.show)
                     is PodcastPage.Episode -> EpisodePage(page.show, page.episode)

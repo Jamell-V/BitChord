@@ -20,6 +20,7 @@ object ContentFilter {
         "\\b(indian|hindi|bollywood|tollywood|kollywood|punjabi|tamil|telugu|bhojpuri|malayalam|kannada|marathi|gujarati|haryanvi|bengali|" +
             "bhajan|aarti|desi|t-series|tseries|zee music|saregama|sony music india|tips official|speed records|aditya music|yrf|" +
             "kuku fm|pocket fm|beerbiceps|ranveer allahbadia|raj shamani|" +
+            "india|hindustani|sandeep maheshwari|sadhguru|gaur gopal|vivek bindra|josh talks|kahani|akshar|" +
             "arijit singh|neha kakkar|badshah|shreya ghoshal|pritam|jubin nautiyal|diljit|ap dhillon|karan aujla|sidhu moose ?wala|" +
             "anirudh ravichander|sid sriram|lata mangeshkar|kishore kumar|sonu nigam|alka yagnik|udit narayan|kumar sanu|honey singh|" +
             "guru randhawa|darshan raval|vishal mishra|sachet tandon|a\\.? ?r\\.? rahman)\\b",

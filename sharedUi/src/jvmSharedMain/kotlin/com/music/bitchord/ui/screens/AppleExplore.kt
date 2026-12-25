@@ -161,6 +161,13 @@ internal object ExploreCovers {
             return@withContext com.music.bitchord.data.Podcasts.top(t.query.removePrefix("pod:").toInt().takeIf { it > 0 })
                 .take(8).map { it.art }.also { if (it.isNotEmpty()) found[t.query] = it }
         }
+        val published = when (t.query) {
+            "podcast" -> com.music.bitchord.data.Podcasts.top(null).take(8).map { it.art }
+            "audiobook" -> listOfNotNull(com.music.bitchord.data.OfficialArt.find("audiobook", "Pride and Prejudice", ""))
+            "new music" -> com.music.bitchord.data.ListenBrainzCharts.topAlbums().mapNotNull { it.cover }.take(8)
+            else -> emptyList()
+        }
+        if (published.isNotEmpty()) return@withContext published.also { found[t.query] = it }
         gate.withPermit {
             found[t.query] ?: run {
                 val covers = com.music.bitchord.data.ContentFilter.results(YtMusicRepository.search("${t.query} albums", SearchFilter.ALBUMS).getOrNull().orEmpty())
@@ -361,6 +368,9 @@ private val BrowseSections = listOf(
 private fun openPodcasts(t: ExploreTile): Boolean {
     val page = when {
         t.query == "podcast" -> PodcastPage.Hub
+        t.query == "new music" -> PodcastPage.Music
+        t.query == "audiobook" -> PodcastPage.AllBooks
+        t.query.endsWith(" audiobook") -> PodcastPage.Books(PodcastCategory(t.title, null, "${t.query.removeSuffix(" audiobook")} full audiobook", t.color))
         t.query.startsWith("pod:") -> {
             val genre = t.query.removePrefix("pod:").toInt().takeIf { it > 0 }
             PodcastPage.Category(PodcastCategory(t.title, genre, null, t.color))

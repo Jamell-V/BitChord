@@ -693,6 +693,42 @@ object Innertube {
     }
 
     /**
+     * Audiomix: youtube.com's own video search, for the audiobooks and podcasts the
+     * music catalogue lacks. Anonymous, so browsing leaves no trace on an account.
+     */
+    suspend fun youtubeSearch(query: String, continuation: String?): JsonObject = withRetry(attempts = 2) {
+        client.post("$YOUTUBE_ORIGIN/youtubei/v1/search") {
+            contentType(ContentType.Application.Json)
+            parameter("prettyPrint", "false")
+            header("User-Agent", WEB_USER_AGENT)
+            header("Origin", YOUTUBE_ORIGIN)
+            header("Referer", "$YOUTUBE_ORIGIN/")
+            header("X-YouTube-Client-Name", WEB_CLIENT_ID)
+            header("X-YouTube-Client-Version", WEB_CLIENT_VERSION)
+            header("Accept-Language", "en-US,en")
+            setBody(
+                buildJsonObject {
+                    putJsonObject("context") {
+                        putJsonObject("client") {
+                            put("clientName", "WEB")
+                            put("clientVersion", WEB_CLIENT_VERSION)
+                            put("hl", "en")
+                            put("gl", "US")
+                        }
+                    }
+                    if (continuation != null) {
+                        put("continuation", continuation)
+                    } else {
+                        put("query", query)
+                        // Videos longer than twenty minutes.
+                        put("params", "EgIYAg==")
+                    }
+                },
+            )
+        }.body<JsonObject>()
+    }
+
+    /**
      * A watch queue started from a playlist rather than a track: a mix such as
      * My Supermix, a playlist radio (`RDAMPL…`), or an artist's Mix / Shuffle
      * button, which also carry their own seed [videoId] and [params].

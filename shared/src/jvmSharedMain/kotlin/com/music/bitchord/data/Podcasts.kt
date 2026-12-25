@@ -64,13 +64,13 @@ object Podcasts {
     }.filterNot { ContentFilter.blocked(it.title, it.author) }
 
     suspend fun search(term: String): List<PodcastShow> = withContext(Dispatchers.IO) {
-        lists["s:$term"] ?: rows("https://itunes.apple.com/search?media=podcast&limit=30&term=" + URLEncoder.encode(term, "UTF-8"))
+        lists["s:$term"] ?: rows("https://itunes.apple.com/search?media=podcast&limit=200&term=" + URLEncoder.encode(term, "UTF-8"))
             .also { if (it.isNotEmpty()) lists["s:$term"] = it }
     }
 
     /** The chart of one genre, or of everything when [genre] is null. */
     suspend fun top(genre: Int?): List<PodcastShow> = withContext(Dispatchers.IO) {
-        lists["t:$genre"] ?: ask("https://itunes.apple.com/us/rss/toppodcasts/limit=60/" + (genre?.let { "genre=$it/" } ?: "") + "json")
+        lists["t:$genre"] ?: ask("https://itunes.apple.com/us/rss/toppodcasts/limit=200/" + (genre?.let { "genre=$it/" } ?: "") + "json")
             ?.get("feed").obj()?.get("entry").list().mapNotNull { row ->
                 val o = row.obj() ?: return@mapNotNull null
                 val art = o["im:image"].list().lastOrNull().obj()?.get("label").text() ?: return@mapNotNull null
