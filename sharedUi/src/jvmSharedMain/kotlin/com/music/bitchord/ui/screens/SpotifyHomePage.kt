@@ -682,7 +682,7 @@ internal fun SpotifyHomePage(
         tiles(
             (recentShelf?.items.orEmpty().take(6).map { it.card() }) + ownPlaylists[0].orEmpty().take(3).map { it.card() } +
                 albums("${artist(0)} album${angled(0)}").take(2) + artists(artist(1)).take(1) + everySong.map { it.card() } +
-                found.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() }.map { it.card() },
+                found.filterKeys { it.startsWith("s:") || it.startsWith("t:") }.values.flatten().mapNotNull { (it as? SearchResult.Track)?.song }.filterNot { it.isLong() || it.isBook() }.map { it.card() },
         ),
         6,
         mix = false,
