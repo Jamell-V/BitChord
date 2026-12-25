@@ -116,11 +116,11 @@ internal val SETTINGS_PAGES: List<SettingsPageInfo>
 private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
         SettingsPageInfo(SettingsCategory.YOUR_DATA, "Sign in, library, backup, language", Color(0xFFC28099), AmxIcons.Library),
-        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade", Color(0xFF9288C4), AmxIcons.Sound),
-        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Quality, folder, space", Color(0xFFA98BC0), AmxIcons.Download),
-        SettingsPageInfo(SettingsCategory.PLAYER, "Player and lyrics", Color(0xFF6FA9B4), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.THEMES, "Dark mode, corners, text", Color(0xFFCF8793), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Lyrics card and what shows", Color(0xFFD4A06A), AmxIcons.Home),
+        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
+        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
+        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
+        SettingsPageInfo(SettingsCategory.THEMES, "Theme, navigation bar, text", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Sections, cards, widget", Color(0xFFD4A06A), AmxIcons.Home),
         SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, speed, VPN", Color(0xFF6B7280), AmxIcons.About),
     )
 }
@@ -132,8 +132,10 @@ private fun isDarkBg() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 @Composable
 internal fun Modifier.settingsGlassCard(shape: RoundedCornerShape): Modifier {
     val dark = isDarkBg()
-    // Audiomix: a plain solid card, no glass.
-    return this.clip(shape).background(if (dark) Color(0xFF1C1C1E) else Color.White)
+        // Frosted, as Prism's cards are: the page shows through, held by a fine lit edge.
+    return this.clip(shape)
+        .background(if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.62f))
+        .border(1.dp, if (dark) Color.White.copy(alpha = 0.10f) else Color.White, shape)
 }
 
 /** Behind the whole of Settings: the same background as every other page. */
@@ -175,20 +177,28 @@ internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
 @Composable
 private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    // Audiomix: one plain list, as Spotify has it — no cards or coloured tiles.
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        SETTINGS_PAGES.forEach { page ->
+    // Audiomix: Prism's root: one frosted card, each page with its icon on a soft tile.
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth()
+            .settingsGlassCard(com.music.bitchord.ui.appCorner(20)),
+    ) {
+        SETTINGS_PAGES.forEachIndexed { i, page ->
+            if (i > 0) androidx.compose.material3.HorizontalDivider(
+                Modifier.padding(start = 68.dp), thickness = 1.dp, color = cs.onBackground.copy(alpha = 0.07f),
+            )
             Row(
-                Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clickable { onOpen(page.category) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(page.icon, null, tint = cs.onBackground, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(18.dp))
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Icon(page.icon, null, tint = androidx.compose.ui.graphics.lerp(page.tint, cs.onBackground, 0.35f), modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(page.category.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = cs.onBackground, maxLines = 2)
+                    Text(page.category.label, style = MaterialTheme.typography.titleMedium, color = cs.onBackground, maxLines = 2)
                     Text(page.blurb, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(AmxIcons.Chevron, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -197,8 +207,9 @@ private fun GlassList(onOpen: (SettingsCategory) -> Unit) {
 /** A live picture at the top of a page, for the pages whose changes show on screen. */
 @Composable
 internal fun SettingsPagePreview(section: SettingsCategory) {
-    // Audiomix: no preview pictures; the pages are short enough without them.
-    if (section != SettingsCategory.WIDGET) return
+    val live = section == SettingsCategory.THEMES || section == SettingsCategory.HOME_SCREEN ||
+        section == SettingsCategory.NAVIGATION || section == SettingsCategory.WIDGET
+    if (!live) return
     Box(Modifier.padding(horizontal = 12.dp).settingsGlassCard(com.music.bitchord.ui.appCorner(26)).padding(vertical = 4.dp)) {
         LiveLookPreview()
     }
