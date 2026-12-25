@@ -3007,6 +3007,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             openSpotifyPage(browseId, title, subtitle, thumbnailUrl)
             return
         }
+        // Audiomix: a mix, station or show made on Home is already in hand.
+        com.music.bitchord.ui.home.HomeCollections.get(browseId)?.let { c ->
+            _detailStack.value += DetailPage(
+                browseId = browseId,
+                title = c.title,
+                subtitle = c.subtitle,
+                thumbnailUrl = c.art,
+                songs = UiState.Success(c.songs),
+                type = BrowseType.PLAYLIST,
+            )
+            return
+        }
         val resolved = browseTypeOf(browseId, type)
         _detailStack.value += DetailPage(
             browseId = browseId,

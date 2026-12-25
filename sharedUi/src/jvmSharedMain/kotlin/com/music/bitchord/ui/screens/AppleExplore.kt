@@ -305,6 +305,7 @@ private fun browseTile(title: String, query: String, color: Long) = ExploreTile(
 
 private val BrowseSections = listOf(
     "Browse all" to listOf(
+        browseTile("Music", "new music", 0xFFE13300),
         browseTile("Podcasts", "podcast", 0xFF006450),
         browseTile("Audiobooks", "audiobook", 0xFF1E3264),
     ),
@@ -335,9 +336,36 @@ private val BrowseSections = listOf(
 
 internal fun LazyListScope.browseAll(onPick: (String) -> Unit) {
     val open: (ExploreTile) -> Unit = { t -> onPick(t.query) }
+    item(key = "discover-new") { DiscoverSomethingNew(onPick) }
     BrowseSections.forEach { (heading, tiles) ->
         item(key = "browse-title-$heading") { SectionTitle(heading) }
         items(tiles.chunked(2), key = { "ba-" + it.first().title }) { row -> TileRow(row, 2, 0, open) }
     }
     item(key = "browse-all-end") { Spacer(Modifier.height(24.dp)) }
+}
+
+/** Three tall cards, a different three each day, each a tag to step into. */
+@Composable
+private fun DiscoverSomethingNew(onPick: (String) -> Unit) {
+    val three = remember { ExploreGenres.shuffled(kotlin.random.Random(java.time.LocalDate.now().toEpochDay())).take(3) }
+    Column {
+        SectionTitle("Discover something new")
+        Row(Modifier.padding(horizontal = PAGE_GUTTER), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            three.forEach { t ->
+                var cover by remember(t.query) { mutableStateOf(ExploreCovers.cached(t)) }
+                LaunchedEffect(t.query) { if (cover == null) cover = ExploreCovers.pick(t) }
+                Box(
+                    Modifier.weight(1f).aspectRatio(0.6f).clip(com.music.bitchord.ui.appCorner(10))
+                        .background(Color(t.color)).clickable { onPick(t.query) },
+                ) {
+                    if (cover != null) AsyncImage(cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+                    Text(
+                        "#" + t.title.lowercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                    )
+                }
+            }
+        }
+    }
 }

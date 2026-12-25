@@ -1302,6 +1302,9 @@ object Innertube {
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
         val hl = language ?: currentLanguage
+        // An id issued to the signed-in session is refused when sent without that
+        // session's cookies, so an anonymous request only carries an anonymous one.
+        val visitor = visitorData.takeIf { !visitorDataIsSessionBound }
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)
@@ -1313,7 +1316,7 @@ object Innertube {
                 header("X-YouTube-Client-Version", clientVersion)
                 header("Accept-Language", if (language != null) hl else acceptLanguageHeader)
                 parameter("hl", hl)
-                visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                visitor?.let { header("X-Goog-Visitor-Id", it) }
                 // No Cookie / Authorization headers — anonymous request.
                 setBody(
                     buildJsonObject {
@@ -1323,7 +1326,7 @@ object Innertube {
                                 put("clientVersion", clientVersion)
                                 put("hl", hl)
                                 region?.let { put("gl", it) }
-                                visitorData?.let { put("visitorData", it) }
+                                visitor?.let { put("visitorData", it) }
                             }
                             putJsonObject("user") {
                                 put("lockedSafetyMode", false)

@@ -96,6 +96,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -443,10 +444,21 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
-    val palette = rememberArtworkPalette(
+    val tinted = rememberArtworkPalette(
         imageUrl = appleArt?.heroUrl?.takeIf { ownPicture == null } ?: page.thumbnailUrl,
         keyColors = appleArt?.keyColors(),
     )
+    // Audiomix: on the default look the page is one surface, the theme's own, with the
+    // cover's colour only washing down into it from the top — never a second tint below.
+    val paper = MaterialTheme.colorScheme.background
+    val ink = MaterialTheme.colorScheme.onBackground
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val palette = if (com.music.bitchord.ui.Customize.appLook.value == 4) {
+        tinted.copy(
+            background = paper, wash = paper, onBackground = ink, onBackgroundVariant = grey,
+            elevated = ink.copy(alpha = 0.07f).compositeOver(paper), divider = ink.copy(alpha = 0.08f),
+        )
+    } else tinted
 
     // Narrowing the running order in place — the release equivalent of the
     // filter box on the Local Music tab, and the one thing a long track list
@@ -897,6 +909,15 @@ fun DetailScreen(
                             color = palette.divider,
                         )
                     }
+                }
+            }
+
+            // Audiomix: an album ends on more from whoever made it, as on Spotify.
+            if (com.music.bitchord.ui.Customize.appLook.value == 4 && page.type == BrowseType.ALBUM &&
+                !page.browseId.startsWith("local:") && songs.isNotEmpty()
+            ) {
+                item(key = "more-by") {
+                    MoreByArtist(songs.first().artist, page.browseId, onSectionItemClick, onSectionItemLongPress)
                 }
             }
 

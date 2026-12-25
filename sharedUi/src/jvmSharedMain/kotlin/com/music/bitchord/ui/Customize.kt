@@ -467,6 +467,7 @@ data class StatArtist(val name: String, val cover: String?, val minutes: Long, v
 object CustomizeStore {
     @Volatile var save: ((String, Int) -> Unit)? = null
     @Volatile var saveText: ((String, String) -> Unit)? = null
+    @Volatile var readText: ((String) -> String?)? = null
     fun set(name: String, value: Int) {
         Customize.all[name]?.value = value
         save?.invoke(name, value)

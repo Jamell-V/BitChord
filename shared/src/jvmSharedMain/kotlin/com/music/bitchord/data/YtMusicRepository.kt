@@ -515,6 +515,15 @@ object YtMusicRepository {
             }
         }
 
+    /** Audiomix: a search that fills one of Home's sections, with the account or without it. */
+    suspend fun shelfSearch(query: String, filter: SearchFilter, signedIn: Boolean): List<SearchResult> =
+        call("shelf:${filter.name}") {
+            InnertubeParser.parseSearchPage(
+                Innertube.search(query, filter.params, !signedIn || Innertube.cookie == null),
+                includeVideos = filter == SearchFilter.VIDEOS,
+            ).rows.distinctBy { it.identityKey() }
+        }.getOrNull().orEmpty()
+
     /** Audiomix: the search on screen is one of Browse's categories, so its later pages are filtered too. */
     @Volatile private var filterMore = false
 
