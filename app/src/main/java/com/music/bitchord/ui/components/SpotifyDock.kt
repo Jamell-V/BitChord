@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.blur
 import androidx.compose.animation.togetherWith
@@ -134,7 +135,7 @@ internal fun SpotifyMiniCard(
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val first = colours.firstOrNull() ?: Color(0xFF8A93B0)
     val melt = tween<Color>(900)
-    val line by animateColorAsState(lerp(wash(first, light, 1f), if (light) Color.Black else Color.White, 0.3f), melt, label = "miniLine")
+    val line by animateColorAsState(lerp(wash(first, light, 1f), if (light) Color.Black else Color.White, 0.55f), melt, label = "miniLine")
     val ink = MaterialTheme.colorScheme.onBackground
     DisposableEffect(Unit) {
         DockState.miniShown.value = true
@@ -173,10 +174,10 @@ internal fun SpotifyMiniCard(
                 drawContent()
                 // The progress line, held in from the card's sides.
                 val inset = 14.dp.toPx()
-                val thick = 2.dp.toPx()
+                val thick = 4.dp.toPx()
                 val long = size.width - inset * 2
-                val at = Offset(inset, size.height - thick)
-                drawRoundRect(ink.copy(alpha = 0.10f), at, Size(long, thick), CornerRadius(thick))
+                val at = Offset(inset, size.height - thick - 1.dp.toPx())
+                drawRoundRect(ink.copy(alpha = 0.22f), at, Size(long, thick), CornerRadius(thick))
                 drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
             }
             .clickable(onClick = onExpand),
@@ -193,7 +194,7 @@ internal fun SpotifyMiniCard(
             )
         }
         Box(Modifier.matchParentSize().background(if (light) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.4f)))
-        Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 9.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(34.dp).playerDockArt(dock, 9.dp).clip(RoundedCornerShape(9.dp)).background(ink.copy(alpha = 0.06f)),
@@ -206,8 +207,8 @@ internal fun SpotifyMiniCard(
             if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
             else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
-        DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) }
+        // Drawn a little to the left, close to play.
+        Box(Modifier.offset(x = (-8).dp)) { DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) } }
         }
     }
     }
@@ -249,7 +250,7 @@ internal fun SpotifyTabs(
             .fillMaxWidth()
             .background(Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.45f to page.copy(alpha = 0.82f), 1f to page.copy(alpha = 0.96f)))
             .windowInsetsPadding(floatingBarInsets)
-            .padding(top = 6.dp),
+            .padding(top = 0.dp),
     ) {
         tabs.forEachIndexed { index, tab ->
             val on = index == selectedIndex
@@ -265,7 +266,7 @@ internal fun SpotifyTabs(
                         com.music.bitchord.ui.podcasts.PodcastNav.close()
                         if (on) onActiveTabTap() else onTabSelected(index)
                     }
-                    .padding(vertical = 4.dp),
+                    .padding(top = 3.dp, bottom = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(templateIcon(tab.icon, tabs.size) ?: tab.icon, tab.label, tint = color, modifier = Modifier.size(30.dp))

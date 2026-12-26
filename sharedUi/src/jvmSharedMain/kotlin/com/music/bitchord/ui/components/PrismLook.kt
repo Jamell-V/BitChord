@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.animateColorAsState
@@ -22,10 +21,8 @@ val PrismViolet = Color(0xFF3B5BA8)
 fun Modifier.prismChip(on: Boolean): Modifier {
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val fill by animateColorAsState(
-        if (on) PrismViolet else Color.Transparent,
+        if (on) PrismViolet else if (light) Color(0xFFDDE1ED) else Color(0xFF292D38),
         spring(stiffness = 500f), label = "chip",
     )
-    // Audiomix: a pill not chosen is a ring.
-    val ring = if (on) Color.Transparent else if (light) Color(0x59000000) else Color(0x66FFFFFF)
-    return clip(CircleShape).background(fill).border(1.5.dp, ring, CircleShape)
+    return clip(CircleShape).background(fill)
 }
