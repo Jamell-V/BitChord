@@ -6,7 +6,7 @@ import com.music.bitchord.ui.CustomizeStore
 
 /** Audiomix: what has been played, newest first, the moment it plays. Home's Recents. */
 object RecentPlays {
-    private const val KEEP = 30
+    private const val KEEP = 200
     private const val KEY = "recent_plays"
     private val list = mutableStateListOf<Song>()
     private var read = false
