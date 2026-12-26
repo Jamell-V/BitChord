@@ -177,7 +177,7 @@ internal fun SpotifyMiniCard(
                 drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
             }
             .clickable(onClick = onExpand)
-            .padding(start = 6.dp, end = 2.dp, top = 5.dp, bottom = 7.dp),
+            .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -192,6 +192,7 @@ internal fun SpotifyMiniCard(
             if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
             else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
         DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) }
     }
     }
