@@ -3117,7 +3117,7 @@ internal fun AccountCard(
                     ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -3588,7 +3588,7 @@ internal fun SettingsSubRow(
     subtitle: String? = null,
     enabled: Boolean = true,
     indent: Dp = 0.dp,
-    titleMaxLines: Int = 1,
+    titleMaxLines: Int = 3,
     subtitleEndPadding: Dp = 0.dp,
 ) {
     Row(
@@ -3612,6 +3612,7 @@ internal fun SettingsSubRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))

@@ -194,6 +194,14 @@ fun newHomeDeal() {
     homeTaps++
 }
 
+private var redeals by mutableIntStateOf(0)
+private var seenRedeals = 0
+
+/** A content switch in Settings was flipped: Home is dealt again when it next shows. */
+fun dealHomeAgain() {
+    redeals++
+}
+
 private var roundRead = false
 
 /** The deal of the last run, so reopening the app shows the same page. */
@@ -651,6 +659,17 @@ internal fun SpotifyHomePage(
     }
     LaunchedEffect(signedIn, refreshing) {
         if (signedIn) YtMusicRepository.libraryPlaylists().getOrNull()?.let { ownPlaylists[0] = it }
+    }
+
+    LaunchedEffect(redeals) {
+        if (seenRedeals != redeals) {
+            seenRedeals = redeals
+            Freshness.refresh()
+            round++
+            com.music.bitchord.ui.CustomizeStore.saveText?.invoke("home_round", round.toString())
+            fresh.clear()
+            wanted.forEach(::fetch)
+        }
     }
 
     val wantedNow = androidx.compose.runtime.rememberUpdatedState(wanted)
