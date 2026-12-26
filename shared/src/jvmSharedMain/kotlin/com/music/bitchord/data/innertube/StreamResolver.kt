@@ -609,6 +609,37 @@ object StreamResolver {
 
     private const val INNERTUBEX_ATTEMPTS = 3
 
+    class Picture(val url: String, val width: Int, val height: Int, val mimeType: String, val heights: List<Int>)
+
+    /**
+     * Prism's second way to a music video's picture (github.com/Yigder/Prism, GPL-3.0-or-later):
+     * NewPipe's full extractor, the picture alone where there is one, else picture and sound in
+     * one file. H.264 is preferred, which every phone decodes.
+     */
+    suspend fun newPipePicture(videoId: String, maxHeight: Int): Picture? = extractionGate.withLock {
+        withContext(Dispatchers.IO) {
+            init
+            val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
+            extractor.fetchPage()
+            fun usable(v: org.schabi.newpipe.extractor.stream.VideoStream) =
+                v.isUrl && v.content.isNotBlank() && v.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !isLiveUrl(v.content)
+            val all = extractor.videoOnlyStreams.filter(::usable)
+                .ifEmpty { extractor.videoStreams.filter(::usable) }
+            val avc = all.filter { it.codec?.startsWith("avc") == true || it.format?.mimeType == "video/mp4" }
+                .ifEmpty { all }
+            val best = avc.filter { it.height in 1..maxHeight }.maxByOrNull { it.height }
+                ?: avc.minByOrNull { it.height }
+                ?: return@withContext null
+            Picture(
+                url = best.content,
+                width = best.width,
+                height = best.height,
+                mimeType = best.format?.mimeType ?: "video/mp4",
+                heights = avc.map { it.height }.filter { it > 0 }.distinct().sortedDescending(),
+            )
+        }
+    }
+
     /** Logs how long [block] took, whatever it returns — a timing probe, not a control flow change. */
     private suspend inline fun <T> timed(label: String, block: suspend () -> T): T {
         val start = MonotonicClock.nowMs()

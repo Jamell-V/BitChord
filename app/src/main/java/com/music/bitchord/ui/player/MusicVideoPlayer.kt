@@ -32,7 +32,6 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import com.metrolist.innertubex.extraction.StreamResolveException
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.innertube.InnerTubeXResolver
@@ -48,6 +47,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import com.music.bitchord.data.innertube.StreamResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,13 +83,17 @@ object MusicVideoEngine {
 
     private const val TAG = "MusicVideo"
 
+    private const val NEWPIPE_ID = "newpipe"
+    private const val WAY_TIMEOUT_MS = 12_000L
+    private const val FIRST_FRAME_TIMEOUT_MS = 20_000L
+
     /** Past this the picture jumps to the audio; under it, its rate is nudged. */
     private const val SEEK_DRIFT_MS = 450L
     private const val IGNORE_DRIFT_MS = 25L
     private const val SYNC_EVERY_MS = 250L
 
     /** No second seek inside this, while the first is still landing. */
-    private const val SEEK_COOLDOWN_MS = 1_500L
+    private const val SEEK_COOLDOWN_MS = 4_000L
 
     /** How long the picture outlives its last surface: a rotation, a sheet reopened. */
     private const val RELEASE_GRACE_MS = 4_000L
@@ -126,11 +135,17 @@ object MusicVideoEngine {
      */
     private val noPicture = HashSet<String>()
 
-    /** Videos the age gate stopped, asked as age-restricted from the start. */
-    private val ageGated = HashSet<String>()
-
     /** Clients whose picture googlevideo refused mid-playback, by video. */
     private val refused = HashMap<String, MutableSet<String>>()
+
+    private var watchJob: Job? = null
+
+    private val lastError = HashMap<String, String>()
+
+    private val _failed = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 4)
+
+    /** A video whose picture could not be had, and why. */
+    val failed: SharedFlow<Pair<String, String>> = _failed.asSharedFlow()
 
     /** The client that minted the loaded picture, for [refused]. */
     private var loadedProfile: String? = null
@@ -219,7 +234,7 @@ object MusicVideoEngine {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY && seekStartedAt > 0L) {
                 val took = System.currentTimeMillis() - seekStartedAt
-                seekLeadMs = ((seekLeadMs + took) / 2).coerceIn(0L, 1_500L)
+                seekLeadMs = ((seekLeadMs + took) / 2).coerceIn(0L, 5_000L)
                 seekStartedAt = 0L
             }
         }
@@ -228,26 +243,14 @@ object MusicVideoEngine {
             val id = loadedId ?: return
             TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName})", about = id)
             streams.remove(id)
-            // googlevideo turned this client's URL away: the next client in
-            // InnerTubeX's catalog gets a turn, as the audio's probe does.
-            val profile = loadedProfile
-            if (profile != null && isRefusal(error)) {
-                val skip = refused.getOrPut(id) { HashSet() }
-                if (skip.add(profile) && skip.size <= MAX_REFUSED_CLIENTS) {
-                    TrackLog.w(TAG, "video: $profile refused; asking the next client", about = id)
-                    InnerTubeXResolver.onVideoRefused()
-                    load(id)
-                    return
-                }
-            }
+            if (isRefusal(error)) InnerTubeXResolver.onVideoRefused()
             // Above 1080p YouTube serves VP9 and AV1, which not every phone
             // decodes: one more try on the H.264 ladder before giving up.
-            if (loadedCap > AUTO_HEIGHT && stepDown.add(id)) {
+            else if (loadedCap > AUTO_HEIGHT && stepDown.add(id)) {
                 load(id)
                 return
             }
-            noPicture += id
-            unload()
+            anotherWay(id, error.errorCodeName)
         }
     }
 
@@ -376,35 +379,95 @@ object MusicVideoEngine {
             .any { it.responseCode in REFUSAL_CODES }
 
     /**
-     * [videoId]'s picture, asked plainly and then — when that found nothing —
-     * as age-restricted, which InnerTubeX needs told: see
-     * [InnerTubeXResolver.extractVideo]. A video that needed it is asked that
-     * way from the start next time.
+     * [videoId]'s picture, asked each way in turn (Prism's direct request, NewPipe, InnerTubeX,
+     * InnerTubeX as age-restricted). A link is only handed on once its first bytes have been served,
+     * so the player is never given one that would leave it loading. Null when every way failed;
+     * [reason] then says what each one answered.
      */
     private suspend fun resolve(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
-        val skip = refused[videoId].orEmpty().toSet()
-        // Prism's way first: the picture's link in one request.
-        if (PrismDirect.PROFILE_ID !in skip) {
-            withContext(Dispatchers.IO) { PrismDirect.video(videoId, cap) }?.let {
-                return InnerTubeXResolver.VideoStream(
-                    videoId = videoId, url = it.url, width = it.width, height = it.height, mimeType = it.mimeType,
-                    headers = PrismDirect.headers(), heights = it.heights, profileId = PrismDirect.PROFILE_ID,
-                )
+        val why = ArrayList<String>()
+        val ways = listOf<Pair<String, suspend () -> InnerTubeXResolver.VideoStream?>>(
+            "direct" to {
+                PrismDirect.video(videoId, cap)?.let {
+                    InnerTubeXResolver.VideoStream(
+                        videoId = videoId, url = it.url, width = it.width, height = it.height, mimeType = it.mimeType,
+                        headers = PrismDirect.headers(), heights = it.heights, profileId = PrismDirect.PROFILE_ID,
+                    )
+                }
+            },
+            "newpipe" to {
+                StreamResolver.newPipePicture(videoId, cap)?.let {
+                    InnerTubeXResolver.VideoStream(
+                        videoId = videoId, url = it.url, width = it.width, height = it.height, mimeType = it.mimeType,
+                        headers = StreamResolver.mediaHeadersFor(it.url), heights = it.heights, profileId = NEWPIPE_ID,
+                    )
+                }
+            },
+            "other" to { InnerTubeXResolver.extractVideo(videoId, cap, refused[videoId].orEmpty()) },
+            "age" to { InnerTubeXResolver.extractVideo(videoId, cap, refused[videoId].orEmpty(), ageRestricted = true) },
+        )
+        for ((way, ask) in ways) {
+            val skip = refused[videoId].orEmpty()
+            if (way == "direct" && PrismDirect.PROFILE_ID in skip) continue
+            if (way == "newpipe" && NEWPIPE_ID in skip) continue
+            // Asked on the side, so a way that hangs is left behind rather than waited for.
+            val asked = scope.async(Dispatchers.IO) { runCatching { ask() } }
+            val answer = withTimeoutOrNull(WAY_TIMEOUT_MS) { asked.await() }
+            if (answer == null) {
+                why += "$way: no answer"
+                continue
             }
-        }
-        if (videoId !in ageGated) {
-            val plain = try {
-                withContext(Dispatchers.IO) { InnerTubeXResolver.extractVideo(videoId, cap, skip) }
-            } catch (e: StreamResolveException) {
-                if (e.reason !in ESCALATED_REASONS) throw e
-                null
+            val stream = answer.getOrNull()
+            if (stream == null) {
+                why += "$way: " + (answer.exceptionOrNull()?.message?.take(60) ?: "no link")
+                continue
             }
-            if (plain != null) return plain
-            TrackLog.d(TAG, "video: nothing asked plainly; asking as age-restricted", about = videoId)
+            val code = served(stream)
+            if (code !in 200..299) {
+                why += "$way: link refused ($code)"
+                refused.getOrPut(videoId) { HashSet() }.add(stream.profileId)
+                continue
+            }
+            return stream
         }
-        return withContext(Dispatchers.IO) {
-            InnerTubeXResolver.extractVideo(videoId, cap, skip, ageRestricted = true)
-        }?.also { ageGated += videoId }
+        lastError[videoId] = why.joinToString("; ")
+        TrackLog.w(TAG, "video: every way failed: ${lastError[videoId]}", about = videoId)
+        return null
+    }
+
+    /** The HTTP status for [stream]'s first bytes, or 0 when nothing answered. */
+    private suspend fun served(stream: InnerTubeXResolver.VideoStream): Int = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = okhttp3.Request.Builder().url(stream.url).header("Range", "bytes=0-1023")
+            stream.headers.forEach { (name, value) -> request.header(name, value) }
+            probeClient.newCall(request.build()).execute().use { it.code }
+        }.getOrDefault(0)
+    }
+
+    private val probeClient by lazy {
+        Http.client.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    /** Why the last try for [videoId] found nothing. */
+    fun reason(videoId: String): String = lastError[videoId].orEmpty()
+
+    /** Forgets what failed for [videoId]: the listener is asking for it again. */
+    fun retry(videoId: String) {
+        noPicture.remove(videoId)
+        refused.remove(videoId)
+        stepDown.remove(videoId)
+        streams.remove(videoId)
+        lastError.remove(videoId)
+    }
+
+    /** Finds [videoId]'s picture before the player is switched to it. False when there is none to be had. */
+    suspend fun fetch(videoId: String): Boolean {
+        val cap = capFor(videoId)
+        if (videoId !in noPicture && cachedStream(videoId, cap) != null) return true
+        retry(videoId)
+        val stream = resolve(videoId, cap) ?: return false
+        streams[videoId] = Triple(stream, cap, System.currentTimeMillis())
+        return true
     }
 
     /** Finds [videoId]'s picture ahead of time, so switching to video starts at once. */
@@ -418,6 +481,13 @@ object MusicVideoEngine {
         }
     }
 
+    /** Gives up on [videoId]'s picture and says so, rather than leaving a spinner turning. */
+    private fun fail(videoId: String, why: String) {
+        noPicture += videoId
+        unload()
+        _failed.tryEmit(videoId to why)
+    }
+
     private fun load(videoId: String) {
         unload()
         loadedId = videoId
@@ -429,27 +499,13 @@ object MusicVideoEngine {
                     ?: resolve(videoId, cap)?.also { streams[videoId] = Triple(it, cap, System.currentTimeMillis()) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: StreamResolveException) {
-                TrackLog.w(TAG, "video: no picture (${e.reason}): ${e.message}", about = videoId)
-                if (loadedId != videoId) return@launch
-                loadedId = null
-                // Settled until something changes it: the age gate by a sign-in
-                // (which clears [noPicture]), the rest not at all. A network
-                // failure is asked again on the next surface or track change.
-                if (e.reason != StreamResolveException.Reason.NETWORK) noPicture += videoId
-                return@launch
             } catch (e: Exception) {
-                // Not remembered as pictureless: the next surface or track
-                // change asks again.
-                TrackLog.w(TAG, "video: couldn't resolve the picture: ${e.message}", about = videoId)
-                if (loadedId == videoId) loadedId = null
-                return@launch
+                lastError[videoId] = e.message.orEmpty()
+                null
             }
             if (loadedId != videoId) return@launch
-            // A catalogue track's "video" is its cover held still; nothing to show.
-            if (stream == null || stream.aspect < MIN_VIDEO_ASPECT) {
-                noPicture += videoId
-                loadedId = null
+            if (stream == null) {
+                fail(videoId, reason(videoId))
                 return@launch
             }
             val exo = player ?: return@launch
@@ -467,7 +523,26 @@ object MusicVideoEngine {
             lastSeekAt = System.currentTimeMillis()
             seekStartedAt = lastSeekAt
             startSync()
+            watch(videoId)
         }
+    }
+
+    /** A picture that has not drawn a frame in this long is tried another way, then given up. */
+    private fun watch(videoId: String) {
+        watchJob?.cancel()
+        watchJob = scope.launch {
+            delay(FIRST_FRAME_TIMEOUT_MS)
+            if (loadedId != videoId || _shownVideoId.value == videoId || surfaces.isEmpty()) return@launch
+            anotherWay(videoId, "no picture after ${FIRST_FRAME_TIMEOUT_MS / 1000}s")
+        }
+    }
+
+    private fun anotherWay(videoId: String, why: String) {
+        streams.remove(videoId)
+        val skip = refused.getOrPut(videoId) { HashSet() }
+        val profile = loadedProfile
+        if (profile != null && skip.add(profile) && skip.size <= MAX_REFUSED_CLIENTS) load(videoId)
+        else fail(videoId, why)
     }
 
     private fun cachedStream(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
@@ -482,6 +557,8 @@ object MusicVideoEngine {
     private fun unload() {
         loadJob?.cancel()
         loadJob = null
+        watchJob?.cancel()
+        watchJob = null
         syncJob?.cancel()
         syncJob = null
         loadedId = null
@@ -545,12 +622,9 @@ object MusicVideoEngine {
         }
     }
 
-    /** Narrower than this is a cover held still, not a picture worth showing. */
-    private const val MIN_VIDEO_ASPECT = 1.2f
-
     /** Where Auto opens, as on the web player: the top of YouTube's H.264 ladder. */
-    private const val AUTO_HEIGHT = 1080
-    private const val METERED_HEIGHT = 480
+    private const val AUTO_HEIGHT = 720
+    private const val METERED_HEIGHT = 360
     private const val KEY_QUALITY = "quality"
 
     /** The same as the audio's: googlevideo's ways of refusing a URL. */
@@ -558,16 +632,6 @@ object MusicVideoEngine {
 
     /** How many refused clients a picture is worth before it's given up — the audio's three. */
     private const val MAX_REFUSED_CLIENTS = 3
-
-    /**
-     * What the plain ask fails with when the age gate is why: InnerTubeX names
-     * the gate only when no client answered at all, and otherwise reports the
-     * clients that answered without a picture as no playable stream.
-     */
-    private val ESCALATED_REASONS = setOf(
-        StreamResolveException.Reason.AGE_RESTRICTED,
-        StreamResolveException.Reason.NO_PLAYABLE_STREAM,
-    )
 }
 
 /**

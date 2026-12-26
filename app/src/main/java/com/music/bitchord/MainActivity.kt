@@ -1642,7 +1642,12 @@ private fun BitChordApp(
             }
 
             // The song plays on while the video's address is fetched, so the change is quick.
-            com.music.bitchord.ui.player.MusicVideoEngine.prefetch(video.videoId)
+            // Only switch once there is a picture that is being served; otherwise the song stays.
+            if (!MusicVideoEngine.fetch(video.videoId)) {
+                showQueueNotice("Video didn't load. " + MusicVideoEngine.reason(video.videoId))
+                if (resumeAfterResolution) c.play()
+                return
+            }
             try {
                 kotlinx.coroutines.withTimeoutOrNull(6_000) {
                     com.music.bitchord.data.innertube.StreamResolver.resolve(video.videoId)
@@ -1660,6 +1665,7 @@ private fun BitChordApp(
             convertedVideoId = video.videoId
             TrackLog.d("Player", "video switch applying '${video.title}' (${video.videoId})", song.videoId)
             val target = video.copy(
+                isVideo = true,
                 queueTier = song.queueTier,
                 queueEntryId = song.queueEntryId,
                 radioName = song.radioName,
@@ -1691,6 +1697,23 @@ private fun BitChordApp(
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
             com.music.bitchord.ui.player.VideoBusy.on = false
             switchingAudioVersion = false
+        }
+    }
+
+    // A picture that cannot be had: back to the song, saying why, never a spinner that stays.
+    LaunchedEffect(controller) {
+        MusicVideoEngine.failed.collect { (videoId, why) ->
+            val c = controller ?: return@collect
+            if (c.currentMediaItem?.mediaId != videoId) return@collect
+            showQueueNotice("Video didn't load. $why")
+            com.music.bitchord.playback.MusicOnlyPlayback.letGo(videoId)
+            val song = convertedFromAudio
+            if (song != null && convertedVideoId == videoId) {
+                convertedFromAudio = null
+                convertedVideoId = null
+                optimisticVersionSong = song
+                c.swapToVersion(song)
+            }
         }
     }
 
@@ -3214,8 +3237,10 @@ private fun BitChordApp(
                         c.swapToVersion(backToVideo)
                     }
                     // A video heard as sound only: its own picture is already there to show.
-                    s.isVideo && !com.music.bitchord.playback.MusicOnlyPlayback.showsPicture(s.videoId) ->
+                    s.isVideo && !com.music.bitchord.playback.MusicOnlyPlayback.showsPicture(s.videoId) -> {
+                        MusicVideoEngine.retry(s.videoId)
                         com.music.bitchord.playback.MusicOnlyPlayback.keep(s.videoId)
+                    }
                     // No song version of it: the button just puts the picture away again.
                     s.isVideo && YtMusicRepository.cachedAudioVersion(s.videoId)?.videoId == s.videoId ->
                         com.music.bitchord.playback.MusicOnlyPlayback.letGo(s.videoId)
