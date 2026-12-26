@@ -57,7 +57,7 @@ private class PictureWebView(context: Context) : WebView(context) {
 private fun page(videoId: String, start: Int) = """
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body,#p{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;border:0}</style></head>
-<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+<body><div id="p"></div><script>
 var p,ready=false,seekAt=0;
 function onYouTubeIframeAPIReady(){p=new YT.Player('p',{width:'100%',height:'100%',videoId:'$videoId',
 playerVars:{autoplay:1,mute:1,controls:0,disablekb:1,fs:0,playsinline:1,rel:0,iv_load_policy:3,start:$start,origin:'$ORIGIN'},
@@ -68,7 +68,7 @@ function sync(t,on,rate){if(!ready)return;var s=p.getPlayerState();p.mute();
 if(on&&s!=1&&s!=3)p.playVideo();if(!on&&s==1)p.pauseVideo();
 if(p.getPlaybackRate()!=rate)p.setPlaybackRate(rate);
 var now=Date.now();if(Math.abs(p.getCurrentTime()-t)>0.9&&now-seekAt>3000){seekAt=now;p.seekTo(t+(on?0.4:0),true);}}
-</script></body></html>
+</script><script src="https://www.youtube.com/iframe_api"></script></body></html>
 """.trimIndent()
 
 /**
