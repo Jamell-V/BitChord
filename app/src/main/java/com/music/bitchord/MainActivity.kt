@@ -1485,11 +1485,11 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, com.music.bitchord.ui.icons.PrismGlyphs.Home),
-            BottomTab(exploreLabel, com.music.bitchord.ui.icons.PrismGlyphs.Category),
-            BottomTab(radioLabel, com.music.bitchord.ui.icons.PrismGlyphs.Radio),
-            BottomTab(libraryLabel, com.music.bitchord.ui.icons.PrismGlyphs.Library),
-            BottomTab(searchLabel, com.music.bitchord.ui.icons.PrismGlyphs.Search),
+            BottomTab(homeLabel, BitChordIcons.Home),
+            BottomTab(exploreLabel, BitChordIcons.TabExplore),
+            BottomTab(radioLabel, BitChordIcons.TabRadio),
+            BottomTab(libraryLabel, BitChordIcons.TabLibrary),
+            BottomTab(searchLabel, BitChordIcons.TabSearch),
         )
     }
 

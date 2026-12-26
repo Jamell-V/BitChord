@@ -365,16 +365,7 @@ internal fun SpotifyTabs(
                     .padding(top = 3.dp, bottom = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Prism fills the icon of the tab you are on.
-                val drawn = templateIcon(tab.icon, tabs.size) ?: tab.icon
-                val glyphs = com.music.bitchord.ui.icons.PrismGlyphs
-                val shown = when {
-                    !on -> drawn
-                    drawn == glyphs.Home -> glyphs.HomeFilled
-                    drawn == glyphs.Library -> glyphs.LibraryFilled
-                    else -> drawn
-                }
-                Icon(shown, tab.label, tint = color, modifier = Modifier.size(30.dp))
+                Icon(templateIcon(tab.icon, tabs.size) ?: tab.icon, tab.label, tint = color, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.height(3.dp))
                 Text(
                     if (tab.label == "Explore") "Browse" else tab.label,
