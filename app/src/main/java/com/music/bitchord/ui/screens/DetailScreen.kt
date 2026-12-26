@@ -812,13 +812,14 @@ fun DetailScreen(
                         )
                         BoxWithConstraints {
                             val prism = com.music.bitchord.ui.Customize.appLook.value == 4
-                            val columnWidth = if (prism) maxWidth - 56.dp else maxWidth - ARTIST_CONTENT_GUTTER * 2
+                            // One whole column at a time: nothing is left cut at the edge.
+                            val columnWidth = maxWidth - ARTIST_CONTENT_GUTTER * 2
                             val topSongsState = rememberLazyListState()
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 // As wide as the margin, so the next column waits off screen.
-                                horizontalArrangement = Arrangement.spacedBy(if (prism) 16.dp else ARTIST_CONTENT_GUTTER),
+                                horizontalArrangement = Arrangement.spacedBy(ARTIST_CONTENT_GUTTER),
                                 flingBehavior = rememberSnapFlingBehavior(snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start, lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
@@ -1017,7 +1018,8 @@ fun DetailScreen(
                                 onLongPress = onSectionItemLongPress?.let { { it(item) } },
                                 modifier = Modifier.width(
                                     if (isArtist && com.music.bitchord.ui.Customize.appLook.value == 4 && !item.isVideo) {
-                                        when (prismPlace(shelf.title)) { 0 -> 168.dp; 1 -> 140.dp; PRISM_SIMILAR -> 128.dp; else -> 150.dp }
+                                        // As many whole cards as fit across, never one cut at the edge.
+                                        com.music.bitchord.ui.components.fittedWidth(when (prismPlace(shelf.title)) { 0 -> 168.dp; 1 -> 140.dp; PRISM_SIMILAR -> 128.dp; else -> 150.dp })
                                     } else com.music.bitchord.ui.components.fittedWidth(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH),
                                 ),
                             )
