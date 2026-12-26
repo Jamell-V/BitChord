@@ -2839,7 +2839,11 @@ fun NowPlayingScreen(
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
                     // Audiomix: the soft, rich, slowly moving background in the chosen colours.
-                    DesignPlayerWash(song = song, imageUrl = remoteArt, dim = lyricsOpen || queueOpen, modifier = Modifier.fillMaxSize())
+                    DesignPlayerWash(
+                        song = song, imageUrl = remoteArt, dim = lyricsOpen || queueOpen, modifier = Modifier.fillMaxSize(),
+                        // The colours drift only while there are no words being sung.
+                        still = isPlaying && lyrics?.any { it.timeMs > 0 } == true,
+                    )
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the
