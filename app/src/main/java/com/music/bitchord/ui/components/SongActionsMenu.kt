@@ -247,12 +247,13 @@ fun SongActionsMenu(
                     IosMenuQuickAction(
                         icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
                         label = stringResource(R.string.dislike),
+                        hue = 1,
                         tint = if (disliked) palette.accent else null,
                         onClick = onToggleDislike,
                     )
                 }
                 shareAction?.let {
-                    IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
+                    IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), hue = 2, onClick = it)
                 }
             }
         }
@@ -479,10 +480,10 @@ fun SongActionsMenu(
                 }
                 GroupedMenuQuickCircles {
                     GroupedMenuQuickCircle(SfIcons.Radio, stringResource(R.string.menu_radio)) { onStartRadio() }
-                    GroupedMenuQuickCircle(SfIcons.Download, stringResource(R.string.menu_download)) { onDownload() }
-                    GroupedMenuQuickCircle(SfIcons.AddToPlaylist, stringResource(R.string.menu_playlist)) { onAddToPlaylist() }
+                    GroupedMenuQuickCircle(SfIcons.Download, stringResource(R.string.menu_download), hue = 1) { onDownload() }
+                    GroupedMenuQuickCircle(SfIcons.AddToPlaylist, stringResource(R.string.menu_playlist), hue = 2) { onAddToPlaylist() }
                     if (showSleepTimer) {
-                        GroupedMenuQuickCircle(SfIcons.SleepTimer, stringResource(R.string.menu_sleep)) { pickingSleepTimer = true }
+                        GroupedMenuQuickCircle(SfIcons.SleepTimer, stringResource(R.string.menu_sleep), hue = 3) { pickingSleepTimer = true }
                     }
                 }
 
@@ -593,10 +594,13 @@ fun SongActionsMenu(
                     ) { onReloadLyrics?.invoke() ?: comingSoon(R.string.menu_download_lyrics_again_soon) }
                 }
             } else {
-                rows()
-                onOpenSettings?.let { open ->
-                    IosMenuSeparator()
-                    SettingsShortcuts(open)
+                SheetTrackHeader(song, subtitleColor = palette.onBackgroundVariant)
+                PrismPanes {
+                    rows()
+                    onOpenSettings?.let { open ->
+                        IosMenuSeparator()
+                        SettingsShortcuts(open)
+                    }
                 }
             }
         }
