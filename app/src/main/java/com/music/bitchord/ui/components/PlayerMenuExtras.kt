@@ -89,12 +89,11 @@ fun TagDialog(song: Song, onPlay: (List<Song>) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
-/** Which rows of the player's menu are folded under "More". */
-object MenuFolds {
-    private val defaults = setOf("details", "next", "queue")
+/** The rows of the player's menu switched off in "Edit this menu". */
+object MenuHidden {
     private fun store(context: Context) = context.getSharedPreferences("player_menu", Context.MODE_PRIVATE)
-    fun hidden(context: Context): Set<String> = store(context).getStringSet("hidden", null) ?: defaults
-    fun set(context: Context, hidden: Set<String>) = store(context).edit().putStringSet("hidden", hidden).apply()
+    fun hidden(context: Context): Set<String> = store(context).getStringSet("off", null) ?: emptySet()
+    fun set(context: Context, hidden: Set<String>) = store(context).edit().putStringSet("off", hidden).apply()
 }
 
 @Composable
@@ -104,7 +103,7 @@ fun EditMenuDialog(rows: List<Pair<String, String>>, hidden: Set<String>, onChan
         title = { Text("Edit this menu") },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Text("Switched-off rows move under More.", fontSize = 13.sp)
+                Text("Switched-off rows are left out of the menu.", fontSize = 13.sp)
                 rows.forEach { (key, label) ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(label, Modifier.weight(1f))
