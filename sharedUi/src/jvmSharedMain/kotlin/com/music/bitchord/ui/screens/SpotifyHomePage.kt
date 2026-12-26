@@ -1487,7 +1487,10 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
     var added by remember(data.id) { mutableStateOf(false) }
     LaunchedEffect(data.id) { CardPreview.warm?.invoke(data.songs) }
     DisposableEffect(data.id) {
-        onDispose { if (CardPreview.now.value?.first == data.id) CardPreview.stop?.invoke() }
+        onDispose {
+            if (CardPreview.now.value?.first == data.id) CardPreview.stop?.invoke()
+            CardPreview.cool?.invoke(data.songs)
+        }
     }
     Column(
         Modifier.padding(horizontal = PAGE_GUTTER).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(10)).background(colour)
