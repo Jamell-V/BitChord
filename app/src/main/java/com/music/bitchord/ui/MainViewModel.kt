@@ -679,6 +679,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _detailStack = MutableStateFlow<List<DetailPage>>(emptyList())
     val detailStack: StateFlow<List<DetailPage>> = _detailStack.asStateFlow()
 
+    /** Audiomix: pages already loaded this run, shown at once on the next visit and refreshed behind. */
+    private val seenPages = object : LinkedHashMap<String, DetailPage>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DetailPage>?) = size > 60
+    }
+
     /**
      * The app's back stack: the routes pushed over the tabs, interleaved with
      * [detailStack]. Held here so it survives a configuration change along
@@ -3063,7 +3068,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val resolved = browseTypeOf(browseId, type)
-        _detailStack.value += DetailPage(
+        val seen = seenPages[browseId]
+        _detailStack.value += seen ?: DetailPage(
             browseId = browseId,
             title = title,
             subtitle = subtitle,
@@ -3207,7 +3213,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // failed or empty fetch leaves the downloaded tracks up.
             _detailStack.value = _detailStack.value.map {
                 if (it.browseId == browseId &&
-                    (it.songs is UiState.Loading || (onDevice.isNotEmpty() && state is UiState.Success))
+                    (it.songs is UiState.Loading ||
+                        ((onDevice.isNotEmpty() || (seen != null && it.songs === seen.songs)) && state is UiState.Success))
                 ) {
                     it.copy(
                         songs = state,
@@ -3226,6 +3233,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     it
                 }
+            }
+            if (state is UiState.Success) {
+                _detailStack.value.lastOrNull { it.browseId == browseId }?.let { seenPages[browseId] = it }
             }
             // Only once the first page is on screen: [fillIn] appends to it,
             // and has nothing to append to before this.
