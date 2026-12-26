@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.unit.sp
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -99,7 +100,7 @@ fun ExploreScreen(
                     item {
                         Text(
                             text = stringResource(Res.string.explore),
-                            style = MaterialTheme.typography.displayLarge,
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 24.sp, lineHeight = 30.sp),
                             color = MaterialTheme.colorScheme.onBackground,
                             // 14dp under the title, the same gap Library leaves
                             // above its first card (8dp title + 6dp Replay row).

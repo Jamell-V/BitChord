@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Info
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
@@ -606,6 +610,15 @@ fun DetailScreen(
                 // both need to agree on its height without being able to ask each
                 // other — see [artHeight]. A release has no such layer: its sleeve
                 // is an ordinary item at the top of the list.
+                // Audiomix: Prism's frost, the photo's colours behind the whole page.
+                if (isArtist && com.music.bitchord.ui.Customize.appLook.value == 4) {
+                    AsyncImage(
+                        model = page.thumbnailUrl.artworkAt(120),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize().alpha(0.22f).blur(60.dp, BlurredEdgeTreatment.Rectangle),
+                    )
+                }
                 if (isArtist) {
                     PageBackground(
                         page = page,
@@ -681,7 +694,13 @@ fun DetailScreen(
 
             if (songs.isNotEmpty() && isArtist) {
                 item(key = "actions") {
-                    ActionRow(
+                    if (com.music.bitchord.ui.Customize.appLook.value == 4) PrismActionRow(
+                        page = page,
+                        onPlay = { onPlay(songs) },
+                        onShuffle = { onShuffle(songs) },
+                        subscription = page.subscription?.takeIf { onToggleSubscription != null },
+                        onToggleSubscription = onToggleSubscription,
+                    ) else ActionRow(
                         onPlay = { onPlay(songs) },
                         onShuffle = { onShuffle(songs) },
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
@@ -792,13 +811,14 @@ fun DetailScreen(
                             horizontalPadding = ARTIST_CONTENT_GUTTER,
                         )
                         BoxWithConstraints {
-                            val columnWidth = maxWidth - ARTIST_CONTENT_GUTTER * 2
+                            val prism = com.music.bitchord.ui.Customize.appLook.value == 4
+                            val columnWidth = if (prism) maxWidth - 56.dp else maxWidth - ARTIST_CONTENT_GUTTER * 2
                             val topSongsState = rememberLazyListState()
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 // As wide as the margin, so the next column waits off screen.
-                                horizontalArrangement = Arrangement.spacedBy(ARTIST_CONTENT_GUTTER),
+                                horizontalArrangement = Arrangement.spacedBy(if (prism) 16.dp else ARTIST_CONTENT_GUTTER),
                                 flingBehavior = rememberSnapFlingBehavior(snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start, lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
@@ -812,6 +832,9 @@ fun DetailScreen(
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = isCurrentRow(song),
                                                 isPlaying = isCurrentRow(song) && isPlaying,
+                                            )
+                                            if (prism && song != column.last()) HorizontalDivider(
+                                                Modifier.padding(start = 60.dp), color = palette.onBackground.copy(alpha = 0.08f),
                                             )
                                         }
                                     }
@@ -964,7 +987,11 @@ fun DetailScreen(
 
             // Albums / Singles & EPs carousels (artist pages).
             // No rows of video clips: a song's video is reached from the player.
-            items(page.sections.filterNot { it.title.contains("video", ignoreCase = true) }) { shelf ->
+            items(
+                page.sections.filterNot { it.title.contains("video", ignoreCase = true) }.let { all ->
+                    if (isArtist && com.music.bitchord.ui.Customize.appLook.value == 4) all.sortedBy { prismPlace(it.title) } else all
+                },
+            ) { shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -988,7 +1015,11 @@ fun DetailScreen(
                                 palette = palette,
                                 onClick = { onSectionItemClick(item) },
                                 onLongPress = onSectionItemLongPress?.let { { it(item) } },
-                                modifier = Modifier.width(com.music.bitchord.ui.components.fittedWidth(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH)),
+                                modifier = Modifier.width(
+                                    if (isArtist && com.music.bitchord.ui.Customize.appLook.value == 4 && !item.isVideo) {
+                                        when (prismPlace(shelf.title)) { 0 -> 168.dp; 1 -> 140.dp; PRISM_SIMILAR -> 128.dp; else -> 150.dp }
+                                    } else com.music.bitchord.ui.components.fittedWidth(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH),
+                                ),
                             )
                         }
                     }
@@ -1565,7 +1596,8 @@ private fun ArtistHeader(
             // photograph it is meant to sit on. A signature is a panoramic ink
             // strip and reads best smaller than a title logo.
             val isSignature = logoUrl == null && signature != null
-            val sizeFactor = if (isSignature) SIGNATURE_SCALE else 1f
+            val sizeFactor = (if (isSignature) SIGNATURE_SCALE else 1f) *
+                (if (com.music.bitchord.ui.Customize.appLook.value == 4) 0.72f else 1f)
             val maxLogoHeight = artHeight * ARTIST_LOGO_MAX_HEIGHT * sizeFactor
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -1609,7 +1641,21 @@ private fun ArtistHeader(
             }
             }
         }
-        if (!logoShown) Text(
+        // Audiomix: after Prism, a smaller name with the audience under it.
+        if (!logoShown && com.music.bitchord.ui.Customize.appLook.value == 4) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 22.dp).padding(top = 14.dp, bottom = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    page.title, color = palette.onBackground, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                (page.monthlyListenerCount ?: page.subscriberCountText)?.let {
+                    Text(it, color = palette.onBackgroundVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp), textAlign = TextAlign.Center)
+                }
+            }
+        } else if (!logoShown) Text(
             text = page.title,
             style = MaterialTheme.typography.displayLarge,
             color = palette.onBackground,
@@ -1623,6 +1669,22 @@ private fun ArtistHeader(
                 // name sits under the artwork.
                 .padding(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
         )
+    }
+}
+
+private const val PRISM_SIMILAR = 9
+
+/** Where Prism puts each of an artist's shelves. */
+private fun prismPlace(title: String): Int {
+    val t = title.lowercase()
+    return when {
+        t.startsWith("album") -> 0
+        "single" in t || t == "eps" -> 1
+        "live" in t -> 2
+        "featured" in t || "appears" in t -> 3
+        t.startsWith("playlist") -> 4
+        "like" in t || "similar" in t || "related" in t -> PRISM_SIMILAR
+        else -> 5
     }
 }
 
@@ -1839,6 +1901,67 @@ private fun ActionRow(
         }
     }
     Spacer(Modifier.height(bottomSpace))
+}
+
+/** Prism's artist buttons: About, a wide Play, Shuffle and the Favourite star, in frosted circles. */
+@Composable
+private fun PrismActionRow(
+    page: DetailPage,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    subscription: SubscriptionState?,
+    onToggleSubscription: (() -> Unit)?,
+) {
+    val haptics = rememberHaptics()
+    val scheme = MaterialTheme.colorScheme
+    var about by remember(page.browseId) { mutableStateOf(false) }
+    val facts = listOfNotNull(page.subscriberCountText, page.monthlyListenerCount, page.description?.takeIf { it.isNotBlank() })
+
+    @Composable
+    fun Round(icon: ImageVector, label: String, tint: Color = scheme.onSurface, onClick: () -> Unit) {
+        Box(
+            Modifier.size(50.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.7f))
+                .border(0.7.dp, scheme.onSurface.copy(alpha = 0.10f), CircleShape)
+                .clickable { haptics.play(Haptic.Tap); onClick() },
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, label, tint = tint, modifier = Modifier.size(23.dp)) }
+    }
+
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Round(Icons.Rounded.Info, "About ${page.title}") { about = true }
+        Row(
+            Modifier.height(50.dp).width(140.dp).clip(RoundedCornerShape(25.dp)).background(scheme.onSurface)
+                .clickable { haptics.play(Haptic.Resume); onPlay() },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, null, tint = scheme.surface, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.play), color = scheme.surface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Round(BitChordIcons.Shuffle, stringResource(R.string.shuffle), onClick = onShuffle)
+        if (subscription != null) {
+            Round(
+                if (subscription.subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                stringResource(if (subscription.subscribed) R.string.unsubscribe else R.string.subscribe),
+                tint = if (subscription.subscribed) scheme.primary else scheme.onSurface,
+            ) { onToggleSubscription?.invoke() }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    if (about) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { about = false },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { about = false }) { Text("Close") } },
+        title = { Text(page.title) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                Text(if (facts.isEmpty()) "Nothing has been written about this artist yet." else facts.joinToString("\n\n"))
+            }
+        },
+    )
 }
 
 /**
@@ -2230,9 +2353,10 @@ private fun SectionHeading(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val headline = MaterialTheme.typography.headlineMedium
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (com.music.bitchord.ui.Customize.appLook.value == 4) headline.copy(fontSize = 19.sp, lineHeight = 24.sp) else headline,
             color = palette.onBackground,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -2480,7 +2604,11 @@ private fun TopReleaseCard(
             // treatment, the artist line's: the page's own colour, partly
             // transparent.
             val secondary = palette.onBackground.copy(alpha = TOP_RELEASE_SECONDARY_ALPHA)
-            Text(
+            val prism = com.music.bitchord.ui.Customize.appLook.value == 4
+            if (prism) Text(
+                "LATEST RELEASE", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+            ) else Text(
                 text = item.subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,
@@ -2499,7 +2627,7 @@ private fun TopReleaseCard(
                 maxLines = 2,
             )
             Text(
-                text = stringResource(item.recentLabel()),
+                text = if (prism) item.subtitle else stringResource(item.recentLabel()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,
                 maxLines = 1,
@@ -2573,9 +2701,13 @@ private fun SectionCard(
         )
         return
     }
+    // Audiomix: artists are circles with their name centred, as on Prism.
+    val person = com.music.bitchord.ui.Customize.appLook.value == 4 && item.browseId?.startsWith("UC") == true
+    val coverShape = if (person) CircleShape else com.music.bitchord.ui.appCorner(10)
     Column(
         modifier = modifier
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+        horizontalAlignment = if (person) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         AsyncImage(
             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
@@ -2583,8 +2715,8 @@ private fun SectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(com.music.bitchord.ui.appCorner(10))
-                .thumbnailBorder(com.music.bitchord.ui.appCorner(10))
+                .clip(coverShape)
+                .thumbnailBorder(coverShape)
                 .background(palette.elevated),
         )
         Spacer(Modifier.height(8.dp))
