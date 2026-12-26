@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import android.Manifest
@@ -2874,7 +2875,7 @@ private fun BitChordApp(
     // See [topBarContentPadding].
     val listPadding = PaddingValues(
         top = topBarContentPadding(),
-        bottom = if (player.song != null) 210.dp else 140.dp,
+        bottom = pageBottomRoom(player.song != null, navBarScroll.isInline),
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -7034,6 +7035,16 @@ private fun homeYearPlayer(
             }
         },
     )
+}
+
+/** Room under a page for the bar while it shows; once it has slid away, none is held back for it. */
+@Composable
+private fun pageBottomRoom(playing: Boolean, scrolledAway: Boolean): androidx.compose.ui.unit.Dp {
+    val autoHide by com.music.bitchord.ui.Customize.navAutoHide.collectAsStateWithLifecycle()
+    if (scrolledAway && autoHide == 1) {
+        return androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp
+    }
+    return if (playing) 176.dp else 112.dp
 }
 
 /** A tab's first page has no buttons above it, so it starts just under the status bar. */
