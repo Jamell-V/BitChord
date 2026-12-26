@@ -106,8 +106,8 @@ object PrismDirect {
             val usable = res.obj("playabilityStatus")?.text("status") == "OK" && !live &&
                 formats(res).let { list -> list.isNotEmpty() && list.none { it.text("url") == null } }
             if (!usable) return null
-            if (answers.size > 24) answers.clear()
-            if (issued.size > 200) issued.clear()
+            if (answers.size > 120) answers.clear()
+            if (issued.size > 800) issued.clear()
             answers[videoId] = res to now
             res
         } catch (e: Exception) {

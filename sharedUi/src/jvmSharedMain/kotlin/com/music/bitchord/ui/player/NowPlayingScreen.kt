@@ -1650,6 +1650,37 @@ fun NowPlayingScreen(
         heroMode && pair?.liveOutgoing == true && !pair.liveIncoming
     }
     fun coverLoaded() = autoMixFrames != null || art.loaded
+
+    // Where the artist line and the player sit, read only when a finger lands.
+    val artistLine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val playerRoot = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    // The player takes a tap on the artist's name itself, before anything above or below it can.
+    val openFirstArtist by rememberUpdatedState({
+        val credits = artistCredits(song.artist, song.artists, song.artistId)
+        val first = credits.firstOrNull { song.artist.startsWith(it.name, true) } ?: credits.firstOrNull()
+        onOpenArtist(first?.browseId ?: song.artistId, first?.name ?: song.artist)
+    })
+    val canTapArtist by rememberUpdatedState({ !lyricsOpen && !queueOpen && !showAudioPipeline && !showCast && !lyricPicker.picking })
+    val artistTap = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val line = artistLine[0]?.takeIf { it.isAttached }?.boundsInRoot() ?: return@awaitEachGesture
+            val root = playerRoot[0]?.takeIf { it.isAttached }?.positionInRoot() ?: return@awaitEachGesture
+            if (!canTapArtist() || !line.contains(down.position + root)) return@awaitEachGesture
+            while (true) {
+                val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    .changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop ||
+                    change.uptimeMillis - down.uptimeMillis > 500
+                ) return@awaitEachGesture
+                if (!change.pressed) {
+                    change.consume()
+                    openFirstArtist()
+                    return@awaitEachGesture
+                }
+            }
+        }
+    }
     // Sticky, unlike [PlayerArtwork.loaded]: the banner is the shape of the player rather
     // than a property of the track in it. Waiting on each new cover would
     // collapse the banner into a card and blow it back out on every skip —
@@ -2737,6 +2768,8 @@ fun NowPlayingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { playerBounds = it }
+                    .onGloballyPositioned { playerRoot[0] = it }
+                    .then(artistTap)
                     .then(dockHost)
                     .background(Color.Black),
             ) {
@@ -3872,24 +3905,19 @@ fun NowPlayingScreen(
                                         // sleeve visible again for the incoming still, not its
                                         // square empty-state tile over the outgoing video.
                                         if (!heroMode || pair?.liveOutgoing != true || stillTakesOver() || gesturePair != null) {
-                                            drawRect(Color.Black.copy(alpha = 0.18f))
                                             drawContent()
                                         }
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (!coverLoaded() && (!canvasRendered || gesturePair != null)) {
-                                    Icon(
-                                        imageVector = BitChordIcons.MusicNote,
+                                    // Audiomix: no grey tile or note; the small cover
+                                    // the lists already hold stands in at once.
+                                    coil3.compose.AsyncImage(
+                                        model = song.thumbnailUrl,
                                         contentDescription = null,
-                                        tint = PlayerInk.color.copy(alpha = 0.35f),
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .graphicsLayer {
-                                                val scale = 1f - 0.5f * p()
-                                                scaleX = scale
-                                                scaleY = scale
-                                            },
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
                             }
@@ -4280,7 +4308,9 @@ fun NowPlayingScreen(
                                             credits = credits,
                                             // A tap anywhere on the line opens the first artist;
                                             // a tap on a name still opens that one.
-                                            modifier = Modifier.fillMaxWidth().clickable {
+                                            modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                                                artistLine[0] = it
+                                            }.clickable {
                                                 val first = credits.firstOrNull { song.artist.startsWith(it.name, ignoreCase = true) } ?: credits.firstOrNull()
                                                 onOpenArtist(first?.browseId ?: song.artistId, first?.name ?: song.artist)
                                             }.padding(vertical = 3.dp),

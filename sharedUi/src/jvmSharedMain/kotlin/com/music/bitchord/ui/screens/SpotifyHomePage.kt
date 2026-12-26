@@ -1143,6 +1143,7 @@ private fun Card.isLikedMusic() = item.browseId == "LM" || item.browseId == "VLL
 /** A filtered page's card as a row. */
 @Composable
 private fun ListCard(card: Card, onClick: () -> Unit, onHold: () -> Unit) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(card.song?.videoId ?: card.item.videoId)
     Row(
         Modifier.fillMaxWidth().longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)
             .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
@@ -1244,6 +1245,7 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
         cards.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { card ->
+                    com.music.bitchord.ui.podcasts.WarmWhileShown(card.song?.videoId ?: card.item.videoId)
                     Row(
                         Modifier.weight(1f).height(58.dp)
                             .clip(shape).background(face)
@@ -1280,6 +1282,7 @@ private fun CardView(
     onClick: () -> Unit,
     onHold: () -> Unit,
 ) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(card.song?.videoId ?: card.item.videoId)
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.width(width).longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)) {
@@ -1506,6 +1509,7 @@ private fun Bars() {
 /** An episode as its own row: cover, title in full, the show, add, length and play. */
 @Composable
 private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(card.song?.videoId ?: card.item.videoId)
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val added = card.song?.let { com.music.bitchord.ui.home.Loved.hasEpisode(it) } == true

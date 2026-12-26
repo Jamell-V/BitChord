@@ -337,6 +337,7 @@ fun SongRow(
      */
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
     val markedIds = SongMarks.songs.collectAsState().value.let { l -> remember(l) { l.mapTo(HashSet()) { it.videoId } } }
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,

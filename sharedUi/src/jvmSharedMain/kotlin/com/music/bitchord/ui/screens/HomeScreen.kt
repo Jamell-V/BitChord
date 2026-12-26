@@ -743,6 +743,7 @@ private fun RecentTrackRow(
     isCurrent: Boolean,
     isPlaying: Boolean,
 ) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     CompactTrackRow(
         title = item.title,
         subtitle = item.subtitle,
@@ -1164,6 +1165,7 @@ fun VideoShelfCard(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     Column(
         modifier = modifier
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
@@ -1320,6 +1322,7 @@ internal fun ShelfCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     Column(
         modifier = modifier
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, markId = item.videoId)
@@ -1590,6 +1593,7 @@ private fun AiPicksShelf(
         ) {
             items(picks.size) { index ->
                 val song = picks[index]
+                com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
                 val current = currentSong?.videoId == song.videoId
                 ShelfCard(
                     item = ShelfItem(
