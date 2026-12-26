@@ -1612,13 +1612,7 @@ private fun BitChordApp(
                 return
             }
 
-            // The song plays on while the video's address is fetched, so the change is quick.
-            // Only switch once there is a picture that is being served; otherwise the song stays.
-            if (!MusicVideoEngine.fetch(video.videoId)) {
-                showQueueNotice("Video didn't load. " + MusicVideoEngine.reason(video.videoId))
-                if (resumeAfterResolution) c.play()
-                return
-            }
+            // The song plays on while the video's sound is made ready, so the change is quick.
             try {
                 kotlinx.coroutines.withTimeoutOrNull(6_000) {
                     com.music.bitchord.data.innertube.StreamResolver.resolve(video.videoId)
