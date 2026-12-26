@@ -38,6 +38,8 @@ object Freshness {
         val read = CustomizeStore.readText ?: return
         loaded = true
         read("home_seen")?.split('\n')?.filter { it.isNotBlank() }?.let { gone.addAll(it) }
+        // What was on the page last time stays allowed, so reopening the app shows the same page.
+        read("home_showing")?.split('\n')?.filter { it.isNotBlank() }?.let { showing.addAll(it) }
     }
 
     fun seen(key: String): Boolean {
@@ -81,6 +83,7 @@ object Freshness {
         saving = scope.launch {
             delay(1500)
             CustomizeStore.saveText?.invoke("home_seen", (gone - showing + showing).toList().takeLast(KEEP).joinToString("\n"))
+            CustomizeStore.saveText?.invoke("home_showing", showing.toList().takeLast(KEEP).joinToString("\n"))
         }
     }
 }

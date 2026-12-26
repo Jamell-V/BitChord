@@ -155,7 +155,7 @@ private val failed = mutableStateMapOf<String, Boolean>()
 private val turns = Semaphore(6)
 /** Which way of asking last worked: with the account, or without. */
 private var signedFirst = false
-/** Changes on every pull to refresh, and each run starts somewhere else: it deals the page. */
+/** Changes only on a pull to refresh, and is remembered: it deals the page. */
 private var round by mutableIntStateOf((System.currentTimeMillis() / 60_000L % 9_973L).toInt())
 private var saving: Job? = null
 /**
@@ -181,12 +181,19 @@ private var cacheRead = false
 private var homeTaps by mutableIntStateOf(0)
 private var seenTaps = 0
 
-/** The Home button: Home again from the top, with a new deal of everything on it. */
+/** The Home button: back to the top. Nothing is dealt again; only a pull to refresh does that. */
 fun newHomeDeal() {
-    Freshness.refresh()
-    round++
-    fresh.clear()
     homeTaps++
+}
+
+private var roundRead = false
+
+/** The deal of the last run, so reopening the app shows the same page. */
+private fun recallRound() {
+    if (roundRead) return
+    val read = com.music.bitchord.ui.CustomizeStore.readText ?: return
+    roundRead = true
+    read("home_round")?.toIntOrNull()?.let { round = it }
 }
 /** ListenBrainz's charts, and the playlists it makes for whoever's token is in Settings. */
 private val charts = mutableStateMapOf<String, List<ListenBrainzCharts.Entry>>()
@@ -487,6 +494,8 @@ internal fun SpotifyHomePage(
     signIn: (@Composable () -> Unit)?,
     yearCard: (@Composable () -> Unit)?,
 ) {
+    remember { recallRound() }
+    LaunchedEffect(Unit) { com.music.bitchord.ui.CustomizeStore.saveText?.invoke("home_round", round.toString()) }
     // Audiomix: whatever is tapped shows a turning circle until the player has it.
     @Suppress("NAME_SHADOWING")
     val onPlaySongs: (List<Song>, Int) -> Unit = { songs, at ->
@@ -627,6 +636,7 @@ internal fun SpotifyHomePage(
         if (refreshing) {
             Freshness.refresh()
             round++
+            com.music.bitchord.ui.CustomizeStore.saveText?.invoke("home_round", round.toString())
             fresh.clear()
             wanted.forEach(::fetch)
         }
