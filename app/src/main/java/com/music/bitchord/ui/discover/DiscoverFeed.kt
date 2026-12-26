@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.discover
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -324,7 +325,7 @@ private fun DiscoverFeed(
 
         // Top bar: back, the feeds as dots over the feed's tag, and the sound.
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TopIcon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", onClose)
@@ -497,7 +498,7 @@ private fun SongCard(
             .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp, topStart = 0.dp, topEnd = 0.dp))
             .background(color),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).navigationBarsPadding()) {
             val coverSize = maxWidth * 0.64f
             // The cover in the middle, with the sound bars running out to both edges.
             Box(Modifier.fillMaxWidth().align(Alignment.Center).offset(y = (-48).dp), contentAlignment = Alignment.Center) {

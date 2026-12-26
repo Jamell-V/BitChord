@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -156,7 +157,7 @@ fun WhatsNewTour() {
     Column(
         Modifier.fillMaxSize().background(cs.background)
             .clickable(interactionSource = null, indication = null) {}
-            .statusBarsPadding().navigationBarsPadding(),
+            .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

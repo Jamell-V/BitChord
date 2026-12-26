@@ -86,6 +86,10 @@ actual fun HideSystemBars(hidden: Boolean) {
         onDispose {
             controller.show(WindowInsetsCompat.Type.systemBars())
             controller.systemBarsBehavior = behavior
+            if (StatusBarChoice.hidden) {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            }
         }
     }
 }

@@ -224,6 +224,8 @@ object Customize {
     val pauseOnMute = MutableStateFlow(0)
     val playerScreenOn = MutableStateFlow(0)
     val lockPortrait = MutableStateFlow(0)
+    /** The status bar hidden on every page: 1 on. */
+    val hideStatusBarAll = MutableStateFlow(0)
     /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
     /** Audiomix: the grain drifts like sand in the wind: 1 on, 0 still. */
@@ -278,6 +280,7 @@ object Customize {
         "pause_on_mute" to pauseOnMute,
         "player_screen_on" to playerScreenOn,
         "lock_portrait" to lockPortrait,
+        "hide_status_bar_all" to hideStatusBarAll,
         "player_fade_source" to playerFadeSource,
         "player_softness" to playerSoftness,
         "player_moving" to playerMoving,

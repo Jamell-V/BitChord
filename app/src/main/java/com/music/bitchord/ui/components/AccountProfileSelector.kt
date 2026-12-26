@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ fun AccountProfileSelector(
                 .graphicsLayer { translationX = slide.value * size.width }
                 .clickable(onClick = {}),
         ) {
-            LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item { SelectorAction(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = onDismiss) }
                 item {
                     Row(
