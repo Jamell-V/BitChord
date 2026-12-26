@@ -628,6 +628,7 @@ private fun BitChordApp(
      * permanent pane.
      */
     var showNowPlaying by remember { mutableStateOf(false) }
+    com.music.bitchord.ui.components.StatusBarHiding(showNowPlaying)
     // Audiomix: Settings → Keep screen on, and Lock portrait.
     val screenView = androidx.compose.ui.platform.LocalView.current
     val screenOn by com.music.bitchord.ui.Customize.playerScreenOn.collectAsStateWithLifecycle()
@@ -5946,7 +5947,7 @@ private fun BitChordApp(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
+                            .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -6323,7 +6324,7 @@ private fun BitChordApp(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .statusBarsPadding()
+                                .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
