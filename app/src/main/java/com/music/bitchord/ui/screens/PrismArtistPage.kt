@@ -196,17 +196,12 @@ internal fun PrismArtistPage(
                 com.music.bitchord.ui.components.PictureHold("cover:${page.browseId}", what = "artist photo") {
                     Box(Modifier.fillMaxWidth().height(heroHeight)) {
                         MeltingCover(page.thumbnailUrl, Modifier.matchParentSize(), page.title)
-                        // Darkened above only, for the clock and buttons; the foot melts into the page.
+                        // Darkened above only, for the clock and back button; the foot melts into the page.
                         Box(
                             Modifier.matchParentSize().background(
                                 Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.25f to Color.Transparent),
                             ),
                         )
-                        Box(
-                            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 6.dp, end = 14.dp).size(40.dp).clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.35f)).clickable { info = true },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.MoreVert, "About ${page.title}", tint = Color.White) }
                         ArtistName(page.title, ink, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
                     }
                 }
