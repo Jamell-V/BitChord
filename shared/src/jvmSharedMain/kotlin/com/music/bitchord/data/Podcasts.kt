@@ -46,12 +46,23 @@ object Podcasts {
         val fresh = kept.exists() && System.currentTimeMillis() - kept.lastModified() < 86_400_000L
         fun read(text: String) = runCatching { json.parseToJsonElement(text).obj() }.getOrNull()
         if (fresh) read(kept.readText())?.let { return it }
+        // An older answer is shown at once and renewed behind it.
+        if (kept.exists()) read(kept.readText())?.let { old ->
+            kotlin.concurrent.thread(isDaemon = true) { fetch(url, kept) }
+            return old
+        }
+        return fetch(url, kept)?.let(::parsed)
+    }
+
+    private fun parsed(text: String) = runCatching { json.parseToJsonElement(text).obj() }.getOrNull()
+
+    /** [url]'s answer off the network, kept in [kept] when it reads as one. */
+    private fun fetch(url: String, kept: File): String? {
         val body = runCatching {
             Http.client.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
         }.getOrNull()
-        if (body != null) return read(body)?.also { runCatching { kept.writeText(body) } }
-        // Refused or offline: an older answer beats none.
-        return if (kept.exists()) read(kept.readText()) else null
+        if (body != null && parsed(body) != null) runCatching { kept.writeText(body) }
+        return body
     }
 
     private fun rows(url: String): List<PodcastShow> = ask(url)?.get("results").list().mapNotNull { row ->

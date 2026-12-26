@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import kotlinx.coroutines.async
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -270,7 +271,7 @@ private fun CategoryTile(category: PodcastCategory, modifier: Modifier) {
     }
     Box(modifier.height(96.dp).clip(appCorner(8)).background(Color(category.color)).clickable { PodcastNav.open(PodcastPage.Category(category)) }) {
         if (cover != null) Cover(cover, null, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp).size(60.dp).rotate(18f).clip(artCorner(4)), 226)
-        Text(category.title, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(10.dp).fillMaxWidth(0.62f))
+        Text(category.title, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(10.dp).fillMaxWidth(0.86f))
     }
 }
 
@@ -784,11 +785,33 @@ fun PodcastsHome() {
     }
 }
 
+/** The first covers of the Podcasts page, fetched as the app opens so they are there when it is. */
+@Composable
+fun WarmPodcastCovers() {
+    val context = coil3.compose.LocalPlatformContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCatching {
+            val shows = Famous.mapNotNull { Podcasts.named(it) } + Podcasts.top(null).take(30)
+            shows.distinctBy { it.id }.forEach { show ->
+                coil3.SingletonImageLoader.get(context).enqueue(
+                    coil3.request.ImageRequest.Builder(context).data(show.art.artworkAt(544)).build(),
+                )
+            }
+        }
+    }
+}
+
 /** The charts, the famous shows and their episodes, read before any podcast page is opened. */
 internal suspend fun preloadPodcasts() {
     runCatching {
-        Podcasts.top(null)
-        Famous.forEach { name -> Podcasts.named(name)?.let { Podcasts.feed(it) } }
+        // The lists the page draws first, side by side; the long feeds after.
+        val famous = kotlinx.coroutines.coroutineScope {
+            val top = async { Podcasts.top(null) }
+            val named = Famous.map { name -> async { Podcasts.named(name) } }
+            top.await()
+            named.mapNotNull { it.await() }
+        }
+        famous.forEach { Podcasts.feed(it) }
         HubCategories.forEach {
             showsOf(it)
             kotlinx.coroutines.delay(1500)

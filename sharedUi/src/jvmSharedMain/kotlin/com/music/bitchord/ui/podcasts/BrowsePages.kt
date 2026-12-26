@@ -141,8 +141,9 @@ fun preloadShelves() {
             var waited = 0
             while (pair.any { feedFor(it.term.orEmpty()).loading } && waited++ < 60) delay(500)
         }
-        preloadPodcasts()
     }
+    // Podcasts on their own, at once: they used to wait behind every book shelf.
+    work.launch { preloadPodcasts() }
 }
 
 /** Endless rows of YouTube's long videos; reaching the end asks for the next page. */
