@@ -75,19 +75,18 @@ fun OpeningAnimation() {
     val sheen = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         // The ribbons keep gliding for as long as the screen is up.
-        launch { flow.animateTo(4f, tween(4_000, easing = LinearEasing)) }
+        launch { flow.animateTo(1f, tween(1_000, easing = LinearEasing)) }
         launch {
-            delay(520)
-            sheen.animateTo(1f, tween(900, easing = CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
+            delay(100)
+            sheen.animateTo(1f, tween(320, easing = CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
         }
-        launch { logo.animateTo(1f, tween(900, easing = Silk)) }
-        launch { bloom.animateTo(1f, tween(1_600, easing = Silk)) }
-        delay(220)
-        name.animateTo(1f, tween(850, easing = Silk))
-        delay(150)
+        launch { logo.animateTo(1f, tween(300, easing = Silk)) }
+        launch { bloom.animateTo(1f, tween(500, easing = Silk)) }
+        delay(60)
+        name.animateTo(1f, tween(320, easing = Silk))
         // Wait for Home, but never for long: offline or another start page.
-        withTimeoutOrNull(1_800) { snapshotFlow { HomeShown.ready }.first { it } }
-        away.animateTo(1f, tween(520, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)))
+        withTimeoutOrNull(350) { snapshotFlow { HomeShown.ready }.first { it } }
+        away.animateTo(1f, tween(180, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)))
         done = true
     }
     Box(
