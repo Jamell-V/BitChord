@@ -172,6 +172,11 @@ private var shownFor by mutableIntStateOf(-1)
 /** What is on screen, kept while the next deal loads. */
 private var onScreen: List<Section> = emptyList()
 private var onScreenTab = 0
+
+/** Set once Home has a whole page to show; the opening animation waits for it. */
+object HomeShown {
+    var ready by androidx.compose.runtime.mutableStateOf(false)
+}
 private var cacheRead = false
 private var homeTaps by mutableIntStateOf(0)
 private var seenTaps = 0
@@ -1105,7 +1110,7 @@ internal fun SpotifyHomePage(
 
     val next = shown.distinctBy { it.id }
     val show = ready && shownFor == round
-    if (show) SideEffect { onScreen = next; onScreenTab = chosen }
+    if (show) SideEffect { onScreen = next; onScreenTab = chosen; HomeShown.ready = true }
     val page = if (show) next else if (onScreenTab == chosen) onScreen else emptyList()
     // A new deal is shown only once its songs, lists and covers are all in.
     val arts = androidx.compose.runtime.rememberUpdatedState(music.take(10).flatMap { row -> row.second.take(3).mapNotNull { it.art } })
