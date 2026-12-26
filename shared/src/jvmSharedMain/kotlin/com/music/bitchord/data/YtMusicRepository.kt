@@ -728,26 +728,43 @@ object YtMusicRepository {
     suspend fun resolveVideo(song: Song): Song? {
         if (song.isVideo) return null
         videoVersionCache[song.videoId]?.let { return it }
-        officialVersion(song, wantAudio = false)?.let { video ->
-            videoVersionCache[song.videoId] = video
-            return video
-        }
         val target = TrackMatcher.targetOf(song)
-        for (query in TrackMatcher.queries(target)) {
-            val candidates = search(query, SearchFilter.VIDEOS)
-                .getOrNull()
-                ?.filterIsInstance<SearchResult.Track>()
-                ?.map { it.song }
-                .orEmpty()
-            TrackMatcher.best(candidates, target)?.let { match ->
-                Log.d(TAG, "video switch: '${song.title}' -> '${match.title}' ($query)")
-                videoVersionCache[song.videoId] = match
-                return match
+        // Audiomix: YouTube's own pairing and the searches are asked together.
+        val found = kotlinx.coroutines.coroutineScope {
+            val official = async { officialVersion(song, wantAudio = false) }
+            val searches = TrackMatcher.queries(target).take(2).map { query ->
+                async {
+                    search(query, SearchFilter.VIDEOS)
+                        .getOrNull()
+                        ?.filterIsInstance<SearchResult.Track>()
+                        ?.map { it.song }
+                        .orEmpty()
+                }
+            }
+            official.await()?.also { searches.forEach { it.cancel() } } ?: run {
+                val candidates = searches.flatMap { it.await() }
+                TrackMatcher.best(candidates, target)
+                    // A music video is often much longer than the song: same title and
+                    // artist is enough, whatever the length.
+                    ?: TrackMatcher.bestOfficialAudioForVideo(candidates, target)
+                    ?: looseVideo(song, candidates)
             }
         }
-        Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
-        return null
+        // Only a find is remembered, so a tap after a bad connection looks again.
+        if (found != null) videoVersionCache[song.videoId] = found
+        else Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
+        return found
+    }
+
+    /** The first video whose name holds the song's title and whose credit or name holds its artist. */
+    private fun looseVideo(song: Song, candidates: List<Song>): Song? {
+        val title = song.title.substringBefore('(').substringBefore('[').trim().lowercase()
+        val artist = song.artist.substringBefore(',').substringBefore('&').trim().lowercase()
+        if (title.isEmpty() || artist.isEmpty()) return null
+        return candidates.firstOrNull {
+            val name = it.title.lowercase()
+            title in name && (artist in name || TrackMatcher.sharesArtist(song.artist, it.artist))
+        }
     }
 
     /**
