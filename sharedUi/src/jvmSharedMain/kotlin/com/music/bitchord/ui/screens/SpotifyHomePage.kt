@@ -4,6 +4,12 @@ import com.music.bitchord.ui.home.AddRequest
 import com.music.bitchord.ui.home.AddTo
 import com.music.bitchord.ui.components.prismChip
 import kotlinx.coroutines.flow.first
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.zIndex
 import com.music.bitchord.ui.components.Busy
 import com.music.bitchord.ui.home.Freshness
@@ -1461,6 +1467,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
     val now by CardPreview.now.collectAsState()
     val playing = now?.takeIf { it.first == data.id }?.second
     var added by remember(data.id) { mutableStateOf(false) }
+    LaunchedEffect(data.id) { CardPreview.warm?.invoke(data.songs) }
     DisposableEffect(data.id) {
         onDispose { if (CardPreview.now.value?.first == data.id) CardPreview.stop?.invoke() }
     }
@@ -1491,11 +1498,8 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(if (playing != null) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff, "Preview sound", tint = Color.White, modifier = Modifier.size(18.dp))
-                    if (playing != null) {
-                        Spacer(Modifier.width(6.dp))
-                        Bars()
-                    }
+                    // As Spotify has it: a muted speaker before, three moving bars while heard.
+                    if (playing != null) Bars() else MutedSpeaker()
                     Spacer(Modifier.width(8.dp))
                     Text(
                         playing ?: "Preview ${data.kind}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
@@ -1546,11 +1550,31 @@ private fun Bars() {
     val t by rememberInfiniteTransition(label = "bars").animateFloat(
         0f, 6.283f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "bars",
     )
-    Canvas(Modifier.size(14.dp)) {
-        val w = size.width / 5f
-        repeat(3) { i ->
-            val h = size.height * (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(t + i * 1.3f)))
-            drawRect(Color.White, Offset(i * 2 * w, size.height - h), Size(w, h))
+    Canvas(Modifier.size(18.dp)) {
+        val u = size.width / 18f
+        floatArrayOf(0.5f, 0.75f, 1f).forEachIndexed { i, most ->
+            val h = 13f * u * most * (0.55f + 0.45f * kotlin.math.abs(kotlin.math.sin(t + i * 1.7f)))
+            drawRect(Color.White, Offset((3f + i * 4.8f) * u, 15.5f * u - h), Size(2.4f * u, h))
+        }
+    }
+}
+
+/** Spotify's muted speaker: an outlined horn with a small cross beside it. */
+@Composable
+private fun MutedSpeaker() {
+    Canvas(Modifier.size(18.dp).semantics { contentDescription = "Preview sound" }) {
+        val u = size.width / 146f
+        val line = Stroke(width = 10f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val horn = Path().apply {
+            moveTo(84f * u, 14f * u)
+            lineTo(84f * u, 138f * u)
+            lineTo(19f * u, 99f * u)
+            cubicTo(2f * u, 89f * u, 2f * u, 63f * u, 19f * u, 53f * u)
+            close()
+        }
+        drawPath(horn, Color.White, style = line)
+        listOf(58f to 94f, 94f to 58f).forEach { (from, to) ->
+            drawLine(Color.White, Offset(108f * u, from * u), Offset(142f * u, to * u), line.width, StrokeCap.Round)
         }
     }
 }

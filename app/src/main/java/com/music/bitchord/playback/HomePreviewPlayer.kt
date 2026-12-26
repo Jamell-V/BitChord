@@ -38,7 +38,11 @@ object HomePreviewPlayer {
         val app = context.applicationContext
         CardPreview.start = { card, songs -> start(app, card, songs) }
         CardPreview.stop = { stop() }
+        CardPreview.warm = { songs -> scope.launch { songs.take(2).forEach { clipFor(it) } } }
     }
+
+    /** Clip addresses already found; an empty one means the publisher has none. */
+    private val clips = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private fun start(context: Context, card: String, songs: List<Song>) {
         stop()
@@ -49,29 +53,50 @@ object HomePreviewPlayer {
             .setHandleAudioBecomingNoisy(true)
             .build()
         player = p
+        p.volume = 1f
         job = scope.launch {
+            var heard = false
             for (song in songs.take(5)) {
-                // The publisher's own 30 second clip where there is one; else a cut from the song.
+                // The publisher's own 30 second clip where there is one; if that will not
+                // play, a cut from the song itself.
+                var ready = false
                 val clip = clipFor(song)
-                if (clip != null) p.setMediaItem(MediaItem.fromUri(Uri.parse(clip)))
-                else p.setMediaSource(source(song.videoId) ?: continue, SKIP_MS)
-                p.prepare()
-                p.playWhenReady = true
-                var waited = 0
-                while (p.playbackState != Player.STATE_READY && p.playerError == null && waited < 15_000) {
-                    delay(100); waited += 100
+                if (clip != null) {
+                    ready = runCatching { p.setMediaItem(MediaItem.fromUri(Uri.parse(clip))) }.isSuccess && begin(p)
                 }
-                if (p.playbackState != Player.STATE_READY) continue
+                if (!ready) {
+                    val media = runCatching { source(song.videoId) }.getOrNull() ?: continue
+                    p.setMediaSource(media, SKIP_MS)
+                    ready = begin(p)
+                }
+                if (!ready) continue
+                heard = true
                 CardPreview.now.value = card to "${song.artist} - ${song.title}"
                 delay(CLIP_MS)
                 // Paused from outside (another app, the main player): the preview is over.
                 if (!p.playWhenReady) break
             }
+            if (!heard) {
+                CardPreview.now.value = card to "No preview right now"
+                delay(2_000)
+            }
             stop()
         }
     }
 
+    /** Starts what [p] was just given; false if it never became ready to be heard. */
+    private suspend fun begin(p: ExoPlayer): Boolean {
+        p.prepare()
+        p.playWhenReady = true
+        var waited = 0
+        while (p.playbackState != Player.STATE_READY && p.playerError == null && waited < 12_000) {
+            delay(50); waited += 50
+        }
+        return p.playbackState == Player.STATE_READY && p.playerError == null
+    }
+
     private suspend fun clipFor(song: Song): String? = withContext(Dispatchers.IO) {
+        clips[song.videoId]?.let { return@withContext it.ifEmpty { null } }
         runCatching {
             fun plain(s: String) = s.lowercase().replace(Regex("""\([^)]*\)|\[[^\]]*]|[^\p{L}\p{N}]"""), "")
             val artist = song.artist.substringBefore(',').substringBefore('&').trim()
@@ -80,8 +105,8 @@ object HomePreviewPlayer {
             com.music.bitchord.data.Http.client.newCall(request).execute().use { r ->
                 val rows = org.json.JSONObject(r.body!!.string()).getJSONArray("results")
                 (0 until rows.length()).map { rows.getJSONObject(it) }.firstOrNull {
-                    plain(it.optString("trackName")) == plain(song.title) && plain(it.optString("artistName")).contains(plain(artist))
-                }?.optString("previewUrl")?.ifEmpty { null }
+                    plain(it.optString("trackName")).startsWith(plain(song.title)) && plain(it.optString("artistName")).contains(plain(artist))
+                }?.optString("previewUrl").orEmpty().also { found -> if (r.isSuccessful) clips[song.videoId] = found }.ifEmpty { null }
             }
         }.getOrNull()
     }
