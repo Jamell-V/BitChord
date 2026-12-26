@@ -2465,18 +2465,12 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
                 )
             }
-            val hideSongStatusTitle = stringResource(R.string.hide_song_status)
-            row(GONE, hideSongStatusTitle, "player", "playing from", "played by") {
+            row("Playing from line", "player", "playing from", "played by", "caption", "queue") {
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
-                    title = hideSongStatusTitle,
-                    subtitle = stringResource(R.string.hide_song_status_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideSongStatus,
-                            onCheckedChange = AppSettings::setHideSongStatus,
-                        )
-                    },
+                    title = "Playing from line",
+                    subtitle = "The words at the top of the player, such as Playing from Queue",
+                    trailing = { IosSwitch(checked = !hideSongStatus, onCheckedChange = { AppSettings.setHideSongStatus(!it) }) },
                     onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
                 )
             }
