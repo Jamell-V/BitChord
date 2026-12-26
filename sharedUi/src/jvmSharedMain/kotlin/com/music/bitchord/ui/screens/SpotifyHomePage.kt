@@ -642,8 +642,8 @@ internal fun SpotifyHomePage(
         }
     }.distinct()
     LaunchedEffect(wanted) { wanted.forEach(::fetch) }
+    com.music.bitchord.ui.podcasts.WarmPodcastCovers()
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(2500)
         com.music.bitchord.ui.podcasts.preloadShelves()
     }
     val token = HomeCollections.listenBrainzToken?.invoke().orEmpty()
