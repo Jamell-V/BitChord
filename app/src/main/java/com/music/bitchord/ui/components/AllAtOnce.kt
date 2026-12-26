@@ -52,8 +52,8 @@ fun AllAtOnce(key: String, skip: Boolean = false, content: @Composable () -> Uni
     LaunchedEffect(key) {
         if (shown) return@LaunchedEffect
         // Long enough for the page to have asked for what it needs.
-        delay(150)
-        withTimeoutOrNull(1_100) {
+        delay(60)
+        withTimeoutOrNull(550) {
             var quiet = 0
             while (quiet < 3) {
                 delay(60)
@@ -63,6 +63,6 @@ fun AllAtOnce(key: String, skip: Boolean = false, content: @Composable () -> Uni
         seen.add(key)
         shown = true
     }
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(180), label = "allAtOnce")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(120), label = "allAtOnce")
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) { content() }
 }
