@@ -218,7 +218,7 @@ fun PlayerMenuSheet(
                     val cs = MaterialTheme.colorScheme
                     val lightPage = cs.background.luminance() >= 0.5f
                     // Glass cards, as Prism's.
-                    val cardColor = if (lightPage) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.1f)
+                    val cardColor = if (lightPage) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.1f)
                     val groupStyle = GroupedMenuStyle(
                         card = cardColor,
                         divider = cs.onBackground.copy(alpha = 0.07f),

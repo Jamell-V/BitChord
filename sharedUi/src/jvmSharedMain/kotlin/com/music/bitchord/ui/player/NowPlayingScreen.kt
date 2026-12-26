@@ -1427,6 +1427,13 @@ fun NowPlayingScreen(
     // back has to close it first rather than taking the drawer out from
     // under it.
     PlayerBackHandler(enabled = showAudioOutput) { showAudioOutput = false }
+    // Audiomix: asked for from the player's menu.
+    LaunchedEffect(PlayerRequests.output) {
+        if (PlayerRequests.output) {
+            PlayerRequests.output = false
+            showAudioOutput = true
+        }
+    }
 
     PlayerBackHandler(enabled = showVideoQuality) { showVideoQuality = false }
 

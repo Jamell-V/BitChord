@@ -5044,6 +5044,21 @@ private fun BitChordApp(
                     withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
             }
             SongActionsMenu(
+                onOutput = if (fromPlayer && !fromQueue) {
+                    { songActions = null; com.music.bitchord.ui.player.PlayerRequests.output = true }
+                } else null,
+                onImmersive = if (fromPlayer && !fromQueue) {
+                    { songActions = null; com.music.bitchord.ui.player.PlayerRequests.immersive = true }
+                } else null,
+                onPlayerSettings = {
+                    songActions = null
+                    dismissPlayer()
+                    navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.PLAYER))
+                },
+                onPlayTagged = { tagged ->
+                    songActions = null
+                    scope.launch { controller?.playSongs(tagged, 0) }
+                },
                 onOpenSettings = { cat ->
                     songActions = null
                     navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(cat))
@@ -5355,6 +5370,13 @@ private fun BitChordApp(
                         },
                     ) { song ->
                         songMenuBody(song)
+                    }
+                    if (com.music.bitchord.ui.player.PlayerRequests.immersive) {
+                        com.music.bitchord.ui.components.ImmersivePlayer(
+                            song = playerSong,
+                            lyrics = lyrics,
+                            position = { controller?.currentPosition ?: 0L },
+                        ) { com.music.bitchord.ui.player.PlayerRequests.immersive = false }
                     }
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer && menuFromQueue },
