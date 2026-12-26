@@ -412,8 +412,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         videoPrefetch = viewModelScope.launch {
             // A moment's grace, so a quick run of skips looks nothing up.
             kotlinx.coroutines.delay(2_000)
-            val video = runCatching { YtMusicRepository.resolveVideo(song) }.getOrNull() ?: return@launch
-            com.music.bitchord.ui.player.MusicVideoEngine.prefetch(video.videoId)
+            // Found ahead of time, so the Video button has nothing to search for.
+            runCatching { YtMusicRepository.resolveVideo(song) }
         }
     }
 

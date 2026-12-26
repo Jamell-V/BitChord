@@ -254,6 +254,13 @@ object MusicVideoEngine {
         }
     }
 
+    /** Where the song of [videoId] is: position, whether it is playing, and its speed. Main thread. */
+    internal fun clock(videoId: String): Triple<Long, Boolean, Float>? {
+        val c = controller ?: return null
+        if (c.currentMediaItem?.mediaId != videoId) return null
+        return Triple(c.currentPosition.coerceAtLeast(0L), c.isPlaying, c.playbackParameters.speed)
+    }
+
     /** The app's MediaController, whose position the picture follows. Main thread. */
     fun attach(controller: Player?) {
         if (this.controller === controller) return
@@ -651,6 +658,14 @@ internal fun AndroidMusicVideo(
     priority: Int = 1,
 ) {
     val foreground = rememberIsForeground()
+    // YouTube's own player first; only a video it will not show goes on to a stream of our own.
+    var embedRefused by remember(videoId) { mutableStateOf(false) }
+    if (!embedRefused) {
+        if (foreground) {
+            EmbeddedMusicVideo(videoId, fit, onRenderedChanged, { embedRefused = true }, modifier)
+        }
+        return
+    }
     var view by remember { mutableStateOf<TextureView?>(null) }
     DisposableEffect(view, foreground, priority) {
         val target = view
