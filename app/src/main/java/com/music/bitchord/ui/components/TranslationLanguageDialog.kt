@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,16 +110,21 @@ fun TranslationLanguageDialog(
         modifier = modifier
             .fillMaxSize()
             .background(SCRIM_COLOR)
+            // Audiomix: pop-ups rise as sheets from the bottom, as Prism's do.
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
+            )
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(10.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
