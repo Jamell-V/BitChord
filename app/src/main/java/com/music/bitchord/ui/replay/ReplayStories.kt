@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.LinearEasing
@@ -239,7 +240,7 @@ fun ReplayStories(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
+                    .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
                     .navigationBarsPadding(),
                 contentAlignment = Alignment.Center,
             ) {

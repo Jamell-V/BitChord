@@ -1801,6 +1801,16 @@ fun SettingsScreen(
                     onClick = { AppSettings.setCustom("falling_dots", if (on) 0 else 1) },
                 )
             }
+            row("Hide status bar everywhere", "status bar", "fullscreen", "immersive", "home") {
+                val on = com.music.bitchord.ui.Customize.hideStatusBarAll.collectAsStateWithLifecycle().value == 1
+                SettingsRow(
+                    icon = SfIcons.WebAssetOff,
+                    title = "Hide status bar everywhere",
+                    subtitle = "Home and every page. Swipe down from the top to see it",
+                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("hide_status_bar_all", if (it) 1 else 0) }) },
+                    onClick = { AppSettings.setCustom("hide_status_bar_all", if (on) 0 else 1) },
+                )
+            }
             row("Lock portrait", "rotate", "landscape") {
                 val on = com.music.bitchord.ui.Customize.lockPortrait.collectAsStateWithLifecycle().value == 1
                 SettingsRow(

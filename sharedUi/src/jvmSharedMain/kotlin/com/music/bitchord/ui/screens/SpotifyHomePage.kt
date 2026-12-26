@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.music.bitchord.ui.artCorner
 import com.music.bitchord.ui.home.AddRequest
 import com.music.bitchord.ui.home.AddTo
@@ -1263,7 +1264,7 @@ private fun ChipsBar(chosen: Int, avatarUrl: String?, onProfile: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val chip = if (isLight()) ink.copy(alpha = 0.08f) else Color(0xFF2A2A2A)
     Row(
-        Modifier.fillMaxWidth().prismPage(MaterialTheme.colorScheme.background).statusBarsPadding()
+        Modifier.fillMaxWidth().prismPage(MaterialTheme.colorScheme.background).windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
