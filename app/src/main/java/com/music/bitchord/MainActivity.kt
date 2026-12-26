@@ -7272,6 +7272,20 @@ private fun openArtistPage(
         open(id)
         return
     }
+    // A podcast episode or book chapter: the name under it is its show, not a singer.
+    if (videoId != null && videoId.startsWith("http")) {
+        val nav = com.music.bitchord.ui.podcasts.PodcastNav
+        scope.launch {
+            val show = nav.showFor(Song(videoId, clean, name, null))
+            if (show != null) {
+                onReady()
+                nav.open(com.music.bitchord.ui.podcasts.PodcastPage.Show(show))
+            } else {
+                Toast.makeText(context, context.getString(R.string.couldnt_find, clean), Toast.LENGTH_SHORT).show()
+            }
+        }
+        return
+    }
     if (artistLookup?.isActive == true) return
     artistLookup = scope.launch {
         val first = clean.substringBefore(",").substringBefore(" & ").substringBefore(" feat").trim()

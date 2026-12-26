@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.podcasts
 
 import com.music.bitchord.data.LibriVox
+import kotlinx.coroutines.launch
 import com.music.bitchord.data.model.artworkAt
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -116,6 +117,14 @@ object PodcastNav {
     var pendingId by mutableStateOf<String?>(null)
     fun busy(id: String?) = id != null && (id == pendingId || (id == playingId && loading))
 
+    /** Audiomix: the show or book each episode on screen came from, by its audio address. */
+    val owners = java.util.concurrent.ConcurrentHashMap<String, PodcastShow>()
+
+    /** The show or book a playing episode belongs to, found by name if it was saved in another run. */
+    suspend fun showFor(song: Song): PodcastShow? = owners[song.videoId]
+        ?: com.music.bitchord.ui.home.Loved.shows.firstOrNull { it.title.equals(song.artist, ignoreCase = true) }
+        ?: Podcasts.search(song.artist).firstOrNull { it.title.equals(song.artist, ignoreCase = true) }
+
     fun open(page: PodcastPage) { stack.add(page) }
     fun back() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     fun close() = stack.clear()
@@ -184,7 +193,10 @@ private fun clock(seconds: Int) = if (seconds <= 0) null else
     else "%d:%02d".format(seconds / 60, seconds % 60)
 
 /** An episode wears its show's published cover. */
-private fun PodcastEpisode.song(show: PodcastShow) = Song(audio, title, show.title, show.art, clock(seconds))
+private fun PodcastEpisode.song(show: PodcastShow): Song {
+    PodcastNav.owners[audio] = show
+    return Song(audio, title, show.title, show.art, clock(seconds))
+}
 
 @Composable
 private fun ink() = MaterialTheme.colorScheme.onBackground
@@ -249,7 +261,12 @@ private fun Pill(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit, linkShow: Boolean = true) {
+    // The cover and the show's name lead to the show's own page.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toShow = if (!linkShow) Modifier else Modifier.clickable {
+        scope.launch { PodcastNav.showFor(song)?.let { PodcastNav.open(PodcastPage.Show(it)) } }
+    }
     val saved = Loved.hasEpisode(song)
     val current = PodcastNav.playingId == song.videoId
     val sounding = current && PodcastNav.playing
@@ -260,10 +277,10 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FramedCover(art, null, Modifier.size(56.dp), 226, 4.dp)
+            FramedCover(art, null, Modifier.size(56.dp).then(toShow), 226, 4.dp)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(song.title, color = ink(), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(show, color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(show, color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = toShow)
             }
         }
         if (about.isNotBlank()) Text(about.replace('\n', ' '), color = soft(), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
@@ -419,6 +436,7 @@ private fun ShowPage(show: PodcastShow) {
                         listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                         onOpen = { PodcastNav.open(PodcastPage.Episode(show, episode)) },
                         onPlay = { PodcastNav.start(episodes.map { it.song(show) }, episodes.indexOf(episode)) },
+                        linkShow = false,
                     )
                 }
             }
@@ -451,7 +469,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
             EpisodeItem(
                 show.title, show.art, episode.song(show), "",
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
-                onOpen = {}, onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
+                onOpen = { PodcastNav.open(PodcastPage.Show(show)) }, onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
             )
         }
         item {
