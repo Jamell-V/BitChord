@@ -593,8 +593,23 @@ private fun PodcastDownloads() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val saved by Downloads.saved.collectAsState()
     val active by Downloads.active.collectAsState()
+    val askToNotify = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) {}
     androidx.compose.runtime.SideEffect {
         val nav = com.music.bitchord.ui.podcasts.PodcastNav
+        nav.share = { text ->
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+            context.startActivity(android.content.Intent.createChooser(send, "Share"))
+        }
+        nav.bell = { show ->
+            val on = com.music.bitchord.ui.podcasts.Bells.toggle(show)
+            if (on) {
+                if (android.os.Build.VERSION.SDK_INT >= 33) askToNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                com.music.bitchord.download.EpisodeAlerts.schedule(context.applicationContext)
+            }
+            android.widget.Toast.makeText(context, if (on) "You'll be told about new episodes" else "Notifications off for this show", android.widget.Toast.LENGTH_SHORT).show()
+        }
         nav.saved = saved.keys
         nav.saving = active.filterValues { it is com.music.bitchord.download.DownloadState.Queued || it is com.music.bitchord.download.DownloadState.Running }.keys
         nav.download = { songs, show ->

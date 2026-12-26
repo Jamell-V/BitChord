@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import com.music.bitchord.ui.home.Freshness
@@ -126,16 +127,16 @@ internal fun SpotifyReleaseHeader(
                     Icon(
                         if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Saved" else "Save",
                         tint = if (saved) MaterialTheme.colorScheme.primary else ink.copy(alpha = 0.75f),
-                        modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onToggleLibrary).padding(11.dp),
+                        modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onToggleLibrary).padding(11.dp),
                     )
                 }
                 if (onDownloadAll != null) {
-                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onDownloadAll).padding(11.dp))
+                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onDownloadAll).padding(11.dp))
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(
                     Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable {
+                    modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable {
                         val id = page.browseId.removePrefix("VL")
                         context.startActivity(
                             Intent.createChooser(
@@ -150,7 +151,7 @@ internal fun SpotifyReleaseHeader(
                 )
                 if (search != null && own) search(Modifier.weight(1f).padding(horizontal = 10.dp))
                 else Spacer(Modifier.weight(1f))
-                Icon(com.music.bitchord.ui.icons.BitChordIcons.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onShuffle).padding(12.dp))
+                Icon(com.music.bitchord.ui.icons.BitChordIcons.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier.size(width = 68.dp, height = 56.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),

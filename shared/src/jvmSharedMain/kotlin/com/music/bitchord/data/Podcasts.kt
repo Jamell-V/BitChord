@@ -23,6 +23,9 @@ class PodcastEpisode(val title: String, val about: String, val date: String, val
 
 class PodcastFeed(val about: String, val episodes: List<PodcastEpisode>)
 
+/** A show's rating as Apple publishes it ("4.9 (13K)", or blank) and the categories it sits in. */
+class ShowFacts(val rating: String, val genres: List<String>)
+
 /**
  * Audiomix: real podcasts. Shows, charts and covers come from Apple's open podcast
  * directory, and the episodes from each show's own feed.
@@ -97,6 +100,32 @@ object Podcasts {
                 )
             }.filterNot { ContentFilter.blocked(it.title, it.author) }
             .also { if (it.isNotEmpty()) lists["t:$genre"] = it }
+    }
+
+    private val factsKept = java.util.concurrent.ConcurrentHashMap<Long, ShowFacts>()
+
+    suspend fun facts(show: PodcastShow): ShowFacts = withContext(Dispatchers.IO) {
+        factsKept[show.id] ?: run {
+            val row = ask("https://itunes.apple.com/lookup?id=${show.id}")?.get("results").list().firstOrNull().obj()
+            val genres = (row?.get("genres") as? JsonArray)?.mapNotNull { it.text() }.orEmpty().filter { it != "Podcasts" }.take(3)
+            val page = runCatching {
+                Http.client.newCall(Request.Builder().url("https://podcasts.apple.com/us/podcast/id${show.id}").header("User-Agent", "Mozilla/5.0").build())
+                    .execute().use { if (it.isSuccessful) it.body?.string() else null }
+            }.getOrNull()
+            ShowFacts(page?.let { rating(it) }.orEmpty(), genres).also { if (page != null) factsKept[show.id] = it }
+        }
+    }
+
+    /** The rating written on a show's page, in whichever of the usual forms it takes; blank when none. */
+    internal fun rating(page: String): String {
+        fun find(pattern: String) = Regex(pattern).find(page)?.groupValues?.get(1)
+        val stars = find("\"ratingAverage\"\\s*:\\s*([0-5](?:\\.\\d)?)") ?: find("\"ratingValue\"\\s*:\\s*\"?([0-5](?:\\.\\d)?)")
+        val count = find("\"(?:totalNumberOfRatings|ratingCount|reviewCount)\"\\s*:\\s*\"?(\\d+(?:\\.\\d)?[KM]?)")
+        if (stars != null && stars.toDouble() > 0) {
+            val many = count?.toIntOrNull()?.let { if (it >= 1000) "${it / 1000}K" else it.toString() } ?: count
+            return if (many == null) stars else "$stars ($many)"
+        }
+        return Regex(">\\s*([1-5]\\.\\d) \\((\\d+(?:\\.\\d)?[KM]?)\\)").find(page)?.let { "${it.groupValues[1]} (${it.groupValues[2]})" }.orEmpty()
     }
 
     /** The show called [name], as the directory has it. */
