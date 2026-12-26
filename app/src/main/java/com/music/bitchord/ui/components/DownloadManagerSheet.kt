@@ -204,8 +204,8 @@ fun DownloadManagerPage(
 ) {
     val context = LocalContext.current
     val session by DownloadSession.state.collectAsStateWithLifecycle()
-    // Newest ask last, the order the queue will actually reach them in.
-    val items = remember(session.items) { session.items.sortedBy { it.sequence } }
+    // Audiomix: the latest asked for on top, the rest following.
+    val items = remember(session.items) { session.items.sortedByDescending { it.sequence } }
 
     DisposableEffect(Unit) {
         onDispose { DownloadSession.markSeen() }
