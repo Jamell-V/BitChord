@@ -470,6 +470,7 @@ private fun SongCard(
     onOpenArtist: (String?) -> Unit,
     onPlayFull: () -> Unit,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(song.videoId)
     val cover = song.thumbnailUrl.artworkAt(800) ?: song.thumbnailUrl
     val palette = rememberArtworkPalette(cover, dark = true)
     // The card's colour: the cover's own, muted to a calm mid tone as Spotify does.

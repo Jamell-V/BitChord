@@ -743,6 +743,7 @@ private fun RecentTrackRow(
     isCurrent: Boolean,
     isPlaying: Boolean,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(item.videoId)
     com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     CompactTrackRow(
         title = item.title,
@@ -774,6 +775,7 @@ fun CompactTrackRow(
     isVideo: Boolean = false,
     markId: String? = null,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(markId)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1165,6 +1167,7 @@ fun VideoShelfCard(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(item.videoId)
     com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     Column(
         modifier = modifier
@@ -1322,6 +1325,7 @@ internal fun ShelfCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(item.videoId)
     com.music.bitchord.ui.podcasts.WarmWhileShown(item.videoId)
     Column(
         modifier = modifier

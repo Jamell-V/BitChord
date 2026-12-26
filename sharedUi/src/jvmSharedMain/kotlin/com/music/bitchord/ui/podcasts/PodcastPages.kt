@@ -285,6 +285,7 @@ private fun Pill(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit, linkShow: Boolean = true, onShare: (() -> Unit)? = null) {
+    com.music.bitchord.ui.components.WarmOnScreen(song.videoId)
     // The cover and the show's name lead to the show's own page.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val toShow = if (!linkShow) Modifier else Modifier.clickable {

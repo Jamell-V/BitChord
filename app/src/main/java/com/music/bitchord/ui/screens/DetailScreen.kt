@@ -1434,6 +1434,7 @@ private fun SuggestedSongRow(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(song.videoId)
     Row(
         modifier = Modifier
             .fillMaxWidth()

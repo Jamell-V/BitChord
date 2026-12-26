@@ -1556,14 +1556,14 @@ object AudioCache {
      * screen, so the tap has nothing left to wait for.
      */
     fun want(id: String) {
-        if (id.isBlank() || id.startsWith("https://") || SourceRegistry.parseTrackKey(id) != null || id in Downloads.saved.value) return
+        if (id.isBlank() || SourceRegistry.parseTrackKey(id) != null || id in Downloads.saved.value) return
         // An address is good for 20 minutes.
         if (warmedAt[id]?.let { SystemClock.elapsedRealtime() - it < 18 * 60 * 1000L } == true) return
         synchronized(waiting) {
             waiting.remove(id)
             waiting.addFirst(id)
             while (waiting.size > 40) waiting.removeLast()
-            while (warmers < 3 && warmers < waiting.size) {
+            while (warmers < 4 && warmers < waiting.size) {
                 warmers++
                 scope.launch { warmLoop() }
             }
@@ -1590,7 +1590,11 @@ object AudioCache {
                 next
             } ?: return
             try {
-                if (!DirectSourceGate.isActive() && StreamResolver.warmAddress(id)) {
+                if (id.startsWith("https://")) {
+                    // A podcast episode: its opening seconds, straight from the show.
+                    warmRange(Uri.parse(id), 0, WARM_BYTES)
+                    warmedAt[id] = SystemClock.elapsedRealtime()
+                } else if (!DirectSourceGate.isActive() && StreamResolver.warmAddress(id)) {
                     warmedAt[id] = SystemClock.elapsedRealtime()
                     // With another source ranked first, its bytes must not be mixed with YouTube's.
                     if (!SourceResolver.canSubstituteForYouTube() && StreamChoice.of(id) == null && !OriginalVersion.isPinned(id)) {
