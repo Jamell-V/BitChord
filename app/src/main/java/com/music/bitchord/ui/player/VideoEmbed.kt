@@ -88,12 +88,15 @@ internal fun EmbeddedMusicVideo(
     var rendered by remember { mutableStateOf(false) }
     val report by rememberUpdatedState(onRenderedChanged)
     val fail by rememberUpdatedState(onFailed)
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    fun say(why: String) = android.widget.Toast.makeText(app, "YouTube player: $why", android.widget.Toast.LENGTH_LONG).show()
 
     LaunchedEffect(rendered) { report(rendered) }
     LaunchedEffect(Unit) {
         delay(EMBED_WAIT_MS)
         if (!rendered) {
             TrackLog.w("MusicVideo", "embedded player: nothing after ${EMBED_WAIT_MS}ms", about = videoId)
+            say("no picture after ${EMBED_WAIT_MS / 1000} seconds")
             fail()
         }
     }
@@ -128,6 +131,7 @@ internal fun EmbeddedMusicVideo(
                             onPlaying = { rendered = true },
                             onFail = { code ->
                                 TrackLog.w("MusicVideo", "embedded player refused ($code)", about = videoId)
+                                say("error $code")
                                 fail()
                             },
                         ),

@@ -742,7 +742,8 @@ object YtMusicRepository {
                 }
             }
             official.await()?.also { searches.forEach { it.cancel() } } ?: run {
-                val candidates = searches.flatMap { it.await() }
+                // Audiomix: only this song by this artist; never another singer's take on it.
+                val candidates = searches.flatMap { it.await() }.filter { sameSongVideo(song, it) }
                 TrackMatcher.best(candidates, target)
                     // A music video is often much longer than the song: same title and
                     // artist is enough, whatever the length.
@@ -754,6 +755,18 @@ object YtMusicRepository {
         if (found != null) videoVersionCache[song.videoId] = found
         else Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
         return found
+    }
+
+    /** Whether [video] is [song] itself by its own artist, not a cover, karaoke or a namesake. */
+    private fun sameSongVideo(song: Song, video: Song): Boolean {
+        fun plain(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
+        val title = plain(song.title.substringBefore('(').substringBefore('['))
+        val artist = plain(song.artist.substringBefore(',').substringBefore('&'))
+        if (title.isEmpty() || title !in plain(video.title)) return false
+        val others = listOf("cover", "karaoke", "tribute", "reaction", "instrumental", "tutorial")
+        if (others.any { Regex("\\b$it\\b").containsMatchIn(video.title.lowercase()) && it !in song.title.lowercase() }) return false
+        // The uploader must be the artist: their name in the video's title is not enough.
+        return TrackMatcher.sharesArtist(song.artist, video.artist) || (artist.isNotEmpty() && artist in plain(video.artist))
     }
 
     /** The first video whose name holds the song's title and whose credit or name holds its artist. */
