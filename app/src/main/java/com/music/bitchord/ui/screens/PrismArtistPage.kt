@@ -182,7 +182,7 @@ internal fun PrismArtistPage(
     var found by remember(page.browseId) { mutableStateOf<List<ShelfItem>?>(null) }
     LaunchedEffect(page.browseId, page.title) {
         val rows = YtMusicRepository.search(page.title, SearchFilter.PLAYLISTS).getOrNull() ?: return@LaunchedEffect
-        found = com.music.bitchord.data.ContentFilter.results(rows).mapNotNull { (it as? SearchResult.Browse)?.item }
+        found = com.music.bitchord.data.ContentFilter.results(rows).mapNotNull { (it as? SearchResult.Browse)?.item?.let { b -> ShelfItem(b.title, b.subtitle, b.thumbnailUrl, null, b.browseId) } }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(paper)) {
