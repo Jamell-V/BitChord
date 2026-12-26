@@ -166,9 +166,9 @@ internal fun SpotifyReleaseHeader(
                 Icon(com.music.bitchord.ui.icons.BitChordIcons.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.size(width = 68.dp, height = 56.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
+                    Modifier.size(56.dp).clip(CircleShape).border(2.dp, ink.copy(alpha = 0.7f), CircleShape).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
                     contentAlignment = Alignment.Center,
-                ) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp)) }
+                ) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = ink, modifier = Modifier.size(30.dp)) }
             }
             if (search != null && !own) search(Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }

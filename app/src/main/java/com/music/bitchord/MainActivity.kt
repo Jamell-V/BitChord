@@ -141,6 +141,7 @@ import com.music.bitchord.auth.WebSessionMode
 import com.music.bitchord.auth.YtMusicLoginScreen
 import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.listentogether.JamInviteLink
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
 import com.music.bitchord.data.NerdStats
@@ -189,6 +190,8 @@ import com.music.bitchord.ui.screens.libraryDeviceItems
 import com.music.bitchord.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.bitchord.ui.screens.libraryLinks
 import com.music.bitchord.ui.screens.CACHE_FOLDER_BROWSE_ID
+import com.music.bitchord.ui.screens.ListenTogetherScreen
+import com.music.bitchord.ui.screens.PartyServerEditor
 import com.music.bitchord.ui.screens.SignatureApiEditor
 import com.music.bitchord.ui.screens.SettingsScreen
 import com.music.bitchord.ui.screens.SourceEditorAlert
@@ -427,6 +430,7 @@ class MainActivity : AppCompatActivity() {
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
+        JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         if (BuildConfig.DEBUG) {
@@ -561,6 +565,7 @@ class MainActivity : AppCompatActivity() {
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
         PlayerDeepLink.consume(intent)
+        JamInviteLink.consume(intent)
         MusicLink.consume(intent)
     }
 }
@@ -741,6 +746,7 @@ private fun BitChordApp(
     var addonLeftOutOfDownload by remember {
         mutableStateOf<Pair<String, SourceRegistry.DownloadExclusion>?>(null)
     }
+    var editingPartyServer by remember { mutableStateOf(false) }
     var editingSignatureApi by remember { mutableStateOf(false) }
     var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
@@ -982,6 +988,28 @@ private fun BitChordApp(
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
     )
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+
+    val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
+    var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // An invite opens the Listen Together page, which joins once an account is there.
+    LaunchedEffect(incomingJamInvite) {
+        val invite = incomingJamInvite ?: return@LaunchedEffect
+        activeJamInviteCode = invite.code
+        activeJamInviteServer = invite.serverUrl
+        dismissPlayer()
+        replayStory = null
+        showReplayShare = false
+        webSession = null
+        navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
+        JamInviteLink.handled()
+    }
+    LaunchedEffect(signedIn, activeJamInviteCode) {
+        if (signedIn && activeJamInviteCode != null) {
+            navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+        }
+    }
 
     val account by viewModel.account.collectAsStateWithLifecycle()
     val selectedChannelName by viewModel.selectedChannelName.collectAsStateWithLifecycle()
@@ -3297,7 +3325,11 @@ private fun BitChordApp(
             lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
             lyricsOffsetOpen = showLyricsOffset,
             onDismissLyricsOffset = { showLyricsOffset = false },
-            onListenTogether = {},
+            onListenTogether = {
+                // The player is a sheet over the page, so it has to come down first.
+                dismissPlayer()
+                navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+            },
             onClearQueue = {
                 // Keep what's playing and context/autoplay; drop user-queued tracks.
                 controller?.let { c ->
@@ -3356,6 +3388,7 @@ private fun BitChordApp(
         BackHandler(enabled = showLastfmLogin) { showLastfmLogin = false }
         BackHandler(enabled = editingSource != null) { editingSource = null }
         BackHandler(enabled = choosingSourceQuality != null) { choosingSourceQuality = null }
+        BackHandler(enabled = editingPartyServer) { editingPartyServer = false }
         BackHandler(enabled = editingSignatureApi) { editingSignatureApi = false }
 
         // On a tablet the page and the player stand side by side rather than
@@ -3592,6 +3625,22 @@ private fun BitChordApp(
                             DownloadManagerPage(
                                 onCleared = { navigator.pop() },
                                 contentPadding = listPadding,
+                            )
+                        } else if (pageRoute == AppRoute.ListenTogether) {
+                            ListenTogetherScreen(
+                                signedIn = signedIn,
+                                inviteCode = activeJamInviteCode,
+                                inviteServer = activeJamInviteServer,
+                                onInviteHandled = {
+                                    activeJamInviteCode = null
+                                    activeJamInviteServer = null
+                                },
+                                onSignIn = {
+                                    navigator.clear()
+                                    webSession = WebSessionMode.SIGN_IN
+                                },
+                                contentPadding = listPadding,
+                                onEditServer = { editingPartyServer = true },
                             )
                         } else if (pageRoute == AppRoute.Equalizer) {
                             EqualizerScreen(
@@ -5044,6 +5093,28 @@ private fun BitChordApp(
                     withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
             }
             SongActionsMenu(
+                onOutput = if (fromPlayer && !fromQueue) {
+                    { songActions = null; com.music.bitchord.ui.player.PlayerRequests.output = true }
+                } else null,
+                onImmersive = if (fromPlayer && !fromQueue) {
+                    { songActions = null; com.music.bitchord.ui.player.PlayerRequests.immersive = true }
+                } else null,
+                onListenTogether = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        dismissPlayer()
+                        navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+                    }
+                } else null,
+                onPlayerSettings = {
+                    songActions = null
+                    dismissPlayer()
+                    navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(com.music.bitchord.ui.screens.SettingsCategory.PLAYER))
+                },
+                onPlayTagged = { tagged ->
+                    songActions = null
+                    scope.launch { controller?.playSongs(tagged, 0) }
+                },
                 onOpenSettings = { cat ->
                     songActions = null
                     navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(cat))
@@ -5355,6 +5426,13 @@ private fun BitChordApp(
                         },
                     ) { song ->
                         songMenuBody(song)
+                    }
+                    if (com.music.bitchord.ui.player.PlayerRequests.immersive) {
+                        com.music.bitchord.ui.components.ImmersivePlayer(
+                            song = playerSong,
+                            lyrics = lyrics,
+                            position = { controller?.currentPosition ?: 0L },
+                        ) { com.music.bitchord.ui.player.PlayerRequests.immersive = false }
                     }
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer && menuFromQueue },
@@ -6357,6 +6435,13 @@ private fun BitChordApp(
             // At the root with the source editor, and for the same two reasons: it
             // is a haze card that has to sample the backdrop it is *not* inside,
             // and a full-window scrim that has to be full-window.
+
+            if (editingPartyServer) {
+                PartyServerEditor(
+                    hazeState = hazeState,
+                    onDismiss = { editingPartyServer = false },
+                )
+            }
 
             if (editingSignatureApi) {
                 SignatureApiEditor(

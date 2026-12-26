@@ -1,10 +1,6 @@
 package com.music.bitchord.ui.components
 
-import kotlin.math.hypot
-import kotlin.math.sin
-import kotlin.math.cos
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +17,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -171,16 +166,14 @@ internal fun SpotifyMiniCard(
             .padding(start = (tabCentre - halfFirst - 10.dp).coerceAtLeast(8.dp), end = (tabCentre - halfLast - 10.dp).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
-            .shadow(2.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-            .clip(RoundedCornerShape(18.dp))
-            // The big player's own colours: the cover, blurred, under a soft veil.
-            .background(if (light) Color(0xFFF4F2F0) else Color(0xFF1C1C1F))
-            .border(1.dp, ink.copy(alpha = if (light) 0.09f else 0.13f), RoundedCornerShape(18.dp))
+            // The progress line rests on the card's top edge, along its straight part only.
             .drawWithContent {
                 drawContent()
-                // The progress line, held in from the card's sides.
-                meteorProgress(progress().coerceIn(0f, 1f), line, ink.copy(alpha = 0.16f))
+                meteorProgress(progress().coerceIn(0f, 1f), line, ink.copy(alpha = 0.10f))
             }
+            .clip(RoundedCornerShape(18.dp))
+            // The big player's own colours: the cover, blurred, under a soft veil; fainter at the foot.
+            .border(1.dp, ink.copy(alpha = if (light) 0.04f else 0.07f), RoundedCornerShape(18.dp))
             .clickable(onClick = onExpand),
     ) {
         AnimatedContent(
@@ -194,7 +187,8 @@ internal fun SpotifyMiniCard(
                 modifier = Modifier.fillMaxSize().blur(40.dp),
             )
         }
-        Box(Modifier.matchParentSize().background(if (light) Color(0xFFF4F2F0).copy(alpha = 0.84f) else Color(0xFF1C1C1F).copy(alpha = 0.76f)))
+        val veil = if (light) Color(0xFFF7F6F5) else Color(0xFF17171A)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to veil.copy(alpha = 0.90f), 1f to veil.copy(alpha = 0.97f))))
         Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 9.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
@@ -234,56 +228,18 @@ private fun meteorColour(colours: List<Color>, light: Boolean): Color {
 private class PathSpot(val along: Float, val x: Float, val y: Float, val nx: Float, val ny: Float)
 
 /**
- * Audiomix: progress along the card's lower border, round both corners: one even line with a
- * small head.
+ * Audiomix: progress sitting on the card's top edge, from where the left corner ends to
+ * where the right one begins, with a small head.
  */
 private fun DrawScope.meteorProgress(progress: Float, colour: Color, track: Color) {
     val corner = 18.dp.toPx()
-    val inset = 2.5.dp.toPx()
-    val round = corner - inset
-    val spots = ArrayList<PathSpot>(128)
-    var total = 0f
-    fun add(x: Float, y: Float, nx: Float, ny: Float) {
-        val last = spots.lastOrNull()
-        if (last != null) total += hypot(x - last.x, y - last.y)
-        spots.add(PathSpot(total, x, y, nx, ny))
-    }
-    // Up into the corner as far as 60 degrees from the bottom, where the path melts into the border.
-    fun bend(centreX: Float, from: Float, to: Float) {
-        for (k in 0..12) {
-            val a = Math.toRadians((from + (to - from) * k / 12f).toDouble())
-            val c = cos(a).toFloat()
-            val d = sin(a).toFloat()
-            add(centreX + round * c, size.height - corner + round * d, c, d)
-        }
-    }
-    bend(corner, 150f, 90f)
-    val straight = size.width - corner * 2
-    for (k in 1..47) add(corner + straight * k / 48f, size.height - inset, 0f, 1f)
-    bend(size.width - corner, 90f, 30f)
-
-    val length = total
-    fun at(s: Float): PathSpot {
-        val next = spots.indexOfFirst { it.along >= s }
-        if (next <= 0) return if (next == 0) spots.first() else spots.last()
-        val a = spots[next - 1]
-        val b = spots[next]
-        val f = if (b.along == a.along) 0f else (s - a.along) / (b.along - a.along)
-        return PathSpot(s, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.nx, a.ny)
-    }
-    fun line(points: List<PathSpot>): Path = Path().apply {
-        points.forEachIndexed { k, p -> if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
-    }
-
-    // One thickness from end to end, the played part and the rest alike.
-    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-    drawPath(line(spots), track, style = stroke)
-
-    val reached = length * progress
-    val head = at(reached)
-    if (reached > 1f) drawPath(line(spots.filter { it.along < reached } + head), colour, style = stroke)
-    // Only a little head.
-    drawCircle(colour, 2.6.dp.toPx(), Offset(head.x, head.y))
+    val width = 2.5.dp.toPx()
+    val y = -width / 2f
+    val end = size.width - corner
+    drawLine(track, Offset(corner, y), Offset(end, y), width, StrokeCap.Round)
+    val head = corner + (end - corner) * progress
+    if (head > corner + 1f) drawLine(colour, Offset(corner, y), Offset(head, y), width, StrokeCap.Round)
+    drawCircle(colour, 2.6.dp.toPx(), Offset(head, y))
 }
 
 /** One line of the mini player: shown whole when it fits; only a longer one scrolls, fading at its sides. */

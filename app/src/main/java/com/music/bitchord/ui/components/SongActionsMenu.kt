@@ -203,6 +203,12 @@ fun SongActionsMenu(
     onSyncLyrics: (() -> Unit)? = null,
     /** Fetches this song's lyrics again. */
     onReloadLyrics: (() -> Unit)? = null,
+    /** Audiomix, the player's menu only: speakers and TVs, immersive mode, the player's settings, a tag's songs. */
+    onOutput: (() -> Unit)? = null,
+    onImmersive: (() -> Unit)? = null,
+    onListenTogether: (() -> Unit)? = null,
+    onPlayerSettings: (() -> Unit)? = null,
+    onPlayTagged: (List<Song>) -> Unit = {},
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -479,120 +485,81 @@ fun SongActionsMenu(
                     Toast.makeText(context, R.string.menu_report_copied, Toast.LENGTH_SHORT).show()
                 }
                 GroupedMenuQuickCircles {
-                    GroupedMenuQuickCircle(SfIcons.Radio, stringResource(R.string.menu_radio)) { onStartRadio() }
-                    GroupedMenuQuickCircle(SfIcons.Download, stringResource(R.string.menu_download), hue = 1) { onDownload() }
-                    GroupedMenuQuickCircle(SfIcons.AddToPlaylist, stringResource(R.string.menu_playlist), hue = 2) { onAddToPlaylist() }
+                    GroupedMenuQuickCircle(SfIcons.Radio, stringResource(R.string.menu_radio), colour = Color(0xFF4F8F1F)) { onStartRadio() }
+                    GroupedMenuQuickCircle(SfIcons.Download, stringResource(R.string.menu_download), colour = Color(0xFF1F8A4C)) { onDownload() }
+                    GroupedMenuQuickCircle(SfIcons.AddToPlaylist, stringResource(R.string.menu_playlist), colour = Color(0xFF1F8A66)) { onAddToPlaylist() }
                     if (showSleepTimer) {
-                        GroupedMenuQuickCircle(SfIcons.SleepTimer, stringResource(R.string.menu_sleep), hue = 3) { pickingSleepTimer = true }
+                        GroupedMenuQuickCircle(SfIcons.SleepTimer, stringResource(R.string.menu_sleep), colour = Color(0xFF14756E)) { pickingSleepTimer = true }
                     }
                 }
 
-                // THIS SONG: what it is, and where it goes.
-                GroupedMenuSectionLabel(stringResource(R.string.menu_this_song))
-                GroupedMenuCard {
-                    ActionRow(
-                        icon = SfIcons.Label,
-                        label = stringResource(R.string.menu_add_tag),
-                        accent = palette.accent,
-                        onClick = onAddToPlaylist,
-                    )
-                    when (val id = song.albumId) {
-                        null -> if (resolvingLinks) {
-                            LoadingActionRow(SfIcons.Album, stringResource(R.string.menu_go_to_album), palette)
-                        } else {
-                            ActionRow(
-                                icon = SfIcons.Album,
-                                label = stringResource(R.string.menu_go_to_album),
-                                accent = palette.accent,
-                                enabled = false,
-                                onClick = {},
-                            )
-                        }
-                        else -> ActionRow(
-                            icon = SfIcons.Album,
-                            label = stringResource(R.string.menu_go_to_album),
-                            accent = palette.accent,
-                        ) { onOpenAlbum(id) }
-                    }
-                    val artistName = song.artist.takeIf { it.isNotBlank() }
-                    val artistLabel = stringResource(
-                        if (artistName != null) R.string.menu_go_to else R.string.menu_go_to_artist,
-                        artistName ?: "",
-                    )
-                    when (val id = song.artistId) {
-                        null -> if (resolvingLinks) {
-                            LoadingActionRow(SfIcons.Person, artistLabel, palette)
-                        } else {
-                            ActionRow(
-                                icon = SfIcons.Person,
-                                label = artistLabel,
-                                accent = palette.accent,
-                                enabled = false,
-                                onClick = {},
-                            )
-                        }
-                        else -> ActionRow(
-                            icon = SfIcons.Person,
-                            label = artistLabel,
-                            accent = palette.accent,
-                        ) { onOpenArtist(id) }
-                    }
-                    ActionRow(
-                        icon = SfIcons.Info,
-                        label = stringResource(R.string.menu_song_credits),
-                        accent = palette.accent,
-                    ) { showingSongInfo = true }
-                    ActionRow(
-                        icon = SfIcons.GraphicEq,
-                        label = stringResource(R.string.menu_song_details),
-                        accent = palette.accent,
-                    ) { showingSongInfo = true }
-                    ActionRow(
-                        icon = BrokenHeart.Outline,
-                        label = stringResource(R.string.menu_not_for_me),
-                        tint = if (disliked) palette.accent else null,
-                        accent = palette.accent,
-                        onClick = onToggleDislike,
-                    )
-                }
+                var hidden by remember { mutableStateOf(MenuFolds.hidden(context)) }
+                var tagging by remember(song.videoId) { mutableStateOf(false) }
+                var editing by remember { mutableStateOf(false) }
+                var more by remember(song.videoId) { mutableStateOf(false) }
+                val tags = remember(song.videoId, tagging) { SongTags.of(context, song.videoId) }
+                if (tagging) TagDialog(song, onPlayTagged) { tagging = false }
 
-                // LYRICS: the same six rows the sheet shows.
-                GroupedMenuSectionLabel(stringResource(R.string.menu_lyrics))
-                GroupedMenuCard {
-                    ActionRow(
-                        icon = SfIcons.Artist,
-                        label = stringResource(R.string.menu_sing),
-                        value = if (singing) stringResource(R.string.menu_sing_on_value) else null,
-                        tint = if (singing) palette.accent else null,
-                        accent = palette.accent,
-                    ) { onSing?.invoke() ?: comingSoon(R.string.menu_sing_soon) }
-                    ActionRow(
-                        icon = SfIcons.Notes,
-                        label = stringResource(R.string.menu_lyrics_source),
-                        accent = palette.accent,
-                    ) { onLyricsSource?.invoke() ?: comingSoon(R.string.menu_lyrics_source_soon) }
-                    ActionRow(
-                        icon = SfIcons.Clock,
-                        label = stringResource(R.string.menu_lyrics_timing),
-                        accent = palette.accent,
-                    ) { onLyricsOffset?.invoke() ?: comingSoon(R.string.menu_lyrics_timing_soon) }
-                    ActionRow(
-                        icon = SfIcons.Cached,
-                        label = stringResource(R.string.menu_sync_lyrics),
-                        accent = palette.accent,
-                    ) { onSyncLyrics?.invoke() ?: comingSoon(R.string.menu_sync_lyrics_soon) }
-                    ActionRow(
-                        icon = SfIcons.Pencil,
-                        label = stringResource(R.string.menu_report_lyrics),
-                        accent = palette.accent,
-                        onClick = ::reportWrongLyrics,
-                    )
-                    ActionRow(
-                        icon = SfIcons.Cached,
-                        label = stringResource(R.string.menu_download_lyrics_again),
-                        accent = palette.accent,
-                    ) { onReloadLyrics?.invoke() ?: comingSoon(R.string.menu_download_lyrics_again_soon) }
+                val songRows = buildList {
+                    add(PlayerRow("tags", stringResource(R.string.menu_add_tag), SfIcons.Label, value = tags.joinToString().ifEmpty { null }) { tagging = true })
+                    song.albumId?.let { id -> add(PlayerRow("album", stringResource(R.string.menu_go_to_album), SfIcons.Album) { onOpenAlbum(id) }) }
+                    song.artistId?.let { id ->
+                        val label = if (song.artist.isNotBlank()) stringResource(R.string.menu_go_to, song.artist) else stringResource(R.string.menu_go_to_artist, "")
+                        add(PlayerRow("artist", label, SfIcons.Person) { onOpenArtist(id) })
+                    }
+                    add(PlayerRow("dislike", stringResource(R.string.menu_not_for_me), BrokenHeart.Outline, active = disliked, onClick = onToggleDislike))
+                    add(PlayerRow("details", stringResource(R.string.menu_song_details), SfIcons.Info) { showingSongInfo = true })
+                    if (!fromQueue) {
+                        add(PlayerRow("next", stringResource(R.string.play_next), SfIcons.PlayNext, onClick = onPlayNext))
+                        add(PlayerRow("queue", stringResource(R.string.add_to_queue), SfIcons.PlayLast, onClick = onAddToQueue))
+                    }
                 }
+                val lyricRows = buildList {
+                    onSing?.let { add(PlayerRow("sing", stringResource(R.string.menu_sing), SfIcons.Artist, value = if (singing) stringResource(R.string.menu_sing_on_value) else null, active = singing, onClick = it)) }
+                    onLyricsSource?.let { add(PlayerRow("source", stringResource(R.string.menu_lyrics_source), SfIcons.Notes, onClick = it)) }
+                    onLyricsOffset?.let { add(PlayerRow("timing", stringResource(R.string.menu_lyrics_timing), SfIcons.Clock, onClick = it)) }
+                    onReloadLyrics?.let { add(PlayerRow("again", stringResource(R.string.menu_download_lyrics_again), SfIcons.Cached, onClick = it)) }
+                }
+                val playingRows = buildList {
+                    onOutput?.let { add(PlayerRow("output", "Play on a speaker or TV", SfIcons.SurroundSound, onClick = it)) }
+                    onImmersive?.let { add(PlayerRow("immersive", "Immersive mode", SfIcons.Fullscreen, onClick = it)) }
+                    onListenTogether?.let { add(PlayerRow("together", stringResource(R.string.listen_together), SfIcons.Person, onClick = it)) }
+                }
+                val groups = listOf(
+                    stringResource(R.string.menu_this_song) to songRows,
+                    stringResource(R.string.menu_lyrics) to lyricRows,
+                    "Playing" to playingRows,
+                )
+
+                @Composable
+                fun draw(row: PlayerRow) = ActionRow(
+                    icon = row.icon, label = row.label, value = row.value,
+                    tint = if (row.active) palette.accent else null, accent = palette.accent, onClick = row.onClick,
+                )
+                groups.forEach { (title, rows) ->
+                    val shown = rows.filter { it.key !in hidden }
+                    if (shown.isNotEmpty()) {
+                        GroupedMenuSectionLabel(title)
+                        GroupedMenuCard { shown.forEach { draw(it) } }
+                    }
+                }
+                val folded = groups.flatMap { it.second }.filter { it.key in hidden }
+                if (folded.isNotEmpty()) {
+                    GroupedMenuSectionLabel("")
+                    GroupedMenuCard {
+                        ActionRow(icon = SfIcons.Add, label = "More", value = if (more) null else "${folded.size}", accent = palette.accent) { more = !more }
+                        if (more) folded.forEach { draw(it) }
+                    }
+                }
+                GroupedMenuSectionLabel("")
+                GroupedMenuCard {
+                    onPlayerSettings?.let { ActionRow(icon = SfIcons.Sliders, label = "Player settings", accent = palette.accent, onClick = it) }
+                    ActionRow(icon = SfIcons.Pencil, label = "Edit this menu", accent = palette.accent) { editing = true }
+                }
+                if (editing) EditMenuDialog(
+                    groups.flatMap { it.second }.map { it.key to it.label }, hidden,
+                    onChange = { hidden = it; MenuFolds.set(context, it) },
+                ) { editing = false }
             } else {
                 SheetTrackHeader(song, subtitleColor = palette.onBackgroundVariant)
                 PrismPanes {
@@ -606,6 +573,16 @@ fun SongActionsMenu(
         }
     }
 }
+
+/** One row of the player's menu. */
+private class PlayerRow(
+    val key: String,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val value: String? = null,
+    val active: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /**
  * Row density and layout, set by whichever surface the rows are drawn on: the

@@ -228,10 +228,12 @@ fun RowScope.GroupedMenuQuickCircle(
     icon: ImageVector,
     label: String,
     hue: Int = 0,
+    /** Audiomix: a fixed colour instead of the theme's hue, lightened on a dark menu. */
+    colour: Color? = null,
     onClick: () -> Unit,
 ) {
     val colors = iosMenuColors()
-    val accent = menuHue(hue)
+    val accent = colour?.let { if (colors.dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.45f) else it } ?: menuHue(hue)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Column(

@@ -71,16 +71,16 @@ fun UpdateHomeCard() {
         is AppUpdateChecker.DownloadState.Failed -> "The update didn't finish" to "Tap to try again. ${s.message}"
         else -> "Audiomix ${info.version} is available" to "Tap to update"
     }
-    val shape = com.music.bitchord.ui.appCorner(16)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).fillMaxWidth()
-            .clip(shape).background(cs.surface.copy(alpha = 0.7f)).border(1.5.dp, cs.primary.copy(alpha = 0.7f), shape)
+        Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 10.dp).fillMaxWidth()
+            .clip(shape).background(cs.surface.copy(alpha = 0.7f)).border(1.dp, cs.primary.copy(alpha = 0.55f), shape)
             .clickable(enabled = !busy) {
                 if (info.apkUrl != null) AppUpdateChecker.update(context)
                 else context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl)))
             },
     ) {
-        Row(Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 16.dp, top = 0.dp, bottom = 0.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Upgrade, null, tint = cs.onSurface)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
@@ -92,7 +92,7 @@ fun UpdateHomeCard() {
             }
         }
         (state as? AppUpdateChecker.DownloadState.Downloading)?.let { s ->
-            LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth())
+            LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().height(3.dp))
         }
     }
 }

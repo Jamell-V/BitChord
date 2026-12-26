@@ -4,6 +4,9 @@ import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.innertube.PlayerClient
 import com.music.bitchord.data.innertube.StreamResolver
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -37,10 +40,8 @@ import kotlin.coroutines.resumeWithException
  *    403 — so the fetch is dressed as whatever the URL says made it, which
  *    [PlayerClient.forStreamUrl] can recover from the URL alone.
  *
- * Sequential rather than parallel. Ranges are served at line rate, and a
- * typical AAC track is four megabytes: splitting that across connections buys
- * nothing a user could perceive and costs the temp files and reassembly that a
- * cancelled download would then have to clean up.
+ * A few ranges are asked for at once and written in order, so a slow mobile
+ * link is filled without temporary files.
  *
  * None of the above is true of a stream from a configured source rather than
  * from YouTube, which is what [fetchDirect] is for.
@@ -53,6 +54,9 @@ object Downloader {
     private const val CHUNK_BYTES = 2L * 1024 * 1024
 
     private const val BUFFER_BYTES = 64 * 1024
+
+    /** How many ranges of one track are asked for at once. */
+    private const val PARALLEL = 4
 
     /**
      * Fetch all of [stream] into [sink].
@@ -81,6 +85,37 @@ object Downloader {
         var position = 0L
         var reresolved = false
         val buffer = ByteArray(BUFFER_BYTES)
+
+        // Audiomix: several ranges at once, written in order. Any failure drops to
+        // the one-at-a-time loop below, which carries on from the same place.
+        var fast = true
+        while (fast && position < total) {
+            coroutineContext.ensureActive()
+            val size = minOf(CHUNK_BYTES, PlayerClient.rangeBytesFor(url))
+            val starts = (0 until PARALLEL).map { position + it * size }.filter { it < total }
+            val parts = coroutineScope {
+                starts.map { start ->
+                    async {
+                        runCatching {
+                            val length = minOf(size, total - start)
+                            open(url, start, length).use {
+                                check(it.code == 206) { "HTTP ${it.code}" }
+                                it.body!!.bytes().also { bytes -> check(bytes.size.toLong() == length) }
+                            }
+                        }.getOrNull()
+                    }
+                }.awaitAll()
+            }
+            for (part in parts) {
+                if (part == null) {
+                    fast = false
+                    break
+                }
+                sink.write(part)
+                position += part.size
+                onProgress(position, total)
+            }
+        }
 
         while (position < total) {
             coroutineContext.ensureActive()
