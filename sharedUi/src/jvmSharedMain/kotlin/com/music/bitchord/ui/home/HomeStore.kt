@@ -87,6 +87,8 @@ object CardPreview {
     val now = MutableStateFlow<Pair<String, String>?>(null)
     @Volatile var start: ((String, List<Song>) -> Unit)? = null
     @Volatile var stop: (() -> Unit)? = null
-    /** Looks up a card's first clips ahead of the tap. */
+    /** Loads a card's first sound ahead of the tap. */
     @Volatile var warm: ((List<Song>) -> Unit)? = null
+    /** Lets go of it once the card has left the screen. */
+    @Volatile var cool: ((List<Song>) -> Unit)? = null
 }
