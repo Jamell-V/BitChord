@@ -1807,12 +1807,17 @@ private fun BottomGlyph(
             else -> Modifier.additiveChrome(chrome)
         }
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(iconSize).then(glyphChrome),
-            )
+            if (icon == BitChordIcons.VideoCamera && VideoBusy.on) {
+                // Audiomix: the video is being found; only this button shows it.
+                CircularProgressIndicator(Modifier.size(iconSize), color = tint, strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(iconSize).then(glyphChrome),
+                )
+            }
         } else if (label != null) {
             Text(
                 text = label,
@@ -2455,4 +2460,19 @@ private fun Modifier.softActive(on: Boolean): Modifier = if (!on) this else draw
         size = Size(w, h),
         cornerRadius = CornerRadius(h / 2f, h / 2f),
     )
+}
+
+/** Audiomix: true while the music video is being looked up, so its button can spin. */
+object VideoBusy {
+    var on by mutableStateOf(false)
+}
+
+/** An icon of the player's bottom row; the camera spins while its video is being found. */
+@Composable
+internal fun BusyIcon(icon: ImageVector, label: String?, tint: Color, size: Dp) {
+    if (icon == BitChordIcons.VideoCamera && VideoBusy.on) {
+        CircularProgressIndicator(Modifier.size(size), color = tint, strokeWidth = 2.dp)
+    } else {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(size))
+    }
 }

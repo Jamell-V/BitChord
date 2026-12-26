@@ -1305,6 +1305,8 @@ private fun BitChordApp(
     var convertedFromVideo by remember { mutableStateOf<Song?>(null) }
     var convertedAudioId by remember { mutableStateOf<String?>(null) }
     var switchingAudioVersion by remember { mutableStateOf(false) }
+    // Audiomix: the video lookup under way, so a second tap can stop it.
+    var videoJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // Revert is an explicit choice for this occurrence of the track. Without
     // remembering it, the automatic preference would see the restored video
     // as a fresh item and immediately convert it again.
@@ -1614,9 +1616,16 @@ private fun BitChordApp(
         val holdUntilAligned = AppSettings.smartVersionAlignment.value
         if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = true
         if (pauseWhileResolving) c.pause()
+        com.music.bitchord.ui.player.VideoBusy.on = true
         try {
             TrackLog.d("Player", "video switch requested for '${song.title}'", song.videoId)
-            val video = runCatching { YtMusicRepository.resolveVideo(song) }.getOrNull()
+            val video = try {
+                kotlinx.coroutines.withTimeoutOrNull(9_000) { YtMusicRepository.resolveVideo(song) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
             val stillCurrent = c.currentMediaItemIndex == index &&
                 c.currentMediaItem?.mediaId == song.videoId
 
@@ -1631,6 +1640,21 @@ private fun BitChordApp(
                 TrackLog.d("Player", "video switch discarded; listener changed track", song.videoId)
                 return
             }
+
+            // The song plays on while the video's address is fetched, so the change is quick.
+            com.music.bitchord.ui.player.MusicVideoEngine.prefetch(video.videoId)
+            try {
+                kotlinx.coroutines.withTimeoutOrNull(6_000) {
+                    com.music.bitchord.data.innertube.StreamResolver.resolve(video.videoId)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                TrackLog.w("Player", "video address not ready: ${e.message}", video.videoId)
+            }
+            if (c.currentMediaItemIndex != index || c.currentMediaItem?.mediaId != song.videoId) return
+            // Chosen by hand: the "audio only" rule must leave this one as a video.
+            com.music.bitchord.playback.MusicOnlyPlayback.keep(video.videoId)
 
             convertedFromAudio = song
             convertedVideoId = video.videoId
@@ -1657,8 +1681,15 @@ private fun BitChordApp(
             // the finally only exists for the paths that never send.
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
             c.swapToVersion(target)
+            com.music.bitchord.ui.player.VideoBusy.on = false
+            // Stay "switching" until it plays, so nothing flashes a loading wheel.
+            for (i in 0 until 50) {
+                kotlinx.coroutines.delay(100)
+                if (c.currentMediaItem?.mediaId == target.videoId && c.playbackState == androidx.media3.common.Player.STATE_READY) break
+            }
         } finally {
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
+            com.music.bitchord.ui.player.VideoBusy.on = false
             switchingAudioVersion = false
         }
     }
@@ -3143,6 +3174,12 @@ private fun BitChordApp(
                     showQueueNotice(versionContext.getString(R.string.version_switch_in_party))
                     return@video
                 }
+                // A tap while the video is still being found stops looking.
+                if (com.music.bitchord.ui.player.VideoBusy.on) {
+                    videoJob?.cancel()
+                    com.music.bitchord.ui.player.VideoBusy.on = false
+                    return@video
+                }
                 if (switchingAudioVersion) return@video
                 val c = controller ?: return@video
                 val s = displayedSong
@@ -3150,10 +3187,24 @@ private fun BitChordApp(
                 val backToVideo = convertedFromVideo
                 when {
                     backToAudio != null && (convertedVideoId == s.videoId || convertedVideoId == optimisticVersionSong?.videoId) -> {
+                        com.music.bitchord.playback.MusicOnlyPlayback.letGo(s.videoId)
                         convertedFromAudio = null
                         convertedVideoId = null
                         optimisticVersionSong = backToAudio
                         c.swapToVersion(backToAudio)
+                        scope.launch {
+                            switchingAudioVersion = true
+                            try {
+                                for (i in 0 until 30) {
+                                    kotlinx.coroutines.delay(100)
+                                    if (c.currentMediaItem?.mediaId == backToAudio.videoId &&
+                                        c.playbackState == androidx.media3.common.Player.STATE_READY
+                                    ) break
+                                }
+                            } finally {
+                                switchingAudioVersion = false
+                            }
+                        }
                     }
                     backToVideo != null && (convertedAudioId == s.videoId || convertedAudioId == optimisticVersionSong?.videoId) -> {
                         keepVideoId = backToVideo.videoId
@@ -3169,13 +3220,7 @@ private fun BitChordApp(
                     s.isVideo && YtMusicRepository.cachedAudioVersion(s.videoId)?.videoId == s.videoId ->
                         com.music.bitchord.playback.MusicOnlyPlayback.letGo(s.videoId)
                     s.isVideo -> scope.launch { switchToMusicOnly(s, pauseWhileResolving = false) }
-                    else -> {
-                        // Already looked up while the player was open: the picture shows at once.
-                        YtMusicRepository.cachedVideoVersion(s.videoId)
-                            ?.takeIf { it.videoId != s.videoId && !AppSettings.smartVersionAlignment.value }
-                            ?.let { optimisticVersionSong = it.copy(queueTier = s.queueTier, queueEntryId = s.queueEntryId, radioName = s.radioName, playbackSource = s.playbackSource, playbackSourceType = s.playbackSourceType, playbackSourceId = s.playbackSourceId) }
-                        scope.launch { switchToVideo(s, pauseWhileResolving = false) }
-                    }
+                    else -> videoJob = scope.launch { switchToVideo(s, pauseWhileResolving = false) }
                 }
             },
             // Pushed over whatever page is under the player, so back from it

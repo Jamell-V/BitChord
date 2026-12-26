@@ -983,6 +983,10 @@ fun NowPlayingScreen(
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // Audiomix: switching between song and video never turns the play button or the
+    // progress bar into a loading one; the video button spins instead.
+    @Suppress("NAME_SHADOWING")
+    val isLoading = isLoading && !audioVersionSwitching
     val density = LocalDensity.current
     val haptics = rememberHaptics()
 
@@ -2334,7 +2338,7 @@ fun NowPlayingScreen(
                         PlayerScrubber(
                             shown = shown,
                             durationMs = durationMs,
-                            loading = versionAligning || audioVersionSwitching,
+                            loading = versionAligning,
                             mixing = mixing && !scrub.scrubbing,
                             transitionWindow = transitionWindow
                                 ?.takeIf { !scrub.scrubbing && it.end > it.start }
@@ -2354,7 +2358,7 @@ fun NowPlayingScreen(
                     transport = {
                         TransportRow(
                             isPlaying = isPlaying,
-                            isLoading = isLoading || audioVersionSwitching,
+                            isLoading = isLoading,
                             previousEnabled = !controlsLocked && (hasPrevious || pastRestartPoint),
                             nextEnabled = !controlsLocked && hasNext,
                             onPrevious = onPrevious,
@@ -2612,7 +2616,7 @@ fun NowPlayingScreen(
                                 PlayerScrubber(
                                     shown = shown,
                                     durationMs = durationMs,
-                                    loading = versionAligning || audioVersionSwitching,
+                                    loading = versionAligning,
                                     mixing = mixing && !scrub.scrubbing,
                                     transitionWindow = transitionWindow
                                         ?.takeIf { !scrub.scrubbing && it.end > it.start }
@@ -2632,7 +2636,7 @@ fun NowPlayingScreen(
                             transport = {
                                 TransportRow(
                                     isPlaying = isPlaying,
-                                    isLoading = isLoading || audioVersionSwitching,
+                                    isLoading = isLoading,
                                     previousEnabled = !controlsLocked &&
                                         (hasPrevious || pastRestartPoint),
                                     nextEnabled = !controlsLocked && hasNext,
@@ -3373,7 +3377,7 @@ fun NowPlayingScreen(
                     // Both named here, so there is no frame of the switch with nothing
                     // on screen saying the player is still working.
                     val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
-                    val versionSwitching = versionAligning || audioVersionSwitching
+                    val versionSwitching = versionAligning
                     // Height the artwork block below turns out not to need, spent by the
                     // controls at the foot of the screen. Filled in from inside the box,
                     // where the sleeve's real size is known; see [lastControlSpread].
@@ -4710,7 +4714,7 @@ fun NowPlayingScreen(
                     val transport: @Composable () -> Unit = {
                         TransportRow(
                             isPlaying = isPlaying,
-                            isLoading = isLoading || audioVersionSwitching,
+                            isLoading = isLoading,
                             previousEnabled = !controlsLocked &&
                                 (hasPrevious || pastRestartPoint),
                             nextEnabled = !controlsLocked && hasNext,

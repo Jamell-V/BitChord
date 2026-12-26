@@ -146,7 +146,7 @@ private fun Chip(icon: ImageVector, label: String, ink: Color, fill: Color, onCl
         Modifier.clip(CircleShape).background(fill).tap(haptic, onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp))
+        BusyIcon(icon, null, ink, 18.dp)
         Spacer(Modifier.width(6.dp))
         Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
@@ -155,7 +155,7 @@ private fun Chip(icon: ImageVector, label: String, ink: Color, fill: Color, onCl
 @Composable
 private fun Tab(icon: ImageVector, label: String, ink: Color, onClick: () -> Unit, haptic: Haptic = Haptic.Tap) {
     Column(Modifier.tap(haptic, onClick).padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, label, tint = ink, modifier = Modifier.size(24.dp))
+        BusyIcon(icon, label, ink, 24.dp)
         Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
     }
 }
@@ -163,7 +163,7 @@ private fun Tab(icon: ImageVector, label: String, ink: Color, onClick: () -> Uni
 @Composable
 private fun Bare(icon: ImageVector, label: String, ink: Color, onClick: () -> Unit, haptic: Haptic = Haptic.Tap) {
     Box(Modifier.size(48.dp).tap(haptic, onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = ink, modifier = Modifier.size(24.dp))
+        BusyIcon(icon, label, ink, 24.dp)
     }
 }
 
@@ -174,14 +174,14 @@ private fun Circle(icon: ImageVector, label: String, ink: Color, onClick: () -> 
             .border(1.dp, PlayerInk.color.copy(alpha = 0.10f), CircleShape).tap(haptic, onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = ink, modifier = Modifier.size(24.dp))
+        BusyIcon(icon, label, ink, 24.dp)
     }
 }
 
 @Composable
 private fun Half(icon: ImageVector, label: String, ink: Color, onClick: () -> Unit, modifier: Modifier, haptic: Haptic = Haptic.Tap) {
     Row(modifier.height(48.dp).tap(haptic, onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
+        BusyIcon(icon, null, ink, 20.dp)
         Spacer(Modifier.width(8.dp))
         Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -190,7 +190,7 @@ private fun Half(icon: ImageVector, label: String, ink: Color, onClick: () -> Un
 @Composable
 private fun Word(label: String, ink: Color, underline: Color?, onClick: () -> Unit, haptic: Haptic = Haptic.Tap) {
     Column(Modifier.tap(haptic, onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = ink, fontSize = 15.sp, fontWeight = if (underline != null) FontWeight.SemiBold else FontWeight.Medium)
+        Text(if (label == "Video" && VideoBusy.on) "Finding…" else label, color = ink, fontSize = 15.sp, fontWeight = if (underline != null) FontWeight.SemiBold else FontWeight.Medium)
         Box(Modifier.padding(top = 4.dp).width(28.dp).height(2.dp).background(underline ?: Color.Transparent, CircleShape))
     }
 }
