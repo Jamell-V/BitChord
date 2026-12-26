@@ -229,21 +229,26 @@ internal fun PrismArtistPage(
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     audience?.let { Text(it, color = soft, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Follow and Play as two matching pills, the row centred.
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         if (latest != null) {
                             Art(latest.thumbnailUrl, Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(6.dp)).border(1.5.dp, soft, RoundedCornerShape(6.dp)).clickable { onItemClick(latest) })
-                            Spacer(Modifier.width(16.dp))
+                            Spacer(Modifier.width(14.dp))
                         }
-                        if (subscription != null) Box(
-                            Modifier.clip(CircleShape).border(1.dp, soft.copy(alpha = 0.6f), CircleShape).clickable { onToggleSubscription?.invoke() }.padding(horizontal = 18.dp, vertical = 7.dp),
-                        ) { Text(if (subscription.subscribed) "Following" else "Follow", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.width(12.dp))
+                        val pill: @Composable (String, () -> Unit) -> Unit = { label, onClick ->
+                            Box(
+                                Modifier.width(112.dp).clip(CircleShape).border(1.dp, soft.copy(alpha = 0.6f), CircleShape).clickable(onClick = onClick).padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        }
+                        if (subscription != null) {
+                            pill(if (subscription.subscribed) "Following" else "Follow") { onToggleSubscription?.invoke() }
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        pill("Play") { if (songs.isNotEmpty()) onPlay(songs) }
+                        Spacer(Modifier.width(10.dp))
                         Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (songs.isNotEmpty()) onShuffle(songs) }, contentAlignment = Alignment.Center) {
                             Icon(com.music.bitchord.ui.icons.PrismGlyphs.Shuffle, "Shuffle", tint = soft, modifier = Modifier.size(28.dp))
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Box(Modifier.size(52.dp).clip(CircleShape).border(2.dp, soft, CircleShape).clickable { if (songs.isNotEmpty()) onPlay(songs) }, contentAlignment = Alignment.Center) {
-                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = ink, modifier = Modifier.size(28.dp))
                         }
                     }
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -336,12 +341,13 @@ internal fun PrismArtistPage(
                             }
                         }
                     }
+                    // Prism's order: yours first, then the releases, the playlists and similar artists.
+                    yours("played", "Essentials for you", playedHere, allPlayed) { allPlayed = !allPlayed }
                     yours("liked", "Your liked songs", likedHere, allLiked) { allLiked = !allLiked }
-                    yours("played", "Played by you", playedHere, allPlayed) { allPlayed = !allPlayed }
-                    otherShelves.forEachIndexed { place, shelf ->
+                    (albumShelves + playlistShelves + otherShelves).forEachIndexed { place, shelf ->
                         val round = shelfPlace(shelf.title) == 9
                         item(key = "shelf-$place") {
-                            Header(if (round) "Similar artists" else shelf.title, ink, soft, if (shelf.items.size > 5) ({ onShowAll(shelf) }) else null)
+                            Header(if (round) "Similar artists" else if (shelfPlace(shelf.title) == 3) "Featuring ${page.title}" else shelf.title, ink, soft, if (shelf.items.size > 5) ({ onShowAll(shelf) }) else null)
                             ShelfRow(state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 items(shelf.items.take(10)) { item ->
                                     val width = fittedWidth(if (round) 128.dp else 150.dp)

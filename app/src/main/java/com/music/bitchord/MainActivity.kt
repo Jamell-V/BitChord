@@ -5427,13 +5427,6 @@ private fun BitChordApp(
                     ) { song ->
                         songMenuBody(song)
                     }
-                    if (com.music.bitchord.ui.player.PlayerRequests.immersive) {
-                        com.music.bitchord.ui.components.ImmersivePlayer(
-                            song = playerSong,
-                            lyrics = lyrics,
-                            position = { controller?.currentPosition ?: 0L },
-                        ) { com.music.bitchord.ui.player.PlayerRequests.immersive = false }
-                    }
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer && menuFromQueue },
                         anchor = songMenuAnchor,
@@ -5462,6 +5455,21 @@ private fun BitChordApp(
                         songMenuBody(song)
                     }
             }
+        }
+
+        // ---- Immersive mode ----
+        if (com.music.bitchord.ui.player.PlayerRequests.immersive) playerSong?.let { song ->
+            com.music.bitchord.ui.components.ImmersivePlayer(
+                song = song,
+                lyrics = lyrics,
+                position = { controller?.currentPosition ?: 0L },
+                duration = { controller?.duration ?: 0L },
+                playing = { controller?.playWhenReady == true },
+                onPlayPause = { controller?.let { if (it.playWhenReady) it.pause() else it.play() } },
+                onNext = { controller?.seekToNextMediaItem() },
+                onPrevious = { controller?.seekToPrevious() },
+                onExit = { com.music.bitchord.ui.player.PlayerRequests.immersive = false },
+            )
         }
 
         // ---- Replay stories ----
