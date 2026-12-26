@@ -153,10 +153,10 @@ internal fun SpotifyMiniCard(
     val halfFirst = half(edges.first)
     val halfLast = half(edges.second)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val middle = maxWidth / (tabCount.coerceAtLeast(1) * 2)
+    val tabCentre = maxWidth / (tabCount.coerceAtLeast(1) * 2)
     Row(
         Modifier
-            .padding(start = (middle - halfFirst).coerceAtLeast(8.dp), end = (middle - halfLast).coerceAtLeast(8.dp))
+            .padding(start = (tabCentre - halfFirst).coerceAtLeast(8.dp), end = (tabCentre - halfLast).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
             .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
