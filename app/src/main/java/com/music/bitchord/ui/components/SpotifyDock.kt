@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.blur
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.rounded.SkipNext
 import android.content.Context
 import android.content.Intent
@@ -127,12 +133,7 @@ internal fun SpotifyMiniCard(
     val colours = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val first = colours.firstOrNull() ?: Color(0xFF8A93B0)
-    val second = colours.getOrNull(1) ?: first
-    val third = colours.getOrNull(2) ?: second
     val melt = tween<Color>(900)
-    val start by animateColorAsState(wash(first, light, 0.42f), melt, label = "miniStart")
-    val middle by animateColorAsState(wash(second, light, 0.28f), melt, label = "miniMiddle")
-    val end by animateColorAsState(wash(third, light, 0.36f), melt, label = "miniEnd")
     val line by animateColorAsState(lerp(wash(first, light, 1f), if (light) Color.Black else Color.White, 0.3f), melt, label = "miniLine")
     val ink = MaterialTheme.colorScheme.onBackground
     DisposableEffect(Unit) {
@@ -158,16 +159,18 @@ internal fun SpotifyMiniCard(
     val halfLast = half(edges.second)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val tabCentre = maxWidth / (tabCount.coerceAtLeast(1) * 2)
-    Row(
+    Box(
         Modifier
             .padding(start = (tabCentre - halfFirst - 10.dp).coerceAtLeast(8.dp), end = (tabCentre - halfLast - 10.dp).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
             .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
             .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(start, middle, end)))
+            // The big player's own colours: the cover, blurred, under a soft veil.
+            .background(if (light) Color(0xFFF4F2F0) else Color(0xFF1C1C1F))
             .border(1.dp, Color.White.copy(alpha = if (light) 0.7f else 0.08f), RoundedCornerShape(18.dp))
-            .drawBehind {
+            .drawWithContent {
+                drawContent()
                 // The progress line, held in from the card's sides.
                 val inset = 14.dp.toPx()
                 val thick = 2.dp.toPx()
@@ -176,10 +179,21 @@ internal fun SpotifyMiniCard(
                 drawRoundRect(ink.copy(alpha = 0.10f), at, Size(long, thick), CornerRadius(thick))
                 drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
             }
-            .clickable(onClick = onExpand)
-            .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clickable(onClick = onExpand),
     ) {
+        AnimatedContent(
+            targetState = song.thumbnailUrl, transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) },
+            modifier = Modifier.matchParentSize(), label = "miniCover",
+        ) { art ->
+            // A tiny copy stretched wide is already soft; the blur smooths what is left.
+            AsyncImage(
+                model = coil3.request.ImageRequest.Builder(context).data(art.artworkAt(226)).size(32).build(),
+                contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter,
+                modifier = Modifier.fillMaxSize().blur(24.dp),
+            )
+        }
+        Box(Modifier.matchParentSize().background(if (light) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.4f)))
+        Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(34.dp).playerDockArt(dock, 9.dp).clip(RoundedCornerShape(9.dp)).background(ink.copy(alpha = 0.06f)),
@@ -194,6 +208,7 @@ internal fun SpotifyMiniCard(
         }
         androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
         DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) }
+        }
     }
     }
 }
