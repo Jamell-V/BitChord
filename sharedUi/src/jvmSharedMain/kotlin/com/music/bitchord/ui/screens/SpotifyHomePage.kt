@@ -1081,16 +1081,12 @@ internal fun SpotifyHomePage(
         else -> emptyList()
     }
 
-    // The middle of the page is dealt afresh; the top and the foot keep their places.
-    // Only the tiles and the lyrics card stay put; the rest change places on every refresh.
-    val top = setOf("quick", "lyrics")
+    // Every section has its own fixed place: a refresh changes what is in it, never where it is.
     val foot = setOf("Popular podcasts", "Audiobooks for you", "New in $genre", "year")
-    val dealtSections = sections.filter { it.id in top } +
-        sections.filter { it.id !in top && it.id !in foot }.shuffled(deal(5)) +
-        sections.filter { it.id in foot }
+    val placed = sections.filter { it.id !in foot } + sections.filter { it.id in foot }
 
     val shown: List<Section> = if (chosen == 0) {
-        dealtSections
+        placed
             .filterNot { it.id.lowercase() in hidden }
             // The quick grid stays first; sections moved by hand go up or down from their place.
             .sortedByDescending { if (it.id == "quick") Int.MAX_VALUE else if (it.id == "lyrics") Int.MAX_VALUE - 1 else order[it.id.lowercase()] ?: 0 }
