@@ -3190,10 +3190,12 @@ private fun BitChordApp(
             // No artwork: this track's cover isn't the artist's
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
-                dismissPlayer()
-                navigator.clear()
-                viewModel.closeMoodGenre()
-                openArtistPage(context, scope, viewModel, id, name)
+                // The player stays up until the page is in hand, so Home never shows in between.
+                openArtistPage(context, scope, viewModel, id, name, displayedSong.videoId) {
+                    dismissPlayer()
+                    navigator.clear()
+                    viewModel.closeMoodGenre()
+                }
             },
             onOpenPlaybackSource = openSource@{
                 val sourceType = displayedSong.playbackSourceType ?: PlaybackSourceType.QUEUE
@@ -7249,25 +7251,39 @@ private fun settingsDepth(route: AppRoute?): Int = when (route) {
  * Opens an artist from their name on the player or on Discover: by their channel when the
  * song carries one, and otherwise by looking the name up.
  */
+private var artistLookup: Job? = null
+
 private fun openArtistPage(
     context: Context,
     scope: kotlinx.coroutines.CoroutineScope,
     viewModel: MainViewModel,
     id: String?,
     name: String,
+    videoId: String? = null,
+    /** Run just before the page opens. */
+    onReady: () -> Unit = {},
 ) {
     val clean = name.substringBefore("\u2022").trim().removeSuffix(" - Topic").removeSuffix("VEVO").trim()
-    fun open(page: String) =
+    fun open(page: String) {
+        onReady()
         viewModel.openDetail(page, clean, context.getString(R.string.artist), null, BrowseType.ARTIST)
+    }
     if (id != null && (id.startsWith("UC") || id.startsWith("MPLA"))) {
         open(id)
         return
     }
-    scope.launch {
+    if (artistLookup?.isActive == true) return
+    artistLookup = scope.launch {
         val first = clean.substringBefore(",").substringBefore(" & ").substringBefore(" feat").trim()
-        val found = YtMusicRepository.findArtistPageId(clean).getOrNull()
-            ?: first.takeIf { it != clean }?.let { YtMusicRepository.findArtistPageId(it).getOrNull() }
-        if (found != null) open(found)
-        else Toast.makeText(context, context.getString(R.string.couldnt_find, clean), Toast.LENGTH_SHORT).show()
+        val found = YtMusicRepository.findArtist(clean, videoId)
+            ?: first.takeIf { it != clean }?.let { YtMusicRepository.findArtist(it, videoId) }
+        if (found != null) {
+            open(found)
+        } else {
+            // No page of their own on YouTube: one is made from their songs.
+            val songs = YtMusicRepository.songsBy(first)
+            onReady()
+            viewModel.openArtistByName(first, songs)
+        }
     }
 }
