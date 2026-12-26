@@ -166,7 +166,7 @@ object AudioCache {
      * skips into a single fetch of wherever the listener lands, and leaves the
      * player's opening burst holding the cache entry alone — see [fetchWhole].
      */
-    private const val PREFETCH_DELAY_MS = 5_000L
+    private const val PREFETCH_DELAY_MS = 2_000L
 
     /** How long to leave the player alone with an entry before trying again. */
     private const val RETRY_DELAY_MS = 5_000L
@@ -1527,6 +1527,10 @@ object AudioCache {
                         delay(PREFETCH_DELAY_MS)
                         fetch(next, 0, PRELOAD_BYTES)
                         fetchWhole(next)
+                        // Then the ones after it, whole, so a weak signal later finds them saved.
+                        if (!substitutable) videoIds.drop(1).take(QUEUE_LOOKAHEAD).forEach { later ->
+                            if (!OriginalVersion.isPinned(later)) fetchWhole(later)
+                        }
                     }
                 }
                 launch {
@@ -1718,7 +1722,7 @@ object AudioCache {
             // [pendingQueue] actually wants read ahead, every further attempt
             // is spent on a track something else now owns, and asking again
             // in five seconds would only be wrong for longer.
-            if (pendingQueue.firstOrNull() != videoId) {
+            if (videoId !in pendingQueue.take(QUEUE_DEPTH)) {
                 TrackLog.d(TAG, "$videoId is no longer the read-ahead target; stopping", about = videoId)
                 return
             }
@@ -1739,7 +1743,7 @@ object AudioCache {
             // to need several chunks can lose the race partway through one,
             // and a queue change mid-pass is exactly the "the player has it
             // now" case the guard in [fetchWhole] exists for.
-            if (pendingQueue.firstOrNull() != videoId) return false
+            if (videoId !in pendingQueue.take(QUEUE_DEPTH)) return false
             val length = minOf(CHUNK_BYTES, total - position)
             if (cache.getCachedBytes(videoId, position, length) < length) {
                 fetch(videoId, position, length)

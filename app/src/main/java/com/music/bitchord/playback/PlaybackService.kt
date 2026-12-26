@@ -4746,6 +4746,44 @@ class PlaybackService : MediaLibraryService() {
             error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
             AudioCache.isOffline()
 
+    private var droppedId: String? = null
+    private var droppedTries = 0
+    private var droppedAtMs = 0L
+
+    /**
+     * Audiomix, after Prism's NetworkRetry: a song whose connection failed is tried again
+     * where it stopped, waiting while the phone is offline. Nothing cached is thrown away
+     * and the same stream is asked for, so it carries on rather than starting over.
+     * A refused address (an HTTP status) is not this case and recovers as before.
+     */
+    private fun retryDroppedConnection(error: PlaybackException, mediaId: String, position: Long): Boolean {
+        val dropped = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+        if (!dropped) return false
+        // Fresh count for another song, or once this one has played on well past the last drop.
+        if (mediaId != droppedId || position - droppedAtMs >= 30_000L) droppedTries = 0
+        droppedId = mediaId
+        droppedAtMs = position
+        if (++droppedTries > MAX_NETWORK_RETRIES) return false
+        TrackLog.w("BitChord", "connection dropped for $mediaId at ${position}ms, try $droppedTries", about = mediaId)
+        val wait = when (droppedTries) {
+            1 -> 500L
+            2 -> 2_000L
+            else -> 5_000L
+        }
+        scope.launch(TrackLog.about(mediaId)) {
+            delay(wait)
+            withContext(Dispatchers.Main) {
+                val live = this@PlaybackService.player ?: return@withContext
+                // Only if nothing else moved on or prepared it meanwhile.
+                if (live.currentMediaItem?.mediaId != mediaId || live.playbackState != Player.STATE_IDLE) return@withContext
+                retryingMediaId = mediaId
+                live.prepare()
+            }
+        }
+        return true
+    }
+
     /**
      * Puts a track that died mid-read back on its feet.
      *
@@ -4767,6 +4805,7 @@ class PlaybackService : MediaLibraryService() {
         val mediaId = item.mediaId
         val uri = item.localConfiguration?.uri
         val position = player.currentPosition.coerceAtLeast(0L)
+        if (retryDroppedConnection(error, mediaId, position)) return
         val attempts = recoveries.getOrDefault(mediaId, 0) + 1
         recoveries[mediaId] = attempts
         TrackLog.w(
@@ -7622,12 +7661,15 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun farBufferingLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
-            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+            /* minBufferMs = */ FAR_BUFFER_MS,
             /* maxBufferMs = */ FAR_BUFFER_MS,
             /* bufferForPlaybackMs = */ START_PLAYBACK_MS,
             /* bufferForPlaybackAfterRebufferMs = */ RESUME_PLAYBACK_MS,
         )
-        .setTargetBufferBytes(FAR_BUFFER_BYTES)
+        // A quarter of the app's memory, at most 32 MB: whole songs, with room for the next.
+        .setTargetBufferBytes(
+            (Runtime.getRuntime().maxMemory() / 4).coerceIn(FAR_BUFFER_BYTES.toLong(), MAX_BUFFER_BYTES).toInt(),
+        )
         .setBackBuffer(/* backBufferDurationMs = */ BACK_BUFFER_MS, /* retainBackBufferFromKeyframe = */ true)
         .build()
 
@@ -10651,6 +10693,10 @@ class PlaybackService : MediaLibraryService() {
 
         /** ~6 minutes at 160kbps: a whole track, for all but the longest. */
         const val FAR_BUFFER_BYTES = 8 * 1024 * 1024
+        const val MAX_BUFFER_BYTES = 32L * 1024 * 1024
+
+        /** Tries for a song whose connection dropped, before it is treated like any other failure. */
+        const val MAX_NETWORK_RETRIES = 60
 
         /**
          * A short nudge backwards, and no more: this shares the byte ceiling
