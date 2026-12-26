@@ -3,6 +3,16 @@ package com.music.bitchord.ui.components
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -49,7 +59,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -70,7 +79,29 @@ private fun openOutputs(context: Context) {
     }
 }
 
-/** Audiomix: Spotify's mini player, a card of its own in the cover's colour with the line along its foot. */
+/** A cover colour made faint: its hue kept, washed into the page. */
+private fun wash(colour: Color, light: Boolean, strength: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(colour.toArgb(), hsv)
+    // A grey cover stays grey; any real colour is lifted enough to be seen.
+    if (hsv[1] > 0.08f) hsv[1] = hsv[1].coerceIn(0.45f, 0.75f)
+    hsv[2] = if (light) 0.92f else 0.55f
+    val rich = Color(android.graphics.Color.HSVToColor(hsv))
+    return lerp(if (light) Color.White else Color(0xFF15161A), rich, strength)
+}
+
+/** Long names slide past soft edges rather than a hard cut. */
+private fun Modifier.softEdges(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val edge = 10.dp.toPx() / size.width
+        drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/** Audiomix: the mini player, a card of its own washed in the cover's colours with the line along its foot. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SpotifyMiniCard(
@@ -90,8 +121,17 @@ internal fun SpotifyMiniCard(
     progress: () -> Float,
 ) {
     val context = LocalContext.current
-    val tint = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors.firstOrNull() ?: Color(0xFF3A3F4F)
-    val card = lerp(tint, Color.Black, 0.5f)
+    val colours = com.music.bitchord.ui.player.rememberArtworkColors(song.thumbnailUrl).colors
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val first = colours.firstOrNull() ?: Color(0xFF8A93B0)
+    val second = colours.getOrNull(1) ?: first
+    val third = colours.getOrNull(2) ?: second
+    val melt = tween<Color>(900)
+    val start by animateColorAsState(wash(first, light, 0.42f), melt, label = "miniStart")
+    val middle by animateColorAsState(wash(second, light, 0.28f), melt, label = "miniMiddle")
+    val end by animateColorAsState(wash(third, light, 0.36f), melt, label = "miniEnd")
+    val line by animateColorAsState(lerp(wash(first, light, 1f), if (light) Color.Black else Color.White, 0.3f), melt, label = "miniLine")
+    val ink = MaterialTheme.colorScheme.onBackground
     DisposableEffect(Unit) {
         DockState.miniShown.value = true
         onDispose { DockState.miniShown.value = false }
@@ -102,16 +142,18 @@ internal fun SpotifyMiniCard(
             .padding(horizontal = 8.dp)
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
-            .clip(RoundedCornerShape(10.dp))
-            .background(card)
+            .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(start, middle, end)))
+            .border(1.dp, Color.White.copy(alpha = if (light) 0.7f else 0.08f), RoundedCornerShape(18.dp))
             .drawBehind {
                 // The progress line, held in from the card's sides.
-                val inset = 8.dp.toPx()
+                val inset = 14.dp.toPx()
                 val thick = 2.dp.toPx()
                 val long = size.width - inset * 2
                 val at = Offset(inset, size.height - thick)
-                drawRoundRect(Color.White.copy(alpha = 0.25f), at, Size(long, thick), CornerRadius(thick))
-                drawRoundRect(Color.White, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
+                drawRoundRect(ink.copy(alpha = 0.10f), at, Size(long, thick), CornerRadius(thick))
+                drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
             }
             .clickable(onClick = onExpand)
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 9.dp),
@@ -119,17 +161,17 @@ internal fun SpotifyMiniCard(
     ) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(40.dp).playerDockArt(dock, 6.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.1f)),
+            modifier = Modifier.size(42.dp).playerDockArt(dock, 11.dp).clip(RoundedCornerShape(11.dp)).background(ink.copy(alpha = 0.06f)),
         )
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(song.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
-            Text(song.artist, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
+            Text(song.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
+            Text(song.artist, color = ink.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
         }
-        DockButton({ openOutputs(context) }) { Icon(Icons.Rounded.Devices, "Play on another device", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(22.dp)) }
-        DockButton(onLike) { Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (liked) "Liked" else "Like", tint = Color.White, modifier = Modifier.size(24.dp)) }
+        DockButton({ openOutputs(context) }) { Icon(Icons.Rounded.Devices, "Play on another device", tint = ink.copy(alpha = 0.65f), modifier = Modifier.size(22.dp)) }
+        DockButton(onLike) { Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (liked) "Liked" else "Like", tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(24.dp)) }
         DockButton(onPlayPause) {
-            if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-            else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(30.dp))
+            if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = ink, strokeWidth = 2.dp)
+            else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(30.dp))
         }
     }
 }
