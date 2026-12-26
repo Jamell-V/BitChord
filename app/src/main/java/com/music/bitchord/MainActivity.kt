@@ -1018,6 +1018,18 @@ private fun BitChordApp(
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val historyState by viewModel.history.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
+    // Audiomix: the picture runs open an artist or a playlist straight away (.github/shots.txt).
+    LaunchedEffect(Unit) {
+        val artist = when (com.music.bitchord.data.ShotMode.request) {
+            "artist" -> true
+            "playlist" -> false
+            else -> return@LaunchedEffect
+        }
+        val filter = if (artist) com.music.bitchord.data.model.SearchFilter.ARTISTS else com.music.bitchord.data.model.SearchFilter.PLAYLISTS
+        val found = YtMusicRepository.search(if (artist) "Morgan Wallen" else "Country hits", filter).getOrNull()
+            ?.firstNotNullOfOrNull { (it as? com.music.bitchord.data.model.SearchResult.Browse)?.item } ?: return@LaunchedEffect
+        viewModel.openDetail(found.browseId, found.title, found.subtitle, found.thumbnailUrl, if (artist) BrowseType.ARTIST else BrowseType.PLAYLIST)
+    }
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
     val lyricsChecked by viewModel.lyricsChecked.collectAsStateWithLifecycle()
     val lyricsProviderStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()

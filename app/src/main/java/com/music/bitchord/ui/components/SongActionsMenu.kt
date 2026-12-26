@@ -493,10 +493,9 @@ fun SongActionsMenu(
                     }
                 }
 
-                var hidden by remember { mutableStateOf(MenuFolds.hidden(context)) }
+                var hidden by remember { mutableStateOf(MenuHidden.hidden(context)) }
                 var tagging by remember(song.videoId) { mutableStateOf(false) }
                 var editing by remember { mutableStateOf(false) }
-                var more by remember(song.videoId) { mutableStateOf(false) }
                 val tags = remember(song.videoId, tagging) { SongTags.of(context, song.videoId) }
                 if (tagging) TagDialog(song, onPlayTagged) { tagging = false }
 
@@ -543,14 +542,6 @@ fun SongActionsMenu(
                         GroupedMenuCard { shown.forEach { draw(it) } }
                     }
                 }
-                val folded = groups.flatMap { it.second }.filter { it.key in hidden }
-                if (folded.isNotEmpty()) {
-                    GroupedMenuSectionLabel("")
-                    GroupedMenuCard {
-                        ActionRow(icon = SfIcons.Add, label = "More", value = if (more) null else "${folded.size}", accent = palette.accent) { more = !more }
-                        if (more) folded.forEach { draw(it) }
-                    }
-                }
                 GroupedMenuSectionLabel("")
                 GroupedMenuCard {
                     onPlayerSettings?.let { ActionRow(icon = SfIcons.Sliders, label = "Player settings", accent = palette.accent, onClick = it) }
@@ -558,7 +549,7 @@ fun SongActionsMenu(
                 }
                 if (editing) EditMenuDialog(
                     groups.flatMap { it.second }.map { it.key to it.label }, hidden,
-                    onChange = { hidden = it; MenuFolds.set(context, it) },
+                    onChange = { hidden = it; MenuHidden.set(context, it) },
                 ) { editing = false }
             } else {
                 SheetTrackHeader(song, subtitleColor = palette.onBackgroundVariant)

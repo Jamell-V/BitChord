@@ -101,7 +101,7 @@ fun UpdateHomeCard() {
 }
 
 /** One line of the release's changes: its kind (New, Better, Fixed), a title and a sentence. */
-internal data class ChangeItem(val tag: String, val title: String, val detail: String)
+internal data class ChangeItem(val tag: String, val title: String, val detail: String, val picture: String? = null)
 
 /**
  * The release notes as changes. A line like "- New: Title — what it does" gives all three
@@ -116,14 +116,16 @@ internal fun parseChanges(notes: String?): List<ChangeItem> {
         lines.firstOrNull { it.isNotBlank() && !it.startsWith("#") }.orEmpty()
             .split(", ", "; ").map { it.trim() }.filter { it.length > 3 }
     }
-    return raw.map { line ->
+    return raw.map { marked ->
+        val picture = Regex("\\[pic (\\S+)]").find(marked)?.groupValues?.get(1)
+        val line = marked.replace(Regex("\\s*\\[(pic|shot) [^]]*]"), "")
         val tagged = Regex("^(New|Changed|Better|Fixed|Fix|Improved)\\s*:\\s*(.*)$", RegexOption.IGNORE_CASE).find(line)
         val tag = tagged?.groupValues?.get(1)?.replaceFirstChar { it.uppercase() }?.let { if (it == "Fix") "Fixed" else if (it == "Improved") "Better" else it } ?: "New"
         val rest = tagged?.groupValues?.get(2) ?: line
         val parts = rest.split(" — ", " - ", ": ", limit = 2)
         val title = parts[0].trim().replaceFirstChar { it.uppercase() }
         val detail = parts.getOrNull(1)?.trim().orEmpty()
-        ChangeItem(tag, title, detail)
+        ChangeItem(tag, title, detail, picture)
     }
 }
 
@@ -148,6 +150,11 @@ fun WhatsNewTour() {
         }
         // Unreachable GitHub: asked again next time.
         val notes = AppUpdateChecker.changesSince(seen) ?: return@LaunchedEffect
+        // The pictures join a release a little after it: wait for them once.
+        if ("[shot " in notes && store.getString("waited", null) != BuildConfig.VERSION_NAME) {
+            store.edit().putString("waited", BuildConfig.VERSION_NAME).apply()
+            return@LaunchedEffect
+        }
         changes = parseChanges(notes)
         if (changes.isEmpty()) done()
     }
@@ -186,10 +193,13 @@ fun WhatsNewTour() {
                 },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                UpdatePicture(
-                    sceneFor("${c.title} ${c.detail}"), cs.surface, cs.onSurface,
-                    Modifier.weight(1f, fill = false).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
-                )
+                // A real picture of the app with this change in it.
+                c.picture?.let {
+                    coil3.compose.AsyncImage(
+                        it, null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        modifier = Modifier.weight(1f, fill = false).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
+                    )
+                }
                 Column(
                     Modifier.graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 36.dp.toPx() },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -210,7 +220,7 @@ fun WhatsNewTour() {
         }
         Button(
             onClick = { if (pager.currentPage == pages.lastIndex) done() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).height(50.dp),
+            modifier = Modifier.padding(vertical = 12.dp).width(180.dp).height(48.dp),
         ) { Text(if (pager.currentPage == pages.lastIndex) "Done" else "Next") }
     }
     }

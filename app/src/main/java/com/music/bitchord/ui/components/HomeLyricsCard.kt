@@ -89,7 +89,9 @@ private fun HomeLyricsCard() {
         }
     }
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(36.dp))
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            // The same curve as the tiles above (58 dp high), at every "corners" setting.
+            .clip(RoundedCornerShape((58f * (com.music.bitchord.ui.Corners.level * 50 / 60).coerceIn(0, 50) / 100f).dp))
             // Barely there, like the tiles above: a faint wash with a different colour to each side.
             .drawBehind {
                 drawRect(ink.copy(alpha = 0.04f))

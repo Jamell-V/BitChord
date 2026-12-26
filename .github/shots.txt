@@ -1,5 +1,6 @@
 # One screen per line, shown as real pictures in the update pop-up. Keep it to what changed.
-home; wait 25
-home; wait 25; scroll; scroll
+# The release notes point at them by line: "[shot 1]" is the first.
+artist; wait 30
+playlist; wait 30
+artist; wait 30; scroll; scroll
 home; wait 10; taptext Podcasts; wait 15
-home; wait 10; taptext Browse; wait 8
