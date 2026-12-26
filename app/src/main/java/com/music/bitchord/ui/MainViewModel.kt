@@ -118,7 +118,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /** What the Search tab searches: YouTube Music, or the Local Music folder on this device. */
-enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
+/** Music, Podcasts and Audiobooks are the three the Search tab offers. */
+enum class SearchSource { YOUTUBE, LIBRARY, ADDONS, PODCASTS, AUDIOBOOKS }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -2445,7 +2446,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun submitSearch() {
         val q = _query.value.trim()
-        if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY) return
+        // Podcasts and audiobooks answer on their own page as the words are typed.
+        if (q.isEmpty() || _searchSource.value !in setOf(SearchSource.YOUTUBE, SearchSource.ADDONS)) return
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
@@ -2509,6 +2511,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             SearchSource.LIBRARY -> loadLibrarySongs()
             SearchSource.YOUTUBE -> submitSearch()
             SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
+            SearchSource.PODCASTS, SearchSource.AUDIOBOOKS -> Unit
         }
     }
 

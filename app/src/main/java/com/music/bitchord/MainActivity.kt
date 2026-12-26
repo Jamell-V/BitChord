@@ -4224,15 +4224,17 @@ private fun BitChordApp(
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
                                 sourceSwitcher = {
+                                    val kinds = listOf(SearchSource.YOUTUBE, SearchSource.PODCASTS, SearchSource.AUDIOBOOKS)
                                     SegmentedControl(
-                                        options = listOf(
-                                            stringResource(R.string.search_source_youtube),
-                                            stringResource(R.string.library),
-                                            stringResource(R.string.search_source_addons),
-                                        ),
-                                        selectedIndex = searchSource.ordinal,
-                                        onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
+                                        options = listOf("Music", "Podcasts", "Audiobooks"),
+                                        selectedIndex = kinds.indexOf(searchSource).coerceAtLeast(0),
+                                        onSelect = { index -> onSearchSourceChange(kinds[index]) },
                                     )
+                                },
+                                spokenBooks = when (searchSource) {
+                                    SearchSource.PODCASTS -> false
+                                    SearchSource.AUDIOBOOKS -> true
+                                    else -> null
                                 },
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,

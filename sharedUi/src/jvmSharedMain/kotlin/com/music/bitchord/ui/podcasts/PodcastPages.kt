@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.podcasts
 
 import com.music.bitchord.data.model.artworkAt
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.music.bitchord.ui.home.AddRequest
@@ -595,6 +597,64 @@ internal suspend fun preloadPodcasts() {
         HubCategories.forEach {
             showsOf(it)
             kotlinx.coroutines.delay(1500)
+        }
+    }
+}
+
+/**
+ * The Search tab's Podcasts and Audiobooks filters: shows for podcasts; for audiobooks the
+ * well-known books by name, then full-length recordings. Before anything is typed it offers
+ * the popular ones.
+ */
+@Composable
+fun SpokenSearch(query: String, books: Boolean, modifier: Modifier, bottom: androidx.compose.ui.unit.Dp) {
+    var shows by androidx.compose.runtime.remember(books) { androidx.compose.runtime.mutableStateOf<List<PodcastShow>?>(null) }
+    var readings by androidx.compose.runtime.remember(books) { androidx.compose.runtime.mutableStateOf<List<Song>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(query, books) {
+        shows = null
+        readings = null
+        // Waits for a pause in the typing.
+        if (query.isNotEmpty()) kotlinx.coroutines.delay(450)
+        if (books) {
+            readings = if (query.isEmpty()) emptyList()
+            else com.music.bitchord.data.LongForm.search("$query audiobook")?.songs.orEmpty().distinctBy { it.videoId }
+        } else {
+            shows = runCatching { if (query.isEmpty()) Podcasts.top(null) else Podcasts.search(query) }.getOrDefault(emptyList()).take(40)
+        }
+    }
+    val known = androidx.compose.runtime.remember(query, books) {
+        if (!books) emptyList()
+        else if (query.isEmpty()) famousBooks("All audiobooks")
+        else BookCategories.flatMap { famousBooks(it.title) }.distinctBy { it.title }
+            .filter { it.title.contains(query, true) || it.author.contains(query, true) }
+    }
+    androidx.compose.foundation.lazy.LazyColumn(modifier, contentPadding = PaddingValues(bottom = bottom)) {
+        if (books) {
+            if (query.isEmpty()) item { Head("Popular audiobooks") }
+            items(known, key = { "k:" + it.title }) { BookLine(it) }
+            val songs = readings
+            if (songs == null) item { Note("Searching\u2026") }
+            else if (songs.isNotEmpty()) {
+                item { Head("Full recordings") }
+                items(songs, key = { "r:" + it.videoId }) { song ->
+                    val play = { PodcastNav.start(songs, songs.indexOf(song)); Unit }
+                    EpisodeItem(song.artist, song.thumbnailUrl, song, "", song.durationText.orEmpty(), onOpen = play, onPlay = play)
+                }
+            } else if (query.isNotEmpty() && known.isEmpty()) item { Note("No audiobooks found.") }
+        } else {
+            val found = shows
+            if (query.isEmpty()) item { Head("Popular podcasts") }
+            if (found == null) item { Note("Searching\u2026") }
+            else if (found.isEmpty()) item { Note("No podcasts found.") }
+            else items(found, key = { "p:" + it.id }) { show ->
+                Row(Modifier.fillMaxWidth().clickable { PodcastNav.open(PodcastPage.Show(show)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FramedCover(show.art, null, Modifier.size(56.dp), 226, 4.dp)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(show.title, color = ink(), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Podcast \u2022 ${show.author}", color = soft(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
 }
