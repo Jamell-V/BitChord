@@ -120,4 +120,4 @@ jobs:
           --repo "${{ github.repository }}" \
           --title "Audiomix ${V}" \
           --notes-file notes.md \
-          --latest=false
+          --latest
