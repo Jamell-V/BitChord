@@ -167,6 +167,11 @@ private val heldOther = HashMap<String, List<Any>>()
 private var heldFor = -1
 /** The deal whose things have arrived: the page is drawn all at once, then left alone. */
 private var readyFor by mutableIntStateOf(-1)
+/** The deal that is on screen: the one before it stays until everything of the next is in. */
+private var shownFor by mutableIntStateOf(-1)
+/** What is on screen, kept while the next deal loads. */
+private var onScreen: List<Section> = emptyList()
+private var onScreenTab = 0
 private var cacheRead = false
 private var homeTaps by mutableIntStateOf(0)
 private var seenTaps = 0
@@ -1098,14 +1103,42 @@ internal fun SpotifyHomePage(
 
     SideEffect { com.music.bitchord.ui.podcasts.PodcastNav.play = onPlaySongs }
 
-    val page = shown.distinctBy { it.id }
+    val next = shown.distinctBy { it.id }
+    val show = ready && shownFor == round
+    if (show) SideEffect { onScreen = next; onScreenTab = chosen }
+    val page = if (show) next else if (onScreenTab == chosen) onScreen else emptyList()
+    // A new deal is shown only once its songs, lists and covers are all in.
+    val arts = androidx.compose.runtime.rememberUpdatedState(music.take(10).flatMap { row -> row.second.take(3).mapNotNull { it.art } })
+    val context = coil3.compose.LocalPlatformContext.current
+    LaunchedEffect(round, ready) {
+        if (!ready || shownFor == round) return@LaunchedEffect
+        val refresh = onScreen.isNotEmpty()
+        // Radios and station lists are only asked for once the first lists are in.
+        kotlinx.coroutines.withTimeoutOrNull(if (refresh) 6_000L else 2_500L) {
+            var quiet = 0
+            while (quiet < 4) {
+                delay(100)
+                quiet = if (asked.isEmpty()) quiet + 1 else 0
+            }
+        }
+        val loader = coil3.SingletonImageLoader.get(context)
+        kotlinx.coroutines.withTimeoutOrNull(2_500) {
+            kotlinx.coroutines.coroutineScope {
+                arts.value.forEach { art ->
+                    launch { loader.execute(coil3.request.ImageRequest.Builder(context).data(art.artworkAt(544)).build()) }
+                }
+            }
+        }
+        shownFor = round
+        if (refresh) listState.scrollToItem(0)
+    }
     Column(Modifier.fillMaxSize()) {
         ChipsBar(chosen, avatarUrl, onProfile)
-        if (refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Green)
+        if (refreshing || (!show && page.isNotEmpty())) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Green)
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)) {
             item(key = "extra") { headerExtra() }
             if (signIn != null) item(key = "sign-in") { signIn() }
-            if (!ready && chosen != 2) items(3, key = { "loading-$it" }) { Waiting() }
+            if (page.isEmpty() && !show && chosen != 2) items(3, key = { "loading-$it" }) { Waiting() }
             else if (chosen > 0 && chosen != 2 && groups.isEmpty()) {
                 val gaveUp = filterKeys.isNotEmpty() && filterKeys.all { it in failed }
                 if (gaveUp) item(key = "finding") {
@@ -1116,7 +1149,7 @@ internal fun SpotifyHomePage(
                     )
                 } else items(3, key = { "waiting-$it" }) { Waiting() }
             }
-            items(if (ready || chosen == 2) page else emptyList(), key = { it.id }) { section ->
+            items(if (chosen == 2) next else page, key = { it.id }) { section ->
                 Box(Modifier.padding(bottom = if (chosen == 0) 28.dp else 0.dp)) {
                     if (chosen > 0 || section.id == "quick" || section.id == "year") section.body()
                     else com.music.bitchord.ui.components.HoldMenu(
