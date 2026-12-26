@@ -69,6 +69,9 @@ object AppUpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/Jamell-V/BitChord/releases/latest"
 
+    private const val ALL_RELEASES_URL =
+        "https://api.github.com/repos/Jamell-V/BitChord/releases?per_page=60"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
@@ -191,11 +194,24 @@ object AppUpdateChecker {
         runCatching {
             // The pictures are of the app itself, not of an update offer popping over it.
             if (ShotMode.request != null) return@runCatching
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
+            val request = Request.Builder().url(ALL_RELEASES_URL).build()
             val body = updateClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
             } ?: return@runCatching checkWithoutApi()
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
+            // Audiomix: the version right after this one, so that none is ever skipped.
+            val release = (json.parseToJsonElement(body) as? kotlinx.serialization.json.JsonArray ?: return@runCatching)
+                .mapNotNull { it as? JsonObject }
+                .filter { next ->
+                    val v = next["tag_name"]?.jsonPrimitive?.contentOrNull?.removePrefix("v")
+                    v != null && isNewer(v, BuildConfig.VERSION_NAME) &&
+                        next["draft"]?.jsonPrimitive?.contentOrNull != "true" &&
+                        next["assets"]?.jsonArray?.isNotEmpty() == true
+                }
+                .reduceOrNull { first, next ->
+                    val a = first["tag_name"]?.jsonPrimitive?.contentOrNull.orEmpty().removePrefix("v")
+                    val b = next["tag_name"]?.jsonPrimitive?.contentOrNull.orEmpty().removePrefix("v")
+                    if (isNewer(a, b)) next else first
+                } ?: return@runCatching
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
@@ -225,8 +241,15 @@ object AppUpdateChecker {
     private fun checkWithoutApi() {
         val client = updateClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
         val req = Request.Builder().url("https://github.com/Jamell-V/BitChord/releases/latest").build()
-        val location = client.newCall(req).execute().use { it.header("Location") } ?: return
-        val tag = location.substringAfterLast("/tag/", "").takeIf { it.startsWith("v") } ?: return
+        val build = BuildConfig.VERSION_NAME.substringAfterLast('.').toIntOrNull()
+        val following = build?.let { "v" + BuildConfig.VERSION_NAME.substringBeforeLast('.') + "." + (it + 1) }
+        val there = following != null && client.newCall(
+            Request.Builder().head().url("https://github.com/Jamell-V/BitChord/releases/download/$following/Audiomix-app.apk").build(),
+        ).execute().use { it.code in 300..399 }
+        val tag = if (there) following!! else {
+            val location = client.newCall(req).execute().use { it.header("Location") } ?: return
+            location.substringAfterLast("/tag/", "").takeIf { it.startsWith("v") } ?: return
+        }
         val latest = tag.removePrefix("v")
         if (!isNewer(latest, BuildConfig.VERSION_NAME)) return
         val base = "https://github.com/Jamell-V/BitChord/releases/download/$tag/"
