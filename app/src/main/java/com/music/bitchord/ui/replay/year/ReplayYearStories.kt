@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.replay.year
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.snapshotFlow
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -239,7 +238,7 @@ fun ReplayYearStories(
     Box(
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
+            .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {

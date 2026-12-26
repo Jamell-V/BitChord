@@ -34,8 +34,3 @@ expect fun HideSystemBars(hidden: Boolean)
  */
 @Composable
 expect fun stableStatusBarInsets(): WindowInsets
-
-/** Whether Settings has the status bar hidden right now, so a full-screen view puts it back that way on closing. */
-object StatusBarChoice {
-    @Volatile var hidden = false
-}

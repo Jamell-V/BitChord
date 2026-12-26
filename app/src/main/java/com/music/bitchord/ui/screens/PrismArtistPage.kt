@@ -3,7 +3,6 @@ package com.music.bitchord.ui.screens
 // Audiomix: the artist page, laid out as Spotify has it, in the colours of Home. Parts come from
 // Prism Music (GPL-3.0, https://github.com/yigder/Prism).
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.SearchFilter
@@ -190,27 +189,6 @@ internal fun PrismArtistPage(
         found = com.music.bitchord.data.ContentFilter.results(rows).mapNotNull { (it as? SearchResult.Browse)?.item?.let { b -> ShelfItem(b.title, b.subtitle, b.thumbnailUrl, null, b.browseId) } }
     }
 
-    // Your own songs by this artist: the ones liked, then the others played on this phone.
-    val ratings by com.music.bitchord.data.LikeState.overrides.collectAsStateWithLifecycle()
-    var heard by remember(page.browseId) { mutableStateOf(emptyList<com.music.bitchord.data.stats.TrackEntry>()) }
-    LaunchedEffect(page.browseId) { heard = com.music.bitchord.data.stats.ListeningStats.mostPlayed() }
-    fun theirs(artist: String, artistId: String?): Boolean =
-        artistId == page.browseId || artist.split(",", "&", " feat. ", " ft. ", " x ").any { it.trim().equals(page.title.trim(), ignoreCase = true) }
-    val played = remember(heard, page.browseId) {
-        heard.filter { theirs(it.artist, it.artistId) }.map { Song(it.id, it.title, it.artist, it.art) }
-    }
-    val likedHere = remember(ratings, played, page.browseId) {
-        val liked = com.music.bitchord.data.model.LikeStatus.LIKE
-        (com.music.bitchord.ui.home.Loved.liked.filter { theirs(it.artist, null) && (ratings[it.videoId] ?: liked) == liked } +
-            played.filter { ratings[it.videoId] == liked }).distinctBy { it.videoId }
-    }
-    val playedHere = remember(played, likedHere) {
-        val already = likedHere.mapTo(HashSet()) { it.videoId }
-        played.filterNot { it.videoId in already }
-    }
-    var allLiked by rememberSaveable(page.browseId) { mutableStateOf(false) }
-    var allPlayed by rememberSaveable(page.browseId) { mutableStateOf(false) }
-
     BoxWithConstraints(Modifier.fillMaxSize().background(paper)) {
         val heroHeight = minOf(maxWidth * 0.8f, maxHeight * 0.5f)
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding)) {
@@ -278,31 +256,6 @@ internal fun PrismArtistPage(
                 }
             }
 
-            fun yours(key: String, heading: String, list: List<Song>, all: Boolean, more: () -> Unit) {
-                if (list.isEmpty()) return
-                item(key = "head-$key") {
-                    Header(heading, ink, soft, if (list.size > 5) more else null)
-                }
-                val shown = if (all) list else list.take(5)
-                val current = playingRowMatcher(shown, currentSong)
-                itemsIndexed(shown, key = { index, _ -> "$key-$index" }) { index, song ->
-                    Row(
-                        Modifier.fillMaxWidth().combinedClickable(onClick = { onSongClick(list, index) }, onLongClick = { onSongLongPress(song) })
-                            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Art(song.thumbnailUrl, Modifier.size(50.dp).clip(com.music.bitchord.ui.artCorner(6)))
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(song.title, color = if (current(song) && isPlaying) scheme.primary else ink, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(song.artist, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Box(Modifier.size(40.dp).clip(CircleShape).clickable { onSongLongPress(song) }, contentAlignment = Alignment.Center) {
-                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.MoreVertical, "More", tint = soft, modifier = Modifier.size(22.dp))
-                        }
-                    }
-                }
-            }
-
             fun none(text: String) {
                 item(key = "none") { Text(text, color = soft, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) }
             }
@@ -336,8 +289,6 @@ internal fun PrismArtistPage(
                             }
                         }
                     }
-                    yours("liked", "Your liked songs", likedHere, allLiked) { allLiked = !allLiked }
-                    yours("played", "Played by you", playedHere, allPlayed) { allPlayed = !allPlayed }
                     otherShelves.forEachIndexed { place, shelf ->
                         val round = shelfPlace(shelf.title) == 9
                         item(key = "shelf-$place") {

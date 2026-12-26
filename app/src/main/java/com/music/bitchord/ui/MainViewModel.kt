@@ -3108,14 +3108,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // connection at all. Its downloaded copy goes up first; the
             // online listing replaces it if and when that arrives.
             val onDevice = if (localPlaylist == null && remote == null && !browseId.startsWith("local:")) {
-                val copy = downloadedCopyOf(browseId)
-                // Liked songs keep the account's order, latest like first, not the order they were saved in.
-                if (browseId.removePrefix("VL") == "LM") {
-                    val place = com.music.bitchord.ui.home.Loved.liked.withIndex().associate { it.value.videoId to it.index }
-                    copy.sortedBy { place[it.videoId] ?: -1 }
-                } else {
-                    copy
-                }
+                downloadedCopyOf(browseId)
             } else {
                 emptyList()
             }

@@ -507,7 +507,7 @@ object AppSettings {
     val hideStatusBarInPlayer = MutableStateFlow(false)
 
     /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
-    val hideSongStatus = MutableStateFlow(true)
+    val hideSongStatus = MutableStateFlow(false)
 
     /** Hides the lyrics preview strip on the main and mini player screens. */
     val hideLyricsPreview = MutableStateFlow(false)
@@ -747,7 +747,7 @@ object AppSettings {
     val filterNonMusicAudio = MutableStateFlow(true)
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
-    val downloadedMusicSort = MutableStateFlow(LocalMusicSort.DATE_ADDED)
+    val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
@@ -1144,7 +1144,7 @@ object AppSettings {
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
-        hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, true)
+        hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
@@ -1243,25 +1243,6 @@ object AppSettings {
         if (!prefs.getBoolean("no_grain_v1", false)) {
             setCustom("screen_grain", 0)
             prefs.edit().putBoolean("no_grain_v1", true).apply()
-        }
-        // Audiomix: once, nothing over the background but the frost and its own grain.
-        if (!prefs.getBoolean("plain_frost_v1", false)) {
-            setCustom("screen_grain", 0)
-            setCustom("screen_grey", 0)
-            setCustom("backdrop", 0)
-            prefs.edit().putBoolean("plain_frost_v1", true).apply()
-        }
-        // Audiomix: once, no "Playing from" line on the player; Settings → Player brings it back.
-        if (!prefs.getBoolean("no_origin_line_v1", false)) {
-            hideSongStatus.value = true
-            prefs.edit().putBoolean(KEY_HIDE_SONG_STATUS, true).putBoolean("no_origin_line_v1", true).apply()
-        }
-        // Audiomix: once, the latest download and the latest like on top.
-        if (!prefs.getBoolean("latest_first_v1", false)) {
-            setDownloadedMusicSort(LocalMusicSort.DATE_ADDED)
-            setDetailSongSort("VLLM", SongSort.DEFAULT)
-            setDetailSongSort("LM", SongSort.DEFAULT)
-            prefs.edit().putBoolean("latest_first_v1", true).apply()
         }
         // Audiomix: once, hold-to-edit off: its hold detectors got in the way of taps and scrolling.
         if (!prefs.getBoolean("no_hold_edit_v1", false)) {

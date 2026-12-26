@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -109,7 +108,7 @@ internal fun SpotifyReleaseHeader(
             else -> "song"
         }
         val top = if (own) hero else officialArt(page.thumbnailUrl, page.title, "", kind)
-        if (top != null) CollectionHero(top) else Spacer(Modifier.windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).padding(top = 56.dp))
+        if (top != null) CollectionHero(top) else Spacer(Modifier.statusBarsPadding().padding(top = 56.dp))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(if (liked) "Liked Songs" else page.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
             if (credit.isNotBlank()) {

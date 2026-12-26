@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -166,7 +165,7 @@ fun PlaylistPickerSheet(
         Column(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()),
+                .statusBarsPadding(),
         ) {
             if (creating) {
                 NewPlaylistForm(

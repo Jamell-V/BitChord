@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.material.icons.outlined.Info
 import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -504,11 +505,12 @@ fun SettingsScreen(
     // Audiomix: whole menus taken off.
     val gone = setOf(
         SettingsCategory.LOOKS, SettingsCategory.WIDGET, SettingsCategory.YEAR_CARD, SettingsCategory.EXPLORE,
-        SettingsCategory.PLAYBACK, SettingsCategory.PERFORMANCE, SettingsCategory.VPN,
+        SettingsCategory.PLAYBACK, SettingsCategory.MISCELLANEOUS, SettingsCategory.PERFORMANCE, SettingsCategory.VPN,
         SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.LANGUAGE, SettingsCategory.LOCAL_MUSIC,
     )
     fun shows(category: SettingsCategory) = category !in gone && (
         searching || section == category || (section != null && category in SettingsCategory.absorbedBy(section)))
+    val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
     // last one was scrolled to means nothing in it.
@@ -641,14 +643,12 @@ fun SettingsScreen(
             if (section == null && !searching) {
                 SettingsAccount(signedIn, account, onSignIn, onSwitchAccount, onSignOut)
                 SettingsMainList(onOpen = onOpenSection)
-            }
-            if (section == SettingsCategory.PLAYBACK) {
-                PlaybackSwitches()
+                PrismExtras(onFont = { onOpenChoice(SettingsChoiceKind.FONT) })
             }
             if (shows(SettingsCategory.MISCELLANEOUS) && !searching) {
                 val updateScope = rememberCoroutineScope()
                 var checkingUpdate by remember { mutableStateOf(false) }
-                SettingsGroup(header = "Updates") {
+                SettingsGroup(header = "App updates") {
                     SettingsRow(
                         icon = com.music.bitchord.ui.icons.PrismGlyphs.Sync,
                         title = "Check for updates",
@@ -660,8 +660,7 @@ fun SettingsScreen(
                                     AppUpdateChecker.check()
                                     checkingUpdate = false
                                     if (AppUpdateChecker.available.value != null) {
-                                        AppUpdateChecker.dismiss(context, null)
-                                        android.widget.Toast.makeText(context, "Update found. Tap the card at the top of Home.", android.widget.Toast.LENGTH_LONG).show()
+                                        AppUpdateChecker.dialogRequests.value += 1
                                     } else {
                                         android.widget.Toast.makeText(context, "Audiomix is up to date", android.widget.Toast.LENGTH_SHORT).show()
                                     }
@@ -1710,6 +1709,11 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (shows(SettingsCategory.VPN)) SearchableSettingsGroup(search, header = "VPN") {
+                row("VPN", "vpn", "proxy", "unblock", "blocked", "country", "speed") {
+                    VpnPanel()
+                }
+            }
             if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
                 row("Lyrics style", "lyrics", "animation", "word", "pop", "gradient", "style") {
                     val wordPop by AppSettings.lyricWordPop.collectAsStateWithLifecycle()
@@ -1767,7 +1771,7 @@ fun SettingsScreen(
                         steps = 9,
                     )
                 }
-                row("Font", "font", "typeface") {
+                row(GONE, "Font", "font", "typeface", "ios") {
                     val font by AppSettings.appFont.collectAsStateWithLifecycle()
                     SettingsRow(
                         icon = SfIcons.Font,
@@ -1799,26 +1803,6 @@ fun SettingsScreen(
                     subtitle = "A light fall of soft dots over the background",
                     trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("falling_dots", if (it) 1 else 0) }) },
                     onClick = { AppSettings.setCustom("falling_dots", if (on) 0 else 1) },
-                )
-            }
-            row("Hide status bar everywhere", "status bar", "fullscreen", "immersive", "home") {
-                val on = com.music.bitchord.ui.Customize.hideStatusBarAll.collectAsStateWithLifecycle().value == 1
-                SettingsRow(
-                    icon = SfIcons.WebAssetOff,
-                    title = "Hide status bar everywhere",
-                    subtitle = "Home and every page. Swipe down from the top to see it",
-                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("hide_status_bar_all", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("hide_status_bar_all", if (on) 0 else 1) },
-                )
-            }
-            row("Lock portrait", "rotate", "landscape") {
-                val on = com.music.bitchord.ui.Customize.lockPortrait.collectAsStateWithLifecycle().value == 1
-                SettingsRow(
-                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Phone,
-                    title = "Lock portrait",
-                    subtitle = "The app never turns sideways",
-                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("lock_portrait", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("lock_portrait", if (on) 0 else 1) },
                 )
             }
             val themeTitle = stringResource(R.string.theme)
@@ -1881,16 +1865,6 @@ fun SettingsScreen(
         }
         // Audiomix: no Liquid Glass — the app is plain and solid everywhere, so its switch and options are gone.
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Player screen") {
-            row("Keep screen on", "awake", "sleep", "screen") {
-                val on = com.music.bitchord.ui.Customize.playerScreenOn.collectAsStateWithLifecycle().value == 1
-                SettingsRow(
-                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Sun,
-                    title = "Keep screen on",
-                    subtitle = "The screen stays awake while the player is open",
-                    trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("player_screen_on", if (it) 1 else 0) }) },
-                    onClick = { AppSettings.setCustom("player_screen_on", if (on) 0 else 1) },
-                )
-            }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -2475,12 +2449,18 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
                 )
             }
-            row("Playing from line", "player", "playing from", "played by", "caption", "queue") {
+            val hideSongStatusTitle = stringResource(R.string.hide_song_status)
+            row(GONE, hideSongStatusTitle, "player", "playing from", "played by") {
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
-                    title = "Playing from line",
-                    subtitle = "The words at the top of the player, such as Playing from Queue",
-                    trailing = { IosSwitch(checked = !hideSongStatus, onCheckedChange = { AppSettings.setHideSongStatus(!it) }) },
+                    title = hideSongStatusTitle,
+                    subtitle = stringResource(R.string.hide_song_status_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = hideSongStatus,
+                            onCheckedChange = AppSettings::setHideSongStatus,
+                        )
+                    },
                     onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
                 )
             }
@@ -2967,7 +2947,7 @@ private fun AppFont.localizedLabel(): String = when (this) {
     AppFont.CONDENSED -> "Condensed"
     AppFont.SERIF -> "Classic Serif"
     AppFont.MONO -> "Typewriter"
-    AppFont.PRISM -> "Outfit"
+    AppFont.PRISM -> "Prism (Outfit)"
     AppFont.MANROPE -> "Clean (Manrope)"
     AppFont.JAKARTA -> "Geometric (Plus Jakarta)"
     AppFont.URBANIST -> "Airy (Urbanist)"
@@ -2987,14 +2967,14 @@ private fun AppFont.description(): String = when (this) {
     AppFont.CONDENSED -> "Narrow letters, fits more on each line"
     AppFont.SERIF -> "Elegant letters with small feet, like a book"
     AppFont.MONO -> "Every letter the same width"
-    AppFont.PRISM -> "Thin, large titles and soft, calm text"
-    AppFont.MANROPE -> "A clean, modern sans"
-    AppFont.JAKARTA -> "Crisp, round geometric letters"
-    AppFont.URBANIST -> "Light, open, airy letters"
-    AppFont.NUNITO -> "Soft, rounded ends"
-    AppFont.FRAUNCES -> "A warm book serif"
-    AppFont.GEIST -> "A coder font, every letter the same width"
-    AppFont.ATKINSON -> "Made to be easy to read"
+    AppFont.PRISM -> "Prism\u2019s own: thin, large titles and soft, calm text"
+    AppFont.MANROPE -> "Prism\u2019s clean, modern sans"
+    AppFont.JAKARTA -> "Prism\u2019s crisp, round geometric letters"
+    AppFont.URBANIST -> "Prism\u2019s light, open, airy letters"
+    AppFont.NUNITO -> "Prism\u2019s soft, rounded ends"
+    AppFont.FRAUNCES -> "Prism\u2019s warm book serif"
+    AppFont.GEIST -> "Prism\u2019s coder font, every letter the same width"
+    AppFont.ATKINSON -> "Prism\u2019s font made to be easy to read"
 }
 
 @Composable
@@ -3841,12 +3821,12 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             PLAYER -> "Player"
             EXPLORE -> "Explore"
             LOOKS -> "Designs & saved looks"
-            PLAYBACK -> "Playback"
+            PLAYBACK -> "Sound & playback"
             DOWNLOADS -> "Downloads"
             YOUR_DATA -> "Import"
             CONTENT_PREFERENCES -> "Content & language"
             PERFORMANCE -> "Speed & battery"
-            MISCELLANEOUS -> "About"
+            MISCELLANEOUS -> "About & speed"
             GLASS -> "Glass"
             YEAR_CARD -> "Year in Music"
             SONG_MIX -> "Song Mix"
@@ -3935,16 +3915,16 @@ private val THEME_PRESETS = listOf(
     ThemePreset("Classic", 0, 0, 0, null, 1, listOf(Color(0xFF000000), Color(0xFFFFFFFF))),
     ThemePreset("Pure white", 0, 1, 0, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFFFFF), Color(0xFFE9E9EB))),
     ThemePreset("Soft grey", 0, 1, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFEDECEF), Color(0xFFBDBDC2))),
-    ThemePreset("Soft", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
+    ThemePreset("Prism", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
     ThemePreset("Sunset", 2, 4, 4, null, 1, listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86))),
     ThemePreset("Ocean", 4, 2, 2, null, 2, listOf(Color(0xFF06B6D4), Color(0xFF2563EB))),
     ThemePreset("Midnight", 3, 2, 0, com.music.bitchord.data.settings.ThemeMode.DARK, 0, listOf(Color(0xFF0A0F1E), Color(0xFF8B5CF6))),
     ThemePreset("Forest", 5, 3, 3, com.music.bitchord.data.settings.ThemeMode.DARK, 3, listOf(Color(0xFF0B1410), Color(0xFF22C55E))),
 )
 
-/** Audiomix: the Playback page. */
+/** Audiomix: Prism's font choice and player settings, on the main Settings page. */
 @Composable
-private fun PlaybackSwitches() {
+private fun PrismExtras(onFont: () -> Unit) {
     @Composable
     fun switch(title: String, subtitle: String, icon: ImageVector, on: Boolean, set: (Boolean) -> Unit) {
         SettingsRow(
@@ -3953,7 +3933,13 @@ private fun PlaybackSwitches() {
             onClick = { set(!on) },
         )
     }
+    val font by AppSettings.appFont.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Text") {
+        SettingsRow(icon = SfIcons.Font, title = "Font", value = font.localizedLabel(), onClick = onFont)
+    }
     val muted = com.music.bitchord.ui.Customize.pauseOnMute.collectAsStateWithLifecycle().value == 1
+    val awake = com.music.bitchord.ui.Customize.playerScreenOn.collectAsStateWithLifecycle().value == 1
+    val upright = com.music.bitchord.ui.Customize.lockPortrait.collectAsStateWithLifecycle().value == 1
     val stop by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val swipeNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val noRepeats by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -3967,6 +3953,24 @@ private fun PlaybackSwitches() {
         switch("Swipe to play next", "Off: swiping a song adds it to the end of the queue", com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay, swipeNext, AppSettings::setSwipeToPlayNext)
         RowDivider()
         switch("No repeated suggestions", "Suggested songs don't come back in one session", com.music.bitchord.ui.icons.PrismGlyphs.Repeat, noRepeats, AppSettings::setDontRepeatSuggestions)
+    }
+    val noVolume by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
+    val noLyrics by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
+    val noStatus by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Now playing") {
+        switch("Keep screen on", "The screen stays awake while the player is open", com.music.bitchord.ui.icons.PrismGlyphs.Sun, awake) {
+            AppSettings.setCustom("player_screen_on", if (it) 1 else 0)
+        }
+        RowDivider()
+        switch("Lock portrait", "The app never turns sideways", com.music.bitchord.ui.icons.PrismGlyphs.Phone, upright) {
+            AppSettings.setCustom("lock_portrait", if (it) 1 else 0)
+        }
+        RowDivider()
+        switch("Hide volume bar", "No volume slider on the player", com.music.bitchord.ui.icons.PrismGlyphs.VolumeDown, noVolume, AppSettings::setHideVolumeBar)
+        RowDivider()
+        switch("Hide lyrics line", "No lyrics preview on the player", com.music.bitchord.ui.icons.PrismGlyphs.Lyrics, noLyrics, AppSettings::setHideLyricsPreview)
+        RowDivider()
+        switch("Hide status bar", "Full screen while the player is open", com.music.bitchord.ui.icons.PrismGlyphs.Fullscreen, noStatus, AppSettings::setHideStatusBarInPlayer)
     }
 }
 

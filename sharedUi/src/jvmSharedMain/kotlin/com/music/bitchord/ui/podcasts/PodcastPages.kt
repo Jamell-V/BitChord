@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.podcasts
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -365,7 +364,7 @@ internal fun Note(text: String) = Row(Modifier.padding(16.dp), verticalAlignment
 @Composable
 internal fun Page(title: String, tint: Color = Color.Transparent, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     // Home's own background shows through: no colour of the page's own.
-    Column(Modifier.fillMaxSize().windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
                 Icon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", tint = ink())
@@ -420,7 +419,7 @@ private fun ShowPage(show: PodcastShow) {
     }
     // Rating and categories, where the directory publishes them.
     val facts by produceState<com.music.bitchord.data.ShowFacts?>(null, show.id) { if (!book) value = Podcasts.facts(show) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Box(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp).size(40.dp).clip(CircleShape).background(ink().copy(alpha = 0.08f)).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
             Icon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", tint = ink())
         }

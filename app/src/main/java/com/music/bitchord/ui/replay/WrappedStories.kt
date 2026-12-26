@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.replay
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -180,7 +179,7 @@ fun WrappedStories(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
+                        .statusBarsPadding()
                         .navigationBarsPadding()
                         .padding(horizontal = 28.dp)
                         .padding(top = 72.dp, bottom = 96.dp),
@@ -194,7 +193,7 @@ fun WrappedStories(
 
         // Top: back, the song playing (or the Audiomix mark), the speaker.
         Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

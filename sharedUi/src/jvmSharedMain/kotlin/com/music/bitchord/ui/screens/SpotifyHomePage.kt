@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.foundation.layout.windowInsetsPadding
 import com.music.bitchord.ui.artCorner
 import com.music.bitchord.ui.home.AddRequest
 import com.music.bitchord.ui.home.AddTo
@@ -1192,9 +1191,7 @@ internal fun SpotifyHomePage(
     }
     Column(Modifier.fillMaxSize()) {
         ChipsBar(chosen, avatarUrl, onProfile)
-        if (refreshing || (!show && page.isNotEmpty())) Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(26.dp), color = Green, strokeWidth = 2.5.dp)
-        }
+        if (refreshing || (!show && page.isNotEmpty())) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Green)
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)) {
             item(key = "extra") { headerExtra() }
             if (signIn != null) item(key = "sign-in") { signIn() }
@@ -1264,7 +1261,7 @@ private fun ChipsBar(chosen: Int, avatarUrl: String?, onProfile: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val chip = if (isLight()) ink.copy(alpha = 0.08f) else Color(0xFF2A2A2A)
     Row(
-        Modifier.fillMaxWidth().prismPage(MaterialTheme.colorScheme.background).windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
+        Modifier.fillMaxWidth().prismPage(MaterialTheme.colorScheme.background).statusBarsPadding()
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
