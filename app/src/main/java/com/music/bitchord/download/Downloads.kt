@@ -1520,9 +1520,6 @@ object Downloads {
                 sourceRoute(context, track, kept)?.let { return it }
             }
         }
-        fromSources(track, quality)?.let { kept ->
-            sourceRoute(context, track, kept)?.let { return it }
-        }
         if (row != null) {
             val name = SourceRegistry.config(row.first)?.displayName ?: "its source"
             error("Couldn't download this song from $name — check that it's still connected")
@@ -1531,14 +1528,15 @@ object Downloads {
         // Keep Opus for app-private downloads, but pin exported downloads to
         // AAC-in-MP4 for both the initial resolve and any mid-transfer retry.
         val requireM4a = AppSettings.exportDownloads.value
-        val stream = StreamResolver.resolveForDownload(track.videoId, quality.maxKbps, requireM4a)
+        // Audiomix: downloads are kept at the smallest sound there is.
+        val stream = StreamResolver.resolveForDownload(track.videoId, LikedSaves.SMALLEST_KBPS, requireM4a)
         return Route(
             extension = stream.downloadExtension,
             mimeType = stream.downloadMimeType,
             describe = "${stream.kbps}kbps ${stream.mimeType}",
             downloadFormat = youtubeDownloadBadge(stream.downloadExtension, stream.kbps),
             write = { sink, onProgress ->
-                Downloader.fetch(track.videoId, stream, quality.maxKbps, requireM4a, sink, onProgress)
+                Downloader.fetch(track.videoId, stream, LikedSaves.SMALLEST_KBPS, requireM4a, sink, onProgress)
             },
         )
     }

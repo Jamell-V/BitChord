@@ -232,6 +232,7 @@ object AudioCache {
         migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
         cache = SimpleCache(dir, evictor, databaseProvider)
         // Set here, before the first song is drawn.
+        com.music.bitchord.download.LikedSaves.install(appContext)
         com.music.bitchord.ui.podcasts.SongWarm.want = ::want
         com.music.bitchord.ui.podcasts.SongWarm.gone = ::unwant
         // Everything below walks the cache's keys: on a large library that is
@@ -1195,6 +1196,22 @@ object AudioCache {
      * through, and anything already there is served without a request.
      * Local file and content URIs bypass disk caching to prevent redundant writes.
      */
+    /** Songs being read from their kept copy, so one playback never mixes two files. */
+    private val onKeptCopy = ConcurrentHashMap<String, Uri>()
+
+    private fun offlineCopy(spec: DataSpec): Uri? {
+        if (spec.uri.scheme != "bitchord" || spec.uri.authority != "watch") return null
+        val id = spec.uri.getQueryParameter("v") ?: return null
+        if (spec.position > 0) return onKeptCopy[id]
+        val copy = if (!isOffline() || isComplete(id)) {
+            null
+        } else {
+            Downloads.verifiedSavedUri(id)?.let(Uri::parse) ?: com.music.bitchord.download.LikedSaves.uriOf(id)
+        }
+        if (copy == null) onKeptCopy.remove(id) else onKeptCopy[id] = copy
+        return copy
+    }
+
     fun playbackFactory(upstream: DataSource.Factory): DataSource.Factory = DataSource.Factory {
         val cacheDs = cacheFactory(upstream).createDataSource()
         val upstreamDs = upstream.createDataSource()
@@ -1207,6 +1224,11 @@ object AudioCache {
             }
 
             override fun open(dataSpec: DataSpec): Long {
+                val kept = offlineCopy(dataSpec)
+                if (kept != null) {
+                    activeDs = upstreamDs
+                    return activeDs.open(dataSpec.buildUpon().setUri(kept).setKey(null).build())
+                }
                 val scheme = dataSpec.uri.scheme
                 activeDs = if (scheme == "file" || scheme == "content") {
                     upstreamDs

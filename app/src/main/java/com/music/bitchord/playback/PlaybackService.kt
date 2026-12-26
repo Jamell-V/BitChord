@@ -6602,7 +6602,7 @@ class PlaybackService : MediaLibraryService() {
         if (!localPath.isNullOrBlank()) {
             return true
         }
-        if (Downloads.verifiedSavedUri(mediaId) != null) {
+        if (AudioCache.isOffline() && Downloads.verifiedSavedUri(mediaId) != null) {
             return true
         }
         return false
@@ -6691,7 +6691,7 @@ class PlaybackService : MediaLibraryService() {
             return Uri.fromFile(java.io.File(localPath))
         }
 
-        val downloadedUri = Downloads.verifiedSavedUri(mediaId)
+        val downloadedUri = Downloads.verifiedSavedUri(mediaId).takeIf { AudioCache.isOffline() }
         if (downloadedUri != null) {
             return Uri.parse(downloadedUri)
         }

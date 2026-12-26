@@ -45,7 +45,8 @@ object AndroidStreamHooks {
                 "device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
             )
         }
-        StreamResolver.maxKbps = { AppSettings.effectiveAudioQuality.maxKbps }
+        // Audiomix: good sound without spending data on the very top rung.
+        StreamResolver.maxKbps = { minOf(AppSettings.effectiveAudioQuality.maxKbps, 130) }
         StreamResolver.premiumAudio = { AppSettings.youtubePremiumAudio.value }
         InnerTubeXResolver.debugLogging = BuildConfig.DEBUG
     }

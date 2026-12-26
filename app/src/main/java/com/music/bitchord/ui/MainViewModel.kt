@@ -1623,6 +1623,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Audiomix: liked songs are quietly kept for offline.
+        com.music.bitchord.download.LikedSaves.install(app)
+        viewModelScope.launch { likeStatuses.collect { com.music.bitchord.download.LikedSaves.sync(it) } }
         // Audiomix: the lyrics card on Home shows the lines of what is playing.
         viewModelScope.launch {
             lyrics.collect { lines -> com.music.bitchord.ui.HomeLive.lyrics.value = lines?.filter { !it.isGap }?.map { it.timeMs to it.text }.orEmpty() }
