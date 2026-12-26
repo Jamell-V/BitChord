@@ -237,13 +237,13 @@ internal fun PrismArtistPage(
                         if (subscription != null) Box(
                             Modifier.clip(CircleShape).border(1.dp, soft.copy(alpha = 0.6f), CircleShape).clickable { onToggleSubscription?.invoke() }.padding(horizontal = 18.dp, vertical = 7.dp),
                         ) { Text(if (subscription.subscribed) "Following" else "Follow", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.width(12.dp))
                         Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (songs.isNotEmpty()) onShuffle(songs) }, contentAlignment = Alignment.Center) {
                             Icon(com.music.bitchord.ui.icons.PrismGlyphs.Shuffle, "Shuffle", tint = soft, modifier = Modifier.size(28.dp))
                         }
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.size(52.dp).clip(CircleShape).background(scheme.primary).clickable { if (songs.isNotEmpty()) onPlay(songs) }, contentAlignment = Alignment.Center) {
-                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = scheme.onPrimary, modifier = Modifier.size(32.dp))
+                        Box(Modifier.size(52.dp).clip(CircleShape).border(2.dp, soft, CircleShape).clickable { if (songs.isNotEmpty()) onPlay(songs) }, contentAlignment = Alignment.Center) {
+                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = ink, modifier = Modifier.size(28.dp))
                         }
                     }
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
