@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.components.tabSwipe
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -3329,6 +3330,16 @@ private fun BitChordApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                // Audiomix: where the tab on screen sits in the bottom bar, for swiping between tabs.
+                val swipePerm = navPerm(com.music.bitchord.ui.Customize.navOrder.collectAsStateWithLifecycle().value)
+                val swipeShown = navShown(
+                    when {
+                        selectedTab == TAB_RADIO -> TAB_HOME
+                        selectedTab > TAB_RADIO -> selectedTab - 1
+                        else -> selectedTab
+                    },
+                    swipePerm,
+                )
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3378,6 +3389,14 @@ private fun BitChordApp(
                         }
                     },
                     modifier = Modifier
+                        .tabSwipe(
+                            enabled = visibleEntry == null && detail == null && selectedMoodGenre == null,
+                            index = swipeShown,
+                            count = 4,
+                        ) {
+                            viewModel.closeMoodGenre()
+                            selectedTab = navReal(it, swipePerm)
+                        }
                         .hazeSource(hazeState)
                         .then(
                             if (glassActive) {
@@ -3412,7 +3431,7 @@ private fun BitChordApp(
                     // out from under the identical copy fading in behind it.
                     val key = destination.key
                     // Audiomix: a page is shown once its pictures are in, all together.
-                    com.music.bitchord.ui.components.AllAtOnce(key, skip = destination == AppDestination.Tab(TAB_HOME)) {
+                    com.music.bitchord.ui.components.AllAtOnce(key, skip = destination is AppDestination.Tab) {
                     val pageRoute = (destination as? AppDestination.Route)?.entry?.route
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
