@@ -265,7 +265,7 @@ private fun DesignItem(
             }
             .padding(vertical = 7.dp),
     ) {
-        Icon(templateIcon(index, count) ?: tab.icon, tab.label, tint = tint, modifier = Modifier.size(26.dp))
+        Icon(templateIcon(tab.icon, count) ?: tab.icon, tab.label, tint = tint, modifier = Modifier.size(26.dp))
         val labels by com.music.bitchord.ui.Customize.navLabels.collectAsStateWithLifecycle()
         if (labels == 1) {
             Spacer(Modifier.height(2.dp))
@@ -278,14 +278,17 @@ private fun DesignItem(
     }
 }
 
-/** The icons a template bar is drawn with, so the bar looks exactly like its preview. */
-internal fun templateIcon(index: Int, count: Int): androidx.compose.ui.graphics.vector.ImageVector? =
-    if (count != 4) null else when (index) {
-        0 -> Icons.Rounded.Home
-        1 -> Icons.Rounded.Explore
-        2 -> com.music.bitchord.ui.icons.BitChordIcons.NavLibrary
-        else -> Icons.Rounded.Search
+/** The icons a template bar is drawn with, so the bar looks exactly like its preview. Each goes with its tab, wherever that sits. */
+internal fun templateIcon(tab: androidx.compose.ui.graphics.vector.ImageVector, count: Int): androidx.compose.ui.graphics.vector.ImageVector? {
+    val icons = com.music.bitchord.ui.icons.BitChordIcons
+    return if (count != 4) null else when (tab) {
+        icons.Home -> Icons.Rounded.Home
+        icons.TabExplore -> Icons.Rounded.Explore
+        icons.TabLibrary -> icons.NavLibrary
+        icons.TabSearch -> Icons.Rounded.Search
+        else -> null
     }
+}
 
 /** A small, live picture of a template bar for Settings: the tabs light up one after another. */
 @Composable
@@ -293,9 +296,9 @@ fun NavDesignPreview(design: Int) {
     val tabs = remember {
         listOf(
             BottomTab("Home", Icons.Rounded.Home),
+            BottomTab("Search", Icons.Rounded.Search),
             BottomTab("Explore", Icons.Rounded.Explore),
             BottomTab("Library", com.music.bitchord.ui.icons.BitChordIcons.NavLibrary),
-            BottomTab("Search", Icons.Rounded.Search),
         )
     }
     var sel by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -389,7 +392,7 @@ internal fun SpotifyBottomBar(
                 Box(Modifier.clip(RoundedCornerShape(50)).background(pill).padding(horizontal = 18.dp, vertical = 3.dp)) {
                     // Picked by the tab, not its place: Search and Library have swapped.
                     Icon(
-                        templateIcon(if (tabs.size == 4 && i >= 2) 5 - i else i, tabs.size) ?: tab.icon, contentDescription = tab.label,
+                        templateIcon(tab.icon, tabs.size) ?: tab.icon, contentDescription = tab.label,
                         tint = if (onPage && on) { if (light) Color(0xFF001A4D) else Color(0xFFDBE1FF) } else color,
                         modifier = Modifier.size(26.dp),
                     )

@@ -37,13 +37,14 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.player.rememberArtworkColors
 
-/** The soft pill bar's icons, in tab order. */
-private fun softIcon(index: Int, count: Int, fallback: ImageVector): ImageVector =
-    if (count != 4) fallback else when (index) {
-        0 -> BitChordIcons.NavHome
-        1 -> BitChordIcons.NavExplore
-        2 -> BitChordIcons.NavLibrary
-        else -> BitChordIcons.NavSearch
+/** The soft pill bar's icons: each goes with its tab, wherever that sits. */
+private fun softIcon(count: Int, tab: ImageVector): ImageVector =
+    if (count != 4) tab else when (tab) {
+        BitChordIcons.Home -> BitChordIcons.NavHome
+        BitChordIcons.TabExplore -> BitChordIcons.NavExplore
+        BitChordIcons.TabLibrary -> BitChordIcons.NavLibrary
+        BitChordIcons.TabSearch -> BitChordIcons.NavSearch
+        else -> tab
     }
 
 /** The soft fill behind the chosen tab: the playing song's colour, or a plain grey when that is off. */
@@ -86,7 +87,7 @@ internal fun SoftNavItem(
             }
             .padding(vertical = 9.dp),
     ) {
-        Icon(softIcon(index, count, tab.icon), tab.label, tint = tint, modifier = Modifier.size(28.dp))
+        Icon(softIcon(count, tab.icon), tab.label, tint = tint, modifier = Modifier.size(28.dp))
         if (labels == 1) {
             Spacer(Modifier.height(2.dp))
             Text(
