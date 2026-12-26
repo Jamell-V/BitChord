@@ -742,10 +742,24 @@ internal fun SpotifyHomePage(
             }
         }
     }
-    // Big preview cards are never put up one at a time: they are gathered into one row.
-    val previews = mutableListOf<Preview>()
-    fun preview(data: Preview?) {
-        if (data != null && data.songs.isNotEmpty() && previews.none { it.id == data.id }) previews += data
+    fun preview(id: String, title: String, data: Preview?) {
+        if (data == null || data.songs.isEmpty()) return
+        sections += Section("preview:$id") {
+            Column {
+                Heading(title)
+                PreviewCard(
+                    data,
+                    onOpen = { if (data.songs.size == 1) onPlaySongs(data.songs, 0) else onItemClick(data.item, "Home") },
+                    onPlay = { onPlaySongs(data.songs, 0) },
+                    // A list made here has no menu of its own, so its first song's is shown.
+                    onMore = {
+                        onItemLongPress?.invoke(
+                            if (data.item.browseId?.startsWith(HomeCollections.PREFIX) == true) data.songs.first().card().item else data.item,
+                        )
+                    },
+                )
+            }
+        }
     }
     fun station(seed: Song?, title: String, name: String, id: String = title) {
         if (!ready || seed == null) return
@@ -755,7 +769,7 @@ internal fun SpotifyHomePage(
         val art = songs.first().thumbnailUrl
         val who = names(songs, 5)
         val item = HomeCollections.card("radio-${seed.videoId}", HomeCollection("$name Radio", who, art, songs))
-        preview(Preview("radio-${seed.videoId}", "$name Radio", "Audiomix", art, songs, "playlist", item))
+        preview(id, title, Preview("radio-${seed.videoId}", "$name Radio", "Audiomix", art, songs, "playlist", item))
     }
     /** An album or playlist card: its tracks are read so it can list and preview them. */
     fun releasePreview(card: Card?, name: String, line: String, kind: String): Preview? {
@@ -912,7 +926,7 @@ internal fun SpotifyHomePage(
     row("Albums by artists you follow", take("t7", albums("${turned(2)} album${angled(2)}") + albums("${turned(3)} album${angled(3)}"), 8))
 
     val featured = take("t8", albums("${artist(0)} album${angled(0)}"), 1).firstOrNull()
-    preview(releasePreview(featured, featured?.subtitle?.ifBlank { artist(0) } ?: artist(0), featured?.let { "${it.title} \u2022 ${it.label ?: "Album"}" }.orEmpty(), (featured?.label ?: "Album").lowercase()))
+    preview("album", "More like ${artist(0)}", releasePreview(featured, featured?.subtitle?.ifBlank { artist(0) } ?: artist(0), featured?.let { "${it.title} \u2022 ${it.label ?: "Album"}" }.orEmpty(), (featured?.label ?: "Album").lowercase()))
 
     // Stations: the artists played most, then well-known ones of the same kind.
     val kinds = com.music.bitchord.ui.home.TasteArtists.kinds
@@ -968,7 +982,7 @@ internal fun SpotifyHomePage(
     station(seeds.getOrNull(2), "Made for you", seedName(2), "made-1")
 
     val fans = take("t13", clean(playlists("${seedName(2)} mix${angled(3)}").take(3)), 1).firstOrNull()
-    preview(releasePreview(fans, fans?.title.orEmpty(), "Playlist", "playlist"))
+    preview("fans", "For fans of ${seedName(2)}", releasePreview(fans, fans?.title.orEmpty(), "Playlist", "playlist"))
 
     val throwbacks = take("t14", decades.flatMap { clean(playlists(it).take(3)).take(1) }, 6)
     row("Throwback", throwbacks, showTitle = false, art = { card, index -> BigTextArt(card.art, decades.firstOrNull { d -> playlists(d).any { it.key == card.key } } ?: card.title) })
@@ -991,7 +1005,7 @@ internal fun SpotifyHomePage(
     val single = more(3).firstOrNull()?.song
     if (single != null) {
         val item = HomeCollections.card(single.videoId, HomeCollection(single.title, "Single \u2022 ${single.artist}", single.thumbnailUrl, listOf(single)))
-        preview(Preview(single.videoId, firstName(single.artist), "${single.title} \u2022 Single", single.thumbnailUrl, listOf(single), "single", item))
+        preview("single", "More like ${seedName(3)}", Preview(single.videoId, firstName(single.artist), "${single.title} \u2022 Single", single.thumbnailUrl, listOf(single), "single", item))
     }
 
     // Songs that sit near what you already play, a different artist's circle in each row.
@@ -1004,33 +1018,6 @@ internal fun SpotifyHomePage(
         val throwbacks = take("t17", decades.flatMap { clean(playlists(it).take(3)).take(1) }, 6)
         row("Throwback", throwbacks, showTitle = false, art = { card, index -> BigTextArt(card.art, decades.firstOrNull { d -> playlists(d).any { it.key == card.key } } ?: card.title) })
         row("$genre for every mood", take("t18", moods.flatMap { clean(playlists(it).take(3)) }, 8), showTitle = false, art = { card, _ -> BigTextArt(card.art, card.title) })
-    }
-
-    // Two more radios, so the row of them is always well filled.
-    station(seeds.getOrNull(4), "Made for you", seedName(4), "made-3")
-    station(seeds.getOrNull(5), "Made for you", seedName(5), "made-4")
-    if (previews.size >= FEWEST) sections += Section("Radios for you") {
-        Column {
-            Heading("Radios for you")
-            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(16.dp)) {
-                items(previews, key = { it.id }) { data ->
-                    Box(Modifier.width(fittedWidth(320.dp))) {
-                        PreviewCard(
-                            data,
-                            onOpen = { if (data.songs.size == 1) onPlaySongs(data.songs, 0) else onItemClick(data.item, "Home") },
-                            onPlay = { onPlaySongs(data.songs, 0) },
-                            // A list made here has no menu of its own, so its first song's is shown.
-                            onMore = {
-                                onItemLongPress?.invoke(
-                                    if (data.item.browseId?.startsWith(HomeCollections.PREFIX) == true) data.songs.first().card().item else data.item,
-                                )
-                            },
-                            modifier = Modifier,
-                        )
-                    }
-                }
-            }
-        }
     }
 
     // ---- audiobooks sit near the bottom ----
@@ -1415,7 +1402,7 @@ private class Preview(
  * pill, add and play. A tap anywhere else opens its page.
  */
 @Composable
-private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier.padding(horizontal = PAGE_GUTTER)) {
+private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, onMore: () -> Unit) {
     val soft = Color.White.copy(alpha = 0.75f)
     val palette = rememberArtworkPalette(data.art, dark = true)
     val colour = lerp(palette.accent, Color.Black, 0.55f)
@@ -1426,7 +1413,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
         onDispose { if (CardPreview.now.value?.first == data.id) CardPreview.stop?.invoke() }
     }
     Column(
-        modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(10)).background(colour)
+        Modifier.padding(horizontal = PAGE_GUTTER).fillMaxWidth().clip(com.music.bitchord.ui.appCorner(10)).background(colour)
             .clickable(onClick = onOpen).padding(14.dp),
     ) {
         Row {

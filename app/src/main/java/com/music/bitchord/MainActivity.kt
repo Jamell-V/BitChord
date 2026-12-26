@@ -3237,34 +3237,7 @@ private fun BitChordApp(
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
-                if (id != null) {
-                    viewModel.openDetail(
-                        id,
-                        name,
-                        context.getString(R.string.artist),
-                        null,
-                        BrowseType.ARTIST,
-                    )
-                } else {
-                    scope.launch {
-                        val found = YtMusicRepository.findArtistPageId(name).getOrNull()
-                        if (found != null) {
-                            viewModel.openDetail(
-                                found,
-                                name,
-                                context.getString(R.string.artist),
-                                null,
-                                BrowseType.ARTIST,
-                            )
-                        } else {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.couldnt_find, name),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    }
-                }
+                openArtistPage(context, scope, viewModel, id, name)
             },
             onOpenPlaybackSource = openSource@{
                 val sourceType = displayedSong.playbackSourceType ?: PlaybackSourceType.QUEUE
@@ -5559,6 +5532,7 @@ private fun BitChordApp(
             onLike = { viewModel.toggleLike(it.videoId) },
             onQueue = addToQueue,
             onPlayFull = playAiQueue,
+            onOpenArtist = { id, name -> openArtistPage(context, scope, viewModel, id, name) },
         )
 
         // ---- Share the Replay ----
@@ -7365,4 +7339,31 @@ private fun settingsDepth(route: AppRoute?): Int = when (route) {
     is AppRoute.SettingsSection -> 2
     is AppRoute.SettingsChoice -> 3
     else -> 0
+}
+
+/**
+ * Opens an artist from their name on the player or on Discover: by their channel when the
+ * song carries one, and otherwise by looking the name up.
+ */
+private fun openArtistPage(
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: MainViewModel,
+    id: String?,
+    name: String,
+) {
+    val clean = name.substringBefore("\u2022").trim().removeSuffix(" - Topic").removeSuffix("VEVO").trim()
+    fun open(page: String) =
+        viewModel.openDetail(page, clean, context.getString(R.string.artist), null, BrowseType.ARTIST)
+    if (id != null && (id.startsWith("UC") || id.startsWith("MPLA"))) {
+        open(id)
+        return
+    }
+    scope.launch {
+        val first = clean.substringBefore(",").substringBefore(" & ").substringBefore(" feat").trim()
+        val found = YtMusicRepository.findArtistPageId(clean).getOrNull()
+            ?: first.takeIf { it != clean }?.let { YtMusicRepository.findArtistPageId(it).getOrNull() }
+        if (found != null) open(found)
+        else Toast.makeText(context, context.getString(R.string.couldnt_find, clean), Toast.LENGTH_SHORT).show()
+    }
 }

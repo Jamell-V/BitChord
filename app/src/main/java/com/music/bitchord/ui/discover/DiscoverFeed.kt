@@ -147,6 +147,7 @@ fun DiscoverHost(
     onLike: (Song) -> Unit,
     onQueue: (Song) -> Unit,
     onPlayFull: (List<Song>, Int) -> Unit,
+    onOpenArtist: (String?, String) -> Unit,
 ) {
     val open by DiscoverEntry.open.collectAsState()
     val refresh by DiscoverEntry.refresh.collectAsState()
@@ -159,7 +160,7 @@ fun DiscoverHost(
     val close = { DiscoverEntry.open.value = false; DiscoverSongs.used() }
     BackHandler(onBack = close)
     LaunchedEffect(Unit) { controller?.pause() }
-    DiscoverFeed(close, isLiked, onLike, onQueue) { list, i -> close(); onPlayFull(list, i) }
+    DiscoverFeed(close, isLiked, onLike, onQueue, { id, name -> close(); onOpenArtist(id, name) }) { list, i -> close(); onPlayFull(list, i) }
 }
 
 /** One feed: a tag, and its songs as they are found. */
@@ -177,6 +178,7 @@ private fun DiscoverFeed(
     isLiked: (String) -> Boolean,
     onLike: (Song) -> Unit,
     onQueue: (Song) -> Unit,
+    onOpenArtist: (String?, String) -> Unit,
     onPlayFull: (List<Song>, Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -312,6 +314,7 @@ private fun DiscoverFeed(
                 },
                 onQueue = { s -> onQueue(s); toast = "Added to queue." },
                 onShare = share,
+                onOpenArtist = onOpenArtist,
                 onPlayFull = { i ->
                     snippet.release()
                     onPlayFull(f.songs.drop(i).take(40), 0)
@@ -377,6 +380,7 @@ private fun FeedColumn(
     onAdd: (Song) -> Unit,
     onQueue: (Song) -> Unit,
     onShare: (Song) -> Unit,
+    onOpenArtist: (String?, String) -> Unit,
     onPlayFull: (Int) -> Unit,
 ) {
     if (feed.songs.isEmpty()) {
@@ -414,6 +418,7 @@ private fun FeedColumn(
             onAdd = { onAdd(song) },
             onQueue = { onQueue(song) },
             onShare = { onShare(song) },
+            onOpenArtist = { id -> onOpenArtist(id, song.artist) },
             onPlayFull = { onPlayFull(i) },
         )
     }
@@ -462,6 +467,7 @@ private fun SongCard(
     onAdd: () -> Unit,
     onQueue: () -> Unit,
     onShare: () -> Unit,
+    onOpenArtist: (String?) -> Unit,
     onPlayFull: () -> Unit,
 ) {
     val cover = song.thumbnailUrl.artworkAt(800) ?: song.thumbnailUrl
@@ -524,11 +530,13 @@ private fun SongCard(
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp)) {
                 // The artist: picture, name and followers, Follow, Share.
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The picture and the name both open the artist's page.
+                    val openArtist = { onOpenArtist(artist?.channelId ?: song.artistId) }
                     AsyncImage(
                         artist?.picture ?: cover, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.3f)),
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.3f)).clickable(onClick = openArtist),
                     )
-                    Column(Modifier.padding(start = 10.dp).weight(1f, fill = false)) {
+                    Column(Modifier.padding(start = 10.dp).weight(1f, fill = false).clickable(onClick = openArtist)) {
                         Text(song.artist, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         artist?.followers?.let { Text(it, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1) }
                     }

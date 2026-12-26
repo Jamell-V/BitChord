@@ -4272,11 +4272,18 @@ fun NowPlayingScreen(
                                             // lead anywhere; the rest stay plain text.
                                             modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
                                         )
+                                        val credits = remember(song.artist, song.artists, song.artistId) {
+                                            artistCredits(song.artist, song.artists, song.artistId)
+                                        }
                                         ArtistCreditsMarquee(
                                             text = song.artist,
-                                            credits = remember(song.artist, song.artists, song.artistId) {
-                                                artistCredits(song.artist, song.artists, song.artistId)
-                                            },
+                                            credits = credits,
+                                            // A tap anywhere on the line opens the first artist;
+                                            // a tap on a name still opens that one.
+                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                val first = credits.firstOrNull { song.artist.startsWith(it.name, ignoreCase = true) } ?: credits.firstOrNull()
+                                                onOpenArtist(first?.browseId ?: song.artistId, first?.name ?: song.artist)
+                                            }.padding(vertical = 3.dp),
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontWeight = FontWeight.W500,
                                                 fontSize = 20.sp,
