@@ -604,6 +604,15 @@ object AudioCache {
      */
     fun isOffline(): Boolean {
         if (!::appContext.isInitialized) return false
+        // Asked for every song of a queue at once, so the answer is kept a moment.
+        val now = SystemClock.elapsedRealtime()
+        offlineAnswer?.let { (at, offline) -> if (now - at < 1_000) return offline }
+        return askOffline().also { offlineAnswer = now to it }
+    }
+
+    @Volatile private var offlineAnswer: Pair<Long, Boolean>? = null
+
+    private fun askOffline(): Boolean {
         val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
         val capabilities = runCatching { connectivity.getNetworkCapabilities(connectivity.activeNetwork) }
             .getOrNull()

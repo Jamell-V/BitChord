@@ -161,6 +161,7 @@ import com.music.bitchord.data.model.withoutVideos
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.model.SearchHistoryEntity
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
@@ -2875,7 +2876,9 @@ private fun BitChordApp(
     // See [topBarContentPadding].
     val listPadding = PaddingValues(
         top = topBarContentPadding(),
-        bottom = pageBottomRoom(player.song != null, navBarScroll.isInline),
+        // The same room whether the bar is showing or not: changing it as the page
+        // is scrolled rebuilt and re-laid the whole screen, a hitch each time.
+        bottom = pageBottomRoom(player.song != null, false),
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -4821,11 +4824,7 @@ private fun BitChordApp(
                 val navStyleChoice by com.music.bitchord.ui.Customize.navStyle.collectAsStateWithLifecycle()
                 // Scrolling down the page slides the bar away; scrolling back up brings it in.
                 val navAutoHide by com.music.bitchord.ui.Customize.navAutoHide.collectAsStateWithLifecycle()
-                val navAway by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (navBarScroll.isInline && navAutoHide == 1) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.tween(150),
-                    label = "navAway",
-                )
+                val navAway by rememberNavAway({ navBarScroll.isInline }, navAutoHide == 1)
                 LaunchedEffect(selectedTab, detail?.browseId) { navBarScroll.expand() }
                 val miniSlide = com.music.bitchord.ui.components.rememberMiniSlide()
                 if (glassActive && navStyleChoice == 0) Column(
@@ -6927,6 +6926,18 @@ private fun hasOwnHomeHeader(atHome: Boolean): Boolean {
     val look by com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle()
     val design = com.music.bitchord.ui.HomeDesigns.rememberActive()
     return atHome && look == 4 && design == null
+}
+
+/** How far the bar has slid away. Followed outside the screen's own composition. */
+@Composable
+private fun rememberNavAway(inline: () -> Boolean, hides: Boolean): androidx.compose.runtime.State<Float> {
+    val away = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(hides) {
+        androidx.compose.runtime.snapshotFlow { hides && inline() }.collectLatest {
+            away.animateTo(if (it) 1f else 0f, androidx.compose.animation.core.tween(150))
+        }
+    }
+    return away.asState()
 }
 
 @Composable
