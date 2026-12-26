@@ -24,13 +24,6 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Download Xray core for the in-app VPN
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p app/libs
-          gh release download --repo 2dust/AndroidLibXrayLite --pattern 'libv2ray.aar' --dir app/libs
-
       - run: touch local.properties
 
       - name: Build the app to photograph
