@@ -187,8 +187,9 @@ private var cacheRead = false
 private var homeTaps by mutableIntStateOf(0)
 private var seenTaps = 0
 
-/** The Home button: back to the top. Nothing is dealt again; only a pull to refresh does that. */
+/** The Home button: back to All and the top. Nothing is dealt again; only a pull to refresh does that. */
 fun newHomeDeal() {
+    HomeFilter.chosen.value = 0
     homeTaps++
 }
 
