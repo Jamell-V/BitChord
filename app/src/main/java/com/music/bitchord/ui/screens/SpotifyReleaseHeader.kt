@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import com.music.bitchord.ui.home.Freshness
 import com.music.bitchord.data.stats.ListeningStats
 import androidx.compose.ui.graphics.graphicsLayer
@@ -189,9 +191,8 @@ private fun rememberCollectionCover(page: DetailPage, songs: List<Song>): String
  */
 @Composable
 private fun CollectionHero(url: String) {
-    AsyncImage(
-        url.artworkAt(1080), null, contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        Modifier.fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val height = (placeable.height - 72.dp.roundToPx()).coerceAtLeast(0)
@@ -212,5 +213,21 @@ private fun CollectionHero(url: String) {
                     blendMode = BlendMode.DstIn,
                 )
             },
-    )
+    ) {
+        AsyncImage(url.artworkAt(1080), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        // A blur rising from the foot to half way up the cover.
+        AsyncImage(
+            url.artworkAt(1080), null, contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0.48f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.7f), 0.75f to Color.Black),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+                .blur(28.dp, BlurredEdgeTreatment.Rectangle),
+        )
+    }
 }

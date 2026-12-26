@@ -1829,8 +1829,8 @@ private fun LazyListState.headerTop(artHeightPx: Float): Float =
 
 /** Where the blurred copy starts to show and where it has fully taken over. */
 private val SOFT_FOOT_MASK = Brush.verticalGradient(
-    0.55f to Color.Transparent,
-    0.85f to Color.Black,
+    0.48f to Color.Transparent,
+    0.75f to Color.Black,
 )
 
 /**
