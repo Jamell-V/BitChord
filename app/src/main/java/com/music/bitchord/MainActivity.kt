@@ -79,6 +79,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
@@ -385,7 +386,6 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.replay.rememberReplayState
 import com.music.bitchord.ui.theme.BitChordTheme
 import com.music.bitchord.ui.theme.rememberArtworkPalette
-import com.music.bitchord.data.canvas.AppleArtistArtRepository
 import com.music.bitchord.data.canvas.keyColors
 import com.music.bitchord.ui.theme.SystemBarIcons
 import com.music.bitchord.ui.utils.guardSheetFromContentTouches
@@ -2887,15 +2887,7 @@ private fun BitChordApp(
     // An artist page is coloured from Apple's art when it has some, so this has
     // to read the same source the page does or the bars stay the YouTube photo's
     // colour while the page beneath them has moved on.
-    val appleArtVersion by AppleArtistArtRepository.updates.collectAsStateWithLifecycle()
-    val detailApple = remember(topDetail?.browseId, topDetail?.type, appleArtVersion) {
-        topDetail?.takeIf { it.type == BrowseType.ARTIST }
-            ?.let { AppleArtistArtRepository.cached(it.browseId) }
-    }
-    val detailPalette = rememberArtworkPalette(
-        imageUrl = detailApple?.heroUrl ?: topDetail?.thumbnailUrl,
-        keyColors = detailApple?.keyColors(),
-    )
+    val detailPalette = rememberArtworkPalette(imageUrl = topDetail?.thumbnailUrl)
 
     // One set of numbers for the cards, the page, the stories and the shared
     // picture, so they cannot disagree. Read while any of them is on screen —
@@ -4704,29 +4696,31 @@ private fun BitChordApp(
                                     }
                                 }
                             }
-                            // Left of the account photo, on an artist page: iOS's
-                            // share glyph, sending the artist's channel link — the
-                            // one YouTube Music itself shares for an artist.
-                            if (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST &&
-                                detailActiveShelf == null && detail.browseId.startsWith("UC")
-                            ) {
-                                IconButton(
+                            // Audiomix: Prism's two buttons on an artist page, a radio mix and "…".
+                            if (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST && detailActiveShelf == null) {
+                                val artistSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
+                                if (artistSongs.isNotEmpty()) IconButton(
                                     onClick = {
-                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "https://music.youtube.com/channel/${detail.browseId}",
-                                            )
-                                        }
-                                        context.startActivity(Intent.createChooser(sendIntent, detail.title))
+                                        playRadio(artistSongs.first(), QueueSource(detail.title, PlaybackSourceType.BROWSE, detail.browseId))
                                     },
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.IosShare,
-                                        contentDescription = stringResource(R.string.share),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
+                                    Icon(Icons.Rounded.Radio, contentDescription = "Artist radio", tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                IconButton(
+                                    modifier = Modifier.menuAnchor(),
+                                    onClick = {
+                                        openBrowseMenu(BrowseTarget(
+                                            browseId = detail.browseId,
+                                            title = detail.title,
+                                            subtitle = detail.subtitle,
+                                            thumbnailUrl = detail.thumbnailUrl,
+                                            type = detail.type,
+                                            songs = artistSongs,
+                                            fromCard = false,
+                                        ))
+                                    },
+                                ) {
+                                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.more), tint = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                             // Left of the account photo, and only there while
