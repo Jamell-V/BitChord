@@ -787,6 +787,20 @@ internal fun SpotifyHomePage(
             }
         }
     }
+    fun spokenCard(id: String, book: Boolean) {
+        sections += Section("preview:$id") {
+            val found = if (book) com.music.bitchord.ui.podcasts.spotlightBook() else com.music.bitchord.ui.podcasts.spotlightEpisode()
+            if (found != null) {
+                val song = found.song
+                PreviewCard(
+                    Preview(id + song.videoId, song.title, found.line, song.thumbnailUrl, listOf(song), if (book) "audiobook" else "episode", ShelfItem(song.title, found.line, song.thumbnailUrl, song.videoId, null), found.about),
+                    onOpen = found.open,
+                    onPlay = { com.music.bitchord.ui.podcasts.PodcastNav.start(listOf(song), 0) },
+                    onMore = found.open,
+                )
+            }
+        }
+    }
     fun station(seed: Song?, title: String, name: String, id: String = title) {
         if (!ready || seed == null) return
         val songs = kept("station:$id") { unheard(stationSongs(seed)).take(25).takeIf { it.size >= 3 }.orEmpty() }
@@ -940,6 +954,8 @@ internal fun SpotifyHomePage(
     row("Albums featuring songs you like", take("t4", albums("${turned(0)} album${angled(0)}") + albums("${turned(1)} album"), 8))
     row("Jump back in", take("t5", artists(turned(0)).take(1) + clean(playlists("${turned(0)} mix${angled(1)}").take(3)).take(1) + artists(turned(2)).take(1) + clean(playlists("${turned(1)} mix${angled(2)}").take(3)).take(1) + artists(turned(3)).take(1), 8))
 
+    spokenCard("episode", book = false)
+
     sections += Section("New episodes") { com.music.bitchord.ui.podcasts.NewEpisodes(mixBooks = true) }
 
     fun avatarHeader(small: String, name: String): @Composable () -> Unit {
@@ -1012,6 +1028,9 @@ internal fun SpotifyHomePage(
 
     val throwbacks = take("t14", decades.flatMap { clean(playlists(it).take(3)).take(1) }, 6)
     row("Throwback", throwbacks, showTitle = false, art = { card, index -> BigTextArt(card.art, decades.firstOrNull { d -> playlists(d).any { it.key == card.key } } ?: card.title) })
+
+    // An audiobook has its turn every other refresh.
+    if (round % 2 == 0) spokenCard("audiobook", book = true)
 
     val topMixes = genreNames.mapNotNull { g -> take("t15:$g", clean(playlists("$g mix").take(3)), 1).firstOrNull()?.let { g to it } }
     // Mixes of your artists' radios fill the row out, so there is never only one.
@@ -1449,6 +1468,8 @@ private class Preview(
     val songs: List<Song>,
     val kind: String,
     val item: ShelfItem,
+    /** Set for an episode or audiobook card, which tells what it is about instead of listing songs. */
+    val about: String? = null,
 )
 
 /**
@@ -1472,7 +1493,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             .clickable(onClick = onOpen).padding(14.dp),
     ) {
         Row {
-            Cover(officialArt(data.art, data.line.substringBefore(" \u2022 "), data.name), null, Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(4)), 226)
+            Cover(if (data.about != null) data.art else officialArt(data.art, data.line.substringBefore(" \u2022 "), data.name), null, Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(4)), 226)
             Column(Modifier.weight(1f).padding(start = 14.dp, top = 2.dp)) {
                 Text(data.name, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 Text(data.line, color = soft, fontSize = 14.sp, lineHeight = 19.sp)
@@ -1482,7 +1503,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
         Spacer(Modifier.height(14.dp))
         val count = if (data.songs.size == 1) "1 song" else "${data.songs.size} songs"
         Text(
-            "$count \u2022 " + data.songs.take(8).joinToString(" \u2022 ") { it.title },
+            data.about ?: ("$count \u2022 " + data.songs.take(8).joinToString(" \u2022 ") { it.title }),
             color = soft, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(14.dp))
@@ -1508,7 +1529,14 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             Box(
                 Modifier.size(44.dp).clip(CircleShape)
                     .clickable {
-                        AddTo.request = AddRequest(data.name, data.songs.firstOrNull()?.thumbnailUrl, data.songs, if (added) "Added to Your Library" else "Add to Your Library", added) {
+                        val song = data.songs.first()
+                        if (data.about != null) {
+                            val book = data.kind == "audiobook"
+                            AddTo.request = AddRequest(data.name, data.art, data.songs, if (book) "Add to Your Library" else "Add to Your Episodes", added) {
+                                if (book) com.music.bitchord.ui.home.Loved.toggle(song) else com.music.bitchord.ui.home.Loved.toggleEpisode(song)
+                                added = !added
+                            }
+                        } else AddTo.request = AddRequest(data.name, data.songs.firstOrNull()?.thumbnailUrl, data.songs, if (added) "Added to Your Library" else "Add to Your Library", added) {
                             HomeCollections.save?.invoke(data.name, data.songs)
                             added = true
                         }
@@ -1555,23 +1583,22 @@ private fun Bars() {
     }
 }
 
-/** Spotify's muted speaker: an outlined horn with a small cross beside it. */
+/** Spotify's muted speaker, traced point for point: an outlined horn and a small cross. */
 @Composable
 private fun MutedSpeaker() {
-    Canvas(Modifier.size(18.dp).semantics { contentDescription = "Preview sound" }) {
-        val u = size.width / 146f
-        val line = Stroke(width = 10f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    Canvas(Modifier.size(20.dp).semantics { contentDescription = "Preview sound" }) {
+        val u = size.width / 450f
+        val line = Stroke(width = 34f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val horn = Path().apply {
-            moveTo(84f * u, 14f * u)
-            lineTo(84f * u, 138f * u)
-            lineTo(19f * u, 99f * u)
-            cubicTo(2f * u, 89f * u, 2f * u, 63f * u, 19f * u, 53f * u)
+            moveTo(260f * u, 38f * u)
+            lineTo(260f * u, 411f * u)
+            lineTo(55f * u, 291f * u)
+            cubicTo(12f * u, 266f * u, 12f * u, 183f * u, 55f * u, 158f * u)
             close()
         }
         drawPath(horn, Color.White, style = line)
-        listOf(58f to 94f, 94f to 58f).forEach { (from, to) ->
-            drawLine(Color.White, Offset(108f * u, from * u), Offset(142f * u, to * u), line.width, StrokeCap.Round)
-        }
+        drawLine(Color.White, Offset(333f * u, 178f * u), Offset(425f * u, 268f * u), line.width, StrokeCap.Round)
+        drawLine(Color.White, Offset(425f * u, 178f * u), Offset(333f * u, 268f * u), line.width, StrokeCap.Round)
     }
 }
 
