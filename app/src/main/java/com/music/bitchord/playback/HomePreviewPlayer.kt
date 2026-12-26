@@ -38,7 +38,7 @@ object HomePreviewPlayer {
         val app = context.applicationContext
         CardPreview.start = { card, songs -> start(app, card, songs) }
         CardPreview.stop = { stop() }
-        CardPreview.warm = { songs -> scope.launch { songs.take(2).forEach { clipFor(it) } } }
+        CardPreview.warm = { songs -> scope.launch { songs.take(2).filterNot { it.videoId.startsWith("http") }.forEach { clipFor(it) } } }
     }
 
     /** Clip addresses already found; an empty one means the publisher has none. */
@@ -60,11 +60,16 @@ object HomePreviewPlayer {
                 // The publisher's own 30 second clip where there is one; if that will not
                 // play, a cut from the song itself.
                 var ready = false
-                val clip = clipFor(song)
+                val own = song.videoId.startsWith("http")
+                if (own) {
+                    p.setMediaItem(MediaItem.fromUri(Uri.parse(song.videoId)), SKIP_MS)
+                    ready = begin(p)
+                }
+                val clip = if (own) null else clipFor(song)
                 if (clip != null) {
                     ready = runCatching { p.setMediaItem(MediaItem.fromUri(Uri.parse(clip))) }.isSuccess && begin(p)
                 }
-                if (!ready) {
+                if (!ready && !own) {
                     val media = runCatching { source(song.videoId) }.getOrNull() ?: continue
                     p.setMediaSource(media, SKIP_MS)
                     ready = begin(p)

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.data.LibriVox
 import com.music.bitchord.data.model.artworkAt
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -601,6 +602,52 @@ fun NewEpisodes(mixBooks: Boolean = false) {
             if (i == 0 || i == 2) books.getOrNull(i / 2)?.let { BookLine(it) }
         }
     }
+}
+
+/** What a large preview card shows for an episode or an audiobook. */
+internal class Spoken(val song: Song, val line: String, val about: String, val open: () -> Unit)
+
+/** One new episode to hear a little of: your own show's when you have one. */
+@Composable
+internal fun spotlightEpisode(): Spoken? {
+    val round = Freshness.round
+    val mine = myShows()
+    val top by produceState(emptyList<PodcastShow>()) { value = runCatching { Podcasts.top(null) }.getOrDefault(emptyList()) }
+    val shows = (mine + top).distinctBy { it.id }
+    val found by produceState<Pair<PodcastShow, PodcastEpisode>?>(null, round, shows.isEmpty()) {
+        // A few are tried, as some feeds will not answer.
+        for (show in shows.shuffled(kotlin.random.Random(round * 19 + 3)).take(4)) {
+            val episode = Podcasts.feed(show)?.episodes?.firstOrNull() ?: continue
+            value = show to episode
+            break
+        }
+    }
+    val (show, episode) = found ?: return null
+    return Spoken(
+        episode.song(show),
+        show.title + " \u2022 " + listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" \u2022 "),
+        episode.about,
+    ) { PodcastNav.open(PodcastPage.Episode(show, episode)) }
+}
+
+/** A well-known audiobook to hear a little of, from its first chapter. */
+@Composable
+internal fun spotlightBook(): Spoken? {
+    val round = Freshness.round
+    val book = androidx.compose.runtime.remember(round) { famousBooks("All audiobooks").shuffled(kotlin.random.Random(round * 23 + 9)).firstOrNull() } ?: return null
+    val art = com.music.bitchord.ui.components.officialArt(null, "${book.title} by ${book.author}", "", "audiobook")
+    val found by produceState<Triple<PodcastShow, PodcastEpisode, String>?>(null, book.title, art) {
+        if (art == null) return@produceState
+        val show = runCatching { LibriVox.book(book.title, book.author, art) }.getOrNull() ?: return@produceState
+        val feed = Podcasts.feed(show) ?: return@produceState
+        value = feed.episodes.firstOrNull()?.let { Triple(show, it, feed.about) }
+    }
+    val (show, chapter, about) = found ?: return null
+    return Spoken(
+        Song(chapter.audio, book.title, book.author, art, clock(chapter.seconds)),
+        "Audiobook \u2022 ${book.author}",
+        about,
+    ) { PodcastNav.open(PodcastPage.Show(show)) }
 }
 
 /** Home's "Podcasts" chip: your shows first, then the famous ones, then the chart. */
