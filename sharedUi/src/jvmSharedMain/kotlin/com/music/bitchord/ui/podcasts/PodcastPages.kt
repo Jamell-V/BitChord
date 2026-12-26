@@ -5,6 +5,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.FileDownload
 import com.music.bitchord.ui.home.AddRequest
 import com.music.bitchord.ui.home.AddTo
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,6 +89,11 @@ object PodcastNav {
     var playingId by mutableStateOf<String?>(null)
     var playing by mutableStateOf(false)
     var toggle: (() -> Unit)? = null
+    /** Saves these for listening offline, filed under the show's name; set by the app. */
+    var download: ((List<Song>, String) -> Unit)? = null
+    /** What is already saved, and what is being saved now. */
+    var saved by mutableStateOf<Set<String>>(emptySet())
+    var saving by mutableStateOf<Set<String>>(emptySet())
     /** The player is fetching what it holds. */
     var loading by mutableStateOf(false)
     /** Tapped to play, and not with the player yet. */
@@ -253,12 +260,33 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
                     AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
                 },
             )
-            Spacer(Modifier.width(18.dp))
+            Spacer(Modifier.width(10.dp))
+            DownloadButton(listOf(song), show, "Download episode")
+            Spacer(Modifier.width(10.dp))
             Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
                 if (busy) Busy(20.dp, MaterialTheme.colorScheme.background)
                 else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
             }
         }
+    }
+}
+
+/** A plain download arrow: it turns while saving and shows a tick once everything is on the phone. */
+@Composable
+private fun DownloadButton(songs: List<Song>, show: String, label: String) {
+    val done = songs.isNotEmpty() && songs.all { it.videoId in PodcastNav.saved }
+    val busy = !done && songs.any { it.videoId in PodcastNav.saving }
+    Box(
+        Modifier.size(36.dp).clip(CircleShape).clickable(enabled = songs.isNotEmpty() && !done) {
+            PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) Busy(20.dp, ink())
+        else Icon(
+            if (done) Icons.Rounded.DownloadDone else Icons.Rounded.FileDownload, label,
+            tint = if (done) Green else soft(), modifier = Modifier.size(26.dp),
+        )
     }
 }
 
@@ -330,15 +358,18 @@ private fun ShowPage(show: PodcastShow) {
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
-                    Icon(
-                        if (Loved.has(show)) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Add podcast",
-                        tint = if (Loved.has(show)) Green else soft(),
-                        modifier = Modifier.padding(top = 10.dp).size(30.dp).clickable {
-                            val had = Loved.has(show)
-                            val latest = feed.second?.episodes?.firstOrNull()?.song(show)
-                            AddTo.request = AddRequest(show.title, show.art, listOfNotNull(latest), if (had) "Remove from Your Podcasts" else "Add to Your Podcasts", had) { Loved.toggle(show) }
-                        },
-                    )
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val following = Loved.has(show)
+                        Text(
+                            if (following) "Following" else "Follow", color = ink(), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(CircleShape)
+                                .background(ink().copy(alpha = if (following) 0.14f else 0.06f))
+                                .clickable { Loved.toggle(show) }
+                                .padding(horizontal = 18.dp, vertical = 9.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        DownloadButton(feed.second?.episodes?.map { it.song(show) }.orEmpty(), show.title, "Download all episodes")
+                    }
                 }
             }
         }

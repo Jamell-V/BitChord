@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableLongStateOf
@@ -581,7 +582,27 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
         com.music.bitchord.ui.podcasts.PodcastNav.warm = { AudioCache.warm(it) }
         com.music.bitchord.ui.podcasts.PodcastNav.toggle = { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
     }
+    PodcastDownloads()
     return state
+}
+
+/** In a scope of its own, so download progress redraws nothing else. */
+@androidx.compose.runtime.Composable
+private fun PodcastDownloads() {
+    // The podcast pages' download buttons, and what they show as saved or saving.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val saved by Downloads.saved.collectAsState()
+    val active by Downloads.active.collectAsState()
+    androidx.compose.runtime.SideEffect {
+        val nav = com.music.bitchord.ui.podcasts.PodcastNav
+        nav.saved = saved.keys
+        nav.saving = active.filterValues { it is com.music.bitchord.download.DownloadState.Queued || it is com.music.bitchord.download.DownloadState.Running }.keys
+        nav.download = { songs, show ->
+            val what = if (songs.size == 1) "Downloading episode" else "Downloading ${songs.size} episodes"
+            android.widget.Toast.makeText(context, what, android.widget.Toast.LENGTH_SHORT).show()
+            songs.forEach { Downloads.enqueue(context, it, show) }
+        }
+    }
 }
 
 /**

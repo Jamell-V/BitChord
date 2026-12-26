@@ -1500,6 +1500,20 @@ object Downloads {
      *   a mid-download refusal and has to ask for the same rung it started on.
      */
     private suspend fun routeFor(context: Context, track: Song, quality: DownloadQuality): Route {
+        // A podcast episode or book chapter is its own file at its own address.
+        if (track.videoId.startsWith("https://")) {
+            val extension = when {
+                track.videoId.substringBefore('?').endsWith(".m4a", true) -> "m4a"
+                else -> "mp3"
+            }
+            return Route(
+                extension = extension,
+                mimeType = if (extension == "m4a") "audio/mp4" else "audio/mpeg",
+                describe = "episode file",
+                taggable = false,
+                write = { sink, onProgress -> Downloader.fetchDirect(track.videoId, emptyMap(), sink, onProgress) },
+            )
+        }
         val row = SourceRegistry.parseTrackKey(track.videoId)
         row?.let { (configId, trackId) ->
             fromRow(track, configId, trackId, quality)?.let { kept ->
