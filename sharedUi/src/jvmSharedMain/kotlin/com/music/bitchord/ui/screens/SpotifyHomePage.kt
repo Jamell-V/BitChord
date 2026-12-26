@@ -1276,8 +1276,9 @@ private fun TileIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, modi
 @Composable
 private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
-    // The cover is a circle set just inside the pill's round end, following its curve.
-    val shape = CircleShape
+    // Tile and cover take the same share of their height as a corner (Settings, Home screen),
+    // so the cover's curve always stays in proportion to the tile's.
+    val shape = pillCorner()
     val face = if (isLight()) ink.copy(alpha = 0.07f) else Color(0xFF2A2A2A)
     Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cards.chunked(2).forEach { pair ->
@@ -1291,7 +1292,7 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                             .padding(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val art = Modifier.size(48.dp).clip(CircleShape)
+                        val art = Modifier.size(48.dp).clip(shape)
                         when (card.item.browseId) {
                             "VLLM" -> TileIcon(com.music.bitchord.ui.icons.BitChordIcons.TileHeart, art)
                             "local:downloads" -> TileIcon(com.music.bitchord.ui.icons.BitChordIcons.TileDownload, art)
@@ -1360,7 +1361,7 @@ private fun CoverPill(name: String, colour: Color, ink: Color, modifier: Modifie
         name, color = ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center, maxLines = 2,
         modifier = modifier.padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(colour)
+            .clip(pillCorner()).background(colour)
             .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
