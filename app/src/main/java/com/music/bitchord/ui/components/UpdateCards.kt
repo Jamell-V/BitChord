@@ -9,6 +9,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -154,8 +157,10 @@ fun WhatsNewTour() {
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     androidx.activity.compose.BackHandler { done() }
+    Box(Modifier.fillMaxSize()) {
+    SoftBackdrop(cs.background)
     Column(
-        Modifier.fillMaxSize().background(cs.background)
+        Modifier.fillMaxSize()
             .clickable(interactionSource = null, indication = null) {}
             .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets()).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -166,18 +171,35 @@ fun WhatsNewTour() {
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i ->
             val c = pages[i]
+            // The page being swiped to grows and brightens as it arrives; its words rise after its picture.
+            val away = ((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f).let { kotlin.math.abs(it) }
+            val rise = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(pager.currentPage == i) {
+                if (pager.currentPage == i) rise.animateTo(1f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                else rise.snapTo(0f)
+            }
             Column(
-                Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                Modifier.fillMaxSize().padding(horizontal = 32.dp).graphicsLayer {
+                    alpha = 1f - 0.7f * away
+                    scaleX = 1f - 0.12f * away
+                    scaleY = 1f - 0.12f * away
+                },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(R.drawable.ic_audiomix_logo), null, Modifier.size(96.dp),
+                UpdatePicture(
+                    sceneFor("${c.title} ${c.detail}"), cs.surface, cs.onSurface,
+                    Modifier.weight(1f, fill = false).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
                 )
-                Spacer(Modifier.height(28.dp))
-                Text(c.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = cs.onBackground, textAlign = TextAlign.Center)
-                if (c.detail.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(c.detail, style = MaterialTheme.typography.bodyLarge, color = cs.onBackground.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                Column(
+                    Modifier.graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 36.dp.toPx() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(28.dp))
+                    Text(c.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = cs.onBackground, textAlign = TextAlign.Center)
+                    if (c.detail.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(c.detail, style = MaterialTheme.typography.bodyLarge, color = cs.onBackground.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
@@ -190,5 +212,6 @@ fun WhatsNewTour() {
             onClick = { if (pager.currentPage == pages.lastIndex) done() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).height(50.dp),
         ) { Text(if (pager.currentPage == pages.lastIndex) "Done" else "Next") }
+    }
     }
 }
