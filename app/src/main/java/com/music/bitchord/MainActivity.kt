@@ -538,17 +538,15 @@ class MainActivity : AppCompatActivity() {
      * hardware limits, which is why Settings describes this as a preference.
      */
     private fun applyPerformanceMode(enabled: Boolean, refreshRate: Int, composeView: View) {
-        val supportedRefreshRate = composeView.display.resolvePerformanceRefreshRate(refreshRate)
+        // Audiomix: always ask for the screen's smoothest rate, so scrolling and swiping
+        // run at 90 or 120 Hz where the phone has it.
+        val supportedRefreshRate = composeView.display.resolvePerformanceRefreshRate(if (enabled) refreshRate else 120)
         window.attributes = window.attributes.apply {
-            preferredRefreshRate = if (enabled) supportedRefreshRate.toFloat() else 0f
+            preferredRefreshRate = supportedRefreshRate.toFloat()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            window.setFrameRatePowerSavingsBalanced(!enabled)
-            composeView.requestedFrameRate = if (enabled) {
-                supportedRefreshRate.toFloat()
-            } else {
-                View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
-            }
+            window.setFrameRatePowerSavingsBalanced(false)
+            composeView.requestedFrameRate = supportedRefreshRate.toFloat()
         }
     }
 
