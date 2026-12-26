@@ -6876,6 +6876,8 @@ private fun pageBottomRoom(playing: Boolean, scrolledAway: Boolean): androidx.co
     if (scrolledAway && autoHide == 1) {
         return androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp
     }
+    // Audiomix: with the bar folding away on scroll, the end of a page needs only a little room.
+    if (autoHide == 1) return if (playing) 100.dp else 56.dp
     return if (playing) 176.dp else 112.dp
 }
 
