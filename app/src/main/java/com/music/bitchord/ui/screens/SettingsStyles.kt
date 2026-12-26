@@ -115,13 +115,11 @@ internal val SETTINGS_PAGES: List<SettingsPageInfo>
 
 private val SETTINGS_PAGES_BASE: List<SettingsPageInfo> by lazy {
     listOf(
-        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Sign in, library, backup, language", Color(0xFFC28099), AmxIcons.Library),
-        SettingsPageInfo(SettingsCategory.PLAYBACK, "Quality, equalizer, crossfade, queue", Color(0xFF9288C4), AmxIcons.Sound),
-        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Download quality, folder, cache", Color(0xFFA98BC0), AmxIcons.Download),
-        SettingsPageInfo(SettingsCategory.PLAYER, "Player screen, lyrics, cover art", Color(0xFF6FA9B4), AmxIcons.Player),
-        SettingsPageInfo(SettingsCategory.THEMES, "Dark mode, corners, text size", Color(0xFFCF8793), AmxIcons.Look),
-        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "Lyrics card and what shows", Color(0xFFD4A06A), AmxIcons.Home),
-        SettingsPageInfo(SettingsCategory.MISCELLANEOUS, "Updates, speed, VPN", Color(0xFF6B7280), AmxIcons.About),
+        SettingsPageInfo(SettingsCategory.PLAYER, "Lyrics and controls", Color(0xFF6FA9B4), AmxIcons.Player),
+        SettingsPageInfo(SettingsCategory.THEMES, "Dark mode, corners, text", Color(0xFFCF8793), AmxIcons.Look),
+        SettingsPageInfo(SettingsCategory.HOME_SCREEN, "What shows", Color(0xFFD4A06A), AmxIcons.Home),
+        SettingsPageInfo(SettingsCategory.DOWNLOADS, "Quality and storage", Color(0xFFA98BC0), AmxIcons.Download),
+        SettingsPageInfo(SettingsCategory.YOUR_DATA, "Spotify, other apps, backup", Color(0xFFC28099), AmxIcons.Library),
     )
 }
 
@@ -171,17 +169,14 @@ internal fun SettingsMainList(onOpen: (SettingsCategory) -> Unit) {
 
 /** The root's groups. */
 private val ROOT_GROUPS = listOf(
-    "You" to listOf(SettingsCategory.YOUR_DATA),
-    "Listening" to listOf(SettingsCategory.PLAYBACK, SettingsCategory.DOWNLOADS),
-    "Look" to listOf(SettingsCategory.PLAYER, SettingsCategory.THEMES, SettingsCategory.HOME_SCREEN),
-    "App" to listOf(SettingsCategory.MISCELLANEOUS),
+    "Appearance" to listOf(SettingsCategory.PLAYER, SettingsCategory.THEMES, SettingsCategory.HOME_SCREEN),
+    "Music" to listOf(SettingsCategory.DOWNLOADS, SettingsCategory.YOUR_DATA),
 )
 
 /** Light Material blues, a shade for each group. */
 private fun iconBlue(group: String): Color = when (group) {
-    "You" -> Color(0xFF64B5F6)
-    "Listening" -> Color(0xFF4FA8EE)
-    "Look" -> Color(0xFF56BDF0)
+    "Music" -> Color(0xFF4FA8EE)
+    "Appearance" -> Color(0xFF56BDF0)
     else -> Color(0xFF4A9BD9)
 }
 

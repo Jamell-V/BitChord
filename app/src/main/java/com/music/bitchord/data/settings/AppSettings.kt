@@ -1352,6 +1352,28 @@ object AppSettings {
         discordButton2Text.value = prefs.getString(KEY_DISCORD_BUTTON_2_TEXT, "").orEmpty()
         discordButton2Visible.value = prefs.getBoolean(KEY_DISCORD_BUTTON_2_VISIBLE, true)
         discordInfoDismissed.value = prefs.getBoolean(KEY_DISCORD_INFO_DISMISSED, false)
+        lockBuiltIn()
+    }
+
+    /**
+     * Audiomix: choices that are built in and no longer offered in Settings. Set after every
+     * read, so an older saved value or an imported backup cannot change them.
+     */
+    private fun lockBuiltIn() {
+        audioQualityWifi.value = AudioQuality.LOSSLESS
+        audioQualityCellular.value = AudioQuality.LOSSLESS
+        loudnessNormalization.value = true
+        crossfadeSeconds.value = 3
+        smartFadeEnabled.value = false
+        skipSilence.value = false
+        preferMusicOnly.value = true
+        squareVideoThumbnails.value = false
+        VideoThumbnails.square = false
+        filterNonMusicAudio.value = true
+        localMusicFolderUri.value = ""
+        reduceAnimation.value = false
+        reduceDynamicBlur.value = false
+        highPerformanceMode.value = true
     }
 
     /**

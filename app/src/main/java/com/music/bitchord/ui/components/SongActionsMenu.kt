@@ -1203,9 +1203,7 @@ private const val SHOW_PLAYER_EXTRAS = false
 private fun SettingsShortcuts(open: (com.music.bitchord.ui.screens.SettingsCategory) -> Unit) {
     val colors = iosMenuColors()
     val items = listOf(
-        Triple("Player look", "palette", com.music.bitchord.ui.screens.SettingsCategory.LOOKS),
         Triple("Lyrics", "lyrics", com.music.bitchord.ui.screens.SettingsCategory.COVERS_LYRICS),
-        Triple("Audio", "eq", com.music.bitchord.ui.screens.SettingsCategory.PLAYBACK),
         Triple("Downloads", "download", com.music.bitchord.ui.screens.SettingsCategory.DOWNLOADS),
     )
     androidx.compose.foundation.layout.Row(
