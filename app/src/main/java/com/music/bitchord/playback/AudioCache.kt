@@ -93,6 +93,9 @@ object AudioCache {
      */
     private const val PRELOAD_BYTES = 1L * 1024 * 1024
 
+    /** About ten seconds of sound: enough to start at once, small enough to do for every song on screen. */
+    private const val WARM_BYTES = 160L * 1024
+
     /**
      * Size of each range the whole-track fetch asks for.
      *
@@ -228,6 +231,9 @@ object AudioCache {
         val databaseProvider = StandaloneDatabaseProvider(context)
         migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
         cache = SimpleCache(dir, evictor, databaseProvider)
+        // Set here, before the first song is drawn.
+        com.music.bitchord.ui.podcasts.SongWarm.want = ::want
+        com.music.bitchord.ui.podcasts.SongWarm.gone = ::unwant
         // Everything below walks the cache's keys: on a large library that is
         // the slowest part of opening it, and none of it is needed before the
         // first frame — opening the cache is. So it runs just off the main
@@ -1509,33 +1515,63 @@ object AudioCache {
         }
     }
 
-    private val warmAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val warmTurns = kotlinx.coroutines.sync.Semaphore(2)
+    /** Songs on screen waiting to be got ready, the newest shown first. */
+    private val waiting = java.util.ArrayDeque<String>()
+    private val warmedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private var warmers = 0
 
     /**
-     * Audiomix: audiobooks on screen get their address and opening bytes before
-     * they are tapped, so the tap has nothing left to wait for.
+     * Audiomix: a song gets its address and opening seconds as soon as it is on
+     * screen, so the tap has nothing left to wait for.
      */
-    fun warm(ids: List<String>) {
-        ids.filter { !it.startsWith("https://") && SourceRegistry.parseTrackKey(it) == null && it !in Downloads.saved.value }
-            .filter { warmAsked.add(it) }
-            .forEach { id ->
-                scope.launch(TrackLog.about(id)) {
-                    warmTurns.acquire()
-                    try {
-                        StreamResolver.resolve(id)
-                        if (StreamChoice.of(id) == null) fetch(id, 0, PRELOAD_BYTES)
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        // Asked again the next time it is shown.
-                        warmAsked.remove(id)
-                        TrackLog.d(TAG, "warm-up skipped $id: ${e.message}", about = id)
-                    } finally {
-                        warmTurns.release()
+    fun want(id: String) {
+        if (id.isBlank() || id.startsWith("https://") || SourceRegistry.parseTrackKey(id) != null || id in Downloads.saved.value) return
+        // An address is good for 20 minutes.
+        if (warmedAt[id]?.let { SystemClock.elapsedRealtime() - it < 18 * 60 * 1000L } == true) return
+        synchronized(waiting) {
+            waiting.remove(id)
+            waiting.addFirst(id)
+            while (waiting.size > 40) waiting.removeLast()
+            while (warmers < 3 && warmers < waiting.size) {
+                warmers++
+                scope.launch { warmLoop() }
+            }
+        }
+    }
+
+    /** Scrolled away before its turn came. */
+    fun unwant(id: String) {
+        synchronized(waiting) { waiting.remove(id) }
+    }
+
+    fun warm(ids: List<String>) = ids.asReversed().forEach(::want)
+
+    private suspend fun warmLoop() {
+        while (true) {
+            // A moment's pause lets a fast scroll pass without asking for everything it flew by.
+            delay(150)
+            // The song being started comes first.
+            var held = 0
+            while (com.music.bitchord.ui.podcasts.PodcastNav.loading && held++ < 40) delay(250)
+            val id = synchronized(waiting) {
+                val next = waiting.pollFirst()
+                if (next == null) warmers--
+                next
+            } ?: return
+            try {
+                if (!DirectSourceGate.isActive() && StreamResolver.warmAddress(id)) {
+                    warmedAt[id] = SystemClock.elapsedRealtime()
+                    // With another source ranked first, its bytes must not be mixed with YouTube's.
+                    if (!SourceResolver.canSubstituteForYouTube() && StreamChoice.of(id) == null && !OriginalVersion.isPinned(id)) {
+                        fetch(id, 0, WARM_BYTES)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                TrackLog.d(TAG, "warm-up skipped $id: ${e.message}", about = id)
             }
+        }
     }
 
     private var directJob: Job? = null

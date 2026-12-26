@@ -273,6 +273,22 @@ object StreamResolver {
      * starting a track, and ExoPlayer asks again for every re-open: each seek
      * outside the buffer, and each range the cache fills in.
      */
+    /**
+     * Audiomix: the address of a song that is only on screen. The one quick
+     * request and nothing slower, so it never holds up the song being played.
+     */
+    suspend fun warmAddress(videoId: String): Boolean {
+        if (videoId.startsWith("https://")) return true
+        init
+        if (recent[videoId]?.let { MonotonicClock.nowMs() - it.at < URL_TTL_MS } == true) return true
+        if (unplayableReason(videoId) != null || premiumAudio() || UploadedTracks.contains(videoId)) return false
+        val found = withContext(Dispatchers.IO) { PrismDirect.audio(videoId, maxKbps()) } ?: return false
+        NerdStats.onStreamPicked(videoId, found.kbps)
+        found.loudnessDb?.let { loudness[videoId] = it }
+        remember(videoId, found.url)
+        return true
+    }
+
     suspend fun resolve(videoId: String): String {
         // Audiomix: a podcast episode's id is already the address of its audio.
         if (videoId.startsWith("https://")) return videoId
@@ -1238,7 +1254,7 @@ object StreamResolver {
     private const val URL_TTL_MS = 20 * 60 * 1000L
 
     /** Enough for the queue in hand; this is a latency cache, not a store. */
-    private const val MAX_REMEMBERED = 32
+    private const val MAX_REMEMBERED = 400
 
     private fun remember(videoId: String, url: String) {
         if (recent.size >= MAX_REMEMBERED) {

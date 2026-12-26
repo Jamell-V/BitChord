@@ -370,6 +370,7 @@ internal fun PrismArtistPage(
                         items(top.chunked(4)) { four ->
                             Column(Modifier.width(column)) {
                                 four.forEachIndexed { index, song ->
+                                    com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
                                     Row(
                                         Modifier.fillMaxWidth().combinedClickable(onClick = { onSongClick(top, top.indexOf(song)) }, onLongClick = { onSongLongPress(song) }).padding(vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,

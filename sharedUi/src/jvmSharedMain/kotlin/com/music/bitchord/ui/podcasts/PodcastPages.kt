@@ -70,6 +70,21 @@ sealed interface PodcastPage {
     class Episode(val show: PodcastShow, val episode: PodcastEpisode) : PodcastPage
 }
 
+/** Audiomix: songs say when they are on screen, so they are loaded before a tap. */
+object SongWarm {
+    var want: (String) -> Unit = {}
+    var gone: (String) -> Unit = {}
+}
+
+@Composable
+fun WarmWhileShown(videoId: String?) {
+    if (videoId.isNullOrBlank()) return
+    androidx.compose.runtime.DisposableEffect(videoId) {
+        SongWarm.want(videoId)
+        onDispose { SongWarm.gone(videoId) }
+    }
+}
+
 /** The podcast pages open over the app, the last on top. */
 object PodcastNav {
     val stack = mutableStateListOf<PodcastPage>()

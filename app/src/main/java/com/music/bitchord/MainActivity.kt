@@ -3229,6 +3229,8 @@ private fun BitChordApp(
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
+                navigator.clear()
+                viewModel.closeMoodGenre()
                 openArtistPage(context, scope, viewModel, id, name)
             },
             onOpenPlaybackSource = openSource@{
