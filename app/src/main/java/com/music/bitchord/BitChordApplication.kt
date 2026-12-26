@@ -338,6 +338,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // Covers arriving with a hard cut read as the list flickering as
             // it scrolls; a short fade reads as them developing.
             .crossfade(110)
+            // Audiomix: counts covers on the way, so a page can wait and show them together.
+            .eventListener(com.music.bitchord.ui.components.ImagesInFlight)
             .allowHardware(!emulatedGpu)
             .build()
 

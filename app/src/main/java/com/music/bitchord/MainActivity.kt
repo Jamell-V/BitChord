@@ -3408,6 +3408,8 @@ private fun BitChordApp(
                     // redraw itself as its own replacement — which then fades
                     // out from under the identical copy fading in behind it.
                     val key = destination.key
+                    // Audiomix: a page is shown once its pictures are in, all together.
+                    com.music.bitchord.ui.components.AllAtOnce(key, skip = destination == AppDestination.Tab(TAB_HOME)) {
                     val pageRoute = (destination as? AppDestination.Route)?.entry?.route
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
@@ -4246,6 +4248,7 @@ private fun BitChordApp(
                             pageKeysSeen += key
                             pageStates.SaveableStateProvider(key, pageContent)
                         }
+                    }
                     }
                 }
 
