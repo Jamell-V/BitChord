@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.blur
@@ -173,12 +174,32 @@ internal fun SpotifyMiniCard(
             .drawWithContent {
                 drawContent()
                 // The progress line, held in from the card's sides.
+                // Fine as a hair at both tips and full in the middle, so it melts into the card.
                 val inset = 14.dp.toPx()
-                val thick = 4.dp.toPx()
+                val thick = 4.5.dp.toPx()
                 val long = size.width - inset * 2
-                val at = Offset(inset, size.height - thick - 1.dp.toPx())
-                drawRoundRect(ink.copy(alpha = 0.22f), at, Size(long, thick), CornerRadius(thick))
-                drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
+                val y = size.height - 1.dp.toPx() - thick / 2
+                fun taper(length: Float, colour: Color) {
+                    if (length <= 1f) return
+                    val t = minOf(48.dp.toPx(), length / 2)
+                    val half = thick / 2
+                    val from = inset
+                    val to = inset + length
+                    val shape = Path().apply {
+                        moveTo(from, y)
+                        cubicTo(from + t * 0.55f, y, from + t * 0.45f, y - half, from + t, y - half)
+                        lineTo(to - t, y - half)
+                        cubicTo(to - t * 0.45f, y - half, to - t * 0.55f, y, to, y)
+                        cubicTo(to - t * 0.55f, y, to - t * 0.45f, y + half, to - t, y + half)
+                        lineTo(from + t, y + half)
+                        cubicTo(from + t * 0.45f, y + half, from + t * 0.55f, y, from, y)
+                        close()
+                    }
+                    val edge = t / length
+                    drawPath(shape, Brush.horizontalGradient(0f to colour.copy(alpha = 0f), edge to colour, 1f - edge to colour, 1f to colour.copy(alpha = 0f), startX = from, endX = to))
+                }
+                taper(long, ink.copy(alpha = 0.18f))
+                taper(long * progress().coerceIn(0f, 1f), line)
             }
             .clickable(onClick = onExpand),
     ) {
@@ -207,7 +228,8 @@ internal fun SpotifyMiniCard(
             if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
             else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
-        // Drawn a little to the left, close to play.
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        // Next is drawn a little to the left of the edge.
         Box(Modifier.offset(x = (-8).dp)) { DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) } }
         }
     }
