@@ -1725,7 +1725,7 @@ fun SettingsScreen(
             }
             if (shows(SettingsCategory.COVERS_LYRICS)) SearchableSettingsGroup(search, header = "Album covers") {
                 row("Cover corners", "corners", "round", "square", "covers") {
-                    SettingsRow(icon = Icons.Rounded.RoundedCorner, title = "Cover corners", subtitle = "The shape of album art on Home")
+                    SettingsRow(icon = Icons.Rounded.RoundedCorner, title = "Cover corners", subtitle = "The shape of album art across the app")
                     SegmentedControl(
                         options = listOf("Square", "Rounded", "Round"),
                         selectedIndex = pick("cover_corners"),

@@ -588,7 +588,7 @@ private fun TopResultCard(
                 model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(com.music.bitchord.ui.appCorner(10)),
+                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(com.music.bitchord.ui.artCorner(10)),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -826,8 +826,8 @@ private fun TypeaheadSongRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(com.music.bitchord.ui.appCorner(8))
-                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                        .clip(com.music.bitchord.ui.artCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1021,8 +1021,8 @@ private fun RecentSearchEntityRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(com.music.bitchord.ui.appCorner(8))
-                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                        .clip(com.music.bitchord.ui.artCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (isCurrent && isPlaying) {
@@ -1087,11 +1087,11 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 .size(52.dp)
                 .clip(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else com.music.bitchord.ui.appCorner(8),
+                    else com.music.bitchord.ui.artCorner(8),
                 )
                 .thumbnailBorder(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else com.music.bitchord.ui.appCorner(8),
+                    else com.music.bitchord.ui.artCorner(8),
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

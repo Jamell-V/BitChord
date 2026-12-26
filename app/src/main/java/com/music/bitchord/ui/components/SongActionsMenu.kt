@@ -1152,8 +1152,8 @@ internal fun SheetTrackHeader(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .trackArtSize(52.dp, song.isVideo)
-                .clip(com.music.bitchord.ui.appCorner(8))
-                .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                .clip(com.music.bitchord.ui.artCorner(8))
+                .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Spacer(Modifier.width(14.dp))

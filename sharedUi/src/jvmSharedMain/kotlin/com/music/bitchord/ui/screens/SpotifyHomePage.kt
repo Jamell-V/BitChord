@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.artCorner
 import com.music.bitchord.ui.home.AddRequest
 import com.music.bitchord.ui.home.AddTo
 import com.music.bitchord.ui.components.prismChip
@@ -1221,7 +1222,7 @@ private fun ListCard(card: Card, onClick: () -> Unit, onHold: () -> Unit) {
     ) {
         Cover(
             coverOf(card), null,
-            Modifier.size(64.dp).clip(if (card.round) CircleShape else appCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant), 226,
+            Modifier.size(64.dp).clip(if (card.round) CircleShape else artCorner(6)).background(MaterialTheme.colorScheme.surfaceVariant), 226,
         )
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(shortTitle(card.title), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
@@ -1349,7 +1350,7 @@ private fun CardView(
     val ink = MaterialTheme.colorScheme.onBackground
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.width(width).longPressMenuClickable(onClick = onClick, onLongClick = onHold, markId = card.item.videoId)) {
-        Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.appCorner(8)).background(ink.copy(alpha = 0.08f))) {
+        Box(Modifier.size(width).clip(if (card.round) CircleShape else com.music.bitchord.ui.artCorner(8)).background(ink.copy(alpha = 0.08f))) {
             if (com.music.bitchord.ui.podcasts.PodcastNav.busy(card.song?.videoId)) Box(
                 Modifier.align(Alignment.Center).zIndex(1f).size(44.dp).clip(CircleShape).background(Color(0xB3000000)),
                 contentAlignment = Alignment.Center,
@@ -1489,7 +1490,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             .clickable(onClick = onOpen).padding(14.dp),
     ) {
         Row {
-            Cover(if (data.about != null) data.art else officialArt(data.art, data.line.substringBefore(" \u2022 "), data.name), null, Modifier.size(80.dp).clip(com.music.bitchord.ui.appCorner(4)), 226)
+            Cover(if (data.about != null) data.art else officialArt(data.art, data.line.substringBefore(" \u2022 "), data.name), null, Modifier.size(80.dp).clip(com.music.bitchord.ui.artCorner(4)), 226)
             Column(Modifier.weight(1f).padding(start = 14.dp, top = 2.dp)) {
                 Text(data.name, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 Text(data.line, color = soft, fontSize = 14.sp, lineHeight = 19.sp)

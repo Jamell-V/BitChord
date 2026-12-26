@@ -315,8 +315,8 @@ private fun DownloadManagerRow(
                 contentDescription = null,
                 modifier = Modifier
                     .size(ART_SIZE)
-                    .clip(com.music.bitchord.ui.appCorner(8))
-                    .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                    .clip(com.music.bitchord.ui.artCorner(8))
+                    .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             // A finished or failed track is stated over its own cover rather

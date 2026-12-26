@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.artCorner
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import com.music.bitchord.ui.home.AddRequest
@@ -343,7 +344,7 @@ private val TileColors = listOf(0xFF1E3264, 0xFF5F8100, 0xFF006450, 0xFFE13300, 
 @Composable
 private fun GridCard(art: String?, title: String, under: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick)) {
-        Cover(art, title, Modifier.fillMaxWidth().aspectRatio(1f).clip(appCorner(8)), 544)
+        Cover(art, title, Modifier.fillMaxWidth().aspectRatio(1f).clip(artCorner(8)), 544)
         Spacer(Modifier.height(6.dp))
         Text(title, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(under, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

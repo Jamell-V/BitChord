@@ -387,7 +387,6 @@ object Customize {
 /** Album art corners as chosen in Customize, scaled from [base]; a Home design brings its own shape. */
 @Composable
 fun coverShape(base: Dp): androidx.compose.ui.graphics.Shape {
-    val corners by Customize.coverCorners.collectAsState()
     val design = HomeDesigns.rememberActive()
     if (design != null) return when (design.shape) {
         1 -> androidx.compose.foundation.shape.CircleShape
@@ -397,13 +396,7 @@ fun coverShape(base: Dp): androidx.compose.ui.graphics.Shape {
         5 -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 8, bottomEndPercent = 50, bottomStartPercent = 8)
         else -> RoundedCornerShape(base * 1.3f)
     }
-    return RoundedCornerShape(
-        when (corners) {
-            0 -> 2.dp
-            2 -> base * 2.2f
-            else -> base * 0.5f
-        },
-    )
+    return artCorner(base.value.toInt())
 }
 
 /** Audiomix: what the Home "Your year in music" card shows. */

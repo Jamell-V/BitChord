@@ -790,7 +790,7 @@ fun CompactTrackRow(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(com.music.bitchord.ui.coverShape(7.dp))
-                    .thumbnailBorder(com.music.bitchord.ui.appCorner(7))
+                    .thumbnailBorder(com.music.bitchord.ui.artCorner(7))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1176,7 +1176,7 @@ fun VideoShelfCard(
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
                 .clip(com.music.bitchord.ui.coverShape(12.dp))
-                .thumbnailBorder(com.music.bitchord.ui.appCorner(12))
+                .thumbnailBorder(com.music.bitchord.ui.artCorner(12))
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1374,7 +1374,7 @@ internal fun ShelfCard(
                         )
                         .aspectRatio(1f)
                         .clip(com.music.bitchord.ui.coverShape(12.dp))
-                        .thumbnailBorder(com.music.bitchord.ui.appCorner(12))
+                        .thumbnailBorder(com.music.bitchord.ui.artCorner(12))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     if (item.thumbnailUrl.isNullOrBlank()) {

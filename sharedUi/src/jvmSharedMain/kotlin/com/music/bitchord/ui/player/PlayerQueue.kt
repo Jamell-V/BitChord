@@ -1222,8 +1222,8 @@ private fun InlineQueueRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .trackArtSize(44.dp, song.isVideo)
-                .clip(com.music.bitchord.ui.appCorner(6))
-                .thumbnailBorder(com.music.bitchord.ui.appCorner(6))
+                .clip(com.music.bitchord.ui.artCorner(6))
+                .thumbnailBorder(com.music.bitchord.ui.artCorner(6))
                 .background(Color.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))
