@@ -804,6 +804,7 @@ private fun TypeaheadSongRow(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    com.music.bitchord.ui.components.WarmOnScreen(song.videoId)
     com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
     SwipeToQueueBox(onSwipeToQueue = onSwipeToQueue, modifier = Modifier.fillMaxWidth()) {
         Row(
