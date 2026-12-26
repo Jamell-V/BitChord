@@ -662,7 +662,8 @@ fun SettingsScreen(
                                     AppUpdateChecker.check()
                                     checkingUpdate = false
                                     if (AppUpdateChecker.available.value != null) {
-                                        AppUpdateChecker.dialogRequests.value += 1
+                                        AppUpdateChecker.dismiss(context, null)
+                                        android.widget.Toast.makeText(context, "Update found. Tap the card at the top of Home.", android.widget.Toast.LENGTH_LONG).show()
                                     } else {
                                         android.widget.Toast.makeText(context, "Audiomix is up to date", android.widget.Toast.LENGTH_SHORT).show()
                                     }

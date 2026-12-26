@@ -19,6 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -129,8 +130,55 @@ object AppUpdateChecker {
         data class Failed(val message: String) : DownloadState
     }
 
-    /** Bumped by Settings' "Check for updates" so the update popup opens. */
-    val dialogRequests = MutableStateFlow(0)
+    /** The version whose card was closed on Home; it stays closed until a newer one. */
+    val dismissed = MutableStateFlow<String?>(null)
+
+    private fun store(context: Context) = context.getSharedPreferences("audiomix_update", Context.MODE_PRIVATE)
+
+    fun loadDismissed(context: Context) {
+        if (dismissed.value == null) dismissed.value = store(context).getString("dismissed", null)
+    }
+
+    fun dismiss(context: Context, version: String?) {
+        dismissed.value = version
+        store(context).edit().putString("dismissed", version).apply()
+    }
+
+    private val work = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+    /** One tap on the Home card: fetch the update, then hand it to Android to install. */
+    fun update(context: Context) {
+        val app = context.applicationContext
+        when (val state = _download.value) {
+            is DownloadState.Downloading -> return
+            is DownloadState.Ready -> installApk(app, state.file)
+            else -> work.launch {
+                downloadApk(app)
+                (_download.value as? DownloadState.Ready)?.let { installApk(app, it.file) }
+            }
+        }
+    }
+
+    /**
+     * What changed in every release after [since] up to this one, newest first, as
+     * the releases' own bullet lines. Null when GitHub can't be reached.
+     */
+    suspend fun changesSince(since: String?): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder().url("https://api.github.com/repos/Jamell-V/BitChord/releases?per_page=15").build()
+            val body = updateClient.newCall(request).execute().use { if (it.isSuccessful) it.body?.string() else null }
+                ?: return@runCatching null
+            val here = BuildConfig.VERSION_NAME
+            json.parseToJsonElement(body).jsonArray.mapNotNull { it as? JsonObject }
+                .filter { release ->
+                    val v = release["tag_name"]?.jsonPrimitive?.contentOrNull?.removePrefix("v") ?: return@filter false
+                    !isNewer(v, here) && (if (since == null) !isNewer(here, v) else isNewer(v, since))
+                }
+                .flatMap { it["body"]?.jsonPrimitive?.contentOrNull.orEmpty().lines() }
+                .filter { it.trim().startsWith("- ") }
+                .joinToString("\n")
+        }.getOrNull()
+    }
 
     private val _download = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val download = _download.asStateFlow()
@@ -203,12 +251,6 @@ object AppUpdateChecker {
             .orEmpty()
             .sortedBy { it.first }
             .map { it.second }
-
-    /** Debug builds only: stands in an update, so the pop-up can be photographed. */
-    fun showSample(notes: String) {
-        if (!BuildConfig.DEBUG) return
-        _available.value = UpdateInfo(version = "1.0", releaseUrl = "", apkUrl = null, notes = notes)
-    }
 
     /**
      * Wipes any APK left over from a previous run. Called once at cold start
