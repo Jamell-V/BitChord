@@ -1479,6 +1479,15 @@ fun SettingsScreen(
                 }
             }
             if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home screen") {
+                row("Bottom bar style", "bar", "navigation", "mini player", "bottom", "spotify", "joined") {
+                    val chosen = com.music.bitchord.ui.Customize.barDesign.collectAsStateWithLifecycle().value
+                    SettingsRow(icon = Icons.Rounded.Home, title = "Bottom bar style", subtitle = "The mini player above see-through tabs, or the two joined")
+                    SegmentedControl(
+                        options = listOf("Spotify", "Joined"),
+                        selectedIndex = chosen.coerceIn(0, 1),
+                        onSelect = { AppSettings.setCustom("bar_design", it) },
+                    )
+                }
                 row("Corner roundness", "corner", "corners", "round", "radius", "tiles", "covers", "shape") {
                     val level = com.music.bitchord.ui.Customize.cornerRound.collectAsStateWithLifecycle().value
                     SliderRow(

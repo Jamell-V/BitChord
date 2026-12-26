@@ -4737,7 +4737,51 @@ private fun BitChordApp(
                 val navAway by rememberNavAway({ navBarScroll.isInline }, navAutoHide == 1)
                 LaunchedEffect(selectedTab, detail?.browseId) { navBarScroll.expand() }
                 val miniSlide = com.music.bitchord.ui.components.rememberMiniSlide()
-                if (glassActive && navStyleChoice == 0) Column(
+                val barDesign by com.music.bitchord.ui.Customize.barDesign.collectAsStateWithLifecycle()
+                val spotifyBars = barDesign == 0 && com.music.bitchord.ui.Customize.appLook.collectAsStateWithLifecycle().value == 4
+                if (spotifyBars) Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            val away = if (navAutoHide == 1) navAway else 0f
+                            translationY = size.height * away * 1.2f
+                            alpha = 1f - away
+                        }
+                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                        .fillMaxWidth()
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                ) {
+                    QueueActionNoticeHost(queueNotice)
+                    miniSong?.let { song ->
+                        com.music.bitchord.ui.components.SpotifyMiniCard(
+                            song = song,
+                            isPlaying = player.isPlaying,
+                            isLoading = playPauseBusy,
+                            liked = likeStatusOf(song) == LikeStatus.LIKE,
+                            onLike = { toggleLikeOf(song) },
+                            onPlayPause = { togglePlayPause() },
+                            onNext = { controller?.seekToNextMediaItem() },
+                            onPrevious = { controller?.seekToPrevious() },
+                            onExpand = if (reducePlayerMotion) {
+                                { showNowPlaying = true }
+                            } else {
+                                playerSheetMotion::open
+                            },
+                            controlsLocked = controlsLocked,
+                            onBlockedControl = showHostOnlyNotice,
+                            dock = activeDock,
+                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                            progress = { if (player.durationMs <= 0) 0f else player.position.positionMs.toFloat() / player.durationMs },
+                        )
+                    }
+                    com.music.bitchord.ui.components.SpotifyTabs(
+                        tabs = navTabs,
+                        selectedIndex = navSelected,
+                        onTabSelected = { onTabSelected(navReal(it, navPerm)) },
+                        onActiveTabTap = onActiveTabTap,
+                        onLongPressBar = { com.music.bitchord.ui.Customize.navRearranging.value = true },
+                    )
+                } else if (glassActive && navStyleChoice == 0) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .graphicsLayer {

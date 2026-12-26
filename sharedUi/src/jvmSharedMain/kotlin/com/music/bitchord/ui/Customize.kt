@@ -160,6 +160,9 @@ object Customize {
     val listView = MutableStateFlow(0)
     /** Mini player and bar as one card. */
     val navMerge = MutableStateFlow(1)
+
+    /** Audiomix: 0 = Spotify's see-through tabs with the mini player above; 1 = the two joined. */
+    val barDesign = MutableStateFlow(0)
     /** Vertical padding of the mini player, in dp. */
     val miniHeight = MutableStateFlow(8)
     /** 0 off, 1 line, 2 glow, 3 dots. */
@@ -361,6 +364,7 @@ object Customize {
         "corner_round" to cornerRound,
         "list_view" to listView,
         "nav_merge" to navMerge,
+        "bar_design" to barDesign,
         "mini_height" to miniHeight,
         "mini_progress" to miniProgress,
         "widget_swipe" to widgetSwipe,
