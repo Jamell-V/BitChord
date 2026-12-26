@@ -3018,6 +3018,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Audiomix: an artist page made from their songs, for one with no page to fetch. */
+    fun openArtistByName(name: String, songs: List<Song>) {
+        _detailStack.value += DetailPage(
+            browseId = "byname:$name",
+            title = name,
+            subtitle = "Artist",
+            thumbnailUrl = songs.firstOrNull()?.thumbnailUrl,
+            songs = UiState.Success(songs),
+            type = BrowseType.ARTIST,
+        )
+    }
+
     fun openDetail(
         browseId: String,
         title: String,

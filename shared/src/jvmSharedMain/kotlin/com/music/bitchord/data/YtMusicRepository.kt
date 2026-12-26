@@ -933,6 +933,42 @@ object YtMusicRepository {
             ?.browseId
     }
 
+    /** Audiomix: a name without the spacing, marks and "official" that differ between places. */
+    private fun looseName(raw: String): String = normalizedArtistName(raw)
+        .replace("official", "").removeSuffix("music").removeSuffix("vevo")
+        .filter { it.isLetterOrDigit() }
+
+    /**
+     * Audiomix: an artist's page by every route there is: the track's own credit,
+     * an artist search, then the credits on their songs. Null when they have no page.
+     */
+    suspend fun findArtist(name: String, videoId: String? = null): String? {
+        val wanted = looseName(name)
+        if (wanted.isEmpty()) return null
+        fun same(other: String) = looseName(other) == wanted
+        fun of(song: Song): String? = song.artists.firstOrNull { same(it.name) }?.browseId
+            ?: song.artistId?.takeIf { same(song.artist) }
+        videoId?.let { v -> trackLinks(v).getOrNull()?.let { of(it) }?.let { return it } }
+        findArtistPageId(name).getOrNull()?.let { return it }
+        search(name, SearchFilter.ARTISTS).getOrNull()
+            ?.filterIsInstance<SearchResult.Browse>()
+            ?.firstOrNull { it.item.type == BrowseType.ARTIST && same(it.item.title) }
+            ?.let { return it.item.browseId }
+        return search(name, SearchFilter.SONGS).getOrNull()
+            ?.filterIsInstance<SearchResult.Track>()
+            ?.firstNotNullOfOrNull { of(it.song) }
+    }
+
+    /** Audiomix: the songs credited to [name], for an artist with no page. */
+    suspend fun songsBy(name: String): List<Song> {
+        val wanted = looseName(name)
+        return search(name, SearchFilter.SONGS).getOrNull()
+            ?.filterIsInstance<SearchResult.Track>()
+            ?.map { it.song }
+            ?.filter { looseName(it.artist).contains(wanted) }
+            .orEmpty()
+    }
+
     /**
      * The artist and album pages a track links out to.
      *
