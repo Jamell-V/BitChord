@@ -4400,7 +4400,8 @@ private fun BitChordApp(
                 // off the same way, from the first pixel of scroll rather than
                 // partway through, since the wordmark is the top of its heading.
                 val artistListState = detail
-                    ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
+                    // Audiomix: playlists, albums, Liked and Downloaded too, so no fade sits over their cover.
+                    ?.takeIf { isDetailVisible && (it.type == BrowseType.ARTIST || com.music.bitchord.ui.Customize.appLook.value == 4) }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
