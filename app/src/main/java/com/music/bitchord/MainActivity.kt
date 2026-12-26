@@ -4371,7 +4371,7 @@ private fun BitChordApp(
                 // partway through, since the wordmark is the top of its heading.
                 val artistListState = detail
                     // Audiomix: playlists, albums, Liked and Downloaded too, so no fade sits over their cover.
-                    ?.takeIf { isDetailVisible && (it.type == BrowseType.ARTIST || com.music.bitchord.ui.Customize.appLook.value == 4) }
+                    ?.takeIf { (isDetailVisible && it.type == BrowseType.ARTIST) || ((isDetailVisible || isLocalDetail) && com.music.bitchord.ui.Customize.appLook.value == 4) }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
@@ -4730,9 +4730,6 @@ private fun BitChordApp(
                             // [TopBarDownloadButton], which decides that for
                             // itself rather than being told. Not on the page it
                             // opens, where it would only lead back to itself.
-                            if (route != AppRoute.Downloads) {
-                                TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
-                            }
                         }
                     },
                 )
@@ -6947,7 +6944,6 @@ private fun homeHeader(
                 Icon(Icons.Rounded.Upgrade, contentDescription = stringResource(R.string.update_available, updateVersion), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        TopBarDownloadButton(onClick = onDownloads)
     }
 }
 
