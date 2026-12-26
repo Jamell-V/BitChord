@@ -158,32 +158,10 @@ object DriveBackup {
         if (_settings.value.identity.installId.isEmpty()) {
             save { it.copy(identity = it.identity.copy(installId = UUID.randomUUID().toString())) }
         }
-        scope.launch {
-            var firstLook = true
-            settings
-                .map { Triple(it.account != null && !it.needsDevice, it.frequency, it.overCellular) }
-                .distinctUntilChanged()
-                .collect { (ready, frequency, cellular) ->
-                    if (ready && frequency != BackupFrequency.OFF) {
-                        schedule(app, frequency, cellular, replace = !firstLook)
-                    } else if (!firstLook) {
-                        WorkManager.getInstance(app).cancelUniqueWork(PERIODIC_WORK)
-                    }
-                    firstLook = false
-                }
-        }
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
-                val s = _settings.value
-                if (s.account == null || s.needsDevice || s.needsSignIn) return
-                if (System.currentTimeMillis() - prefs.getLong(KEY_LAST_PULL, 0L) < CATCH_UP_MILLIS) return
-                val request = OneTimeWorkRequestBuilder<DriveBackupWorker>()
-                    .setConstraints(constraints(s.overCellular))
-                    .setInputData(workDataOf(KEY_PUSH to false))
-                    .build()
-                WorkManager.getInstance(app).enqueueUniqueWork(CATCH_UP_WORK, ExistingWorkPolicy.KEEP, request)
-            }
-        })
+        // Audiomix: Google Drive backup was removed. Cancel anything an earlier
+        // build left scheduled and never schedule another.
+        WorkManager.getInstance(app).cancelUniqueWork(PERIODIC_WORK)
+        WorkManager.getInstance(app).cancelUniqueWork(CATCH_UP_WORK)
     }
 
     // ---- Settings -----------------------------------------------------------

@@ -713,7 +713,8 @@ object ListenTogether {
             releaseStaleSlot(code, saved)
         }
 
-        val manager = context.getSystemService(ConnectivityManager::class.java)
+        // Audiomix: Listen Together was removed, so its server is never probed.
+        val manager: ConnectivityManager? = null
         if (manager != null) {
             runCatching {
                 manager.registerDefaultNetworkCallback(

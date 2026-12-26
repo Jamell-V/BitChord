@@ -2026,16 +2026,6 @@ fun NowPlayingScreen(
                 onDismiss = { showCast = false },
             )
         }
-        if (showListenTogetherMembers) {
-            ListenTogetherMembersSheet(
-                hazeState = playerHaze,
-                onDismiss = { showListenTogetherMembers = false },
-                onManage = {
-                    showListenTogetherMembers = false
-                    onListenTogether()
-                },
-            )
-        }
         if (lyricsOffsetOpen) {
             LyricsOffsetSheet(
                 hazeState = playerHaze,
