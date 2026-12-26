@@ -4329,7 +4329,8 @@ private fun BitChordApp(
                         detail.type == BrowseType.PLAYLIST ||
                         detail.type == BrowseType.ARTIST) &&
                     !isLocalDetail
-                val chromePageColor = if (isDetailVisible) {
+                // Audiomix: the fades at the top and foot are the page's own colour, never the cover's.
+                val chromePageColor = if (isDetailVisible && com.music.bitchord.ui.Customize.appLook.value != 4) {
                     detailPalette.background
                 } else {
                     MaterialTheme.colorScheme.background
