@@ -68,6 +68,20 @@ object Podcasts {
             .also { if (it.isNotEmpty()) lists["s:$term"] = it }
     }
 
+    private val quickLists = java.util.concurrent.ConcurrentHashMap<String, List<PodcastShow>>()
+
+    /** The first screenful for [term]: a much smaller answer than [search], so it lands sooner. */
+    suspend fun quick(term: String): List<PodcastShow> = withContext(Dispatchers.IO) {
+        val key = term.lowercase()
+        quickLists[key] ?: rows("https://itunes.apple.com/search?media=podcast&limit=40&term=" + URLEncoder.encode(key, "UTF-8"))
+            .also { if (it.isNotEmpty()) quickLists[key] = it }
+    }
+
+    /** Shows already fetched whose name or maker holds [term], to show while the answer travels. */
+    fun known(term: String): List<PodcastShow> = (quickLists.values + lists.values).flatten()
+        .filter { it.title.contains(term, true) || it.author.contains(term, true) }
+        .distinctBy { it.id }.take(40)
+
     /** The chart of one genre, or of everything when [genre] is null. */
     suspend fun top(genre: Int?): List<PodcastShow> = withContext(Dispatchers.IO) {
         lists["t:$genre"] ?: ask("https://itunes.apple.com/us/rss/toppodcasts/limit=200/" + (genre?.let { "genre=$it/" } ?: "") + "json")
