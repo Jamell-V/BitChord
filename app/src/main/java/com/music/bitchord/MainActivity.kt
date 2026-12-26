@@ -1096,6 +1096,10 @@ private fun BitChordApp(
     val toggleLikeOf: (Song) -> Unit = { song ->
         val like = likeStatusOf(song) != LikeStatus.LIKE
         com.music.bitchord.data.Hearts.setOnDevice(song, like)
+        // Audiomix: a liked song downloads by itself; un-liking leaves the file where it is.
+        if (like && song.localUri == null && com.music.bitchord.data.Hearts.isOnYouTube(song)) {
+            com.music.bitchord.download.Downloads.enqueue(context, song)
+        }
         // A download liked while signed out stays on the device without a sign-in prompt.
         if (com.music.bitchord.data.Hearts.isOnYouTube(song) && (song.localUri == null || viewModel.signedIn.value)) {
             viewModel.setLike(song.videoId, if (like) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
@@ -2741,18 +2745,6 @@ private fun BitChordApp(
                 context.getString(R.string.wifi_only_download_refusal),
                 Toast.LENGTH_LONG,
             ).show()
-            requested.size > 1 -> {
-                val message = if (songs.isEmpty()) {
-                    context.getString(R.string.already_downloaded)
-                } else {
-                    context.resources.getQuantityString(
-                        R.plurals.downloading_song_count,
-                        songs.size,
-                        songs.size,
-                    )
-                }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            }
         }
     }
     // The Cached songs folder's download buttons. The song cache already holds
@@ -2814,7 +2806,7 @@ private fun BitChordApp(
                 QueueBulkAction.DOWNLOAD -> {
                     val requested = songs.filter { it.localUri == null }.distinctBy { it.videoId }
                     if (requested.isEmpty()) {
-                        Toast.makeText(context, R.string.already_downloaded, Toast.LENGTH_SHORT).show()
+                        // Already on the phone: nothing to say.
                     } else startDownload(requested, null)
                     true
                 }
@@ -5402,7 +5394,10 @@ private fun BitChordApp(
         com.music.bitchord.ui.discover.DiscoverHost(
             controller = controller,
             isLiked = { viewModel.likeStatusOf(it) == com.music.bitchord.data.model.LikeStatus.LIKE },
-            onLike = { viewModel.toggleLike(it.videoId) },
+            onLike = {
+                if (viewModel.likeStatusOf(it.videoId) != com.music.bitchord.data.model.LikeStatus.LIKE) com.music.bitchord.download.Downloads.enqueue(context, it)
+                viewModel.toggleLike(it.videoId)
+            },
             onQueue = addToQueue,
             onPlayFull = playAiQueue,
             onOpenArtist = { id, name -> openArtistPage(context, scope, viewModel, id, name) },

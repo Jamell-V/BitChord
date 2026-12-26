@@ -249,7 +249,7 @@ class DownloadService : Service() {
                 "Downloads",
                 // Progress, not news. It belongs in the shade without a sound
                 // or a heads-up every time a track finishes.
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_MIN,
             ).apply {
                 description = "Songs being saved to your Music folder"
                 setShowBadge(false)
@@ -258,7 +258,7 @@ class DownloadService : Service() {
     }
 
     private companion object {
-        const val CHANNEL_ID = "downloads"
+        const val CHANNEL_ID = "downloads_quiet"
 
         /** Distinct from playback's, which Media3 owns. */
         const val NOTIFICATION_ID = 0x8175

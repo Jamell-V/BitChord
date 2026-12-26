@@ -39,10 +39,12 @@ object LikedSaves {
         val folder = dir ?: return@withContext
         ratings.filterValues { it != LikeStatus.LIKE }.keys.filter(YOUTUBE_ID::matches).forEach { File(folder, it).delete() }
         val wanted = ratings.filterValues { it == LikeStatus.LIKE }.keys.filter(YOUTUBE_ID::matches)
+        // The heart also starts a download you can see; give it a moment so nothing is fetched twice.
+        kotlinx.coroutines.delay(2_000)
         for (id in wanted) {
             if (AudioCache.isOffline()) return@withContext
             val file = File(folder, id)
-            if (file.length() > 0 || id in Downloads.saved.value) continue
+            if (file.length() > 0 || id in Downloads.saved.value || id in Downloads.active.value) continue
             val part = File(folder, "$id.part")
             try {
                 val stream = StreamResolver.resolveForDownload(id, SMALLEST_KBPS, false)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +33,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Audiomix: the download button everywhere. A heavy arrow in a ring; while the file comes down
- * a blue line runs round the ring as far as it has got; once saved, a filled blue tick.
+ * it shows pause and a blue line runs round the ring as far as it has got; once saved, a filled
+ * blue tick. Pausing brings the arrow back.
  *
  * [fraction] is null when nothing is downloading; 0 while the length is not yet known, and the
  * line then turns on the spot.
@@ -61,7 +63,8 @@ fun DownloadMark(done: Boolean, fraction: Float?, ink: Color, size: Dp, label: S
     }
     Box(modifier.size(size).clip(CircleShape).then(ring).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(
-            if (done) Icons.Rounded.Check else ThickIcons.Download, if (done) "Downloaded" else label,
+            when { done -> Icons.Rounded.Check; fraction != null -> Icons.Rounded.Pause; else -> ThickIcons.Download },
+            when { done -> "Downloaded"; fraction != null -> "Pause download"; else -> label },
             tint = if (done) Color.White else if (fraction != null) PrismViolet else ink, modifier = Modifier.size(size * 0.55f),
         )
     }
