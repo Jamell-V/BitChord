@@ -1,9 +1,15 @@
 package com.music.bitchord.ui.screens
 
-// Audiomix: the artist page, ported from Prism Music (GPL-3.0, https://github.com/yigder/Prism),
-// ui/screens/ArtistScreen.kt and ui/theme/ArtistType.kt.
+// Audiomix: the artist page, laid out as Spotify has it, in the colours of Home. Parts come from
+// Prism Music (GPL-3.0, https://github.com/yigder/Prism).
 
 import android.content.Context
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.SearchFilter
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.content.Intent
 import android.os.Build
 import androidx.compose.animation.core.Animatable
@@ -16,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,120 +112,6 @@ import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.theme.ArtworkPalette
 import java.io.File
 
-/* ---------- Prism's signature letterings ---------- */
-
-private enum class Effect { NONE, OUTLINE, GLOW, GRADIENT }
-
-private data class Lettering(
-    val key: String, val label: String, val family: FontFamily, val weight: FontWeight,
-    val size: Float, val tracking: Float = -0.02f, val caps: Boolean = false, val italic: Boolean = false,
-    val lineHeight: Float = 1.1f, val effect: Effect = Effect.NONE,
-)
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun face(fallback: FontFamily, weight: FontWeight, vararg files: String, axes: FontVariation.Settings? = null): FontFamily {
-    val file = files.map(::File).firstOrNull { it.canRead() } ?: return fallback
-    return runCatching {
-        FontFamily(if (axes != null && Build.VERSION.SDK_INT >= 26) Font(file, weight, FontStyle.Normal, axes) else Font(file, weight))
-    }.getOrDefault(fallback)
-}
-
-private fun system(name: String) = arrayOf("/product/fonts/$name", "/system/fonts/$name")
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private val letterings: List<Lettering> by lazy {
-    val flex = system("GoogleSansFlex-Regular.ttf")
-    val roboto = arrayOf("/system/fonts/Roboto-Regular.ttf")
-    fun wide(w: Float) = FontVariation.Settings(FontVariation.weight(1000), FontVariation.width(w))
-    val sans = FontFamily.SansSerif
-    val serifFace = face(FontFamily.Serif, FontWeight.SemiBold, *system("Fraunces-SemiBold.ttf"))
-    val roundFace = face(sans, FontWeight.ExtraBold, *flex, axes = FontVariation.Settings(FontVariation.weight(850), FontVariation.Setting("ROND", 100f)))
-    val extendedFace = face(sans, FontWeight.Black, *roboto, axes = wide(151f))
-    listOf(
-        Lettering("standard", "Standard", face(sans, FontWeight.Bold, *flex, axes = FontVariation.Settings(FontVariation.weight(760))), FontWeight.Bold, 38f),
-        Lettering("autograph", "Autograph", FontFamily.Cursive, FontWeight.Bold, 60f, 0f, lineHeight = 1.05f),
-        Lettering("serif", "Display serif", serifFace, FontWeight.SemiBold, 46f),
-        Lettering("gradient", "Gradient", serifFace, FontWeight.SemiBold, 50f, effect = Effect.GRADIENT),
-        Lettering("elegant", "Elegant", face(FontFamily.Serif, FontWeight.Normal, *system("Lustria-Regular.ttf")), FontWeight.Normal, 34f, 0.08f, caps = true, lineHeight = 1.05f),
-        Lettering("italic", "Italic serif", FontFamily.Serif, FontWeight.Bold, 44f, italic = true),
-        Lettering("rounded", "Rounded", roundFace, FontWeight.ExtraBold, 46f, -0.03f),
-        Lettering("neon", "Neon", roundFace, FontWeight.ExtraBold, 46f, effect = Effect.GLOW),
-        Lettering("slab", "Slab", face(FontFamily.Serif, FontWeight.SemiBold, *system("ZillaSlab-SemiBold.ttf")), FontWeight.SemiBold, 48f, -0.01f),
-        Lettering("smallcaps", "Small caps", face(sans, FontWeight.Normal, "/system/fonts/CarroisGothicSC-Regular.ttf"), FontWeight.Normal, 44f, 0.04f),
-        Lettering("typewriter", "Typewriter", face(FontFamily.Monospace, FontWeight.Normal, "/system/fonts/CutiveMono.ttf"), FontWeight.Normal, 40f, -0.03f),
-        Lettering("condensed", "Condensed", face(sans, FontWeight.Black, *roboto, axes = wide(75f)), FontWeight.Black, 56f, 0f, caps = true, lineHeight = 0.95f),
-        Lettering("poster", "Poster", face(sans, FontWeight.ExtraBold, *system("BigShouldersText-ExtraBold.ttf")), FontWeight.ExtraBold, 56f, 0.01f, caps = true, lineHeight = 0.95f),
-        Lettering("extended", "Extended", extendedFace, FontWeight.Black, 34f, caps = true),
-        Lettering("outline", "Outline", extendedFace, FontWeight.Black, 38f, caps = true, effect = Effect.OUTLINE),
-    )
-}
-
-/** The listener's pick wins; artists past two million get one of their own, everyone else the standard headline. */
-private fun letteringFor(id: String, audience: Long, chosen: String?): Lettering {
-    letterings.firstOrNull { it.key == chosen }?.let { return it }
-    if (audience < 2_000_000L) return letterings.first()
-    val options = listOf("serif", "rounded", "condensed", "extended")
-    val key = options[Math.floorMod(id.hashCode(), options.size)]
-    return letterings.first { it.key == key }
-}
-
-private fun audienceOf(text: String?): Long {
-    val match = Regex("([0-9]+(?:[.,][0-9]+)?)\\s*([KMB])?", RegexOption.IGNORE_CASE).find(text ?: return 0) ?: return 0
-    val number = match.groupValues[1].replace(",", ".").toDoubleOrNull() ?: return 0
-    val unit = when (match.groupValues[2].uppercase()) { "K" -> 1e3; "M" -> 1e6; "B" -> 1e9; else -> 1.0 }
-    return (number * unit).toLong()
-}
-
-@Composable
-private fun Signature(name: String, type: Lettering, ink: Color, accent: Color, size: Float, modifier: Modifier, maxLines: Int = 2) {
-    var scale by remember(name, type.key, size) { mutableFloatStateOf(1f) }
-    var fits by remember(name, type.key, size) { mutableStateOf(false) }
-    // The letters are wiped in from the left, as Prism does.
-    val reveal = remember(name, type.key) { Animatable(0f) }
-    LaunchedEffect(fits, type.key) { if (fits) reveal.animateTo(1f, tween(1_300, easing = FastOutSlowInEasing)) }
-    var style = TextStyle(
-        fontFamily = type.family, fontWeight = type.weight, fontSize = (size * scale).sp,
-        fontStyle = if (type.italic) FontStyle.Italic else FontStyle.Normal,
-        letterSpacing = type.tracking.em, lineHeight = (size * scale * type.lineHeight).sp,
-        textAlign = TextAlign.Center, color = ink,
-    )
-    style = when (type.effect) {
-        Effect.GLOW -> style.copy(shadow = Shadow(accent, blurRadius = 36f))
-        Effect.GRADIENT -> style.copy(brush = Brush.horizontalGradient(listOf(accent, ink, accent)))
-        Effect.OUTLINE -> style.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f))
-        Effect.NONE -> style
-    }
-    Text(
-        if (type.caps) name.uppercase() else name,
-        modifier
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                if (!fits) return@drawWithContent
-                drawContent()
-                val r = reveal.value
-                if (r < 1f) {
-                    val edge = this.size.width * 0.16f
-                    val x = -edge + (this.size.width + 2 * edge) * r
-                    drawRect(Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = x - edge, endX = x), blendMode = BlendMode.DstIn)
-                }
-            },
-        maxLines = maxLines,
-        style = style,
-        onTextLayout = { r ->
-            if ((r.hasVisualOverflow || (r.lineCount == 2 && name.length < 12 && maxLines > 1)) && scale > 0.45f) scale *= 0.9f
-            else fits = true
-        },
-    )
-}
-
-/* ---------- the page ---------- */
-
-private fun Modifier.dissolveBottom(start: Float = 0.5f): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        drawRect(Brush.verticalGradient(0f to Color.Black, start to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-    }
-
 /** See-through fill with a light top edge: Prism's frosted pane. */
 @Composable
 private fun Modifier.frost(dark: Boolean, shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier =
@@ -241,7 +134,7 @@ private fun shelfPlace(title: String): Int {
     }
 }
 
-private fun lettersPrefs(context: Context) = context.getSharedPreferences("artist_lettering", Context.MODE_PRIVATE)
+private val TABS = listOf("Music", "Albums", "Playlists")
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -264,171 +157,181 @@ internal fun PrismArtistPage(
     onToggleSubscription: (() -> Unit)?,
 ) {
     val context = LocalContext.current
-    val ink = palette.onBackground
-    val soft = palette.onBackgroundVariant
-    val dark = palette.background.luminance() < 0.5f
-    val audienceText = page.monthlyListenerCount ?: page.subscriberCountText
-    var chosen by remember(page.browseId) { mutableStateOf(lettersPrefs(context).getString(page.browseId, null)) }
-    val type = letteringFor(page.browseId, audienceOf(audienceText), chosen)
+    // Home's own page, whatever the photo's colours are.
+    val scheme = MaterialTheme.colorScheme
+    val paper = scheme.background
+    val ink = scheme.onBackground
+    val soft = scheme.onSurfaceVariant
+    val dark = paper.luminance() < 0.5f
+    val look = palette.copy(background = paper, onBackground = ink, onBackgroundVariant = soft, accent = scheme.primary)
+    val audience = page.monthlyListenerCount?.let { if ("listener" in it.lowercase()) it else "$it monthly listeners" }
+        ?: page.subscriberCountText
     var info by remember(page.browseId) { mutableStateOf(false) }
-    var picking by remember(page.browseId) { mutableStateOf(false) }
+    var tab by rememberSaveable(page.browseId) { mutableStateOf(0) }
 
     val shelves = remember(page.sections) {
         page.sections.filterNot { it.title.contains("video", ignoreCase = true) }.sortedBy { shelfPlace(it.title) }
     }
+    val albumShelves = shelves.filter { shelfPlace(it.title) <= 2 }
+    val playlistShelves = shelves.filter { shelfPlace(it.title) in 3..4 }
+    val otherShelves = shelves.filter { shelfPlace(it.title) in listOf(5, 9) }
     val latest = remember(page.sections) {
         page.sections.flatMap { it.items }.filter { it.browseId?.startsWith("MPRE") == true }.maxByOrNull { releaseYear(it) ?: 0 }
     }
-    // The latest release's own songs, for its track count, running time and play button.
-    var release by remember(latest?.browseId) { mutableStateOf<List<Song>?>(null) }
-    LaunchedEffect(latest?.browseId) {
-        latest?.browseId?.let { release = YtMusicRepository.browseSongs(it).getOrNull()?.songs }
+    // Playlists made for or featuring the artist, beyond those on the artist's own page.
+    var found by remember(page.browseId) { mutableStateOf<List<ShelfItem>?>(null) }
+    LaunchedEffect(page.browseId, page.title) {
+        val rows = YtMusicRepository.search(page.title, SearchFilter.PLAYLISTS).getOrNull() ?: return@LaunchedEffect
+        found = com.music.bitchord.data.ContentFilter.results(rows).mapNotNull { (it as? SearchResult.Browse)?.item?.let { b -> ShelfItem(b.title, b.subtitle, b.thumbnailUrl, null, b.browseId) } }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
-        val heroHeight = minOf(maxWidth * 1.1f, maxHeight * 0.6f)
-        val pageWidth = maxWidth
-        // The photo's colours carry on down the page.
-        AsyncImage(
-            model = page.thumbnailUrl.artworkAt(120), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(heroHeight * 2).dissolveBottom(0.35f).alpha(0.45f).blur(60.dp),
-        )
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 32.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(paper)) {
+        val heroHeight = minOf(maxWidth * 0.8f, maxHeight * 0.5f)
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding)) {
             item(key = "header") {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    com.music.bitchord.ui.components.PictureHold("cover:${page.browseId}", what = "artist photo") {
-                        Box(Modifier.fillMaxWidth().height(heroHeight)) {
-                            fun scrolled() = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f
-                            Box(Modifier.matchParentSize().dissolveBottom(0.5f)) {
-                                AsyncImage(
-                                    model = page.thumbnailUrl.artworkAt(HEADER_ART_PX * 2), contentDescription = page.title, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().graphicsLayer { translationY = scrolled() * 0.5f },
-                                )
-                            }
-                            Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.34f), Color.Transparent))))
+                com.music.bitchord.ui.components.PictureHold("cover:${page.browseId}", what = "artist photo") {
+                    Box(Modifier.fillMaxWidth().height(heroHeight)) {
+                        AsyncImage(
+                            model = page.thumbnailUrl.artworkAt(HEADER_ART_PX * 2), contentDescription = page.title, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().background(Color(0xFF2B2B2B)),
+                        )
+                        // Darkened above for the clock and buttons, and below for the name.
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.25f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f)),
+                            ),
+                        )
+                        Box(
+                            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 6.dp, end = 14.dp).size(40.dp).clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.35f)).clickable { info = true },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.MoreVert, "About ${page.title}", tint = Color.White) }
+                        ArtistName(page.title, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
+                    }
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    audience?.let { Text(it, color = soft, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (latest != null) {
+                            Art(latest.thumbnailUrl, Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(6.dp)).border(1.5.dp, soft, RoundedCornerShape(6.dp)).clickable { onItemClick(latest) })
+                            Spacer(Modifier.width(16.dp))
+                        }
+                        if (subscription != null) Box(
+                            Modifier.clip(CircleShape).border(1.dp, soft.copy(alpha = 0.6f), CircleShape).clickable { onToggleSubscription?.invoke() }.padding(horizontal = 18.dp, vertical = 7.dp),
+                        ) { Text(if (subscription.subscribed) "Following" else "Follow", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (songs.isNotEmpty()) onShuffle(songs) }, contentAlignment = Alignment.Center) {
+                            Icon(BitChordIcons.Shuffle, "Shuffle", tint = soft, modifier = Modifier.size(28.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(scheme.primary).clickable { if (songs.isNotEmpty()) onPlay(songs) }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.PlayArrow, "Play", tint = scheme.onPrimary, modifier = Modifier.size(32.dp))
+                        }
+                    }
+                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        TABS.forEachIndexed { index, name ->
                             Column(
-                                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 2.dp).graphicsLayer {
-                                    val s = scrolled()
-                                    translationY = s * 0.5f
-                                    alpha = (1f - s / (heroHeight.toPx() * 0.8f)).coerceIn(0f, 1f)
-                                },
+                                Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clickable { tab = index }.padding(top = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Signature(
-                                    page.title, type, ink, palette.accent, type.size,
-                                    Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 4.dp)
-                                        .combinedClickable(onClick = {}, onLongClick = { picking = true }),
-                                )
-                                audienceText?.let {
-                                    Text(it, color = soft, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
-                                }
+                                Text(name, color = if (tab == index) ink else soft, fontSize = 16.sp, fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                Spacer(Modifier.height(8.dp))
+                                Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == index) scheme.primary else Color.Transparent))
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HeroButton(Icons.Rounded.Info, "About ${page.title}", ink, dark) { info = true }
-                        val playFill = if (dark) Color.White else ink
-                        val playInk = if (dark) Color.Black else palette.background
-                        Row(
-                            Modifier.height(50.dp).width(146.dp).clip(RoundedCornerShape(25.dp)).background(playFill)
-                                .clickable { if (songs.isNotEmpty()) onPlay(songs) },
-                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, null, tint = playInk, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Play", color = playInk, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                        }
-                        HeroButton(BitChordIcons.Shuffle, "Shuffle", ink, dark) { if (songs.isNotEmpty()) onShuffle(songs) }
-                        if (subscription != null) HeroButton(
-                            if (subscription.subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            if (subscription.subscribed) "Unfollow" else "Follow",
-                            if (subscription.subscribed) palette.accent else ink, dark,
-                        ) { onToggleSubscription?.invoke() }
-                    }
-                    Spacer(Modifier.height(6.dp))
                 }
             }
 
-            if (latest != null) item(key = "latest") {
-                Spotlight(latest, release, palette, dark, onOpen = { onItemClick(latest) }, onPlay = { release?.let { if (it.isNotEmpty()) onPlay(it) else onItemClick(latest) } ?: onItemClick(latest) })
+            fun cards(key: String, heading: String, entries: List<ShelfItem>, all: HomeShelf? = null) {
+                if (entries.isEmpty()) return
+                item(key = "head-$key") { Header(heading, ink, soft, all?.let { { onShowAll(it) } }) }
+                itemsIndexed(entries.chunked(2), key = { row, _ -> "$key-$row" }) { _, pair ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        pair.forEach { item ->
+                            Column(Modifier.weight(1f).combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongPress?.invoke(item) })) {
+                                Art(item.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(com.music.bitchord.ui.appCorner(10)))
+                                Text(item.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                                Text(releaseYear(item)?.toString() ?: item.subtitle, color = soft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
 
-            when (val state = page.songs) {
-                is UiState.Loading -> detailSkeleton(true)
-                is UiState.Error -> item(key = "error") { MessageState(state.message) }
-                is UiState.Success -> if (state.data.isNotEmpty()) item(key = "top-songs") {
-                    val top = state.data.take(20)
-                    val current = playingRowMatcher(top, currentSong)
-                    Header("Top songs", ink, soft, null)
-                    val columns = rememberLazyListState()
-                    val column = pageWidth - 40.dp
-                    LazyRow(
-                        state = columns, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        flingBehavior = rememberSnapFlingBehavior(snapPosition = androidx.compose.foundation.gestures.snapping.SnapPosition.Start, lazyListState = columns),
-                    ) {
-                        items(top.chunked(4)) { four ->
-                            Column(Modifier.width(column)) {
-                                four.forEachIndexed { index, song ->
-                                    com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
-                                    Row(
-                                        Modifier.fillMaxWidth().combinedClickable(onClick = { onSongClick(top, top.indexOf(song)) }, onLongClick = { onSongLongPress(song) }).padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Art(song.thumbnailUrl, Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(song.title, color = if (current(song) && isPlaying) palette.accent else ink, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(song.albumName ?: song.artist, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        Icon(
-                                            Icons.Rounded.MoreHoriz, "More", tint = soft,
-                                            modifier = Modifier.size(36.dp).clip(CircleShape).clickable { onSongLongPress(song) }.padding(7.dp),
-                                        )
+            fun none(text: String) {
+                item(key = "none") { Text(text, color = soft, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) }
+            }
+
+            when (tab) {
+                0 -> {
+                    when (val state = page.songs) {
+                        is UiState.Loading -> detailSkeleton(true)
+                        is UiState.Error -> item(key = "error") { MessageState(state.message) }
+                        is UiState.Success -> if (state.data.isNotEmpty()) {
+                            val top = state.data.take(10)
+                            val current = playingRowMatcher(top, currentSong)
+                            item(key = "popular") { Header("Popular", ink, soft, null) }
+                            itemsIndexed(top, key = { index, _ -> "top-$index" }) { index, song ->
+                                com.music.bitchord.ui.podcasts.WarmWhileShown(song.videoId)
+                                Row(
+                                    Modifier.fillMaxWidth().combinedClickable(onClick = { onSongClick(top, index) }, onLongClick = { onSongLongPress(song) })
+                                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("${index + 1}", color = ink, fontSize = 14.sp, modifier = Modifier.width(28.dp))
+                                    Art(song.thumbnailUrl, Modifier.size(50.dp).clip(com.music.bitchord.ui.appCorner(6)))
+                                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                        Text(song.title, color = if (current(song) && isPlaying) scheme.primary else ink, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(song.albumName ?: song.artist, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    if (index < four.lastIndex) HorizontalDivider(Modifier.padding(start = 60.dp), color = ink.copy(alpha = 0.08f))
+                                    Box(Modifier.size(40.dp).clip(CircleShape).clickable { onSongLongPress(song) }, contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.MoreVert, "More", tint = soft, modifier = Modifier.size(22.dp))
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
-
-            shelves.forEach { shelf ->
-                item(key = "shelf-${shelf.title}") {
-                    val place = shelfPlace(shelf.title)
-                    val round = place == 9
-                    val more = shelf.items.size > 5
-                    val title = when (place) { 3 -> "Appears on"; 9 -> "Similar artists"; else -> shelf.title }
-                    Header(title, ink, soft, if (more) ({ onShowAll(shelf) }) else null)
-                    ShelfRow(state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(if (more) shelf.items.take(10) else shelf.items) { item ->
-                            // Whole cards only: the width is fitted to the screen.
-                            val width = fittedWidth(when (place) { 0 -> 168.dp; 1 -> 140.dp; 9 -> 128.dp; else -> 150.dp })
-                            Column(
-                                Modifier.width(width).combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongPress?.invoke(item) }),
-                                horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
-                            ) {
-                                Art(item.thumbnailUrl, Modifier.size(width).clip(if (round) CircleShape else RoundedCornerShape(12.dp)))
-                                Spacer(Modifier.height(6.dp))
-                                Text(item.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = if (round) TextAlign.Center else TextAlign.Start)
-                                val line = if (round) item.subtitle else releaseYear(item)?.toString() ?: item.subtitle
-                                if (line.isNotBlank()) Text(line, color = soft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    otherShelves.forEachIndexed { place, shelf ->
+                        val round = shelfPlace(shelf.title) == 9
+                        item(key = "shelf-$place") {
+                            Header(if (round) "Similar artists" else shelf.title, ink, soft, if (shelf.items.size > 5) ({ onShowAll(shelf) }) else null)
+                            ShelfRow(state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                items(shelf.items.take(10)) { item ->
+                                    val width = fittedWidth(if (round) 128.dp else 150.dp)
+                                    Column(
+                                        Modifier.width(width).combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongPress?.invoke(item) }),
+                                        horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
+                                    ) {
+                                        Art(item.thumbnailUrl, Modifier.size(width).clip(if (round) CircleShape else com.music.bitchord.ui.appCorner(10)))
+                                        Text(item.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                                    }
+                                }
                             }
                         }
                     }
+                    item(key = "about") { AboutCard(page, shelves, look, dark) { info = true } }
                 }
-            }
-
-            item(key = "about") {
-                AboutCard(page, shelves, palette, dark) { info = true }
+                1 -> {
+                    albumShelves.forEachIndexed { place, shelf -> cards("album-$place", shelf.title, shelf.items, shelf.takeIf { it.items.size > 5 }) }
+                    if (albumShelves.all { it.items.isEmpty() }) none("No albums yet.")
+                }
+                else -> {
+                    playlistShelves.forEachIndexed { place, shelf ->
+                        cards("list-$place", if (shelfPlace(shelf.title) == 3) "Featuring ${page.title}" else shelf.title, shelf.items, shelf.takeIf { it.items.size > 5 })
+                    }
+                    val shown = playlistShelves.flatMap { it.items }.map { it.browseId }.toSet()
+                    val more = found.orEmpty().filter { it.browseId !in shown }.distinctBy { it.browseId }
+                    cards("more", "Playlists with ${page.title}", more)
+                    if (shown.isEmpty() && more.isEmpty()) none(if (found == null) "Looking for playlists\u2026" else "No playlists yet.")
+                }
             }
         }
     }
 
     if (info) ModalBottomSheet(onDismissRequest = { info = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
-            val scheme = MaterialTheme.colorScheme
             Text(page.title, color = scheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             facts(page, shelves).forEach { (label, value) ->
                 Spacer(Modifier.height(14.dp))
@@ -440,15 +343,11 @@ internal fun PrismArtistPage(
                 Text(it, color = scheme.onSurface, fontSize = 14.sp, lineHeight = 20.sp)
             }
             Spacer(Modifier.height(20.dp))
-            Text(
-                "Change name lettering", color = scheme.primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable { info = false; picking = true }.padding(vertical = 10.dp),
-            )
             if (page.browseId.startsWith("UC")) Text(
                 "Share artist", color = scheme.primary, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable {
                     val send = Intent(Intent.ACTION_SEND).apply {
-                        this.type = "text/plain"
+                        type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/channel/${page.browseId}")
                     }
                     context.startActivity(Intent.createChooser(send, page.title))
@@ -456,81 +355,34 @@ internal fun PrismArtistPage(
             )
         }
     }
-
-    if (picking) ModalBottomSheet(onDismissRequest = { picking = false }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
-            val scheme = MaterialTheme.colorScheme
-            fun pick(key: String?) {
-                chosen = key
-                lettersPrefs(context).edit().apply { if (key == null) remove(page.browseId) else putString(page.browseId, key) }.apply()
-                picking = false
-            }
-            Text("Automatic", color = scheme.primary, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { pick(null) }.padding(vertical = 14.dp))
-            letterings.forEach { option ->
-                Column(Modifier.fillMaxWidth().clickable { pick(option.key) }.padding(vertical = 10.dp)) {
-                    Text(option.label, color = scheme.onSurfaceVariant, fontSize = 12.sp)
-                    Signature(page.title, option, scheme.onSurface, scheme.primary, minOf(option.size * 0.6f, 32f), Modifier.fillMaxWidth(), maxLines = 1)
-                }
-            }
-        }
-    }
 }
 
+/** The name large over the foot of the photo, whole, made smaller only when it has to be. */
 @Composable
-private fun Art(url: String?, modifier: Modifier) {
-    AsyncImage(model = url.artworkAt(544), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.background(Color.Gray.copy(alpha = 0.2f)))
-}
-
-@Composable
-private fun HeroButton(icon: ImageVector, label: String, tint: Color, dark: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(50.dp).frost(dark, CircleShape, 1.5f).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp))
-    }
+private fun ArtistName(name: String, modifier: Modifier) {
+    var size by remember(name) { mutableStateOf(46f) }
+    Text(
+        name, modifier, color = Color.White, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+        fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f).em, maxLines = 2,
+        onTextLayout = { if (it.hasVisualOverflow && size > 22f) size *= 0.9f },
+    )
 }
 
 @Composable
 private fun Header(title: String, ink: Color, soft: Color, onMore: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().then(if (onMore != null) Modifier.clickable(onClick = onMore) else Modifier)
-            .padding(start = 20.dp, end = 12.dp, top = 26.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = 12.dp, top = 22.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (onMore != null) Icon(Icons.Rounded.ChevronRight, "See all", tint = soft, modifier = Modifier.size(26.dp))
+        Text(title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.weight(1f))
+        if (onMore != null) Text("See all", color = soft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-/** The latest release in a frosted card of its own. */
 @Composable
-private fun Spotlight(item: ShelfItem, songs: List<Song>?, palette: ArtworkPalette, dark: Boolean, onOpen: () -> Unit, onPlay: () -> Unit) {
-    val year = releaseYear(item)
-    val kind = item.subtitle.split(" • ", " · ").firstOrNull { it in setOf("Single", "EP", "Album") } ?: "Album"
-    val minutes = songs.orEmpty().sumOf { it.durationMillis() } / 60_000
-    val details = listOfNotNull(
-        year?.toString(), kind,
-        songs?.takeIf { it.isNotEmpty() }?.let { if (it.size == 1) "1 song" else "${it.size} songs" },
-        minutes.takeIf { it > 0 }?.let { "$it min" },
-    ).joinToString(" · ")
-    val thisYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
-    Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().frost(dark, RoundedCornerShape(22.dp)).clickable(onClick = onOpen).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Art(item.thumbnailUrl, Modifier.size(112.dp).clip(RoundedCornerShape(12.dp)))
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(if (year == thisYear) "NEW RELEASE" else "LATEST RELEASE", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(item.title, color = palette.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(details, color = palette.onBackgroundVariant, fontSize = 13.sp, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        val ring = Brush.sweepGradient(listOf(Color(0xFFE4575C), Color(0xFFE8B84B), Color(0xFF5CC58A), Color(0xFF4F8FE8), Color(0xFFA56BE0), Color(0xFFE4575C)))
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(palette.onBackground).border(1.5.dp, ring, CircleShape).clickable(onClick = onPlay),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, "Play ${item.title}", tint = palette.background) }
-    }
+private fun Art(url: String?, modifier: Modifier) {
+    AsyncImage(model = url.artworkAt(544), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.background(Color.Gray.copy(alpha = 0.2f)))
 }
 
 private fun facts(page: DetailPage, shelves: List<HomeShelf>): List<Pair<String, String>> {
