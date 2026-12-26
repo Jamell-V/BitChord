@@ -140,7 +140,7 @@ internal fun SpotifyMiniCard(
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val first = colours.firstOrNull() ?: Color(0xFF8A93B0)
     val melt = tween<Color>(900)
-    val line by animateColorAsState(lerp(wash(first, light, 1f), if (light) Color.Black else Color.White, 0.55f), melt, label = "miniLine")
+    val line by animateColorAsState(meteorColour(colours, light), melt, label = "miniLine")
     val ink = MaterialTheme.colorScheme.onBackground
     DisposableEffect(Unit) {
         DockState.miniShown.value = true
@@ -215,6 +215,20 @@ internal fun SpotifyMiniCard(
     }
 }
 
+/** The playing cover's liveliest colour, kept bright enough on dark and deep enough on light. */
+private fun meteorColour(colours: List<Color>, light: Boolean): Color {
+    val hsv = FloatArray(3)
+    var best: FloatArray? = null
+    colours.forEach {
+        android.graphics.Color.colorToHSV(it.toArgb(), hsv)
+        if (best == null || hsv[1] * hsv[2] > best!![1] * best!![2]) best = hsv.copyOf()
+    }
+    val pick = best ?: floatArrayOf(225f, 0.5f, 0.7f)
+    // A cover with no colour of its own (black and white) stays grey.
+    val vivid = if (pick[1] < 0.08f) pick[1] else pick[1].coerceAtLeast(0.6f)
+    return Color(android.graphics.Color.HSVToColor(floatArrayOf(pick[0], vivid, if (light) 0.62f else 0.95f)))
+}
+
 /** A spot on the progress path: how far along it lies, where, and which way is "across" there. */
 private class PathSpot(val along: Float, val x: Float, val y: Float, val nx: Float, val ny: Float)
 
@@ -283,7 +297,7 @@ private fun DrawScope.meteorProgress(progress: Float, colour: Color, track: Colo
     val head = at(reached)
     val played = spots.filter { it.along < reached } + head
     // Never quite nothing, so the head can still be seen at the very start and end.
-    val size = 3.2.dp.toPx() * (0.3f + 0.7f * ends(reached))
+    val size = 4.dp.toPx() * (0.3f + 0.7f * ends(reached))
     val tail = minOf(reached, length * 0.6f)
     drawPath(
         ribbon(played) {
