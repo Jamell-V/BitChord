@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,16 +73,21 @@ internal fun AudioPopupCard(
             .fillMaxSize()
             .containSheetGestures()
             .background(POPUP_SCRIM_COLOR)
+            // Audiomix: pop-ups rise as sheets from the bottom, as Prism's do.
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
+            )
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(10.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .width(POPUP_WIDTH)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
                 .clip(POPUP_CARD_SHAPE)
                 .then(
                     // The ⋯ menu's frost — see [PlayerDrawer], whose drawers

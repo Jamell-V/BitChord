@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -93,18 +95,21 @@ fun LyricsSourcesDialog(
         modifier = modifier
             .fillMaxSize()
             .background(SCRIM_COLOR)
+            // Audiomix: pop-ups rise as sheets from the bottom, as Prism's do.
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
             )
+            .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 24.dp),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .widthIn(min = ALERT_WIDTH, max = 320.dp)
-                .fillMaxWidth(0.88f)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
