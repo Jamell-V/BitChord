@@ -89,7 +89,7 @@ private fun HomeLyricsCard() {
         }
     }
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(36.dp))
             // Barely there, like the tiles above: a faint wash with a different colour to each side.
             .drawBehind {
                 drawRect(ink.copy(alpha = 0.04f))
@@ -102,7 +102,7 @@ private fun HomeLyricsCard() {
                 glow(colors[2], 0.5f + 0.25f * cos(drift + 2.4f), 0.5f + 0.5f * sin(drift + 2.4f))
             }
             .clickable { MiniLyrics.open() }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 22.dp, vertical = 16.dp),
     ) {
         Text("${song.title} \u2022 ${song.artist}", color = ink.copy(alpha = 0.5f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (lines == null) {

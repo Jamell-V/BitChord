@@ -7223,14 +7223,16 @@ private fun GlobalMarkBar(
 /** Audiomix: the six orders Home, Explore and Library can be put in. */
 private val NAV_PERMS = listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))
 private fun navPerm(v: Int): List<Int> = NAV_PERMS.getOrElse(v) { NAV_PERMS[0] }
-/** Audiomix: Search and Library sit in each other's places. */
-private fun navSwap(i: Int): Int = if (i == 2) 3 else if (i == 3) 2 else i
+/** Audiomix: Search sits second in the bar, then Browse and Library. */
+private val NAV_PLACES = listOf(0, 3, 1, 2)
+private fun navSwap(i: Int): Int = NAV_PLACES.getOrElse(i) { i }
 private fun <T> navOrdered(base: List<T>, perm: List<Int>): List<T> {
     if (base.size < 3) return base
     val list = perm.map { base[it] } + base.drop(3)
     return if (list.size == 4) List(4) { list[navSwap(it)] } else list
 }
-private fun navShown(base: Int, perm: List<Int>): Int = navSwap(if (base >= 3) base else perm.indexOf(base).coerceAtLeast(0))
+private fun navShown(base: Int, perm: List<Int>): Int =
+    NAV_PLACES.indexOf(if (base >= 3) base else perm.indexOf(base).coerceAtLeast(0))
 private fun navReal(shown: Int, perm: List<Int>): Int {
     val at = navSwap(shown)
     val base = if (at >= 3) at else perm.getOrElse(at) { at }
