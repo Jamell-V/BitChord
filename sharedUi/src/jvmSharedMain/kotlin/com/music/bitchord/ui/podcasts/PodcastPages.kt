@@ -1,5 +1,19 @@
 package com.music.bitchord.ui.podcasts
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import com.music.bitchord.ui.artCorner
 import com.music.bitchord.data.LibriVox
 import kotlinx.coroutines.launch
@@ -109,6 +123,10 @@ object PodcastNav {
     var toggle: (() -> Unit)? = null
     /** Saves these for listening offline, filed under the show's name; set by the app. */
     var download: ((List<Song>, String) -> Unit)? = null
+    /** Hands a line of text to the phone's share sheet; set by the app. */
+    var share: ((String) -> Unit)? = null
+    /** Switches new-episode notices for a show on or off; set by the app. */
+    var bell: ((PodcastShow) -> Unit)? = null
     /** What is already saved, and what is being saved now. */
     var saved by mutableStateOf<Set<String>>(emptySet())
     var saving by mutableStateOf<Set<String>>(emptySet())
@@ -256,13 +274,13 @@ private fun Pill(label: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             label, color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(CircleShape).background(ink().copy(alpha = 0.08f)).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
+            modifier = Modifier.clip(CircleShape).border(1.5.dp, ink().copy(alpha = 0.35f), CircleShape).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
         )
     }
 }
 
 @Composable
-private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit, linkShow: Boolean = true) {
+private fun EpisodeItem(show: String, art: String?, song: Song, about: String, line: String, onOpen: () -> Unit, onPlay: () -> Unit, linkShow: Boolean = true, onShare: (() -> Unit)? = null) {
     // The cover and the show's name lead to the show's own page.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val toShow = if (!linkShow) Modifier else Modifier.clickable {
@@ -285,19 +303,21 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
             }
         }
         if (about.isNotBlank()) Text(about.replace('\n', ' '), color = soft(), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Icon(
-                if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Add episode",
-                tint = if (saved) Green else soft(),
-                modifier = Modifier.size(28.dp).clickable {
-                    AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
-                },
-            )
-            Spacer(Modifier.width(10.dp))
+            if (onShare != null) {
+                Ring(onClick = onShare) { Icon(Icons.Rounded.Share, "Share", tint = ink(), modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(12.dp))
+            }
             DownloadButton(listOf(song), show, "Download episode")
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.size(34.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
+            Spacer(Modifier.width(12.dp))
+            Ring(on = saved, onClick = {
+                AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
+            }) {
+                Icon(if (saved) Icons.Rounded.Check else Icons.Rounded.Add, "Add episode", tint = if (saved) Green else ink(), modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(40.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
                 if (busy) Busy(20.dp, MaterialTheme.colorScheme.background)
                 else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
             }
@@ -305,21 +325,25 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
     }
 }
 
-/** A plain download arrow: it turns while saving and shows a tick once everything is on the phone. */
+/** Audiomix: a button drawn as a ring. */
+@Composable
+private fun Ring(modifier: Modifier = Modifier, on: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier.size(38.dp).clip(CircleShape).border(1.5.dp, if (on) Green else ink().copy(alpha = 0.35f), CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** A download arrow in a ring: it turns while saving and shows a tick once everything is on the phone. */
 @Composable
 private fun DownloadButton(songs: List<Song>, show: String, label: String) {
     val done = songs.isNotEmpty() && songs.all { it.videoId in PodcastNav.saved }
     val busy = !done && songs.any { it.videoId in PodcastNav.saving }
-    Box(
-        Modifier.size(36.dp).clip(CircleShape).clickable(enabled = songs.isNotEmpty() && !done) {
-            PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show)
-        },
-        contentAlignment = Alignment.Center,
-    ) {
+    Ring(on = done, onClick = { if (songs.isNotEmpty() && !done) PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show) }) {
         if (busy) Busy(20.dp, ink())
         else Icon(
-            if (done) Icons.Rounded.DownloadDone else Icons.Rounded.FileDownload, label,
-            tint = if (done) Green else soft(), modifier = Modifier.size(26.dp),
+            if (done) Icons.Rounded.DownloadDone else Icons.Rounded.ArrowDownward, label,
+            tint = if (done) Green else ink(), modifier = Modifier.size(21.dp),
         )
     }
 }
@@ -381,35 +405,78 @@ private fun AllCategoriesPage() {
 private fun ShowPage(show: PodcastShow) {
     var tab by remember { mutableIntStateOf(0) }
     var reversed by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val book = show.genre == "Audiobook"
     val feed by produceState(false to null as com.music.bitchord.data.PodcastFeed?, show.id) { value = true to Podcasts.feed(show) }
     val like by produceState(emptyList<PodcastShow>(), tab == 2) {
         if (tab == 2) value = Podcasts.search(show.genre.ifEmpty { show.title }).filter { it.id != show.id }
     }
-    Page(show.title, Color(0x33884433)) {
+    // Rating and categories, where the directory publishes them.
+    val facts by produceState<com.music.bitchord.data.ShowFacts?>(null, show.id) { if (!book) value = Podcasts.facts(show) }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Box(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp).size(40.dp).clip(CircleShape).background(ink().copy(alpha = 0.08f)).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = ink())
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 180.dp)) {
         item {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FramedCover(show.art, show.title, Modifier.size(112.dp), 544)
-                Column(Modifier.padding(start = 14.dp)) {
-                    Text(show.author, color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    if (show.genre.isNotBlank()) Text(show.genre, color = soft(), fontSize = 13.sp)
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val following = Loved.has(show)
-                        Text(
-                            if (following) "Following" else "Follow", color = ink(), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(CircleShape)
-                                .background(ink().copy(alpha = if (following) 0.14f else 0.06f))
-                                .clickable { Loved.toggle(show) }
-                                .padding(horizontal = 18.dp, vertical = 9.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        DownloadButton(feed.second?.episodes?.map { it.song(show) }.orEmpty(), show.title, "Download all episodes")
-                    }
+            Row(
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ink().copy(alpha = 0.08f)).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = ink(), modifier = Modifier.size(22.dp))
+                Box(Modifier.padding(start = 12.dp).weight(1f)) {
+                    if (query.isEmpty()) Text(if (book) "Find in this book" else "Find in this show", color = soft(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    BasicTextField(
+                        query, { query = it; tab = 0 }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        textStyle = TextStyle(color = ink(), fontSize = 15.sp), cursorBrush = SolidColor(ink()),
+                    )
+                }
+                if (query.isNotEmpty()) Icon(Icons.Rounded.Close, "Clear", tint = ink(), modifier = Modifier.size(20.dp).clickable { query = "" })
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                FramedCover(show.art, show.title, Modifier.size(124.dp), 544)
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text(show.title, color = ink(), fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Text(show.author, color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
         item {
+            val parts = buildList {
+                facts?.rating?.takeIf { it.isNotBlank() }?.let { add("\u2606 $it") }
+                addAll(facts?.genres?.takeIf { it.isNotEmpty() } ?: listOfNotNull(show.genre.takeIf { it.isNotBlank() }))
+            }
+            if (parts.isNotEmpty()) Text(parts.joinToString(" \u2022 "), color = soft(), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 16.dp).padding(top = 14.dp))
+        }
+        item {
+            val following = Loved.has(show)
+            val rung = Bells.has(show)
+            Row(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val episodes = feed.second?.episodes.orEmpty()
+                // The small cover: the newest episode, a tap away.
+                Box(
+                    Modifier.size(width = 34.dp, height = 44.dp).clip(RoundedCornerShape(8.dp)).border(1.5.dp, ink().copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                        .clickable { episodes.firstOrNull()?.let { PodcastNav.start(episodes.map { e -> e.song(show) }, 0) } },
+                ) { Cover(episodes.firstOrNull()?.art ?: show.art, null, Modifier.fillMaxSize(), 226) }
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    if (following) "Following" else "Follow", color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).border(1.5.dp, ink().copy(alpha = if (following) 0.6f else 0.35f), CircleShape)
+                        .clickable { Loved.toggle(show) }.padding(horizontal = 22.dp, vertical = 9.dp),
+                )
+                Spacer(Modifier.width(14.dp))
+                Ring(on = rung, onClick = { PodcastNav.bell?.invoke(show) }) {
+                    Icon(if (rung) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone, "New episode notifications", tint = if (rung) Green else ink(), modifier = Modifier.size(21.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                DownloadButton(episodes.map { it.song(show) }, show.title, "Download all episodes")
+            }
+        }
+        item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                (if (show.genre == "Audiobook") listOf("Chapters", "About") else listOf("Episodes", "About", "More like this")).forEachIndexed { i, name ->
+                (if (book) listOf("Chapters", "About") else listOf("Episodes", "About", "More like this")).forEachIndexed { i, name ->
                     Column(Modifier.width(IntrinsicSize.Max).clickable { tab = i }) {
                         Text(name, color = if (tab == i) ink() else soft(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(5.dp))
@@ -423,14 +490,21 @@ private fun ShowPage(show: PodcastShow) {
             0 -> if (got == null || got.episodes.isEmpty()) {
                 item { Note(if (asked) "This show's episodes could not be loaded." else "Loading episodes…") }
             } else {
-                val episodes = if (reversed) got.episodes.reversed() else got.episodes
+                val episodes = (if (reversed) got.episodes.reversed() else got.episodes)
+                    .filter { query.isBlank() || it.title.contains(query.trim(), true) || it.about.contains(query.trim(), true) }
                 item {
-                    Text(
-                        if (show.genre == "Audiobook") "Full book • ${got.episodes.size} parts" else if (reversed) "Recent episodes • Oldest first" else "All episodes • Newest",
-                        color = ink(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable(enabled = show.genre != "Audiobook") { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    )
+                    Row(
+                        Modifier.clickable(enabled = !book) { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Tune, null, tint = ink(), modifier = Modifier.size(22.dp))
+                        Text(
+                            if (book) "Full book \u2022 ${got.episodes.size} parts" else if (reversed) "All episodes \u2022 Oldest" else "All episodes \u2022 Newest",
+                            color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
                 }
+                if (episodes.isEmpty()) item { Note("Nothing here matches \"$query\".") }
                 items(episodes) { episode ->
                     EpisodeItem(
                         show.title, show.art, episode.song(show), episode.about,
@@ -454,6 +528,7 @@ private fun ShowPage(show: PodcastShow) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -471,6 +546,7 @@ private fun EpisodePage(show: PodcastShow, episode: PodcastEpisode) {
                 show.title, show.art, episode.song(show), "",
                 listOf(episode.date, length(episode.seconds)).filter { it.isNotBlank() }.joinToString(" • "),
                 onOpen = { PodcastNav.open(PodcastPage.Show(show)) }, onPlay = { PodcastNav.start(listOf(episode.song(show)), 0) },
+                onShare = { PodcastNav.share?.invoke("${episode.title} \u2022 ${show.title}\n${episode.audio}") },
             )
         }
         item {
