@@ -107,7 +107,7 @@ private fun Modifier.softEdges(): Modifier = graphicsLayer { compositingStrategy
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SpotifyMiniCard(
-    /** The first and last tab's names: the card runs from the start of one to the end of the other. */
+    /** The first and last tab's names: the card runs a little past the start of one and the end of the other. */
     edges: Pair<String, String>,
     tabCount: Int,
     song: Song,
@@ -152,7 +152,7 @@ internal fun SpotifyMiniCard(
     val tabCentre = maxWidth / (tabCount.coerceAtLeast(1) * 2)
     Row(
         Modifier
-            .padding(start = (tabCentre - halfFirst).coerceAtLeast(8.dp), end = (tabCentre - halfLast).coerceAtLeast(8.dp))
+            .padding(start = (tabCentre - halfFirst - 10.dp).coerceAtLeast(8.dp), end = (tabCentre - halfLast - 10.dp).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
             .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
