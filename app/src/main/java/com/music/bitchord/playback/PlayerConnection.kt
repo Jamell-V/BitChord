@@ -864,13 +864,11 @@ fun Song.toMediaItem(): MediaItem {
     // [MediaItem.toSong], so an item waiting in the live queue can carry a URI
     // that has become stale since it was created. Checking only the lookup
     // leaves that path unguarded.
-    // Audiomix: a downloaded copy is the small one, so it is for when there is
-    // no connection; online the song streams in good quality.
-    val offline = AudioCache.isOffline()
+    // Audiomix: a downloaded song always plays from the phone, so it never waits
+    // or stops to load.
     val offlineUri = localUri
-        ?.takeUnless { !offline && Downloads.saved.value[videoId] == it }
         ?.takeUnless(Downloads::isMissingLocalFile)
-        ?: Downloads.verifiedSavedUri(videoId).takeIf { offline }
+        ?: Downloads.verifiedSavedUri(videoId)
     val uriString = offlineUri ?: when {
         videoId.startsWith("content://") || videoId.startsWith("file://") -> videoId
         // Audiomix: a podcast episode is the show's own audio file.
