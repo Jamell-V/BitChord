@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.music.bitchord.BuildConfig
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -365,7 +366,26 @@ object AppUpdateChecker {
             var lastError: Throwable? = null
             var readTotal = 0L
             var actual = ""
-            for ((candidate, viaApi) in candidates) {
+            // Audiomix: six parts of the file at once; the single stream below is the fallback.
+            val whole = info.apkSize?.takeIf { downloadInParts(url, target, it) }
+            if (downloadCancelled) {
+                target.delete()
+                _download.value = DownloadState.Idle
+                return@withContext
+            }
+            if (whole != null) {
+                readTotal = target.length()
+                val digest = MessageDigest.getInstance("SHA-256")
+                target.inputStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+            } else for ((candidate, viaApi) in candidates) {
                 var attempt = 0
                 while (attempt < 2) {
                     attempt++
@@ -436,6 +456,47 @@ object AppUpdateChecker {
             }
         }
     }
+
+    /** [url] into [target] as byte ranges side by side. False, with nothing kept, if any part fails. */
+    private suspend fun downloadInParts(url: String, target: File, total: Long): Boolean = runCatching {
+        val done = java.util.concurrent.atomic.AtomicLong()
+        val part = total / DOWNLOAD_PARTS + 1
+        java.io.RandomAccessFile(target, "rw").use { it.setLength(total) }
+        kotlinx.coroutines.coroutineScope {
+            (0 until DOWNLOAD_PARTS).map { index ->
+                launch {
+                    val start = index * part
+                    val end = minOf(start + part, total) - 1
+                    val request = Request.Builder().url(url).header("Range", "bytes=$start-$end").build()
+                    updateClient.newCall(request).execute().use { response ->
+                        check(response.code == 206) { "No ranges: HTTP ${response.code}" }
+                        java.io.RandomAccessFile(target, "rw").use { out ->
+                            out.seek(start)
+                            val input = response.body!!.byteStream()
+                            val buffer = ByteArray(64 * 1024)
+                            var got = 0L
+                            while (true) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                check(!downloadCancelled)
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                out.write(buffer, 0, read)
+                                got += read
+                                _download.value = DownloadState.Downloading((done.addAndGet(read.toLong()).toFloat() / total).coerceIn(0f, 1f))
+                            }
+                            check(got == end - start + 1)
+                        }
+                    }
+                }
+            }
+        }
+        true
+    }.getOrElse {
+        target.delete()
+        false
+    }
+
+    private const val DOWNLOAD_PARTS = 6
 
     /** Turns a raw DNS error into something the user can act on. */
     private fun friendlyDownloadError(error: Throwable): String {
