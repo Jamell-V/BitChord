@@ -314,7 +314,7 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
             Ring(on = saved, onClick = {
                 AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
             }) {
-                Icon(if (saved) Icons.Rounded.Check else Icons.Rounded.Add, "Add episode", tint = if (saved) Green else ink(), modifier = Modifier.size(22.dp))
+                Icon(if (saved) Icons.Rounded.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add episode", tint = if (saved) Green else ink(), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(40.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
@@ -342,7 +342,7 @@ private fun DownloadButton(songs: List<Song>, show: String, label: String) {
     Ring(on = done, onClick = { if (songs.isNotEmpty() && !done) PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show) }) {
         if (busy) Busy(20.dp, ink())
         else Icon(
-            if (done) Icons.Rounded.DownloadDone else Icons.Rounded.ArrowDownward, label,
+            if (done) Icons.Rounded.DownloadDone else com.music.bitchord.ui.components.ThickIcons.Download, label,
             tint = if (done) Green else ink(), modifier = Modifier.size(21.dp),
         )
     }

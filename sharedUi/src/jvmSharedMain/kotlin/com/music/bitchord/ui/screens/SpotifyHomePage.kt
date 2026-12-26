@@ -1565,7 +1565,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                     ,
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (added) Icons.Rounded.Check else Icons.Rounded.Add, "Add to library", tint = if (added) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                Icon(if (added) Icons.Rounded.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add to library", tint = if (added) Color.Black else Color.White, modifier = Modifier.size(18.dp))
             }
             }
             Spacer(Modifier.width(10.dp))
@@ -1633,7 +1633,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
             Text(card.subtitle, color = grey, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    if (added) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, "Save episode",
+                    if (added) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, "Save episode",
                     tint = if (added) Green else grey,
                     modifier = Modifier.size(26.dp).clip(CircleShape).clickable {
                         card.song?.let { song ->
