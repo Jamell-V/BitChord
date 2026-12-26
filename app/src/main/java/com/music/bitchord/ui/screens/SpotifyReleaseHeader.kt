@@ -69,7 +69,7 @@ import com.music.bitchord.ui.theme.ArtworkPalette
 /**
  * Audiomix: a playlist, album or Liked Songs page's top as Spotify draws it, on Prism's page:
  * the cover's colour washing down into the page, the cover in the middle, the name and its
- * lines on the left, then the row of small buttons with Shuffle and the big green Play.
+ * lines on the left, then the row of small buttons with Shuffle and Play in matching rings.
  */
 @Composable
 internal fun SpotifyReleaseHeader(
@@ -165,10 +165,7 @@ internal fun SpotifyReleaseHeader(
                 else Spacer(Modifier.weight(1f))
                 Icon(com.music.bitchord.ui.icons.BitChordIcons.Shuffle, "Shuffle", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onShuffle).padding(12.dp))
                 Spacer(Modifier.width(8.dp))
-                Box(
-                    Modifier.size(56.dp).clip(CircleShape).border(2.dp, ink.copy(alpha = 0.7f), CircleShape).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = ink, modifier = Modifier.size(30.dp)) }
+                Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = ink.copy(alpha = 0.75f), modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(enabled = songs.isNotEmpty(), onClick = onPlay).padding(12.dp))
             }
             if (search != null && !own) search(Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }

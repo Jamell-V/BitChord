@@ -10,3 +10,7 @@
 HSPLcom/music/bitchord/**->**(**)**
 HSPLcom/my/kizzy/**->**(**)**
 Lcom/music/bitchord/**;
+# Network and cover loading, also compiled ahead of time.
+HSPLokhttp3/**->**(**)**
+HSPLokio/**->**(**)**
+HSPLcoil3/**->**(**)**
