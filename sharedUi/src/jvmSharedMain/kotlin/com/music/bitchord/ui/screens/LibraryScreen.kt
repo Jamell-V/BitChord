@@ -348,14 +348,14 @@ private fun PlaylistShelf(
     val creationCards: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
             NewShelfCard(
-                icon = BitChordIcons.Plus,
+                icon = com.music.bitchord.ui.components.ThickIcons.Add,
                 label = stringResource(Res.string.new_playlist),
                 subtitle = stringResource(Res.string.saved_to_youtube_music),
                 onClick = onNewPlaylist,
             )
             if (onImportSpotifyPlaylist != null) {
                 NewShelfCard(
-                    icon = BitChordIcons.Download,
+                    icon = com.music.bitchord.ui.components.ThickIcons.Download,
                     label = stringResource(Res.string.import_spotify),
                     subtitle = stringResource(Res.string.import_spotify_subtitle),
                     onClick = onImportSpotifyPlaylist,
@@ -482,7 +482,7 @@ fun LibraryGridPage(
             if (onNewPlaylist != null) {
                 item(key = "leading") {
                     NewShelfCard(
-                        icon = BitChordIcons.Plus,
+                        icon = com.music.bitchord.ui.components.ThickIcons.Add,
                         label = stringResource(Res.string.new_playlist),
                         subtitle = stringResource(Res.string.saved_to_youtube_music),
                         onClick = onNewPlaylist,

@@ -130,6 +130,8 @@ object PodcastNav {
     /** What is already saved, and what is being saved now. */
     var saved by mutableStateOf<Set<String>>(emptySet())
     var saving by mutableStateOf<Set<String>>(emptySet())
+    /** How much of each one being saved has arrived, 0 to 1. */
+    var fractions by mutableStateOf<Map<String, Float>>(emptyMap())
     /** The player is fetching what it holds. */
     var loading by mutableStateOf(false)
     /** Tapped to play, and not with the player yet. */
@@ -334,17 +336,15 @@ private fun Ring(modifier: Modifier = Modifier, on: Boolean = false, onClick: ()
     ) { content() }
 }
 
-/** A download arrow in a ring: it turns while saving and shows a tick once everything is on the phone. */
+/** The download ring: its line follows how much has arrived, then it turns into a blue tick. */
 @Composable
 private fun DownloadButton(songs: List<Song>, show: String, label: String) {
     val done = songs.isNotEmpty() && songs.all { it.videoId in PodcastNav.saved }
     val busy = !done && songs.any { it.videoId in PodcastNav.saving }
-    Ring(on = done, onClick = { if (songs.isNotEmpty() && !done) PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show) }) {
-        if (busy) Busy(20.dp, ink())
-        else Icon(
-            if (done) Icons.Rounded.DownloadDone else com.music.bitchord.ui.components.ThickIcons.Download, label,
-            tint = if (done) Green else ink(), modifier = Modifier.size(21.dp),
-        )
+    // For "download all", every episode is an equal share of the ring.
+    val fraction = if (!busy) null else songs.sumOf { (if (it.videoId in PodcastNav.saved) 1f else PodcastNav.fractions[it.videoId] ?: 0f).toDouble() }.toFloat() / songs.size
+    com.music.bitchord.ui.components.DownloadMark(done, fraction, ink(), 38.dp, label) {
+        if (songs.isNotEmpty() && !done) PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show)
     }
 }
 

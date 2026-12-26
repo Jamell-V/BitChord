@@ -432,7 +432,7 @@ private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                BitChordIcons.Plus,
+                com.music.bitchord.ui.components.ThickIcons.Add,
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(22.dp),
@@ -853,7 +853,7 @@ internal fun LocalFolderSelectionBar(
         }
         folder.onDownload?.let { download ->
             SelectionAction(
-                icon = Icons.Rounded.Download,
+                icon = com.music.bitchord.ui.components.ThickIcons.Download,
                 label = stringResource(R.string.download),
                 color = MaterialTheme.colorScheme.primary,
                 enabled = count > 0,
@@ -896,50 +896,18 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
     val saved by Downloads.saved.collectAsStateWithLifecycle()
     val state = active[song.videoId]
     val done = state == null && song.videoId in saved
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(enabled = !done) {
-                when (state) {
-                    is DownloadState.Queued, is DownloadState.Running -> Downloads.cancel(song.videoId)
-                    else -> onDownload()
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        when (state) {
-            is DownloadState.Queued -> CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = palette.accent,
-            )
-            is DownloadState.Running -> if (state.fraction > 0f) {
-                CircularProgressIndicator(
-                    progress = { state.fraction },
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = palette.accent,
-                )
-            } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = palette.accent,
-                )
-            }
-            is DownloadState.Failed -> Icon(
-                Icons.Rounded.ErrorOutline,
-                contentDescription = stringResource(R.string.retry),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp),
-            )
-            null -> Icon(
-                if (done) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                contentDescription = stringResource(if (done) R.string.downloaded else R.string.download),
-                tint = if (done) palette.accent else palette.onBackgroundVariant,
-                modifier = Modifier.size(20.dp),
-            )
+    if (state is DownloadState.Failed) {
+        Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onDownload), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.ErrorOutline, contentDescription = stringResource(R.string.retry), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+        }
+    } else {
+        val fraction = when (state) {
+            is DownloadState.Running -> state.fraction
+            is DownloadState.Queued -> 0f
+            else -> null
+        }
+        com.music.bitchord.ui.components.DownloadMark(done, fraction, palette.onBackgroundVariant, 34.dp, stringResource(R.string.download)) {
+            if (fraction != null) Downloads.cancel(song.videoId) else if (!done) onDownload()
         }
     }
 }

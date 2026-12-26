@@ -64,7 +64,7 @@ internal fun AddToSheet(
             }
             if (choosing) {
                 val playlists by LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
-                Choice(Icons.Rounded.Add, "New playlist") {
+                Choice(com.music.bitchord.ui.components.ThickIcons.Add, "New playlist") {
                     LocalPlaylistStore.keep(request.title, request.songs)
                     close()
                 }
@@ -75,7 +75,7 @@ internal fun AddToSheet(
                     }
                 }
             } else {
-                Choice(if (request.kept) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, request.keepLabel) {
+                Choice(if (request.kept) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, request.keepLabel) {
                     request.keep()
                     close()
                 }
