@@ -206,6 +206,7 @@ fun SongActionsMenu(
     /** Audiomix, the player's menu only: speakers and TVs, immersive mode, the player's settings, a tag's songs. */
     onOutput: (() -> Unit)? = null,
     onImmersive: (() -> Unit)? = null,
+    onListenTogether: (() -> Unit)? = null,
     onPlayerSettings: (() -> Unit)? = null,
     onPlayTagged: (List<Song>) -> Unit = {},
 ) {
@@ -522,6 +523,7 @@ fun SongActionsMenu(
                 val playingRows = buildList {
                     onOutput?.let { add(PlayerRow("output", "Play on a speaker or TV", SfIcons.SurroundSound, onClick = it)) }
                     onImmersive?.let { add(PlayerRow("immersive", "Immersive mode", SfIcons.Fullscreen, onClick = it)) }
+                    onListenTogether?.let { add(PlayerRow("together", stringResource(R.string.listen_together), SfIcons.Person, onClick = it)) }
                 }
                 val groups = listOf(
                     stringResource(R.string.menu_this_song) to songRows,
