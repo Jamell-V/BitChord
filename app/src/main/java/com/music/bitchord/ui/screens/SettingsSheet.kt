@@ -503,7 +503,11 @@ fun SettingsScreen(
     val searching = section == null && searchQuery.isNotBlank()
     // Audiomix: several menus share one page, so there are fewer to wade through.
     // Audiomix: whole menus taken off.
-    val gone = setOf(SettingsCategory.LOOKS, SettingsCategory.WIDGET, SettingsCategory.YEAR_CARD, SettingsCategory.EXPLORE)
+    val gone = setOf(
+        SettingsCategory.LOOKS, SettingsCategory.WIDGET, SettingsCategory.YEAR_CARD, SettingsCategory.EXPLORE,
+        SettingsCategory.PLAYBACK, SettingsCategory.MISCELLANEOUS, SettingsCategory.PERFORMANCE, SettingsCategory.VPN,
+        SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.LANGUAGE, SettingsCategory.LOCAL_MUSIC,
+    )
     fun shows(category: SettingsCategory) = category !in gone && (
         searching || section == category || (section != null && category in SettingsCategory.absorbedBy(section)))
     val watchAvailable = remember { WatchInstaller.available(context) }
@@ -543,33 +547,6 @@ fun SettingsScreen(
             )
         }
         if (section != null && !searching) SettingsPagePreview(section = section)
-
-            if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Account") {
-                val accountTitle = stringResource(R.string.account_integrations)
-                // What the row opens is the scrobbling screen, so the services it
-                // signs into are worth typing at this field even though none of
-                // them is named on the row itself.
-                row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
-                    val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
-                    SettingsRow(
-                        icon = androidx.compose.material.icons.Icons.Filled.FilledPerson,
-                        iconContent = avatarUrl?.let { url ->
-                            {
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
-                                )
-                            }
-                        },
-                        title = accountTitle,
-                        subtitle = account?.email?.takeIf { it.isNotBlank() }
-                            ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
-                        onClick = onAccountScrobbling,
-                    )
-                }
-            }
 
             // The row that used to sit at the top of this group was called
             // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` —
@@ -1478,7 +1455,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home screen") {
+            if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home") {
                 row("Bottom bar style", "bar", "navigation", "mini player", "bottom", "spotify", "joined") {
                     val chosen = com.music.bitchord.ui.Customize.barDesign.collectAsStateWithLifecycle().value
                     SettingsRow(icon = Icons.Rounded.Home, title = "Bottom bar style", subtitle = "The mini player above see-through tabs, or the two joined")
@@ -2323,9 +2300,9 @@ fun SettingsScreen(
                 )
             }
         }
-        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.your_data)) {
+        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Backup") {
             val replayTitle = stringResource(R.string.replay)
-            row(replayTitle, "stats", "history", "wrapped") {
+            row(GONE, replayTitle, "stats", "history", "wrapped") {
                 SettingsRow(
                     icon = SfIcons.BarChart,
                     title = replayTitle,
@@ -2353,7 +2330,7 @@ fun SettingsScreen(
                 )
             }
             val exportDataTitle = stringResource(R.string.export_data)
-            row(exportDataTitle, "backup") {
+            row(GONE, exportDataTitle, "backup") {
                 SettingsRow(
                     icon = SfIcons.FileUpload,
                     title = exportDataTitle,
@@ -3827,7 +3804,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             THEMES -> setOf(APPEARANCE, SIZE_TEXT, GLASS, LOOKS, NAVIGATION)
             HOME_SCREEN -> setOf(YEAR_CARD, SONG_MIX, COVERS_LYRICS, WIDGET, EXPLORE)
             DOWNLOADS -> setOf(STORAGE)
-            YOUR_DATA -> setOf(LOCAL_MUSIC, CONTENT_PREFERENCES, LANGUAGE)
+            YOUR_DATA -> emptySet()
             MISCELLANEOUS -> setOf(PERFORMANCE, VPN)
             else -> emptySet()
         }
@@ -3836,16 +3813,16 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     /** Audiomix: the name shown for this menu. */
     val label: String
         get() = when (this) {
-            THEMES -> "Look"
-            HOME_SCREEN -> "Home screen"
+            THEMES -> "Theme"
+            HOME_SCREEN -> "Home"
             WIDGET -> "Widget"
             NAVIGATION -> "Bottom bar & mini player"
-            PLAYER -> "Now playing"
+            PLAYER -> "Player"
             EXPLORE -> "Explore"
             LOOKS -> "Designs & saved looks"
             PLAYBACK -> "Sound & playback"
-            DOWNLOADS -> "Downloads & storage"
-            YOUR_DATA -> "Account & content"
+            DOWNLOADS -> "Downloads"
+            YOUR_DATA -> "Import"
             CONTENT_PREFERENCES -> "Content & language"
             PERFORMANCE -> "Speed & battery"
             MISCELLANEOUS -> "About & speed"
