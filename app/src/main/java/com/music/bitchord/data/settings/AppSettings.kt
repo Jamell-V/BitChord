@@ -747,7 +747,7 @@ object AppSettings {
     val filterNonMusicAudio = MutableStateFlow(true)
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
-    val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
+    val downloadedMusicSort = MutableStateFlow(LocalMusicSort.DATE_ADDED)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
@@ -1255,6 +1255,13 @@ object AppSettings {
         if (!prefs.getBoolean("no_origin_line_v1", false)) {
             hideSongStatus.value = true
             prefs.edit().putBoolean(KEY_HIDE_SONG_STATUS, true).putBoolean("no_origin_line_v1", true).apply()
+        }
+        // Audiomix: once, the latest download and the latest like on top.
+        if (!prefs.getBoolean("latest_first_v1", false)) {
+            setDownloadedMusicSort(LocalMusicSort.DATE_ADDED)
+            setDetailSongSort("VLLM", SongSort.DEFAULT)
+            setDetailSongSort("LM", SongSort.DEFAULT)
+            prefs.edit().putBoolean("latest_first_v1", true).apply()
         }
         // Audiomix: once, hold-to-edit off: its hold detectors got in the way of taps and scrolling.
         if (!prefs.getBoolean("no_hold_edit_v1", false)) {
