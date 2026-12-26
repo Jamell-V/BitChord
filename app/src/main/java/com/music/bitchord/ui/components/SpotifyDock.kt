@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.cos
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -174,32 +178,7 @@ internal fun SpotifyMiniCard(
             .drawWithContent {
                 drawContent()
                 // The progress line, held in from the card's sides.
-                // Fine as a hair at both tips and full in the middle, so it melts into the card.
-                val inset = 14.dp.toPx()
-                val thick = 4.5.dp.toPx()
-                val long = size.width - inset * 2
-                val y = size.height - 1.dp.toPx() - thick / 2
-                fun taper(length: Float, colour: Color) {
-                    if (length <= 1f) return
-                    val t = minOf(48.dp.toPx(), length / 2)
-                    val half = thick / 2
-                    val from = inset
-                    val to = inset + length
-                    val shape = Path().apply {
-                        moveTo(from, y)
-                        cubicTo(from + t * 0.55f, y, from + t * 0.45f, y - half, from + t, y - half)
-                        lineTo(to - t, y - half)
-                        cubicTo(to - t * 0.45f, y - half, to - t * 0.55f, y, to, y)
-                        cubicTo(to - t * 0.55f, y, to - t * 0.45f, y + half, to - t, y + half)
-                        lineTo(from + t, y + half)
-                        cubicTo(from + t * 0.45f, y + half, from + t * 0.55f, y, from, y)
-                        close()
-                    }
-                    val edge = t / length
-                    drawPath(shape, Brush.horizontalGradient(0f to colour.copy(alpha = 0f), edge to colour, 1f - edge to colour, 1f to colour.copy(alpha = 0f), startX = from, endX = to))
-                }
-                taper(long, ink.copy(alpha = 0.18f))
-                taper(long * progress().coerceIn(0f, 1f), line)
+                meteorProgress(progress().coerceIn(0f, 1f), line, ink.copy(alpha = 0.16f))
             }
             .clickable(onClick = onExpand),
     ) {
@@ -234,6 +213,87 @@ internal fun SpotifyMiniCard(
         }
     }
     }
+}
+
+/** A spot on the progress path: how far along it lies, where, and which way is "across" there. */
+private class PathSpot(val along: Float, val x: Float, val y: Float, val nx: Float, val ny: Float)
+
+/**
+ * Audiomix: progress as a meteor. Its path hugs the card's lower border, round both corners, and
+ * thins away to nothing at each end. The part played is a fine tail growing into a small bright
+ * head, and it slims with the path as it nears either end.
+ */
+private fun DrawScope.meteorProgress(progress: Float, colour: Color, track: Color) {
+    val corner = 18.dp.toPx()
+    val inset = 2.5.dp.toPx()
+    val round = corner - inset
+    val spots = ArrayList<PathSpot>(128)
+    var total = 0f
+    fun add(x: Float, y: Float, nx: Float, ny: Float) {
+        val last = spots.lastOrNull()
+        if (last != null) total += hypot(x - last.x, y - last.y)
+        spots.add(PathSpot(total, x, y, nx, ny))
+    }
+    // Up into the corner as far as 60 degrees from the bottom, where the path melts into the border.
+    fun bend(centreX: Float, from: Float, to: Float) {
+        for (k in 0..12) {
+            val a = Math.toRadians((from + (to - from) * k / 12f).toDouble())
+            val c = cos(a).toFloat()
+            val d = sin(a).toFloat()
+            add(centreX + round * c, size.height - corner + round * d, c, d)
+        }
+    }
+    bend(corner, 150f, 90f)
+    val straight = size.width - corner * 2
+    for (k in 1..47) add(corner + straight * k / 48f, size.height - inset, 0f, 1f)
+    bend(size.width - corner, 90f, 30f)
+
+    val length = total
+    val taper = minOf(56.dp.toPx(), length / 2)
+    fun ends(s: Float): Float {
+        val t = (minOf(s, length - s) / taper).coerceIn(0f, 1f)
+        return t * (2f - t)
+    }
+    fun at(s: Float): PathSpot {
+        val next = spots.indexOfFirst { it.along >= s }
+        if (next <= 0) return if (next == 0) spots.first() else spots.last()
+        val a = spots[next - 1]
+        val b = spots[next]
+        val f = if (b.along == a.along) 0f else (s - a.along) / (b.along - a.along)
+        return PathSpot(s, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.nx + (b.nx - a.nx) * f, a.ny + (b.ny - a.ny) * f)
+    }
+    fun ribbon(line: List<PathSpot>, width: (Float) -> Float): Path = Path().apply {
+        line.forEachIndexed { k, p ->
+            val half = width(p.along) / 2
+            if (k == 0) moveTo(p.x - p.nx * half, p.y - p.ny * half) else lineTo(p.x - p.nx * half, p.y - p.ny * half)
+        }
+        for (k in line.indices.reversed()) {
+            val p = line[k]
+            val half = width(p.along) / 2
+            lineTo(p.x + p.nx * half, p.y + p.ny * half)
+        }
+        close()
+    }
+
+    val thin = 1.6.dp.toPx()
+    drawPath(ribbon(spots) { thin * ends(it) }, track)
+
+    val reached = length * progress
+    if (reached <= 1f) return
+    val head = at(reached)
+    val played = spots.filter { it.along < reached } + head
+    // Never quite nothing, so the head can still be seen at the very start and end.
+    val size = 3.2.dp.toPx() * (0.3f + 0.7f * ends(reached))
+    val tail = minOf(reached, length * 0.6f)
+    drawPath(
+        ribbon(played) {
+            val near = ((it - (reached - tail)) / tail).coerceIn(0f, 1f)
+            maxOf(thin * ends(it), size * near * near)
+        },
+        Brush.horizontalGradient(0f to colour.copy(alpha = 0f), 0.35f to colour.copy(alpha = 0.55f), 1f to colour, startX = spots.first().x, endX = maxOf(head.x, spots.first().x + 1f)),
+    )
+    drawCircle(colour.copy(alpha = 0.22f), size * 1.5f, Offset(head.x, head.y))
+    drawCircle(colour, size * 0.6f, Offset(head.x, head.y))
 }
 
 /** One line of the mini player: shown whole when it fits; only a longer one scrolls, fading at its sides. */
