@@ -140,6 +140,14 @@ internal fun SpotifyMiniCard(
         onDispose { DockState.miniShown.value = false }
     }
     LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
+    // Home's lyrics card follows whatever this bar is playing.
+    androidx.compose.runtime.SideEffect {
+        MiniLyrics.progress = progress
+        MiniLyrics.playing = isPlaying && !isLoading
+        MiniLyrics.song = song
+        MiniLyrics.open = onExpand
+        com.music.bitchord.ui.screens.HomeSlots.lyrics = HomeLyrics
+    }
     // Each name is centred in its share of the bar, so that is where its letters begin and end.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
