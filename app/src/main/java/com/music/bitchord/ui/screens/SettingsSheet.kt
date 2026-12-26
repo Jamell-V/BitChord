@@ -3,7 +3,6 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.material.icons.outlined.Info
 import com.music.bitchord.ui.icons.SfIcons
-import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -510,7 +509,6 @@ fun SettingsScreen(
     )
     fun shows(category: SettingsCategory) = category !in gone && (
         searching || section == category || (section != null && category in SettingsCategory.absorbedBy(section)))
-    val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
     // last one was scrolled to means nothing in it.
@@ -1710,11 +1708,6 @@ fun SettingsScreen(
                         onSelect = { AppSettings.setCustom("cover_corners", it) },
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
-                }
-            }
-            if (shows(SettingsCategory.VPN)) SearchableSettingsGroup(search, header = "VPN") {
-                row("VPN", "vpn", "proxy", "unblock", "blocked", "country", "speed") {
-                    VpnPanel()
                 }
             }
             if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = "Lyrics") {
