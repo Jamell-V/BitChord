@@ -6358,9 +6358,6 @@ private fun BitChordApp(
                 )
             }
 
-                )
-            }
-
             // At the root with the source editor, and for the same two reasons: it
             // is a haze card that has to sample the backdrop it is *not* inside,
             // and a full-window scrim that has to be full-window.
