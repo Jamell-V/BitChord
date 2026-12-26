@@ -4756,6 +4756,8 @@ private fun BitChordApp(
                     QueueActionNoticeHost(queueNotice)
                     miniSong?.let { song ->
                         com.music.bitchord.ui.components.SpotifyMiniCard(
+                            edges = navTabs.first().label to navTabs.last().label,
+                            tabCount = navTabs.size,
                             song = song,
                             isPlaying = player.isPlaying,
                             isLoading = playPauseBusy,

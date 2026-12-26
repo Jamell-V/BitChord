@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,6 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,6 +109,9 @@ private fun Modifier.softEdges(): Modifier = graphicsLayer { compositingStrategy
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SpotifyMiniCard(
+    /** The first and last tab's names: the card runs from the start of one to the end of the other. */
+    edges: Pair<String, String>,
+    tabCount: Int,
     song: Song,
     isPlaying: Boolean,
     isLoading: Boolean,
@@ -137,9 +144,19 @@ internal fun SpotifyMiniCard(
         onDispose { DockState.miniShown.value = false }
     }
     LaunchedEffect(song.thumbnailUrl) { DockState.cover.value = song.thumbnailUrl }
+    // Each name is centred in its share of the bar, so that is where its letters begin and end.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    fun half(name: String) = with(density) {
+        measurer.measure(if (name == "Explore") "Browse" else name, TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width.toDp() / 2
+    }
+    val halfFirst = half(edges.first)
+    val halfLast = half(edges.second)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val middle = maxWidth / (tabCount.coerceAtLeast(1) * 2)
     Row(
         Modifier
-            .padding(horizontal = 8.dp)
+            .padding(start = (middle - halfFirst).coerceAtLeast(8.dp), end = (middle - halfLast).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
             .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
@@ -156,29 +173,30 @@ internal fun SpotifyMiniCard(
                 drawRoundRect(line, at, Size(long * progress().coerceIn(0f, 1f), thick), CornerRadius(thick))
             }
             .clickable(onClick = onExpand)
-            .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 9.dp),
+            .padding(start = 6.dp, end = 2.dp, top = 5.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(42.dp).playerDockArt(dock, 11.dp).clip(RoundedCornerShape(11.dp)).background(ink.copy(alpha = 0.06f)),
+            modifier = Modifier.size(34.dp).playerDockArt(dock, 9.dp).clip(RoundedCornerShape(9.dp)).background(ink.copy(alpha = 0.06f)),
         )
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(song.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
             Text(song.artist, color = ink.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
         }
-        DockButton({ openOutputs(context) }) { Icon(Icons.Rounded.Devices, "Play on another device", tint = ink.copy(alpha = 0.65f), modifier = Modifier.size(22.dp)) }
-        DockButton(onLike) { Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (liked) "Liked" else "Like", tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(24.dp)) }
+        DockButton({ openOutputs(context) }) { Icon(Icons.Rounded.Devices, "Play on another device", tint = ink.copy(alpha = 0.65f), modifier = Modifier.size(19.dp)) }
+        DockButton(onLike) { Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (liked) "Liked" else "Like", tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(21.dp)) }
         DockButton(onPlayPause) {
-            if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), color = ink, strokeWidth = 2.dp)
-            else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(30.dp))
+            if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
+            else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
+    }
     }
 }
 
 @Composable
 private fun DockButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
+    Box(Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
 }
 
 /** The tabs on a see-through fade: the page stays faintly visible behind them. */
