@@ -118,3 +118,5 @@ done 3< "$LIST"
 echo "== crashes"; adb logcat -d -b crash </dev/null | tail -n 60
 rm -f shots/raw.png shots/ui.xml
 ls -la shots
+# Audiomix: a check also has to survive being battered.
+if [ "$LIST" = ".github/holdtests.txt" ]; then bash .github/scripts/stress.sh || exit 1; fi

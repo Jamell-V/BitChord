@@ -511,6 +511,7 @@ class MainActivity : AppCompatActivity() {
                     // Not for the picture runs, which go straight to the page asked for.
                     if (com.music.bitchord.data.ShotMode.request == null) {
                         com.music.bitchord.ui.onboarding.PickArtists()
+                        com.music.bitchord.ui.components.CrashReportPrompt()
                         com.music.bitchord.ui.onboarding.OpeningAnimation()
                     }
                 }
