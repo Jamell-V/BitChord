@@ -372,6 +372,7 @@ fun PrismFrostHost(url: String?, width: Int, height: Int, dark: Boolean, bg: Col
                         frost?.image, if (frost != null) 1f else 0f, palette, bg, 360.dp.toPx(), 0f, 0f, dark,
                         pureBlack = false, bleed = false, mono = false, ambient = true,
                     )
+                    drawRect(ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated)), alpha = if (dark) 0.5f else 0.35f)
                 }
             }.getOrNull()
         }

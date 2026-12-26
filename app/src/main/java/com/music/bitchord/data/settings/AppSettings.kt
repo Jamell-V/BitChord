@@ -1244,6 +1244,13 @@ object AppSettings {
             setCustom("screen_grain", 0)
             prefs.edit().putBoolean("no_grain_v1", true).apply()
         }
+        // Audiomix: once, nothing over the background but the frost and its own grain.
+        if (!prefs.getBoolean("plain_frost_v1", false)) {
+            setCustom("screen_grain", 0)
+            setCustom("screen_grey", 0)
+            setCustom("backdrop", 0)
+            prefs.edit().putBoolean("plain_frost_v1", true).apply()
+        }
         // Audiomix: once, hold-to-edit off: its hold detectors got in the way of taps and scrolling.
         if (!prefs.getBoolean("no_hold_edit_v1", false)) {
             setCustom("hold_to_edit", 0)
