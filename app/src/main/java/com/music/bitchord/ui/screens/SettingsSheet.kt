@@ -2947,7 +2947,7 @@ private fun AppFont.localizedLabel(): String = when (this) {
     AppFont.CONDENSED -> "Condensed"
     AppFont.SERIF -> "Classic Serif"
     AppFont.MONO -> "Typewriter"
-    AppFont.PRISM -> "Prism (Outfit)"
+    AppFont.PRISM -> "Outfit"
     AppFont.MANROPE -> "Clean (Manrope)"
     AppFont.JAKARTA -> "Geometric (Plus Jakarta)"
     AppFont.URBANIST -> "Airy (Urbanist)"
@@ -2967,14 +2967,14 @@ private fun AppFont.description(): String = when (this) {
     AppFont.CONDENSED -> "Narrow letters, fits more on each line"
     AppFont.SERIF -> "Elegant letters with small feet, like a book"
     AppFont.MONO -> "Every letter the same width"
-    AppFont.PRISM -> "Prism\u2019s own: thin, large titles and soft, calm text"
-    AppFont.MANROPE -> "Prism\u2019s clean, modern sans"
-    AppFont.JAKARTA -> "Prism\u2019s crisp, round geometric letters"
-    AppFont.URBANIST -> "Prism\u2019s light, open, airy letters"
-    AppFont.NUNITO -> "Prism\u2019s soft, rounded ends"
-    AppFont.FRAUNCES -> "Prism\u2019s warm book serif"
-    AppFont.GEIST -> "Prism\u2019s coder font, every letter the same width"
-    AppFont.ATKINSON -> "Prism\u2019s font made to be easy to read"
+    AppFont.PRISM -> "Thin, large titles and soft, calm text"
+    AppFont.MANROPE -> "A clean, modern sans"
+    AppFont.JAKARTA -> "Crisp, round geometric letters"
+    AppFont.URBANIST -> "Light, open, airy letters"
+    AppFont.NUNITO -> "Soft, rounded ends"
+    AppFont.FRAUNCES -> "A warm book serif"
+    AppFont.GEIST -> "A coder font, every letter the same width"
+    AppFont.ATKINSON -> "Made to be easy to read"
 }
 
 @Composable
@@ -3915,7 +3915,7 @@ private val THEME_PRESETS = listOf(
     ThemePreset("Classic", 0, 0, 0, null, 1, listOf(Color(0xFF000000), Color(0xFFFFFFFF))),
     ThemePreset("Pure white", 0, 1, 0, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFFFFFFF), Color(0xFFE9E9EB))),
     ThemePreset("Soft grey", 0, 1, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 1, listOf(Color(0xFFEDECEF), Color(0xFFBDBDC2))),
-    ThemePreset("Prism", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
+    ThemePreset("Soft", 8, 3, 3, com.music.bitchord.data.settings.ThemeMode.LIGHT, 3, listOf(Color(0xFFEDECEF), Color(0xFF2EAF6A))),
     ThemePreset("Sunset", 2, 4, 4, null, 1, listOf(Color(0xFFFF7A5C), Color(0xFFFF2A86))),
     ThemePreset("Ocean", 4, 2, 2, null, 2, listOf(Color(0xFF06B6D4), Color(0xFF2563EB))),
     ThemePreset("Midnight", 3, 2, 0, com.music.bitchord.data.settings.ThemeMode.DARK, 0, listOf(Color(0xFF0A0F1E), Color(0xFF8B5CF6))),

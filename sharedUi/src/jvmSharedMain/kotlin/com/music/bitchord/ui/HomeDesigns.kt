@@ -124,7 +124,7 @@ object HomeDesigns {
         pal("Soft grey", false, "eeeeef", "e2e2e4", "f4f4f5", "232326", "85858b", "6b6b73", "f8f8f9", "d9d9dc", "a9a9ae", "dedcd8", "b2aea6", "d6d9dd", "a0a6ae", "dbd8db", "aba4ab", "d7dad6", "a3aaa1", "e0ddd6", "b9b2a3"),
         pal("Soft black", true, "161617", "2a2a2c", "161617", "ededef", "9a9aa0", "c9c9cf", "222224", "4a4a4e", "262628", "58554f", "2c2a27", "4b5056", "25282b", "55505a", "2a272c", "4e554d", "272a26", "5d5850", "2d2a25"),
         // Audiomix: Prism's own page: warm soft grey, near-black words, calm grey notes, no tint.
-        pal("Prism", false, "eeebea", "e7e4e3", "f4f2f1", "141414", "575757", "141414", "f8f7f6", "e2dfdd", "b9b4b0", "dedbd8", "aaa5a0", "e4e1df", "b3aea9", "dcd9d7", "a8a29d", "e6e3e1", "b7b1ac", "e0dddb", "aea8a3"),
+        pal("Stone", false, "eeebea", "e7e4e3", "f4f2f1", "141414", "575757", "141414", "f8f7f6", "e2dfdd", "b9b4b0", "dedbd8", "aaa5a0", "e4e1df", "b3aea9", "dcd9d7", "a8a29d", "e6e3e1", "b7b1ac", "e0dddb", "aea8a3"),
     )
 
     val LAYOUTS = listOf("Morning paper", "Soft hello", "Gallery", "Story first", "Quiet words", "Turntable", "Circle", "Numbers", "Live lyrics", "Portraits", "Fan of three", "Mood board", "Classic soft", "Search home", "Editorial", "Widget home", "Day planner", "Hero mix", "Zen", "Bento soft")
