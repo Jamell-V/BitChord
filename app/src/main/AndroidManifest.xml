@@ -45,6 +45,7 @@
       only lets the request reach the installer.
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -626,6 +627,11 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+
+        <!-- Results from Android's installer while Audiomix updates itself. -->
+        <receiver
+            android:name="com.music.bitchord.data.InstallResultReceiver"
+            android:exported="false" />
 
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"

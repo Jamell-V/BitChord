@@ -1,7 +1,9 @@
 package com.music.bitchord.data
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -426,6 +428,38 @@ object AppUpdateChecker {
             _download.value = DownloadState.Failed("Downloaded APK is not ${context.packageName}")
             return
         }
+        // Android's own self-update session, as Prism does it; the plain installer screen if that fails.
+        val app = context.applicationContext
+        kotlin.concurrent.thread(name = "update-install") {
+            runCatching { startSession(app, file) }.onFailure {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { openInstaller(app, file) }
+            }
+        }
+    }
+
+    private fun startSession(context: Context, apk: File) {
+        val installer = context.packageManager.packageInstaller
+        // An earlier attempt that never finished goes: never two at once.
+        runCatching { installer.mySessions.filter { it.appPackageName == context.packageName }.forEach { installer.abandonSession(it.sessionId) } }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(apk.length())
+            // Once Audiomix has installed itself, later updates need no confirm screen (Android 12+).
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            session.openWrite("Audiomix.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val callback = PendingIntent.getBroadcast(context, id, Intent(context, InstallResultReceiver::class.java), flags)
+            session.commit(callback.intentSender)
+        }
+    }
+
+    private fun openInstaller(context: Context, file: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         context.startActivity(
             Intent(Intent.ACTION_INSTALL_PACKAGE)
