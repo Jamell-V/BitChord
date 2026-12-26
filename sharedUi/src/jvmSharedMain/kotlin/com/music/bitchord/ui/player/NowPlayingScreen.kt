@@ -1088,7 +1088,8 @@ fun NowPlayingScreen(
             )
         }
     }
-    fun coverDropT(): Float = if (coverDrop > 0 && !videoMode) coverDropAnim.value.coerceIn(0f, 1f) else 1f
+    // Audiomix: no entrance for the cover; it is simply there.
+    fun coverDropT(): Float = 1f
     // Audiomix: look up this song's music video while the player is open, so the camera
     // button switches to it at once. Waits a moment so it never slows the song starting.
     LaunchedEffect(song.videoId) {
@@ -1782,14 +1783,10 @@ fun NowPlayingScreen(
     // thumbnail — see `sleeveRect` down in the layout.
     val settlingToSquare = !fullBleedArt && pair?.selectedStill == true && heroIncomingStill != null
     val heroT = animateFloatAsState(
-        targetValue = if (
-            // Latched first, so a clip coming and going isn't listened for
-            // once the banner has settled — see [heroSettled].
-            heroMode && (heroSettled || coverLoaded() || canvasRendered) &&
-                !settlingToSquare
-        ) 1f else 0f,
-        // Keep the ordinary sleeve at the square endpoint after promotion, too.
-        animationSpec = if (settlingToSquare) snap() else tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        // Audiomix: the cover is full size from its first frame. It never waits for
+        // the picture and never grows out of a small square.
+        targetValue = if (heroMode && !settlingToSquare) 1f else 0f,
+        animationSpec = snap(),
         label = "heroCanvas",
     )
     val spotifyChromeAlpha by animateFloatAsState(
@@ -2104,7 +2101,9 @@ fun NowPlayingScreen(
     // player take part: the portrait sleeve morphs into the cover (see the
     // sleeve), the landscape one is carried and scaled onto it (see
     // [landscapeDockPose]).
-    val dock = LocalPlayerDock.current
+    // Audiomix: the mini player's small cover no longer flies up and grows into this
+    // one. The player arrives with its cover already filled.
+    val dock = LocalPlayerDock.current.takeIf { false }
     if (dock != null) {
         // Attached on first placement below rather than here: until then the
         // sheet's window may not have drawn anything, and the mini player's
