@@ -16,12 +16,14 @@ internal fun materialThrough(): ContentTransform =
 
 /** Prism's page slide (GPL-3.0-or-later): in from the side, the page under it drifting a quarter as far. */
 internal fun prismSlide(forward: Boolean): ContentTransform {
-    val ms = 280
+    val ms = 300
+    // Quick off the mark and a long soft landing.
+    val soft = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
     return if (forward) {
-        (slideInHorizontally(tween(ms)) { it } + fadeIn(tween(ms / 2)))
-            .togetherWith(slideOutHorizontally(tween(ms)) { -it / 4 } + fadeOut(tween(ms)))
+        (slideInHorizontally(tween(ms, easing = soft)) { it } + fadeIn(tween(ms / 2)))
+            .togetherWith(slideOutHorizontally(tween(ms, easing = soft)) { -it / 4 } + fadeOut(tween(ms)))
     } else {
-        (slideInHorizontally(tween(ms)) { -it / 4 } + fadeIn(tween(ms)))
-            .togetherWith(slideOutHorizontally(tween(ms)) { it } + fadeOut(tween(ms / 2, delayMillis = ms / 2)))
+        (slideInHorizontally(tween(ms, easing = soft)) { -it / 4 } + fadeIn(tween(ms)))
+            .togetherWith(slideOutHorizontally(tween(ms, easing = soft)) { it } + fadeOut(tween(ms / 2, delayMillis = ms / 2)))
     }
 }
