@@ -4583,7 +4583,11 @@ private fun BitChordApp(
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
                 FloatingBarsTapGuard(
-                    barsHeight = { floatingBarsHeight.intValue },
+                    // Audiomix: bars that have slid away guard nothing, or buttons near the foot
+                    // of a scrolled page could not be pressed.
+                    barsHeight = {
+                        if (navBarScroll.isInline && com.music.bitchord.ui.Customize.navAutoHide.value == 1) 0 else floatingBarsHeight.intValue
+                    },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
