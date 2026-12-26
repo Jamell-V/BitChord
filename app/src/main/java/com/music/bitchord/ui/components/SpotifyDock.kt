@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.player.PlayerDock
 
 /** The phone's own "play on" panel: speakers, headphones and Bluetooth. */
 private fun openOutputs(context: Context) {
