@@ -1504,9 +1504,6 @@ fun SettingsScreen(
                 listOf(
                     Triple("home_lyrics", "Lyrics card", "The words of the playing song, on Home"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
-                    Triple("hide_adult", "Hide adult content", "Leaves adult content out of suggestions. Search still finds it."),
-                    Triple("hide_indian", "Hide Indian content", "Leaves Indian songs, podcasts and audiobooks out of suggestions. Search still finds them."),
-                    Triple("hide_ai", "Hide AI content", "Leaves AI-made content out of suggestions. Search still finds it."),
                 ).forEach { (name, title, sub) ->
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1

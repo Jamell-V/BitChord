@@ -358,9 +358,7 @@ object Customize {
         "widget_buttons" to widgetButtons,
         "year_page" to yearPage,
         "festival_animals" to festivalAnimals,
-        "hide_adult" to hideAdult,
-        "hide_indian" to hideIndian,
-        "hide_ai" to hideAi,
+        // Audiomix: hiding adult, Indian and AI content is built in, so it is not a stored choice.
         "corner_round" to cornerRound,
         "list_view" to listView,
         "nav_merge" to navMerge,
