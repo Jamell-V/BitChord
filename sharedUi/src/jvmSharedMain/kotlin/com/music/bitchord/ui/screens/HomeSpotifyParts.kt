@@ -223,7 +223,7 @@ private fun MixCard(cover: String?, band: Color, label: String, who: String, onC
     val ink = MaterialTheme.colorScheme.onBackground
     val side = com.music.bitchord.ui.components.fittedWidth(150.dp)
     Column(Modifier.width(side).clickable(onClick = onClick)) {
-        Box(Modifier.size(side).clip(com.music.bitchord.ui.appCorner(6)).background(band)) {
+        Box(Modifier.size(side).clip(com.music.bitchord.ui.artCorner(6)).background(band)) {
             if (cover != null) AsyncImage(cover, label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             // The mix's name in a centred pill.
             Text(
@@ -263,7 +263,7 @@ internal fun NewToYouList(songs: List<Song>, onPlay: (List<Song>, Int) -> Unit) 
                 Modifier.fillMaxWidth().clip(com.music.bitchord.ui.appCorner(8)).clickable { onPlay(list, i) }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(s.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.appCorner(4)).background(ink.copy(alpha = 0.08f)))
+                AsyncImage(s.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.artCorner(4)).background(ink.copy(alpha = 0.08f)))
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(s.title, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artist, color = ink.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

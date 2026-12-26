@@ -251,7 +251,7 @@ internal fun PrismArtistPage(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         pair.forEach { item ->
                             Column(Modifier.weight(1f).combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongPress?.invoke(item) })) {
-                                Art(item.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(com.music.bitchord.ui.appCorner(10)))
+                                Art(item.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(com.music.bitchord.ui.artCorner(10)))
                                 Text(item.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                                 Text(releaseYear(item)?.toString() ?: item.subtitle, color = soft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -282,7 +282,7 @@ internal fun PrismArtistPage(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text("${index + 1}", color = ink, fontSize = 14.sp, modifier = Modifier.width(28.dp))
-                                    Art(song.thumbnailUrl, Modifier.size(50.dp).clip(com.music.bitchord.ui.appCorner(6)))
+                                    Art(song.thumbnailUrl, Modifier.size(50.dp).clip(com.music.bitchord.ui.artCorner(6)))
                                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                         Text(song.title, color = if (current(song) && isPlaying) scheme.primary else ink, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(song.albumName ?: song.artist, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -305,7 +305,7 @@ internal fun PrismArtistPage(
                                         Modifier.width(width).combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongPress?.invoke(item) }),
                                         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
                                     ) {
-                                        Art(item.thumbnailUrl, Modifier.size(width).clip(if (round) CircleShape else com.music.bitchord.ui.appCorner(10)))
+                                        Art(item.thumbnailUrl, Modifier.size(width).clip(if (round) CircleShape else com.music.bitchord.ui.artCorner(10)))
                                         Text(item.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                                     }
                                 }

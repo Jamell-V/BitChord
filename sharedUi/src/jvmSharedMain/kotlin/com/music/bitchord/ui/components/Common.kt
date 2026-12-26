@@ -564,8 +564,8 @@ private fun SongRowContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(com.music.bitchord.ui.appCorner(8))
-                        .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                        .clip(com.music.bitchord.ui.artCorner(8))
+                        .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {

@@ -375,8 +375,8 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
             contentDescription = null,
             modifier = Modifier
                 .size(44.dp)
-                .clip(com.music.bitchord.ui.appCorner(7))
-                .thumbnailBorder(com.music.bitchord.ui.appCorner(7))
+                .clip(com.music.bitchord.ui.artCorner(7))
+                .thumbnailBorder(com.music.bitchord.ui.artCorner(7))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Spacer(Modifier.width(16.dp))

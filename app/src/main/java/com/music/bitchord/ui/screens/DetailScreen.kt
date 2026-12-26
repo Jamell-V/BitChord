@@ -947,7 +947,7 @@ private fun ReleaseHeader(
                         if (id == null || onArtistClick == null) {
                             m
                         } else {
-                            m.clip(com.music.bitchord.ui.appCorner(6))
+                            m.clip(com.music.bitchord.ui.artCorner(6))
                                 .clickable { onArtistClick(id, artist.artist) }
                         }
                     },
@@ -1452,8 +1452,8 @@ private fun SuggestedSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(com.music.bitchord.ui.appCorner(8))
-                    .thumbnailBorder(com.music.bitchord.ui.appCorner(8))
+                    .clip(com.music.bitchord.ui.artCorner(8))
+                    .thumbnailBorder(com.music.bitchord.ui.artCorner(8))
                     .background(palette.elevated),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1527,7 +1527,7 @@ private fun SectionCard(
     }
     // Audiomix: artists are circles with their name centred, as on Prism.
     val person = com.music.bitchord.ui.Customize.appLook.value == 4 && item.browseId?.startsWith("UC") == true
-    val coverShape = if (person) CircleShape else com.music.bitchord.ui.appCorner(10)
+    val coverShape = if (person) CircleShape else com.music.bitchord.ui.artCorner(10)
     Column(
         modifier = modifier
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),

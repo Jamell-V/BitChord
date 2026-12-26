@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.podcasts
 
+import com.music.bitchord.ui.artCorner
 import com.music.bitchord.data.LibriVox
 import kotlinx.coroutines.launch
 import com.music.bitchord.data.model.artworkAt
@@ -213,7 +214,7 @@ internal fun Head(title: String, modifier: Modifier = Modifier) {
 /** A show's or book's art held within its card, so the rounded corners never cut it. */
 @Composable
 internal fun FramedCover(url: String?, label: String?, modifier: Modifier, px: Int = 544, inset: androidx.compose.ui.unit.Dp = 6.dp) {
-    Box(modifier.clip(appCorner(8)).background(ink().copy(alpha = 0.07f)).padding(inset)) {
+    Box(modifier.clip(artCorner(8)).background(ink().copy(alpha = 0.07f)).padding(inset)) {
         // The whole picture, square-cornered and clear of the frame's curve: nothing of it is cut.
         coil3.compose.AsyncImage(
             url.artworkAt(px), label, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
@@ -245,7 +246,7 @@ private fun CategoryTile(category: PodcastCategory, modifier: Modifier) {
         value = showsOf(category).let { it.getOrNull(category.title.length % 3) ?: it.firstOrNull() }?.art
     }
     Box(modifier.height(96.dp).clip(appCorner(8)).background(Color(category.color)).clickable { PodcastNav.open(PodcastPage.Category(category)) }) {
-        if (cover != null) Cover(cover, null, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp).size(60.dp).rotate(18f).clip(appCorner(4)), 226)
+        if (cover != null) Cover(cover, null, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp).size(60.dp).rotate(18f).clip(artCorner(4)), 226)
         Text(category.title, color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(10.dp).fillMaxWidth(0.62f))
     }
 }

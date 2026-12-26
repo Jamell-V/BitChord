@@ -195,7 +195,7 @@ private fun LibraryRow(
             model = imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.appCorner(8)),
+            modifier = Modifier.size(52.dp).clip(com.music.bitchord.ui.artCorner(8)),
         )
         Column(Modifier.weight(1f)) {
             Text(
