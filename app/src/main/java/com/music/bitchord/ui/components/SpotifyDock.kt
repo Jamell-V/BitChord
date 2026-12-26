@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.material.icons.rounded.SkipNext
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -33,9 +34,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
@@ -115,8 +113,6 @@ internal fun SpotifyMiniCard(
     song: Song,
     isPlaying: Boolean,
     isLoading: Boolean,
-    liked: Boolean,
-    onLike: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -181,22 +177,35 @@ internal fun SpotifyMiniCard(
             modifier = Modifier.size(34.dp).playerDockArt(dock, 9.dp).clip(RoundedCornerShape(9.dp)).background(ink.copy(alpha = 0.06f)),
         )
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            Text(song.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
-            Text(song.artist, color = ink.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp))
+            DockName(song.title, TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            DockName(song.artist, TextStyle(color = ink.copy(alpha = 0.65f), fontSize = 12.sp))
         }
-        DockButton({ openOutputs(context) }) { Icon(Icons.Rounded.Devices, "Play on another device", tint = ink.copy(alpha = 0.65f), modifier = Modifier.size(19.dp)) }
-        DockButton(onLike) { Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (liked) "Liked" else "Like", tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(21.dp)) }
         DockButton(onPlayPause) {
             if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
             else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
+        DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) }
     }
+    }
+}
+
+/** One line of the mini player: shown whole when it fits; only a longer one scrolls, fading at its sides. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockName(text: String, style: TextStyle) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val long = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width > constraints.maxWidth
+        Text(
+            text, style = style, maxLines = 1, softWrap = false,
+            modifier = if (long) Modifier.softEdges().basicMarquee(iterations = Int.MAX_VALUE).padding(horizontal = 2.dp) else Modifier,
+        )
     }
 }
 
 @Composable
 private fun DockButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
+    Box(Modifier.size(38.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
 }
 
 /** The tabs on a see-through fade: the page stays faintly visible behind them. */

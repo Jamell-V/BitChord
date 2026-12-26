@@ -4761,8 +4761,6 @@ private fun BitChordApp(
                             song = song,
                             isPlaying = player.isPlaying,
                             isLoading = playPauseBusy,
-                            liked = likeStatusOf(song) == LikeStatus.LIKE,
-                            onLike = { toggleLikeOf(song) },
                             onPlayPause = { togglePlayPause() },
                             onNext = { controller?.seekToNextMediaItem() },
                             onPrevious = { controller?.seekToPrevious() },
