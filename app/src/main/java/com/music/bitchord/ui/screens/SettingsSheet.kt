@@ -1490,7 +1490,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
-                row("Card roundness", "corner", "round", "radius", "cards", "tiles", "shape") {
+                row(GONE, "Card roundness", "corner", "round", "radius", "cards", "tiles", "shape") {
                     val level = pick("corner_round")
                     SliderRow(
                         icon = Icons.Rounded.GridView,
@@ -1524,6 +1524,19 @@ fun SettingsScreen(
                 }
             }
             if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home screen") {
+                row("Corner roundness", "corner", "corners", "round", "radius", "tiles", "covers", "shape") {
+                    val level = com.music.bitchord.ui.Customize.cornerRound.collectAsStateWithLifecycle().value
+                    SliderRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "Corner roundness",
+                        value = when (level) { 0 -> "Square"; 60 -> "Default"; else -> "$level%" },
+                        sliderValue = level.toFloat(),
+                        onSliderValue = { AppSettings.setCustom("corner_round", it.toInt()) },
+                        valueRange = 0f..100f,
+                        steps = 19,
+                        subtitle = "Tiles and the covers inside them",
+                    )
+                }
                 listOf(
                     Triple("home_lyrics", "Lyrics card", "The words of the playing song, on Home"),
                     Triple("show_recents", "Recents", "Songs you played lately"),
