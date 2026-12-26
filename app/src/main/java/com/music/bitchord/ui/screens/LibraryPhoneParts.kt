@@ -85,7 +85,7 @@ fun libraryLinks(downloadedReleases: List<SavedCollection> = emptyList()): List<
         downloadedReleases.firstOrNull { it.isLikedSongs() }?.let { liked ->
             LibraryLink(
                 item = ShelfItem(liked.title, "Your liked songs, on this phone", liked.thumbnailUrl, null, Downloads.pageIdFor(liked.id)),
-                icon = com.music.bitchord.ui.DesignIcons.forBrowseId("LM", 0) ?: Icons.Rounded.Favorite,
+                icon = com.music.bitchord.ui.DesignIcons.forBrowseId("LM", 0) ?: com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled,
             )
         },
         // Opt-in from Settings → Storage: what the song cache is holding from
@@ -149,7 +149,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
  */
 fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
     "local:downloads" -> Icons.Rounded.Download
-    "local:all" -> Icons.Rounded.Folder
+    "local:all" -> com.music.bitchord.ui.icons.PrismGlyphs.Folder
     CACHE_FOLDER_BROWSE_ID -> Icons.Rounded.Storage
     com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID -> Icons.Rounded.Cloud
     com.music.bitchord.data.smb.SmbConfig.BROWSE_ID -> Icons.Rounded.Lan

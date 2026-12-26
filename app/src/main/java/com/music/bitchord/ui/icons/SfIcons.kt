@@ -194,17 +194,17 @@ object SfIcons {
     val FrameRate: ImageVector get() = com.music.bitchord.ui.icons.Sym.Speed
     val Fullscreen: ImageVector get() = com.music.bitchord.ui.icons.Sym.OpenInFull
     val Gradient: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Gradient
-    val GraphicEq: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.GraphicEq
+    val GraphicEq: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Equalizer
     val Groups: ImageVector get() = com.music.bitchord.ui.icons.Sym.Group
     val History: ImageVector get() = com.music.bitchord.ui.icons.Sym.History
     val Key: ImageVector get() = com.music.bitchord.ui.icons.Sym.Key
     val Label: ImageVector get() = com.music.bitchord.ui.icons.Sym.Sell
     val Language: ImageVector get() = com.music.bitchord.ui.icons.Sym.Public
-    val LibraryMusic: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.LibraryMusic
+    val LibraryMusic: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Library
     val LocalOffer: ImageVector get() = com.music.bitchord.ui.icons.Sym.Sell
     val Lock: ImageVector get() = com.music.bitchord.ui.icons.Sym.Lock
     val Login: ImageVector get() = com.music.bitchord.ui.icons.Sym.Login
-    val Logout: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Logout
+    val Logout: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Logout
     val Miscellaneous: ImageVector get() = com.music.bitchord.ui.icons.Sym.Category
     val MotionPhotosOff: ImageVector get() = com.music.bitchord.ui.icons.Sym.MotionPhotosOff
     val MusicNote: ImageVector get() = com.music.bitchord.ui.icons.Sym.MusicNote
@@ -213,7 +213,7 @@ object SfIcons {
     val Performance: ImageVector get() = com.music.bitchord.ui.icons.Sym.Speed
     val Person: ImageVector get() = com.music.bitchord.ui.icons.Sym.Person
     val PlayCircle: ImageVector get() = com.music.bitchord.ui.icons.Sym.PlayCircle
-    val PlaylistPlay: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistPlay
+    val PlaylistPlay: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay
     val RadioButtonChecked: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.RadioButtonChecked
     val Settings: ImageVector get() = com.music.bitchord.ui.icons.Sym.Settings
     val Share: ImageVector get() = com.music.bitchord.ui.icons.Sym.Share
@@ -225,10 +225,10 @@ object SfIcons {
     val SwitchAccount: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.SwitchAccount
     val Translate: ImageVector get() = com.music.bitchord.ui.icons.Sym.Translate
     val Tune: ImageVector get() = com.music.bitchord.ui.icons.Sym.Tune
-    val Usb: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Usb
+    val Usb: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Usb
     val VisibilityOff: ImageVector get() = com.music.bitchord.ui.icons.Sym.VisibilityOff
-    val VolumeOff: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.VolumeOff
-    val VolumeUp: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.VolumeUp
+    val VolumeOff: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.VolumeOff
+    val VolumeUp: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.VolumeUp
     val Warning: ImageVector get() = com.music.bitchord.ui.icons.Sym.Warning
     val Watch: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Watch
     val Waves: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Waves
@@ -237,8 +237,8 @@ object SfIcons {
     val YourData: ImageVector get() = com.music.bitchord.ui.icons.Sym.Inventory2
 
     // ---- Menus ----
-    val AddToPlaylist: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistAdd
-    val Album: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Album
+    val AddToPlaylist: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd
+    val Album: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Album
     val Artist: ImageVector get() = com.music.bitchord.ui.icons.Sym.Mic
     val Bug: ImageVector get() = com.music.bitchord.ui.icons.Sym.BugReport
     val Close: ImageVector get() = com.music.bitchord.ui.icons.Sym.Close
@@ -248,11 +248,11 @@ object SfIcons {
     val Info: ImageVector get() = com.music.bitchord.ui.icons.Sym.Info
     val Open: ImageVector get() = com.music.bitchord.ui.icons.Sym.OpenInNew
     val Pencil: ImageVector get() = com.music.bitchord.ui.icons.Sym.Edit
-    val Pin: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.PushPin
+    val Pin: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Pin
     val Play: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlay) }
-    val PlayLast: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic
-    val PlayNext: ImageVector get() = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.PlaylistPlay
-    val Radio: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Radio
+    val PlayLast: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic
+    val PlayNext: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay
+    val Radio: ImageVector get() = com.music.bitchord.ui.icons.PrismGlyphs.Radio
     val RemoveFromPlaylist: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.RemoveCircleOutline
     val Reorder: ImageVector get() = com.music.bitchord.ui.icons.Sym.SwapVert
     val Revert: ImageVector get() = com.music.bitchord.ui.icons.Sym.Undo

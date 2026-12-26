@@ -153,8 +153,8 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
                         Text("Song title", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = cs.onBackground)
                         Text("Artist", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     }
-                    Icon(Icons.Rounded.PlayArrow, null, tint = cs.onBackground, modifier = Modifier.size(20.dp))
-                    Icon(Icons.Rounded.SkipNext, null, tint = cs.onBackground, modifier = Modifier.size(20.dp))
+                    Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, null, tint = cs.onBackground, modifier = Modifier.size(20.dp))
+                    Icon(com.music.bitchord.ui.icons.PrismGlyphs.Next, null, tint = cs.onBackground, modifier = Modifier.size(20.dp))
                 }
                 MiniProgressLine(
                     style = miniProgress,
@@ -172,7 +172,7 @@ internal fun LiveLookPreview(modifier: Modifier = Modifier) {
                     .padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                listOf(Icons.Rounded.Home, Icons.Rounded.Search, Icons.Rounded.LibraryMusic).forEachIndexed { i, icon ->
+                listOf(com.music.bitchord.ui.icons.PrismGlyphs.Home, com.music.bitchord.ui.icons.PrismGlyphs.Search, com.music.bitchord.ui.icons.PrismGlyphs.Library).forEachIndexed { i, icon ->
                     Icon(icon, null, tint = if (i == 0) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
             }

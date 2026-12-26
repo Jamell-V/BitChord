@@ -217,11 +217,11 @@ internal fun PrismArtistPage(
                         ) { Text(if (subscription.subscribed) "Following" else "Follow", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.weight(1f))
                         Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (songs.isNotEmpty()) onShuffle(songs) }, contentAlignment = Alignment.Center) {
-                            Icon(BitChordIcons.Shuffle, "Shuffle", tint = soft, modifier = Modifier.size(28.dp))
+                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Shuffle, "Shuffle", tint = soft, modifier = Modifier.size(28.dp))
                         }
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.size(52.dp).clip(CircleShape).background(scheme.primary).clickable { if (songs.isNotEmpty()) onPlay(songs) }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.PlayArrow, "Play", tint = scheme.onPrimary, modifier = Modifier.size(32.dp))
+                            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = scheme.onPrimary, modifier = Modifier.size(32.dp))
                         }
                     }
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -283,7 +283,7 @@ internal fun PrismArtistPage(
                                         Text(song.albumName ?: song.artist, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Box(Modifier.size(40.dp).clip(CircleShape).clickable { onSongLongPress(song) }, contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.MoreVert, "More", tint = soft, modifier = Modifier.size(22.dp))
+                                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.MoreVertical, "More", tint = soft, modifier = Modifier.size(22.dp))
                                     }
                                 }
                             }

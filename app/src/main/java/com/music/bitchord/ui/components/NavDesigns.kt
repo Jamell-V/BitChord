@@ -280,12 +280,11 @@ private fun DesignItem(
 
 /** The icons a template bar is drawn with, so the bar looks exactly like its preview. Each goes with its tab, wherever that sits. */
 internal fun templateIcon(tab: androidx.compose.ui.graphics.vector.ImageVector, count: Int): androidx.compose.ui.graphics.vector.ImageVector? {
-    val icons = com.music.bitchord.ui.icons.BitChordIcons
     return if (count != 4) null else when (tab) {
-        icons.Home -> Icons.Rounded.Home
-        icons.TabExplore -> Icons.Rounded.Explore
-        icons.TabLibrary -> icons.NavLibrary
-        icons.TabSearch -> Icons.Rounded.Search
+        com.music.bitchord.ui.icons.PrismGlyphs.Home -> com.music.bitchord.ui.icons.PrismGlyphs.Home
+        com.music.bitchord.ui.icons.PrismGlyphs.Category -> com.music.bitchord.ui.icons.PrismGlyphs.Category
+        com.music.bitchord.ui.icons.PrismGlyphs.Library -> com.music.bitchord.ui.icons.PrismGlyphs.Library
+        com.music.bitchord.ui.icons.PrismGlyphs.Search -> com.music.bitchord.ui.icons.PrismGlyphs.Search
         else -> null
     }
 }
@@ -295,8 +294,8 @@ internal fun templateIcon(tab: androidx.compose.ui.graphics.vector.ImageVector, 
 fun NavDesignPreview(design: Int) {
     val tabs = remember {
         listOf(
-            BottomTab("Home", Icons.Rounded.Home),
-            BottomTab("Search", Icons.Rounded.Search),
+            BottomTab("Home", com.music.bitchord.ui.icons.PrismGlyphs.Home),
+            BottomTab("Search", com.music.bitchord.ui.icons.PrismGlyphs.Search),
             BottomTab("Explore", Icons.Rounded.Explore),
             BottomTab("Library", com.music.bitchord.ui.icons.BitChordIcons.NavLibrary),
         )

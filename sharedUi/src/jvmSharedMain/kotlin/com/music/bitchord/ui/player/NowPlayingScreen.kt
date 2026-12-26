@@ -4333,7 +4333,7 @@ fun NowPlayingScreen(
                                 if (signedIn || song.localUri != null) {
                                     val liked = likeStatus == LikeStatus.LIKE
                                     CircleGlyph(
-                                        icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
+                                        icon = if (liked) com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled else com.music.bitchord.ui.icons.PrismGlyphs.Heart,
                                         contentDescription = stringResource(
                                             if (liked) Res.string.remove_from_liked else Res.string.like,
                                         ),
@@ -4358,10 +4358,10 @@ fun NowPlayingScreen(
                                     !lyrics.isNullOrEmpty() && (!lyricsControlsOpen || lyricPicker.picking)
                                 CircleGlyph(
                                     icon = when {
-                                        showRevertCue -> Icons.AutoMirrored.Rounded.Undo
-                                        lyricsShareGlyphVisible && lyricPicker.picking -> Icons.Rounded.Close
-                                        lyricsShareGlyphVisible -> Icons.Rounded.IosShare
-                                        else -> Icons.Rounded.MoreHoriz
+                                        showRevertCue -> com.music.bitchord.ui.icons.PrismGlyphs.Undo
+                                        lyricsShareGlyphVisible && lyricPicker.picking -> com.music.bitchord.ui.icons.PrismGlyphs.Close
+                                        lyricsShareGlyphVisible -> com.music.bitchord.ui.icons.PrismGlyphs.Share
+                                        else -> com.music.bitchord.ui.icons.PrismGlyphs.More
                                     },
                                     contentDescription = stringResource(
                                         when {

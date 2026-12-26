@@ -220,6 +220,10 @@ object Customize {
     val playerThemeChosen = MutableStateFlow(0)
     /** Cover entrance: 0 off, 1 soft, 2 deep. The cover starts large in the upper half and settles down with a fade. */
     val playerCoverDrop = MutableStateFlow(0)
+    // Audiomix: three of Prism's settings.
+    val pauseOnMute = MutableStateFlow(0)
+    val playerScreenOn = MutableStateFlow(0)
+    val lockPortrait = MutableStateFlow(0)
     /** Grain over the whole screen: 0 off, 1 soft, 2 film, 3 heavy, 4 like the player, 5 fine, 6 coarse, 7 the theme's own. */
     val screenGrain = MutableStateFlow(0)
     /** Audiomix: the grain drifts like sand in the wind: 1 on, 0 still. */
@@ -271,6 +275,9 @@ object Customize {
     /** Every setting by its saved name. */
     val all: Map<String, MutableStateFlow<Int>> = mapOf(
         "mini_bar" to miniBar,
+        "pause_on_mute" to pauseOnMute,
+        "player_screen_on" to playerScreenOn,
+        "lock_portrait" to lockPortrait,
         "player_fade_source" to playerFadeSource,
         "player_softness" to playerSoftness,
         "player_moving" to playerMoving,

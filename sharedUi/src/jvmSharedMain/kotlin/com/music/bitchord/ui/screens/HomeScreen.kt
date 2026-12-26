@@ -1414,7 +1414,7 @@ internal fun ShelfCard(
         ) {
             if (isPinned) {
                 Icon(
-                    imageVector = BitChordIcons.Pin,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Pin,
                     contentDescription = stringResource(Res.string.pinned),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp),
@@ -1839,7 +1839,7 @@ private fun YearPlayButton(tint: Color) {
         modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)),
     ) {
         Icon(
-            imageVector = Icons.Rounded.PlayArrow,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Play,
             contentDescription = null,
             tint = Color.Black,
             modifier = Modifier.size(28.dp),

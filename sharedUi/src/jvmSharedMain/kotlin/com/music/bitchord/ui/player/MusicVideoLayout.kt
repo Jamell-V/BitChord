@@ -364,7 +364,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (active) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),

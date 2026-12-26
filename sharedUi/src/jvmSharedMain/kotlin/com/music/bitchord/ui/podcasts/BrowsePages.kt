@@ -167,7 +167,7 @@ private fun LazyListScope.videos(query: String, feed: Feed) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                if (Loved.has(song)) Icons.Rounded.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add audiobook",
+                                if (Loved.has(song)) com.music.bitchord.ui.icons.PrismGlyphs.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add audiobook",
                                 tint = if (Loved.has(song)) com.music.bitchord.ui.components.PrismViolet else Color.White, modifier = Modifier.size(20.dp),
                             )
                         }

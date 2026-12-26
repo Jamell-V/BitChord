@@ -197,7 +197,7 @@ private fun Picking(chosen: MutableList<String>, onDone: () -> Unit) {
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CircleShape).background(Soft).padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Search, null, tint = Ink.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
+            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Search, null, tint = Ink.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
             Box(Modifier.padding(start = 10.dp).weight(1f)) {
                 if (typed.isEmpty()) Text("Find an artist", color = Ink.copy(alpha = 0.55f), fontSize = 16.sp)
                 BasicTextField(typed, { typed = it }, singleLine = true, textStyle = TextStyle(color = Ink, fontSize = 16.sp), cursorBrush = SolidColor(Blue), modifier = Modifier.fillMaxWidth())
@@ -286,7 +286,7 @@ private fun Face(name: String, on: Boolean, modifier: Modifier, tap: () -> Unit)
             }
             androidx.compose.animation.AnimatedVisibility(on, enter = fadeIn() + androidx.compose.animation.scaleIn(), exit = fadeOut() + androidx.compose.animation.scaleOut(), modifier = Modifier.align(Alignment.TopEnd)) {
                 Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Green), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Check, "Chosen", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(com.music.bitchord.ui.icons.PrismGlyphs.Check, "Chosen", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
         }

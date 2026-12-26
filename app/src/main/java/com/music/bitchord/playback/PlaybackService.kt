@@ -1433,8 +1433,31 @@ class PlaybackService : MediaLibraryService() {
         ?.mediaItem
         ?.mediaId
 
+    // Audiomix: Settings → Pause when muted (from Prism).
+    private var pausedByMute = false
+    private val muteWatch = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            if (com.music.bitchord.ui.Customize.pauseOnMute.value != 1) { pausedByMute = false; return }
+            val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+            val player = mediaSession?.player ?: return
+            if (audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
+                if (player.playWhenReady) {
+                    player.pause()
+                    pausedByMute = true
+                }
+            } else if (pausedByMute) {
+                pausedByMute = false
+                player.play()
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, muteWatch, android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
             com.music.bitchord.data.innertube.Innertube.cookie = com.music.bitchord.auth.AuthStore(this).cookie
@@ -8677,6 +8700,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(muteWatch) }
         micPause?.stop()
         micPause = null
         crossfade?.cancelAutoMixVisual()

@@ -310,7 +310,7 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line, color = soft(), fontSize = 12.sp, modifier = Modifier.weight(1f))
             if (onShare != null) {
-                Ring(onClick = onShare) { Icon(Icons.Rounded.Share, "Share", tint = ink(), modifier = Modifier.size(20.dp)) }
+                Ring(onClick = onShare) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Share, "Share", tint = ink(), modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.width(12.dp))
             }
             DownloadButton(listOf(song), show, "Download episode")
@@ -318,12 +318,12 @@ private fun EpisodeItem(show: String, art: String?, song: Song, about: String, l
             Ring(on = saved, onClick = {
                 AddTo.request = AddRequest(song.title, song.thumbnailUrl ?: art, listOf(song), if (saved) "Remove from Your Episodes" else "Add to Your Episodes", saved) { Loved.toggleEpisode(song) }
             }) {
-                Icon(if (saved) Icons.Rounded.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add episode", tint = if (saved) Green else ink(), modifier = Modifier.size(22.dp))
+                Icon(if (saved) com.music.bitchord.ui.icons.PrismGlyphs.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add episode", tint = if (saved) Green else ink(), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(40.dp).clip(CircleShape).background(ink()).clickable { if (current) PodcastNav.toggle?.invoke() else onPlay() }, contentAlignment = Alignment.Center) {
                 if (busy) Busy(20.dp, MaterialTheme.colorScheme.background)
-                else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
+                else Icon(if (sounding) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play, if (sounding) "Pause" else "Play", tint = MaterialTheme.colorScheme.background)
             }
         }
     }
@@ -366,7 +366,7 @@ internal fun Page(title: String, tint: Color = Color.Transparent, content: andro
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = ink())
+                Icon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", tint = ink())
             }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 180.dp)) {
@@ -420,7 +420,7 @@ private fun ShowPage(show: PodcastShow) {
     val facts by produceState<com.music.bitchord.data.ShowFacts?>(null, show.id) { if (!book) value = Podcasts.facts(show) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Box(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp).size(40.dp).clip(CircleShape).background(ink().copy(alpha = 0.08f)).clickable { PodcastNav.back() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = ink())
+            Icon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", tint = ink())
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 180.dp)) {
         item {
@@ -428,7 +428,7 @@ private fun ShowPage(show: PodcastShow) {
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ink().copy(alpha = 0.08f)).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Search, null, tint = ink(), modifier = Modifier.size(22.dp))
+                Icon(com.music.bitchord.ui.icons.PrismGlyphs.Search, null, tint = ink(), modifier = Modifier.size(22.dp))
                 Box(Modifier.padding(start = 12.dp).weight(1f)) {
                     if (query.isEmpty()) Text(if (book) "Find in this book" else "Find in this show", color = soft(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     BasicTextField(
@@ -436,7 +436,7 @@ private fun ShowPage(show: PodcastShow) {
                         textStyle = TextStyle(color = ink(), fontSize = 15.sp), cursorBrush = SolidColor(ink()),
                     )
                 }
-                if (query.isNotEmpty()) Icon(Icons.Rounded.Close, "Clear", tint = ink(), modifier = Modifier.size(20.dp).clickable { query = "" })
+                if (query.isNotEmpty()) Icon(com.music.bitchord.ui.icons.PrismGlyphs.Close, "Clear", tint = ink(), modifier = Modifier.size(20.dp).clickable { query = "" })
             }
         }
         item {
@@ -502,7 +502,7 @@ private fun ShowPage(show: PodcastShow) {
                         Modifier.clickable(enabled = !book) { reversed = !reversed }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.Tune, null, tint = ink(), modifier = Modifier.size(22.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.Customize, null, tint = ink(), modifier = Modifier.size(22.dp))
                         Text(
                             if (book) "Full book \u2022 ${got.episodes.size} parts" else if (reversed) "All episodes \u2022 Oldest" else "All episodes \u2022 Newest",
                             color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp),

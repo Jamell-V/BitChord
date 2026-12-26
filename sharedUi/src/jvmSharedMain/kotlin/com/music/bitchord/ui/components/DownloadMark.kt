@@ -63,7 +63,7 @@ fun DownloadMark(done: Boolean, fraction: Float?, ink: Color, size: Dp, label: S
     }
     Box(modifier.size(size).clip(CircleShape).then(ring).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(
-            when { done -> Icons.Rounded.Check; fraction != null -> Icons.Rounded.Pause; else -> ThickIcons.Download },
+            when { done -> com.music.bitchord.ui.icons.PrismGlyphs.Check; fraction != null -> com.music.bitchord.ui.icons.PrismGlyphs.Pause; else -> ThickIcons.Download },
             when { done -> "Downloaded"; fraction != null -> "Pause download"; else -> label },
             tint = if (done) Color.White else if (fraction != null) PrismViolet else ink, modifier = Modifier.size(size * 0.55f),
         )

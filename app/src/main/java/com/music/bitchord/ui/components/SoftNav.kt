@@ -40,10 +40,10 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 /** The soft pill bar's icons: each goes with its tab, wherever that sits. */
 private fun softIcon(count: Int, tab: ImageVector): ImageVector =
     if (count != 4) tab else when (tab) {
-        BitChordIcons.Home -> BitChordIcons.NavHome
-        BitChordIcons.TabExplore -> BitChordIcons.NavExplore
-        BitChordIcons.TabLibrary -> BitChordIcons.NavLibrary
-        BitChordIcons.TabSearch -> BitChordIcons.NavSearch
+        com.music.bitchord.ui.icons.PrismGlyphs.Home -> com.music.bitchord.ui.icons.PrismGlyphs.Home
+        com.music.bitchord.ui.icons.PrismGlyphs.Category -> com.music.bitchord.ui.icons.PrismGlyphs.Category
+        com.music.bitchord.ui.icons.PrismGlyphs.Library -> com.music.bitchord.ui.icons.PrismGlyphs.Library
+        com.music.bitchord.ui.icons.PrismGlyphs.Search -> com.music.bitchord.ui.icons.PrismGlyphs.Search
         else -> tab
     }
 

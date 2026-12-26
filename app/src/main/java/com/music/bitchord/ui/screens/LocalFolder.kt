@@ -529,7 +529,7 @@ private fun SongGridCard(
                 SearchPlayingBars(Modifier.align(Alignment.Center))
             } else if (isCurrent) {
                 Icon(
-                    Icons.Rounded.GraphicEq,
+                    com.music.bitchord.ui.icons.PrismGlyphs.Equalizer,
                     contentDescription = stringResource(R.string.now_playing),
                     tint = palette.accent,
                     modifier = Modifier.size(28.dp),
@@ -557,7 +557,7 @@ private fun SongGridCard(
 private fun ArtistAvatar(group: LocalGroup, modifier: Modifier) {
     val art = remember(group.songs) { group.songs.firstNotNullOfOrNull { it.thumbnailUrl } }
     Box(modifier.clip(CircleShape).thumbnailBorder(CircleShape)) {
-        CoverPlaceholder(Icons.Rounded.Person, Modifier.fillMaxSize(), iconFraction = 0.5f)
+        CoverPlaceholder(com.music.bitchord.ui.icons.PrismGlyphs.Person, Modifier.fillMaxSize(), iconFraction = 0.5f)
         if (art != null) {
             AsyncImage(
                 model = art.artworkAt(CARD_ART_PX),
@@ -665,10 +665,10 @@ private fun LocalGroup.coverArt(): String? {
 }
 
 private fun LocalGroup.placeholderIcon(): ImageVector = when {
-    OfflinePlaylists.isLikedPage(browseId) -> Icons.Rounded.Favorite
-    LocalGroups.isDirectory(browseId) -> Icons.Rounded.Folder
-    type == BrowseType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
-    else -> Icons.Rounded.Album
+    OfflinePlaylists.isLikedPage(browseId) -> com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled
+    LocalGroups.isDirectory(browseId) -> com.music.bitchord.ui.icons.PrismGlyphs.Folder
+    type == BrowseType.PLAYLIST -> com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic
+    else -> com.music.bitchord.ui.icons.PrismGlyphs.Album
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -794,7 +794,7 @@ private fun GroupLabels(title: String, subtitle: String, palette: ArtworkPalette
 @Composable
 private fun TrailingGlyph(selected: Boolean, palette: ArtworkPalette) {
     Icon(
-        imageVector = if (selected) Icons.Rounded.CheckCircle else BitChordIcons.ChevronRight,
+        imageVector = if (selected) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else com.music.bitchord.ui.icons.PrismGlyphs.ChevronRight,
         contentDescription = if (selected) stringResource(R.string.selected) else null,
         tint = if (selected) MaterialTheme.colorScheme.primary else palette.onBackgroundVariant,
         modifier = Modifier.size(if (selected) 22.dp else 16.dp),
@@ -830,7 +830,7 @@ internal fun LocalFolderSelectionBar(
     ) {
         IconButton(onClick = { state.selectAll(songs) }, enabled = !allSelected) {
             Icon(
-                Icons.Rounded.Check,
+                com.music.bitchord.ui.icons.PrismGlyphs.Check,
                 contentDescription = stringResource(R.string.select_all),
                 tint = if (dark) Color.White else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -862,7 +862,7 @@ internal fun LocalFolderSelectionBar(
         }
         folder.onRemoveFromCache?.let { remove ->
             SelectionAction(
-                icon = Icons.Rounded.Delete,
+                icon = com.music.bitchord.ui.icons.PrismGlyphs.Delete,
                 label = stringResource(R.string.cached_song_remove),
                 color = DESTRUCTIVE,
                 enabled = count > 0,
@@ -871,7 +871,7 @@ internal fun LocalFolderSelectionBar(
         }
         folder.onDelete?.let { delete ->
             SelectionAction(
-                icon = Icons.Rounded.Delete,
+                icon = com.music.bitchord.ui.icons.PrismGlyphs.Delete,
                 label = stringResource(R.string.delete),
                 color = DESTRUCTIVE,
                 enabled = count > 0,

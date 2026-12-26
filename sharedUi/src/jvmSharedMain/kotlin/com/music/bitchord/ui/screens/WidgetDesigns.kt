@@ -289,7 +289,7 @@ internal fun WidgetControls(
             Icon(
                 when (kind) {
                     0 -> com.music.bitchord.ui.icons.BitChordIcons.Shuffle
-                    1 -> Icons.Rounded.Repeat
+                    1 -> com.music.bitchord.ui.icons.PrismGlyphs.Repeat
                     else -> Icons.Rounded.AllInclusive
                 },
                 null,
@@ -303,7 +303,7 @@ internal fun WidgetControls(
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else (14f * sc).dp),
         ) {
             Box(Modifier.size(side).clip(CircleShape).clickable { player?.onPrevious?.invoke() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
+                Icon(com.music.bitchord.ui.icons.PrismGlyphs.Previous, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
             }
             Box(
                 Modifier
@@ -315,12 +315,12 @@ internal fun WidgetControls(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (playing) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play,
                     null, tint = playIcon, modifier = Modifier.size(if (compact) 28.dp else (36f * sc).dp),
                 )
             }
             Box(Modifier.size(side).clip(CircleShape).clickable { player?.onNext?.invoke() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
+                Icon(com.music.bitchord.ui.icons.PrismGlyphs.Next, null, tint = ink, modifier = Modifier.size(if (compact) 26.dp else (34f * sc).dp))
             }
         }
         if (song != null && player != null) {
@@ -330,7 +330,7 @@ internal fun WidgetControls(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (liked) com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled else com.music.bitchord.ui.icons.PrismGlyphs.Heart,
                     null,
                     tint = if (liked) Color(0xFFE5365A) else ink,
                     modifier = Modifier.size(if (compact) 22.dp else (28f * sc).dp),
@@ -532,7 +532,7 @@ private fun PillBody(
             Modifier.size(48.dp).clip(CircleShape).background(spec.playBg).clickable { player?.onPlayPause?.invoke() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = spec.playIcon, modifier = Modifier.size(30.dp))
+            Icon(if (playing) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play, null, tint = spec.playIcon, modifier = Modifier.size(30.dp))
         }
     }
 }

@@ -469,7 +469,7 @@ private fun QueueSwipeBackground(swipeState: SwipeToDismissBoxState) {
 private fun QueueSwipeLabel(playNext: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            if (playNext) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlaylistAdd,
+            if (playNext) com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay else com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
@@ -542,7 +542,7 @@ private fun SongRowContent(
                     Busy(20.dp, activeTint)
                 } else if (isCurrent) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                        imageVector = if (isPlaying) com.music.bitchord.ui.icons.PrismGlyphs.Equalizer else com.music.bitchord.ui.icons.PrismGlyphs.Play,
                         contentDescription = stringResource(Res.string.now_playing),
                         tint = activeTint,
                         modifier = Modifier.size(22.dp),
@@ -613,7 +613,7 @@ private fun SongRowContent(
         if (selected) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                Icons.Rounded.CheckCircle,
+                com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle,
                 contentDescription = stringResource(Res.string.selected),
                 tint = activeTint,
                 modifier = Modifier.size(20.dp),
@@ -622,7 +622,7 @@ private fun SongRowContent(
         if (isCurrent && trackNumber == null && !searchPlayingStyle) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                imageVector = if (isPlaying) com.music.bitchord.ui.icons.PrismGlyphs.Equalizer else com.music.bitchord.ui.icons.PrismGlyphs.Play,
                 contentDescription = stringResource(Res.string.now_playing),
                 tint = activeTint,
                 modifier = Modifier.size(20.dp),
@@ -682,7 +682,7 @@ fun RowMoreButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Rounded.MoreVert,
+            com.music.bitchord.ui.icons.PrismGlyphs.MoreVertical,
             contentDescription = stringResource(Res.string.more),
             tint = tint,
             modifier = Modifier.size(iconSize),
@@ -809,7 +809,7 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
     if (videoId !in AppUi.host.downloadedIds()) return
     Spacer(Modifier.width(8.dp))
     Icon(
-        Icons.Rounded.CheckCircle,
+        com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle,
         contentDescription = stringResource(Res.string.downloaded),
         tint = PrismViolet,
         modifier = modifier.size(17.dp),

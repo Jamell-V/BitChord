@@ -195,7 +195,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
             }
             ShareAction(
                 label = stringResource(R.string.share),
-                icon = Icons.Rounded.IosShare,
+                icon = com.music.bitchord.ui.icons.PrismGlyphs.Share,
                 accent = true,
                 enabled = ready,
                 modifier = Modifier.weight(1f),

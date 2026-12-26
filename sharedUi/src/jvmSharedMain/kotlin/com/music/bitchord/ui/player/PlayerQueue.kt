@@ -522,7 +522,7 @@ internal fun InlineQueue(
                     Text(stringResource(Res.string.queue_select_all), color = Color.White)
                 }
                 IconButton(onClick = selectionState::clear) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.queue_close_selection), tint = Color.White)
+                    Icon(com.music.bitchord.ui.icons.PrismGlyphs.Close, contentDescription = stringResource(Res.string.queue_close_selection), tint = Color.White)
                 }
             } else if (selection != null) {
                 Text(
@@ -846,7 +846,7 @@ private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
     ) {
         IconButton(onClick = onClick, enabled = !locked) {
             Icon(
-                Icons.AutoMirrored.Rounded.PlaylistAdd,
+                com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd,
                 contentDescription = label,
                 tint = Color.White.copy(alpha = if (locked) 0.25f else 0.75f),
                 modifier = Modifier.size(20.dp),
@@ -1166,7 +1166,7 @@ private fun InlineQueueRow(
     val handle: @Composable () -> Unit = {
         if (draggable) {
             Icon(
-                Icons.Rounded.DragHandle,
+                com.music.bitchord.ui.icons.PrismGlyphs.DragHandle,
                 contentDescription = stringResource(Res.string.drag_to_reorder),
                 tint = Color.White.copy(alpha = 0.4f),
                 modifier = Modifier

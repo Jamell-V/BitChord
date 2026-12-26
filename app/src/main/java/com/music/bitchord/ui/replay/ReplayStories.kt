@@ -422,14 +422,14 @@ private fun StoryChrome(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = Icons.Rounded.IosShare,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Share,
                 contentDescription = stringResource(R.string.share_my_replay),
                 tint = Color.White,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onShare).padding(6.dp),
             )
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = Icons.Rounded.Close,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Close,
                 contentDescription = stringResource(R.string.close_replay),
                 tint = Color.White,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp),

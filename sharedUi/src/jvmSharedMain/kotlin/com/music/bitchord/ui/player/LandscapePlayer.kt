@@ -515,7 +515,7 @@ internal fun LandscapeCredits(
             if (signedIn || song.localUri != null) {
                 val liked = likeStatus == LikeStatus.LIKE
                 CircleGlyph(
-                    icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                    icon = if (liked) com.music.bitchord.ui.icons.PrismGlyphs.StarFilled else com.music.bitchord.ui.icons.PrismGlyphs.Star,
                     contentDescription = stringResource(
                         if (liked) Res.string.remove_from_liked else Res.string.like,
                     ),
@@ -526,7 +526,7 @@ internal fun LandscapeCredits(
                 Spacer(Modifier.width(8.dp))
             }
             CircleGlyph(
-                icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
+                icon = if (showRevertCue) com.music.bitchord.ui.icons.PrismGlyphs.Undo else com.music.bitchord.ui.icons.PrismGlyphs.More,
                 contentDescription = stringResource(Res.string.more),
                 onClick = onOpenMenu,
                 modifier = Modifier.menuAnchor(),

@@ -630,6 +630,23 @@ private fun BitChordApp(
      * permanent pane.
      */
     var showNowPlaying by remember { mutableStateOf(false) }
+    // Audiomix: Settings → Keep screen on, and Lock portrait.
+    val screenView = androidx.compose.ui.platform.LocalView.current
+    val screenOn by com.music.bitchord.ui.Customize.playerScreenOn.collectAsStateWithLifecycle()
+    DisposableEffect(showNowPlaying, screenOn) {
+        val keep = showNowPlaying && screenOn == 1
+        if (keep) screenView.keepScreenOn = true
+        onDispose { if (keep) screenView.keepScreenOn = false }
+    }
+    val portraitOnly by com.music.bitchord.ui.Customize.lockPortrait.collectAsStateWithLifecycle()
+    LaunchedEffect(portraitOnly) {
+        val activity = screenView.context as? android.app.Activity ?: return@LaunchedEffect
+        activity.requestedOrientation = if (portraitOnly == 1) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     // The DAC's own volume while direct USB output owns it; the full player
     // has its own bar for that, so the HUD stays out of its way.
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
@@ -1466,11 +1483,11 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(exploreLabel, BitChordIcons.TabExplore),
-            BottomTab(radioLabel, BitChordIcons.TabRadio),
-            BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
+            BottomTab(homeLabel, com.music.bitchord.ui.icons.PrismGlyphs.Home),
+            BottomTab(exploreLabel, com.music.bitchord.ui.icons.PrismGlyphs.Category),
+            BottomTab(radioLabel, com.music.bitchord.ui.icons.PrismGlyphs.Radio),
+            BottomTab(libraryLabel, com.music.bitchord.ui.icons.PrismGlyphs.Library),
+            BottomTab(searchLabel, com.music.bitchord.ui.icons.PrismGlyphs.Search),
         )
     }
 
@@ -4447,7 +4464,7 @@ private fun BitChordApp(
                                 when (val state = partyServerStatus) {
                                     is ServerConnectionState.CustomFallback -> {
                                         Icon(
-                                            Icons.Rounded.CloudOff,
+                                            com.music.bitchord.ui.icons.PrismGlyphs.CloudOff,
                                             contentDescription = stringResource(R.string.listen_together_top_bar_fallback, stringResource(R.string.listen_together_ping, state.latencyMs)),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(14.dp),
@@ -4525,7 +4542,7 @@ private fun BitChordApp(
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(
-                                            Icons.Rounded.Sort,
+                                            com.music.bitchord.ui.icons.PrismGlyphs.Sort,
                                             contentDescription = stringResource(R.string.sort_library),
                                             tint = MaterialTheme.colorScheme.onSurface,
                                         )
@@ -4538,7 +4555,7 @@ private fun BitChordApp(
                                             DropdownMenuItem(
                                                 text = { Text(option.localizedLabel()) },
                                                 trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                                    { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Check, contentDescription = null) }
                                                 } else null,
                                                 onClick = {
                                                     AppSettings.setLibrarySort(option)
@@ -5916,7 +5933,7 @@ private fun BitChordApp(
                     ) {
                         IconButton(onClick = { webSession = null }) {
                             Icon(
-                                Icons.Rounded.Close,
+                                com.music.bitchord.ui.icons.PrismGlyphs.Close,
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onBackground,
                             )
@@ -6295,7 +6312,7 @@ private fun BitChordApp(
                         ) {
                             IconButton(onClick = { showSpotifyLogin = false }) {
                                 Icon(
-                                    Icons.Rounded.Close,
+                                    com.music.bitchord.ui.icons.PrismGlyphs.Close,
                                     contentDescription = stringResource(R.string.close),
                                     tint = MaterialTheme.colorScheme.onBackground,
                                 )
@@ -6631,7 +6648,7 @@ private fun FrostedMenuRow(
         )
         if (checked) {
             Icon(
-                Icons.Rounded.Check,
+                com.music.bitchord.ui.icons.PrismGlyphs.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

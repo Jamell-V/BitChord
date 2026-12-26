@@ -279,7 +279,7 @@ internal fun QueueSwipeRow(
                     androidx.compose.material3.Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
                 }
                 Icon(
-                    imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    imageVector = if (action == QueueSwipeAction.REMOVE) com.music.bitchord.ui.icons.PrismGlyphs.Delete else com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd,
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(24.dp),

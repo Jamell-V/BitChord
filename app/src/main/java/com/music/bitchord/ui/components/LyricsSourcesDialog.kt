@@ -240,7 +240,7 @@ private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         if (checked) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                 contentDescription = stringResource(R.string.enabled),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(19.dp),
@@ -460,7 +460,7 @@ private fun ReorderableSourceList(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.DragHandle,
+                            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.DragHandle,
                             contentDescription = stringResource(R.string.drag_to_reorder),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                             modifier = Modifier
@@ -520,7 +520,7 @@ private fun ReorderableSourceList(
                         Spacer(Modifier.width(10.dp))
                         if (checked) {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                                 contentDescription = stringResource(R.string.enabled),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(19.dp),

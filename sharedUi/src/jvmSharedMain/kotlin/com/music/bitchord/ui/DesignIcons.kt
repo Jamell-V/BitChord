@@ -29,14 +29,14 @@ object DesignIcons {
     }
 
     fun heart(s: Int): ImageVector = when (s % 8) {
-        0 -> Icons.Rounded.Favorite
-        1 -> Icons.Outlined.FavoriteBorder
+        0 -> com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled
+        1 -> com.music.bitchord.ui.icons.PrismGlyphs.Heart
         2 -> Icons.Sharp.Favorite
         3 -> Icons.Outlined.VolunteerActivism
-        4 -> Icons.Rounded.FavoriteBorder
-        5 -> Icons.Filled.Favorite
+        4 -> com.music.bitchord.ui.icons.PrismGlyphs.Heart
+        5 -> com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled
         6 -> Icons.Outlined.ThumbUp
-        else -> Icons.Outlined.Favorite
+        else -> com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled
     }
 
     fun download(s: Int): ImageVector = when (s % 8) {
@@ -51,25 +51,25 @@ object DesignIcons {
     }
 
     fun folder(s: Int): ImageVector = when (s % 8) {
-        0 -> Icons.Rounded.Folder
+        0 -> com.music.bitchord.ui.icons.PrismGlyphs.Folder
         1 -> Icons.Outlined.FolderOpen
         2 -> Icons.Sharp.LibraryMusic
-        3 -> Icons.Outlined.Album
-        4 -> Icons.Rounded.QueueMusic
+        3 -> com.music.bitchord.ui.icons.PrismGlyphs.Album
+        4 -> com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic
         5 -> Icons.Filled.FolderSpecial
-        6 -> Icons.Outlined.LibraryMusic
-        else -> Icons.Rounded.Album
+        6 -> com.music.bitchord.ui.icons.PrismGlyphs.Library
+        else -> com.music.bitchord.ui.icons.PrismGlyphs.Album
     }
 
     fun cache(s: Int): ImageVector = when (s % 8) {
         0 -> Icons.Rounded.Storage
-        1 -> Icons.Outlined.History
+        1 -> com.music.bitchord.ui.icons.PrismGlyphs.History
         2 -> Icons.Sharp.Cached
         3 -> Icons.Outlined.Inventory2
-        4 -> Icons.Rounded.Autorenew
+        4 -> com.music.bitchord.ui.icons.PrismGlyphs.Sync
         5 -> Icons.Filled.Bolt
         6 -> Icons.Outlined.Storage
-        else -> Icons.Rounded.History
+        else -> com.music.bitchord.ui.icons.PrismGlyphs.History
     }
 
     fun cloud(s: Int): ImageVector = when (s % 8) {
@@ -95,7 +95,7 @@ object DesignIcons {
     }
 
     fun plus(s: Int): ImageVector = when (s % 4) {
-        0 -> Icons.Rounded.Add
+        0 -> com.music.bitchord.ui.icons.PrismGlyphs.Add
         1 -> Icons.Outlined.AddCircleOutline
         2 -> Icons.Sharp.Add
         else -> Icons.Rounded.AddCircle
@@ -110,9 +110,9 @@ object DesignIcons {
 
     /** Previous / play / pause / next in three more glyph families (set 1..3). */
     fun transport(k: String, set: Int): ImageVector = when (set) {
-        1 -> when (k) { "prev" -> Icons.Rounded.SkipPrevious; "next" -> Icons.Rounded.SkipNext; "pause" -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow }
+        1 -> when (k) { "prev" -> com.music.bitchord.ui.icons.PrismGlyphs.Previous; "next" -> com.music.bitchord.ui.icons.PrismGlyphs.Next; "pause" -> com.music.bitchord.ui.icons.PrismGlyphs.Pause; else -> com.music.bitchord.ui.icons.PrismGlyphs.Play }
         2 -> when (k) { "prev" -> Icons.Sharp.FastRewind; "next" -> Icons.Sharp.FastForward; "pause" -> Icons.Sharp.Pause; else -> Icons.Sharp.PlayArrow }
-        else -> when (k) { "prev" -> Icons.Rounded.KeyboardDoubleArrowLeft; "next" -> Icons.Rounded.KeyboardDoubleArrowRight; "pause" -> Icons.Outlined.PauseCircle; else -> Icons.Outlined.PlayCircle }
+        else -> when (k) { "prev" -> Icons.Rounded.KeyboardDoubleArrowLeft; "next" -> Icons.Rounded.KeyboardDoubleArrowRight; "pause" -> Icons.Outlined.PauseCircle; else -> com.music.bitchord.ui.icons.PrismGlyphs.PlayCircle }
     }
 
     fun lyrics(set: Int): ImageVector = when (set % 4) {
@@ -123,15 +123,15 @@ object DesignIcons {
     }
 
     fun queue(set: Int): ImageVector = when (set % 4) {
-        0 -> Icons.Rounded.QueueMusic
-        1 -> Icons.Outlined.PlaylistPlay
+        0 -> com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic
+        1 -> com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay
         2 -> Icons.Sharp.FormatListBulleted
         else -> Icons.Outlined.ViewList
     }
 
     fun video(set: Int): ImageVector = when (set % 4) {
-        0 -> Icons.Rounded.Videocam
-        1 -> Icons.Outlined.Videocam
+        0 -> com.music.bitchord.ui.icons.PrismGlyphs.Video
+        1 -> com.music.bitchord.ui.icons.PrismGlyphs.Video
         2 -> Icons.Sharp.Movie
         else -> Icons.Outlined.OndemandVideo
     }

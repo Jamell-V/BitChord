@@ -54,7 +54,7 @@ internal fun PlayerLookMenu(at: MutableState<Offset?>) {
     ) {
         Heading("Background colour from")
         listOf("Song cover" to 0, "Album cover" to 3, "Artist photo" to 4, "Design colours" to 1).forEach { (n, v) ->
-            Choice(n, (if (source == 2) 0 else source) == v, Icons.Rounded.Palette) { CustomizeStore.set("player_fade_source", v) }
+            Choice(n, (if (source == 2) 0 else source) == v, com.music.bitchord.ui.icons.PrismGlyphs.Palette) { CustomizeStore.set("player_fade_source", v) }
         }
         HorizontalDivider()
         Heading("Softness")

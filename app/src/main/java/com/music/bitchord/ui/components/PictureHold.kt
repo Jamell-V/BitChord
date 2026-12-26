@@ -147,7 +147,7 @@ fun PictureHold(
         ) {
             DropdownMenuItem(
                 text = { Text("Change $what") },
-                leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                leadingIcon = { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Photo, null) },
                 onClick = {
                     menuAt = null
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

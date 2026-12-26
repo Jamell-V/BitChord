@@ -205,11 +205,11 @@ internal fun SpotifyMiniCard(
         }
         DockButton(onPlayPause) {
             if (isLoading) CircularProgressIndicator(Modifier.size(19.dp), color = ink, strokeWidth = 2.dp)
-            else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
+            else Icon(if (isPlaying) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play, if (isPlaying) "Pause" else "Play", tint = ink, modifier = Modifier.size(26.dp))
         }
         androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
         // Next is drawn a little to the left of the edge.
-        Box(Modifier.offset(x = (-8).dp)) { DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = ink, modifier = Modifier.size(26.dp)) } }
+        Box(Modifier.offset(x = (-8).dp)) { DockButton({ if (controlsLocked) onBlockedControl() else onNext() }) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Next, "Next", tint = ink, modifier = Modifier.size(26.dp)) } }
         }
     }
     }
@@ -365,7 +365,16 @@ internal fun SpotifyTabs(
                     .padding(top = 3.dp, bottom = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(templateIcon(tab.icon, tabs.size) ?: tab.icon, tab.label, tint = color, modifier = Modifier.size(30.dp))
+                // Prism fills the icon of the tab you are on.
+                val drawn = templateIcon(tab.icon, tabs.size) ?: tab.icon
+                val glyphs = com.music.bitchord.ui.icons.PrismGlyphs
+                val shown = when {
+                    !on -> drawn
+                    drawn == glyphs.Home -> glyphs.HomeFilled
+                    drawn == glyphs.Library -> glyphs.LibraryFilled
+                    else -> drawn
+                }
+                Icon(shown, tab.label, tint = color, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.height(3.dp))
                 Text(
                     if (tab.label == "Explore") "Browse" else tab.label,

@@ -103,7 +103,7 @@ fun ReorderPlaylistPage(
         ) {
             IconButton(onClick = onClose) {
                 Icon(
-                    Icons.Rounded.Close,
+                    com.music.bitchord.ui.icons.PrismGlyphs.Close,
                     contentDescription = stringResource(R.string.back),
                     tint = palette.onBackground,
                 )
@@ -344,7 +344,7 @@ private fun ReorderRow(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.DragHandle,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.DragHandle,
             contentDescription = stringResource(R.string.drag_to_reorder),
             tint = palette.onBackgroundVariant,
             modifier = Modifier

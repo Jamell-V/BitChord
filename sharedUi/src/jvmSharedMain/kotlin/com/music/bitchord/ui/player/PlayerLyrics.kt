@@ -1809,7 +1809,7 @@ internal fun TranslationToggleButton(
             )
         } else {
             Icon(
-                imageVector = Icons.Rounded.Translate,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Translate,
                 contentDescription = stringResource(
                     if (showingTranslation) Res.string.show_original_lyrics
                     else Res.string.translate_lyrics,
@@ -3155,7 +3155,7 @@ private fun CurrentLyricLine(
             )
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = BitChordIcons.ChevronRight,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.ChevronRight,
                 contentDescription = null,
                 tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
@@ -3315,7 +3315,7 @@ private fun CurrentLyricLine(
             Spacer(Modifier.width(6.dp))
             // Disclosure hint: this strip opens the full lyrics screen.
             Icon(
-                imageVector = BitChordIcons.ChevronRight,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.ChevronRight,
                 contentDescription = null,
                 tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
@@ -3323,7 +3323,7 @@ private fun CurrentLyricLine(
         } else {
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = BitChordIcons.ChevronRight,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.ChevronRight,
                 contentDescription = null,
                 tint = PlayerInk.color.copy(alpha = 0.5f),
                 modifier = Modifier

@@ -195,7 +195,7 @@ fun ReplayScreen(
                     }
                     item("streaks") { Streaks(dark) }
                     item("open") {
-                        ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
+                        ReplayActionRow(com.music.bitchord.ui.icons.PrismGlyphs.Play, stringResource(R.string.play_your_replay), dark) {
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
                     }
@@ -260,7 +260,7 @@ fun ReplayScreen(
                     item("habits") { Habits(summary, dark) }
                     item("share") {
                         ReplayActionRow(
-                            Icons.Rounded.IosShare,
+                            com.music.bitchord.ui.icons.PrismGlyphs.Share,
                             stringResource(R.string.share_my_replay),
                             dark,
                             onShare,
@@ -499,7 +499,7 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = BitChordIcons.ChevronRight,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.ChevronRight,
             contentDescription = null,
             tint = textColor.copy(alpha = 0.5f),
             modifier = Modifier.size(16.dp),
@@ -685,7 +685,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = BitChordIcons.Clock,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Timer,
             contentDescription = null,
             tint = emptyVariant,
             modifier = Modifier.size(44.dp),
