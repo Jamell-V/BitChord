@@ -176,7 +176,7 @@ private fun LibraryHeader(onNewPlaylist: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     Row(Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Library", color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Icon(Icons.Rounded.Add, "New playlist", tint = ink, modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onNewPlaylist).padding(10.dp))
+        Icon(com.music.bitchord.ui.components.ThickIcons.Add, "New playlist", tint = ink, modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onNewPlaylist).padding(10.dp))
     }
 }
 

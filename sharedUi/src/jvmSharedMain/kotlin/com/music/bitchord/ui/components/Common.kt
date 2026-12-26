@@ -809,10 +809,10 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
     if (videoId !in AppUi.host.downloadedIds()) return
     Spacer(Modifier.width(8.dp))
     Icon(
-        Icons.Rounded.DownloadDone,
+        Icons.Rounded.CheckCircle,
         contentDescription = stringResource(Res.string.downloaded),
-        tint = tint,
-        modifier = modifier.size(16.dp),
+        tint = PrismViolet,
+        modifier = modifier.size(17.dp),
     )
 }
 

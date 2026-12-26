@@ -207,7 +207,7 @@ fun PlaylistPickerSheet(
                 )
 
                 ActionRow(
-                    icon = BitChordIcons.Plus,
+                    icon = com.music.bitchord.ui.components.ThickIcons.Add,
                     label = stringResource(R.string.new_playlist),
                     onClick = { creating = true },
                 )

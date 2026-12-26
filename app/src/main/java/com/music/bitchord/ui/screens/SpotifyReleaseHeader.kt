@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -125,13 +126,20 @@ internal fun SpotifyReleaseHeader(
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (saved != null && onToggleLibrary != null) {
                     Icon(
-                        if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Saved" else "Save",
+                        if (saved) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, if (saved) "Saved" else "Save",
                         tint = if (saved) MaterialTheme.colorScheme.primary else ink.copy(alpha = 0.75f),
                         modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onToggleLibrary).padding(11.dp),
                     )
                 }
                 if (onDownloadAll != null) {
-                    Icon(Icons.Rounded.DownloadForOffline, "Download", tint = ink.copy(alpha = 0.75f), modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onDownloadAll).padding(11.dp))
+                    val active by com.music.bitchord.download.Downloads.active.collectAsStateWithLifecycle()
+                    val kept by com.music.bitchord.download.Downloads.saved.collectAsStateWithLifecycle()
+                    val done = songs.isNotEmpty() && songs.all { it.videoId in kept }
+                    val busy = !done && songs.any { active[it.videoId] is com.music.bitchord.download.DownloadState.Running || active[it.videoId] is com.music.bitchord.download.DownloadState.Queued }
+                    val fraction = if (!busy) null else songs.sumOf {
+                        (if (it.videoId in kept) 1f else (active[it.videoId] as? com.music.bitchord.download.DownloadState.Running)?.fraction ?: 0f).toDouble()
+                    }.toFloat() / songs.size
+                    com.music.bitchord.ui.components.DownloadMark(done, fraction, ink.copy(alpha = 0.75f), 48.dp, "Download", Modifier.padding(end = 8.dp)) { if (!done && !busy) onDownloadAll() }
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(

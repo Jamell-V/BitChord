@@ -150,7 +150,7 @@ internal fun MarkBar(
                 MarkButton(Icons.Rounded.PlayArrow, "Play", done(actions.onPlay))
                 actions.onPlayNext?.let { MarkButton(Icons.Rounded.QueueMusic, "Play next", done(it)) }
                 MarkButton(Icons.Rounded.PlaylistAdd, "Add to\nplaylist", done(actions.onAddToPlaylist))
-                MarkButton(Icons.Rounded.Download, "Download", done(actions.onDownload))
+                MarkButton(com.music.bitchord.ui.components.ThickIcons.Download, "Download", done(actions.onDownload))
                 actions.onRearrange?.let { r -> MarkButton(Icons.Rounded.SwapVert, "Rearrange", { onClear(); r() }) }
                 actions.onRemove?.let { MarkButton(Icons.Rounded.Delete, "Remove", done(it), Color(0xFFE5484D)) }
                 if (marked.size == 1) MarkButton(Icons.Rounded.MoreHoriz, "More", { val s = marked.first(); onClear(); actions.onMore(s) })

@@ -612,6 +612,7 @@ private fun PodcastDownloads() {
         }
         nav.saved = saved.keys
         nav.saving = active.filterValues { it is com.music.bitchord.download.DownloadState.Queued || it is com.music.bitchord.download.DownloadState.Running }.keys
+        nav.fractions = active.mapValues { (it.value as? com.music.bitchord.download.DownloadState.Running)?.fraction ?: 0f }
         nav.download = { songs, show ->
             val what = if (songs.size == 1) "Downloading episode" else "Downloading ${songs.size} episodes"
             android.widget.Toast.makeText(context, what, android.widget.Toast.LENGTH_SHORT).show()

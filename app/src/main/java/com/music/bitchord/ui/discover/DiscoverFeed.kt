@@ -593,7 +593,7 @@ private fun SongCard(
                         Text(song.artist, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(
-                        if (added) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline,
+                        if (added) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle,
                         if (added) "Saved" else "Save",
                         tint = if (added) Color(0xFF7C5CFF) else Color.White,
                         modifier = Modifier.size(40.dp).clip(CircleShape).clickable { added = !added; onAdd() }.padding(6.dp),
