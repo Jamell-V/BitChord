@@ -170,11 +170,11 @@ internal fun SpotifyMiniCard(
             .padding(start = (tabCentre - halfFirst - 10.dp).coerceAtLeast(8.dp), end = (tabCentre - halfLast - 10.dp).coerceAtLeast(8.dp))
             .fillMaxWidth()
             .miniPlayerGestures(pull = pull, onNext = onNext, onPrevious = onPrevious, locked = controlsLocked, onBlocked = onBlockedControl)
-            .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = line.copy(alpha = 0.35f), spotColor = line.copy(alpha = 0.35f))
+            .shadow(2.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
             .clip(RoundedCornerShape(18.dp))
             // The big player's own colours: the cover, blurred, under a soft veil.
             .background(if (light) Color(0xFFF4F2F0) else Color(0xFF1C1C1F))
-            .border(1.dp, Color.White.copy(alpha = if (light) 0.7f else 0.08f), RoundedCornerShape(18.dp))
+            .border(1.dp, ink.copy(alpha = if (light) 0.09f else 0.13f), RoundedCornerShape(18.dp))
             .drawWithContent {
                 drawContent()
                 // The progress line, held in from the card's sides.
@@ -190,10 +190,10 @@ internal fun SpotifyMiniCard(
             AsyncImage(
                 model = coil3.request.ImageRequest.Builder(context).data(art.artworkAt(226)).size(32).build(),
                 contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter,
-                modifier = Modifier.fillMaxSize().blur(24.dp),
+                modifier = Modifier.fillMaxSize().blur(40.dp),
             )
         }
-        Box(Modifier.matchParentSize().background(if (light) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.4f)))
+        Box(Modifier.matchParentSize().background(if (light) Color(0xFFF4F2F0).copy(alpha = 0.84f) else Color(0xFF1C1C1F).copy(alpha = 0.76f)))
         Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 9.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = song.thumbnailUrl.artworkAt(226), contentDescription = null, contentScale = ContentScale.Crop,
