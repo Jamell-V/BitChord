@@ -178,7 +178,15 @@ object AppUpdateChecker {
                     val v = release["tag_name"]?.jsonPrimitive?.contentOrNull?.removePrefix("v") ?: return@filter false
                     !isNewer(v, here) && (if (since == null) !isNewer(here, v) else isNewer(v, since))
                 }
-                .flatMap { it["body"]?.jsonPrimitive?.contentOrNull.orEmpty().lines() }
+                .flatMap { release ->
+                    // "[shot 2]" at a line's end means that release's second picture.
+                    val pictures = pictureUrls(release)
+                    release["body"]?.jsonPrimitive?.contentOrNull.orEmpty().lines().map { line ->
+                        line.replace(Regex("\\[shot (\\d)]")) { mark ->
+                            pictures.firstOrNull { "/shot-${mark.groupValues[1]}." in it }?.let { "[pic $it]" } ?: mark.value
+                        }
+                    }
+                }
                 .filter { it.trim().startsWith("- ") }
                 .joinToString("\n")
         }.getOrNull()
