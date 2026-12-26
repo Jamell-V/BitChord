@@ -1191,7 +1191,9 @@ internal fun SpotifyHomePage(
     }
     Column(Modifier.fillMaxSize()) {
         ChipsBar(chosen, avatarUrl, onProfile)
-        if (refreshing || (!show && page.isNotEmpty())) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Green)
+        if (refreshing || (!show && page.isNotEmpty())) Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(26.dp), color = Green, strokeWidth = 2.5.dp)
+        }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)) {
             item(key = "extra") { headerExtra() }
             if (signIn != null) item(key = "sign-in") { signIn() }
