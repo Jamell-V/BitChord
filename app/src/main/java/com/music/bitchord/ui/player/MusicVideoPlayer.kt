@@ -451,8 +451,11 @@ object MusicVideoEngine {
         }.getOrDefault(0)
     }
 
+    /** The picture's own client: see [VideoServerCalls]. */
+    private val pictureClient by lazy { Http.client.newBuilder().addInterceptor(VideoServerCalls).build() }
+
     private val probeClient by lazy {
-        Http.client.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+        pictureClient.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
     }
 
     /** Why the last try for [videoId] found nothing. */
@@ -516,7 +519,7 @@ object MusicVideoEngine {
                 return@launch
             }
             val exo = player ?: return@launch
-            val upstream = OkHttpDataSource.Factory(Http.client)
+            val upstream = OkHttpDataSource.Factory(pictureClient)
                 .setDefaultRequestProperties(stream.headers)
             val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))
                 .createMediaSource(MediaItem.fromUri(stream.url))
