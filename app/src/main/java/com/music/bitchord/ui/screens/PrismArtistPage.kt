@@ -164,7 +164,11 @@ internal fun PrismArtistPage(
     val soft = scheme.onSurfaceVariant
     val dark = paper.luminance() < 0.5f
     val look = palette.copy(background = paper, onBackground = ink, onBackgroundVariant = soft, accent = scheme.primary)
-    val audience = page.monthlyListenerCount?.let { if ("listener" in it.lowercase()) it else "$it monthly listeners" }
+    // YouTube calls them "monthly audience".
+    val audience = page.monthlyListenerCount?.let {
+        val count = it.replace(Regex("(?i)\\s*monthly\\s+(audience|listeners)"), "").trim()
+        "$count monthly listeners"
+    }
         ?: page.subscriberCountText
     var info by remember(page.browseId) { mutableStateOf(false) }
     var tab by rememberSaveable(page.browseId) { mutableStateOf(0) }
@@ -191,14 +195,11 @@ internal fun PrismArtistPage(
             item(key = "header") {
                 com.music.bitchord.ui.components.PictureHold("cover:${page.browseId}", what = "artist photo") {
                     Box(Modifier.fillMaxWidth().height(heroHeight)) {
-                        AsyncImage(
-                            model = page.thumbnailUrl.artworkAt(HEADER_ART_PX * 2), contentDescription = page.title, contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().background(Color(0xFF2B2B2B)),
-                        )
-                        // Darkened above for the clock and buttons, and below for the name.
+                        MeltingCover(page.thumbnailUrl, Modifier.matchParentSize(), page.title)
+                        // Darkened above only, for the clock and buttons; the foot melts into the page.
                         Box(
                             Modifier.matchParentSize().background(
-                                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.25f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f)),
+                                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.25f to Color.Transparent),
                             ),
                         )
                         Box(
@@ -206,7 +207,7 @@ internal fun PrismArtistPage(
                                 .background(Color.Black.copy(alpha = 0.35f)).clickable { info = true },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.MoreVert, "About ${page.title}", tint = Color.White) }
-                        ArtistName(page.title, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
+                        ArtistName(page.title, ink, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -359,10 +360,10 @@ internal fun PrismArtistPage(
 
 /** The name large over the foot of the photo, whole, made smaller only when it has to be. */
 @Composable
-private fun ArtistName(name: String, modifier: Modifier) {
+private fun ArtistName(name: String, color: Color, modifier: Modifier) {
     var size by remember(name) { mutableStateOf(46f) }
     Text(
-        name, modifier, color = Color.White, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+        name, modifier, color = color, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
         fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f).em, maxLines = 2,
         onTextLayout = { if (it.hasVisualOverflow && size > 22f) size *= 0.9f },
     )

@@ -191,31 +191,41 @@ private fun rememberCollectionCover(page: DetailPage, songs: List<Song>): String
  */
 @Composable
 private fun CollectionHero(url: String) {
-    Box(
+    MeltingCover(
+        url,
         Modifier.fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val height = (placeable.height - 72.dp.roundToPx()).coerceAtLeast(0)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             }
-            .aspectRatio(1f)
+            .aspectRatio(1f),
+    )
+}
+
+/** A picture whose lower half blurs and dissolves into the page behind it, with no edge. */
+@Composable
+internal fun MeltingCover(url: String?, modifier: Modifier, description: String? = null) {
+    Box(
+        modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
                 drawRect(
                     Brush.verticalGradient(
                         0f to Color.Black,
-                        0.55f to Color.Black,
-                        0.7f to Color.Black.copy(alpha = 0.75f),
-                        0.85f to Color.Black.copy(alpha = 0.3f),
+                        0.5f to Color.Black,
+                        0.64f to Color.Black.copy(alpha = 0.82f),
+                        0.76f to Color.Black.copy(alpha = 0.5f),
+                        0.88f to Color.Black.copy(alpha = 0.18f),
                         1f to Color.Transparent,
                     ),
                     blendMode = BlendMode.DstIn,
                 )
             },
     ) {
-        AsyncImage(url.artworkAt(1080), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        // A blur rising from the foot to half way up the cover.
+        AsyncImage(url.artworkAt(1080), description, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        // A blur rising from the foot to half way up the picture.
         AsyncImage(
             url.artworkAt(1080), null, contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
@@ -223,7 +233,7 @@ private fun CollectionHero(url: String) {
                 .drawWithContent {
                     drawContent()
                     drawRect(
-                        Brush.verticalGradient(0.48f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.7f), 0.75f to Color.Black),
+                        Brush.verticalGradient(0.45f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.7f), 0.76f to Color.Black),
                         blendMode = BlendMode.DstIn,
                     )
                 }
