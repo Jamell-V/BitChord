@@ -134,18 +134,10 @@ internal fun HomeQuickGrid(
     Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile(Modifier.weight(1f), liked.title, { onItemClick(liked, "Home") }) {
-                com.music.bitchord.ui.components.LikedMusicArt(Modifier.size(56.dp))
+                com.music.bitchord.ui.components.CollectionArt(liked = true, Modifier.size(56.dp))
             }
             Tile(Modifier.weight(1f), downloaded.title, { onItemClick(downloaded, "Home") }) {
-                Box(
-                    Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFF4A2FBF), Color(0xFF7C5CFF)))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Rounded.DownloadForOffline, null,
-                        tint = Color.White, modifier = Modifier.size(28.dp),
-                    )
-                }
+                com.music.bitchord.ui.components.CollectionArt(liked = false, Modifier.size(56.dp))
             }
         }
         songs.chunked(2).forEach { row ->

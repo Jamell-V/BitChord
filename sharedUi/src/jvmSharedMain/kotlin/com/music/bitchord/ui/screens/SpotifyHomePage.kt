@@ -1296,14 +1296,6 @@ private fun AvatarHeading(small: String, name: String, photo: String?, onClick: 
     }
 }
 
-/** Liked Songs and Downloaded: drawn and coloured like the chosen icon on the bottom bar. */
-@Composable
-private fun TileIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) =
-    // The soft grey disc of the bar's resting icons, such as Browse.
-    Box(modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(25.dp))
-    }
-
 /** Two to a row: flat pills, the cover set into the left end, the full title beside it. */
 @Composable
 private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
@@ -1326,8 +1318,8 @@ private fun QuickGrid(cards: List<Card>, onClick: (Card) -> Unit) {
                     ) {
                         val art = Modifier.size(48.dp).clip(shape)
                         when (card.item.browseId) {
-                            "VLLM" -> TileIcon(com.music.bitchord.ui.icons.BitChordIcons.TileHeart, art)
-                            "local:downloads" -> TileIcon(com.music.bitchord.ui.icons.BitChordIcons.TileDownload, art)
+                            "VLLM" -> com.music.bitchord.ui.components.CollectionArt(liked = true, art)
+                            "local:downloads" -> com.music.bitchord.ui.components.CollectionArt(liked = false, art)
                             else -> Cover(coverOf(card), null, art.background(ink.copy(alpha = 0.08f)), 226)
                         }
                         // Every pill is one size: a long name shows what fits.
