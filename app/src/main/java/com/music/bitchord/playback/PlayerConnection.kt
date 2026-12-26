@@ -596,6 +596,9 @@ private fun PodcastDownloads() {
     val askToNotify = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) {}
+    // Read here, not inside the effect: a read in there is not watched, and the buttons never changed.
+    val kept = saved
+    val coming = active
     androidx.compose.runtime.SideEffect {
         val nav = com.music.bitchord.ui.podcasts.PodcastNav
         nav.share = { text ->
@@ -610,14 +613,12 @@ private fun PodcastDownloads() {
             }
             android.widget.Toast.makeText(context, if (on) "You'll be told about new episodes" else "Notifications off for this show", android.widget.Toast.LENGTH_SHORT).show()
         }
-        nav.saved = saved.keys
-        nav.saving = active.filterValues { it is com.music.bitchord.download.DownloadState.Queued || it is com.music.bitchord.download.DownloadState.Running }.keys
-        nav.fractions = active.mapValues { (it.value as? com.music.bitchord.download.DownloadState.Running)?.fraction ?: 0f }
-        nav.download = { songs, show ->
-            val what = if (songs.size == 1) "Downloading episode" else "Downloading ${songs.size} episodes"
-            android.widget.Toast.makeText(context, what, android.widget.Toast.LENGTH_SHORT).show()
-            songs.forEach { Downloads.enqueue(context, it, show) }
-        }
+        nav.saved = kept.keys
+        nav.saving = coming.filterValues { it is com.music.bitchord.download.DownloadState.Queued || it is com.music.bitchord.download.DownloadState.Running }.keys
+        nav.fractions = coming.mapValues { (it.value as? com.music.bitchord.download.DownloadState.Running)?.fraction ?: 0f }
+        // No pop-up: the button itself shows it has started.
+        nav.download = { songs, show -> songs.forEach { Downloads.enqueue(context, it, show) } }
+        nav.cancel = { songs -> songs.forEach { Downloads.cancel(it.videoId) } }
     }
 }
 

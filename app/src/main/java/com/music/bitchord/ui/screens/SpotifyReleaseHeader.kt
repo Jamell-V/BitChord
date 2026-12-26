@@ -139,7 +139,10 @@ internal fun SpotifyReleaseHeader(
                     val fraction = if (!busy) null else songs.sumOf {
                         (if (it.videoId in kept) 1f else (active[it.videoId] as? com.music.bitchord.download.DownloadState.Running)?.fraction ?: 0f).toDouble()
                     }.toFloat() / songs.size
-                    com.music.bitchord.ui.components.DownloadMark(done, fraction, ink.copy(alpha = 0.75f), 48.dp, "Download", Modifier.padding(end = 8.dp)) { if (!done && !busy) onDownloadAll() }
+                    com.music.bitchord.ui.components.DownloadMark(done, fraction, ink.copy(alpha = 0.75f), 48.dp, "Download", Modifier.padding(end = 8.dp)) {
+                        if (busy) songs.filter { it.videoId !in kept }.forEach { com.music.bitchord.download.Downloads.cancel(it.videoId) }
+                        else if (!done) onDownloadAll()
+                    }
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(

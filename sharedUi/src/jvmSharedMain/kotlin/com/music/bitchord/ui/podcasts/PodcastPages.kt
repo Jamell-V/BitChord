@@ -123,6 +123,8 @@ object PodcastNav {
     var toggle: (() -> Unit)? = null
     /** Saves these for listening offline, filed under the show's name; set by the app. */
     var download: ((List<Song>, String) -> Unit)? = null
+    /** Stops these part way; set by the app. */
+    var cancel: ((List<Song>) -> Unit)? = null
     /** Hands a line of text to the phone's share sheet; set by the app. */
     var share: ((String) -> Unit)? = null
     /** Switches new-episode notices for a show on or off; set by the app. */
@@ -344,7 +346,10 @@ private fun DownloadButton(songs: List<Song>, show: String, label: String) {
     // For "download all", every episode is an equal share of the ring.
     val fraction = if (!busy) null else songs.sumOf { (if (it.videoId in PodcastNav.saved) 1f else PodcastNav.fractions[it.videoId] ?: 0f).toDouble() }.toFloat() / songs.size
     com.music.bitchord.ui.components.DownloadMark(done, fraction, ink(), 38.dp, label) {
-        if (songs.isNotEmpty() && !done) PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show)
+        when {
+            busy -> PodcastNav.cancel?.invoke(songs.filter { it.videoId in PodcastNav.saving })
+            songs.isNotEmpty() && !done -> PodcastNav.download?.invoke(songs.filterNot { it.videoId in PodcastNav.saved }, show)
+        }
     }
 }
 

@@ -4186,6 +4186,10 @@ class PlaybackService : MediaLibraryService() {
         // the optimistic state with YouTube in the background.
         LikeState.set(videoId, target)
         refreshCustomLayouts()
+        // Audiomix: liked from the notification, it downloads by itself too.
+        if (target == LikeStatus.LIKE) {
+            player?.currentMediaItem?.takeIf { it.mediaId == videoId }?.let { Downloads.enqueue(this, it.toSong()) }
+        }
         favoriteActionJob = scope.launch {
             YtMusicRepository.rate(videoId, target)
                 .onFailure {
