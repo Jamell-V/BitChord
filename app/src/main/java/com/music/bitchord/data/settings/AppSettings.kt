@@ -458,7 +458,7 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
-    val appFont = MutableStateFlow(AppFont.ALLO)
+    val appFont = MutableStateFlow(AppFont.PRISM)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1120,8 +1120,8 @@ object AppSettings {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
         appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.ALLO.name)
-        }.getOrDefault(AppFont.ALLO)
+            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.PRISM.name)
+        }.getOrDefault(AppFont.PRISM)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         // Audiomix: "repeat this one song" is for now, not for every time the app opens.
@@ -1228,6 +1228,11 @@ object AppSettings {
             appFont.value = AppFont.ALLO
         }
         applyHouseLook(existingUser)
+        // Audiomix, once: Prism's typeface everywhere. A font picked later in Settings is kept.
+        if (!prefs.getBoolean("font_prism_v1", false)) {
+            prefs.edit().putString(KEY_APP_FONT, AppFont.PRISM.name).putBoolean("font_prism_v1", true).apply()
+            appFont.value = AppFont.PRISM
+        }
         // Audiomix: once, the soft warm grey background with its paper-fine grain.
         if (!prefs.getBoolean("soft_paper_bg_v1", false)) {
             setCustom("light_style", 5)

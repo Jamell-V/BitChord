@@ -26,7 +26,7 @@ fun IosSwitch(
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         thumbContent = thumbContent ?: if (checked) {
-            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+            { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
         } else {
             null
         },

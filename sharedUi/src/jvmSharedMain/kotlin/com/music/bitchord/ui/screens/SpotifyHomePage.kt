@@ -1214,11 +1214,11 @@ internal fun SpotifyHomePage(
                         topBand = 44.dp,
                         actions = {
                             listOf(
-                                com.music.bitchord.ui.components.HoldAction("Hide this section", icon = Icons.Rounded.VisibilityOff) { com.music.bitchord.ui.HomeEdits.hide(section.id) },
+                                com.music.bitchord.ui.components.HoldAction("Hide this section", icon = com.music.bitchord.ui.icons.PrismGlyphs.Hidden) { com.music.bitchord.ui.HomeEdits.hide(section.id) },
                                 com.music.bitchord.ui.components.HoldAction("Move to the top", icon = Icons.Rounded.VerticalAlignTop) { com.music.bitchord.ui.HomeEdits.toTop(section.id) },
                                 com.music.bitchord.ui.components.HoldAction("Move to the bottom", icon = Icons.Rounded.VerticalAlignBottom) { com.music.bitchord.ui.HomeEdits.toBottom(section.id) },
                             ) + if (com.music.bitchord.ui.HomeEdits.hidden.value.isNotEmpty()) {
-                                listOf(com.music.bitchord.ui.components.HoldAction("Show hidden sections", icon = Icons.Rounded.Visibility) { com.music.bitchord.ui.HomeEdits.showAll() })
+                                listOf(com.music.bitchord.ui.components.HoldAction("Show hidden sections", icon = com.music.bitchord.ui.icons.PrismGlyphs.Visible) { com.music.bitchord.ui.HomeEdits.showAll() })
                             } else emptyList()
                         },
                     ) { section.body() }
@@ -1267,7 +1267,7 @@ private fun ChipsBar(chosen: Int, avatarUrl: String?, onProfile: () -> Unit) {
     ) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(chip).clickable(onClick = onProfile), contentAlignment = Alignment.Center) {
             if (avatarUrl != null) AsyncImage(avatarUrl, "Profile", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else Icon(Icons.Rounded.Person, "Profile", tint = ink, modifier = Modifier.size(20.dp))
+            else Icon(com.music.bitchord.ui.icons.PrismGlyphs.Person, "Profile", tint = ink, modifier = Modifier.size(20.dp))
         }
         listOf("All" to 3f, "Music" to 5f, "Podcasts" to 7f, "Audiobooks" to 9f).forEachIndexed { i, (name, share) ->
             val on = chosen == i
@@ -1514,7 +1514,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                 Text(data.name, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 Text(data.line, color = soft, fontSize = 14.sp, lineHeight = 19.sp)
             }
-            Icon(Icons.Rounded.MoreVert, "More", tint = soft, modifier = Modifier.size(24.dp).clickable(onClick = onMore))
+            Icon(com.music.bitchord.ui.icons.PrismGlyphs.MoreVertical, "More", tint = soft, modifier = Modifier.size(24.dp).clickable(onClick = onMore))
         }
         Spacer(Modifier.height(14.dp))
         val count = if (data.songs.size == 1) "1 song" else "${data.songs.size} songs"
@@ -1565,7 +1565,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
                     ,
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (added) Icons.Rounded.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add to library", tint = if (added) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                Icon(if (added) com.music.bitchord.ui.icons.PrismGlyphs.Check else com.music.bitchord.ui.components.ThickIcons.Add, "Add to library", tint = if (added) Color.Black else Color.White, modifier = Modifier.size(18.dp))
             }
             }
             Spacer(Modifier.width(10.dp))
@@ -1578,7 +1578,7 @@ private fun PreviewCard(data: Preview, onOpen: () -> Unit, onPlay: () -> Unit, o
             ) {
                 val pause = mineNow && nav.playing
                 if (data.songs.any { nav.busy(it.videoId) }) Busy(24.dp, Color.Black)
-                else Icon(if (pause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (pause) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(28.dp))
+                else Icon(if (pause) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play, if (pause) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
     }
@@ -1633,7 +1633,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
             Text(card.subtitle, color = grey, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    if (added) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, "Save episode",
+                    if (added) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, "Save episode",
                     tint = if (added) Green else grey,
                     modifier = Modifier.size(26.dp).clip(CircleShape).clickable {
                         card.song?.let { song ->
@@ -1646,7 +1646,7 @@ private fun EpisodeRow(card: Card, onOpen: () -> Unit, onPlay: () -> Unit) {
                 Text(card.song?.durationText.orEmpty(), color = grey, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
                 Box(Modifier.size(32.dp).clip(CircleShape).background(ink).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
                     if (com.music.bitchord.ui.podcasts.PodcastNav.busy(card.song?.videoId)) Busy(16.dp, MaterialTheme.colorScheme.background)
-                    else Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(22.dp))
+                    else Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(22.dp))
                 }
             }
         }

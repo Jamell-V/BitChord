@@ -84,14 +84,14 @@ internal fun DesignActionRow(
             Tab(BitChordIcons.ChatQuote, "Lyrics", accent, onToggleLyrics)
             Tab(BitChordIcons.VideoCamera, "Video", if (videoActive) accent else ink.copy(alpha = 0.7f), onOpenVideo)
             Tab(BitChordIcons.QueuePlay, "Queue", ink.copy(alpha = 0.7f), onToggleQueue, Haptic.Expand)
-            Tab(BitChordIcons.AirPlay, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
+            Tab(com.music.bitchord.ui.icons.PrismGlyphs.Cast, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
         }
         // Bare icons: five plain glyphs across the bottom.
         3 -> Row(Modifier.fillMaxWidth().playerRowHold(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             Bare(BitChordIcons.ChatQuote, "Lyrics", ink.copy(alpha = if (lyricsOpen) 1f else 0.7f), onToggleLyrics)
-            Bare(BitChordIcons.Shuffle, "Shuffle", if (shuffleEnabled) accent else ink.copy(alpha = 0.7f), onToggleShuffle)
-            Bare(BitChordIcons.AirPlay, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
-            Bare(BitChordIcons.Repeat, "Repeat", if (repeatMode != RepeatModes.OFF) accent else ink.copy(alpha = 0.7f), onCycleRepeat)
+            Bare(com.music.bitchord.ui.icons.PrismGlyphs.Shuffle, "Shuffle", if (shuffleEnabled) accent else ink.copy(alpha = 0.7f), onToggleShuffle)
+            Bare(com.music.bitchord.ui.icons.PrismGlyphs.Cast, "Output", ink.copy(alpha = 0.7f), onOpenOutput)
+            Bare(com.music.bitchord.ui.icons.PrismGlyphs.Repeat, "Repeat", if (repeatMode != RepeatModes.OFF) accent else ink.copy(alpha = 0.7f), onCycleRepeat)
             Bare(BitChordIcons.QueuePlay, "Up next", ink.copy(alpha = 0.7f), onToggleQueue, Haptic.Expand)
         }
         // Floating circles: each glyph in its own soft round button.

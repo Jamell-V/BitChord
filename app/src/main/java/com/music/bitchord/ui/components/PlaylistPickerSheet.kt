@@ -281,7 +281,7 @@ private fun PlaylistSearchField(query: String, onQueryChange: (String) -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Rounded.Search,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Search,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
@@ -308,7 +308,7 @@ private fun PlaylistSearchField(query: String, onQueryChange: (String) -> Unit) 
         if (query.isNotEmpty()) {
             IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(24.dp)) {
                 Icon(
-                    imageVector = Icons.Rounded.Close,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Close,
                     contentDescription = stringResource(R.string.clear),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -400,7 +400,7 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
         }
         Spacer(Modifier.width(12.dp))
         Icon(
-            imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            imageVector = if (selected) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = null,
             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
@@ -505,7 +505,7 @@ private fun NewPlaylistForm(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Rounded.Close,
+                        com.music.bitchord.ui.icons.PrismGlyphs.Close,
                         contentDescription = stringResource(R.string.clear_name),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -635,9 +635,9 @@ internal fun RenamePlaylistForm(
  */
 private val PlaylistPrivacy.icon: ImageVector
     get() = when (this) {
-        PlaylistPrivacy.PRIVATE -> Icons.Rounded.Lock
-        PlaylistPrivacy.UNLISTED -> Icons.Rounded.Link
-        PlaylistPrivacy.PUBLIC -> Icons.Rounded.Public
+        PlaylistPrivacy.PRIVATE -> com.music.bitchord.ui.icons.PrismGlyphs.Lock
+        PlaylistPrivacy.UNLISTED -> com.music.bitchord.ui.icons.PrismGlyphs.Link
+        PlaylistPrivacy.PUBLIC -> com.music.bitchord.ui.icons.PrismGlyphs.Globe
     }
 
 /** The search filters' pill, carrying an icon ahead of its label. */

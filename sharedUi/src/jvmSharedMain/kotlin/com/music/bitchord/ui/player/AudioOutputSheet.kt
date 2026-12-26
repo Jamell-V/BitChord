@@ -170,7 +170,7 @@ private fun AudioPipelineRow(onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Rounded.GraphicEq,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Equalizer,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.size(20.dp),
@@ -235,7 +235,7 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                imageVector = if (casting) com.music.bitchord.ui.icons.PrismGlyphs.Cast else com.music.bitchord.ui.icons.PrismGlyphs.Cast,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (casting) 1f else 0.7f),
                 modifier = Modifier.size(21.dp),
@@ -337,7 +337,7 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
         }
         if (active) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(20.dp),
@@ -410,7 +410,7 @@ private fun OutputRow(
         }
         if (active) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(20.dp),
@@ -463,7 +463,7 @@ private fun VolumeRow(routeKey: Any) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = if (level > 0f) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+            imageVector = if (level > 0f) com.music.bitchord.ui.icons.PrismGlyphs.VolumeUp else com.music.bitchord.ui.icons.PrismGlyphs.VolumeOff,
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.6f),
             modifier = Modifier.size(20.dp),
@@ -486,12 +486,12 @@ private fun VolumeRow(routeKey: Any) {
 
 private fun iconFor(device: AudioOutputDevice): ImageVector = when (device.kind) {
     AudioOutputKind.PHONE -> Icons.Rounded.PhoneAndroid
-    AudioOutputKind.WIRED -> Icons.Rounded.Headphones
-    AudioOutputKind.USB -> Icons.Rounded.Usb
+    AudioOutputKind.WIRED -> com.music.bitchord.ui.icons.PrismGlyphs.Headphones
+    AudioOutputKind.USB -> com.music.bitchord.ui.icons.PrismGlyphs.Usb
     // The same reading the output pill draws — see AudioOutputDevice.form.
     AudioOutputKind.BLUETOOTH -> when (device.form) {
         BluetoothForm.BUDS -> Icons.Rounded.Earbuds
-        BluetoothForm.HEADPHONES -> Icons.Rounded.Headphones
+        BluetoothForm.HEADPHONES -> com.music.bitchord.ui.icons.PrismGlyphs.Headphones
         BluetoothForm.SPEAKER -> Icons.Rounded.Speaker
         BluetoothForm.CAR -> Icons.Rounded.DirectionsCar
         BluetoothForm.UNKNOWN -> Icons.Rounded.Bluetooth

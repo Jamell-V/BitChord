@@ -108,7 +108,7 @@ fun RearrangeDialog(
                         Text("${i + 1}", color = cs.onSurfaceVariant, modifier = Modifier.width(28.dp))
                         Text(label, color = cs.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Rounded.DragHandle, "Drag", tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.DragHandle, "Drag", tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
                     }
                 }
             }

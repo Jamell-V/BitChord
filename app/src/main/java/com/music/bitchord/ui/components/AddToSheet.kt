@@ -69,26 +69,26 @@ internal fun AddToSheet(
                     close()
                 }
                 playlists.forEach { playlist ->
-                    Choice(Icons.AutoMirrored.Rounded.QueueMusic, playlist.title) {
+                    Choice(com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic, playlist.title) {
                         LocalPlaylistStore.keep(playlist.title, request.songs)
                         close()
                     }
                 }
             } else {
-                Choice(if (request.kept) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, request.keepLabel) {
+                Choice(if (request.kept) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, request.keepLabel) {
                     request.keep()
                     close()
                 }
                 if (request.songs.isNotEmpty()) {
-                    Choice(Icons.Rounded.FavoriteBorder, "Add to Liked Songs") {
+                    Choice(com.music.bitchord.ui.icons.PrismGlyphs.Heart, "Add to Liked Songs") {
                         onLike(request.songs)
                         close()
                     }
-                    Choice(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") {
+                    Choice(com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic, "Add to queue") {
                         onQueue(request.songs)
                         close()
                     }
-                    Choice(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist") {
+                    Choice(com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd, "Add to playlist") {
                         val single = request.songs.singleOrNull()
                         if (single != null) {
                             close()

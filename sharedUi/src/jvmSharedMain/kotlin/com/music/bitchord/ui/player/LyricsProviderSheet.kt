@@ -143,19 +143,19 @@ private fun LyricsProviderRow(
                     modifier = Modifier.size(20.dp),
                 )
                 current || state == LyricsProviderState.FOUND -> Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Check,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = if (current) 1f else 0.75f),
                     modifier = Modifier.size(21.dp),
                 )
                 state == LyricsProviderState.NOT_FOUND -> Icon(
-                    imageVector = Icons.Rounded.Close,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Close,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.4f),
                     modifier = Modifier.size(20.dp),
                 )
                 else -> Icon(
-                    imageVector = Icons.Rounded.Search,
+                    imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Search,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp),

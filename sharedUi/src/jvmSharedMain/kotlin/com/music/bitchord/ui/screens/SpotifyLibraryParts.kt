@@ -119,7 +119,7 @@ internal fun LazyListScope.spotifyLibrary(
     val audiobooks = LibraryEntry(
         ShelfItem(title = "Liked Audiobooks", subtitle = "", thumbnailUrl = books.firstOrNull()?.thumbnailUrl ?: bookShows.firstOrNull()?.art, videoId = null, browseId = "audiomix:audiobooks"),
         0, "Playlist \u2022 " + counted(books.size + bookShows.size, "audiobook"),
-        Icons.Rounded.Headphones,
+        com.music.bitchord.ui.icons.PrismGlyphs.Headphones,
     ) { PodcastNav.open(PodcastPage.LikedBooks) }
     val saved = shelves.flatMap { s ->
         val k = kindOf(s)
@@ -208,7 +208,7 @@ private fun LibrarySortRow() {
     val ink = MaterialTheme.colorScheme.onBackground
     val grid by SpotifyLibraryState.grid.collectAsState()
     Row(Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.AutoMirrored.Rounded.Sort, null, tint = ink, modifier = Modifier.size(16.dp))
+        Icon(com.music.bitchord.ui.icons.PrismGlyphs.Sort, null, tint = ink, modifier = Modifier.size(16.dp))
         Text("Recents", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).weight(1f))
         Icon(
             if (grid) Icons.Rounded.ViewList else Icons.Rounded.GridView, if (grid) "List" else "Grid", tint = ink,

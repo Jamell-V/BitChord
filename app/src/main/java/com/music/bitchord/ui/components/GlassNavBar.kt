@@ -475,10 +475,10 @@ private fun GlassNowPlaying(
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
-                        play = Icons.Rounded.PlayArrow,
-                        pause = Icons.Rounded.Pause,
-                        playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                        pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
+                        play = com.music.bitchord.ui.icons.PrismGlyphs.Play,
+                        pause = com.music.bitchord.ui.icons.PrismGlyphs.Pause,
+                        playPainter = rememberVectorPainter(com.music.bitchord.ui.icons.PrismGlyphs.Play),
+                        pausePainter = rememberVectorPainter(com.music.bitchord.ui.icons.PrismGlyphs.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                         tint = contentColor,
                         modifier = Modifier.size(glyphSize),

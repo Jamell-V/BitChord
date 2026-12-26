@@ -643,13 +643,14 @@ fun SettingsScreen(
             if (section == null && !searching) {
                 SettingsAccount(signedIn, account, onSignIn, onSwitchAccount, onSignOut)
                 SettingsMainList(onOpen = onOpenSection)
+                PrismExtras(onFont = { onOpenChoice(SettingsChoiceKind.FONT) })
             }
             if (shows(SettingsCategory.MISCELLANEOUS) && !searching) {
                 val updateScope = rememberCoroutineScope()
                 var checkingUpdate by remember { mutableStateOf(false) }
                 SettingsGroup(header = "App updates") {
                     SettingsRow(
-                        icon = Icons.Rounded.Sync,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Sync,
                         title = "Check for updates",
                         subtitle = if (checkingUpdate) "Checking…" else "You have version ${BuildConfig.VERSION_NAME}",
                         onClick = {
@@ -1134,7 +1135,7 @@ fun SettingsScreen(
             
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Theme") {
                 row(GONE, "Theme", "theme", "prism", "preset", "look", "style", "colour") {
-                    SettingsRow(icon = Icons.Rounded.Palette, title = "Theme", subtitle = "A whole look in one tap")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette, title = "Theme", subtitle = "A whole look in one tap")
                     ThemePresets()
                 }
             }
@@ -1150,7 +1151,7 @@ fun SettingsScreen(
                 row(GONE, "Dynamic card colours", "dynamic", "colour", "color", "cover", "replay", "cards", "theme") {
                     val on = pick("replay_dynamic") == 1
                     SettingsRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Dynamic colours",
                         subtitle = "Replay card colours follow the artist, song or album cover they show. Off keeps each design's own colours.",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("replay_dynamic", if (it) 1 else 0) }) },
@@ -1167,7 +1168,7 @@ fun SettingsScreen(
                         onClick = { AppSettings.setCustom("card_auto", if (on) 0 else 1) },
                     )
                     if (on) SliderRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Slide every",
                         value = "${pick("card_auto_secs")} s",
                         sliderValue = pick("card_auto_secs").toFloat(),
@@ -1181,7 +1182,7 @@ fun SettingsScreen(
                     val saved by AppSettings.geminiApiKey.collectAsStateWithLifecycle()
                     val geminiStatus by com.music.bitchord.ui.OnlineFacts.status.collectAsStateWithLifecycle()
                     SettingsRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Gemini AI facts",
                         subtitle = if (saved.isBlank()) "Add your Gemini key so the Did you know card brings fresh facts every day" else geminiStatus.ifBlank { "Key saved. Facts are fetched when Home opens." },
                         onClick = { open = true },
@@ -1216,7 +1217,7 @@ fun SettingsScreen(
                         }.getOrNull()
                     }
                     SettingsRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Library card design",
                         subtitle = "${names.getOrElse(chosen) { names[0] }} · swipe to see all ${names.size}",
                     )
@@ -1333,7 +1334,7 @@ fun SettingsScreen(
                 row(GONE, "Dynamic colours", "dynamic", "colour", "color", "cover", "mini player", "bar", "navigation", "tint") {
                     val on = pick("nav_dynamic") == 1
                     SettingsRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Dynamic colours",
                         subtitle = "The bar and mini player take the colour of the song that is playing",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("nav_dynamic", if (it) 1 else 0) }) },
@@ -1391,7 +1392,7 @@ fun SettingsScreen(
             if (shows(SettingsCategory.THEMES)) SearchableSettingsGroup(search, header = "Colour") {
                 row(GONE, "Accent colour", "colour", "color", "theme", "accent") {
                     val accent = pick("accent")
-                    SettingsRow(icon = Icons.Rounded.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette, title = "Accent colour", subtitle = "Buttons, switches and highlights")
                     AccentDots(selected = accent, onSelect = {
                         AppSettings.setCustom("accent", it)
                         // With a Home design on, the accent goes onto the design too, so the change shows.
@@ -1411,7 +1412,7 @@ fun SettingsScreen(
                     )
                 }
                 row(GONE, "Light mode look", "light", "white", "warm", "theme", "look") {
-                    SettingsRow(icon = Icons.Rounded.LightMode, title = "Light mode look", subtitle = "The background in light mode")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Sun, title = "Light mode look", subtitle = "The background in light mode")
                     SegmentedControl(
                         options = listOf("White", "Warm", "Cool", "Grey", "Peach", "Soft"),
                         selectedIndex = pick("light_style"),
@@ -1458,7 +1459,7 @@ fun SettingsScreen(
             if (shows(SettingsCategory.HOME_SCREEN)) SearchableSettingsGroup(search, header = "Home") {
                 row("Bottom bar style", "bar", "navigation", "mini player", "bottom", "spotify", "joined") {
                     val chosen = com.music.bitchord.ui.Customize.barDesign.collectAsStateWithLifecycle().value
-                    SettingsRow(icon = Icons.Rounded.Home, title = "Bottom bar style", subtitle = "The mini player above see-through tabs, or the two joined")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Home, title = "Bottom bar style", subtitle = "The mini player above see-through tabs, or the two joined")
                     SegmentedControl(
                         options = listOf("Spotify", "Joined"),
                         selectedIndex = chosen.coerceIn(0, 1),
@@ -1485,7 +1486,7 @@ fun SettingsScreen(
                     row(title, "home", "show", "hide", "section") {
                         val on = pick(name) == 1
                         SettingsRow(
-                            icon = Icons.Rounded.Home,
+                            icon = com.music.bitchord.ui.icons.PrismGlyphs.Home,
                             title = title,
                             subtitle = sub,
                             trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom(name, if (it) 1 else 0) }) },
@@ -1532,7 +1533,7 @@ fun SettingsScreen(
                 row("Show year card", "year", "show", "hide", "rewind") {
                     val on = pick("show_year") == 1
                     SettingsRow(
-                        icon = Icons.Rounded.History,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.History,
                         title = "Show on Home",
                         subtitle = "Minutes, top artist and a chart of your year",
                         trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("show_year", if (it) 1 else 0) }) },
@@ -1540,7 +1541,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Listening period", "period", "day", "today", "week", "month", "year", "all time", "replay", "rewind") {
-                    SettingsRow(icon = Icons.Rounded.History, title = "Listening period", subtitle = "What the card on Home counts: today, this week, this month, this year or all time")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.History, title = "Listening period", subtitle = "What the card on Home counts: today, this week, this month, this year or all time")
                     SegmentedControl(
                         options = listOf("Today", "Week", "Month", "Year", "All"),
                         selectedIndex = when (pick("home_period")) { 1 -> 0; 2 -> 1; 3 -> 2; 4 -> 4; else -> 3 },
@@ -1549,7 +1550,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Year chart", "year", "chart", "graph", "bars", "line", "rings", "rewind") {
-                    SettingsRow(icon = Icons.Rounded.Palette, title = "Chart", subtitle = "How your months are drawn")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette, title = "Chart", subtitle = "How your months are drawn")
                     SegmentedControl(
                         options = listOf("Bars", "Line", "Dots", "Rings", "None"),
                         selectedIndex = pick("year_chart"),
@@ -1558,7 +1559,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Year colours", "year", "colour", "color", "gradient", "rewind") {
-                    SettingsRow(icon = Icons.Rounded.Palette, title = "Chart colours", subtitle = "The colours of your year card")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette, title = "Chart colours", subtitle = "The colours of your year card")
                     YearColourDots(selected = pick("year_colors"), onSelect = { AppSettings.setCustom("year_colors", it) })
                 }
             }
@@ -1590,19 +1591,19 @@ fun SettingsScreen(
                     )
                 }
                 row("Swipe changes the card", "widget", "swipe", "card", "next", "replay", "cards") {
-                    toggle("widget_swipe", "Swipe changes the card", "Swiping the year card brings the next card style (Replay bars, rings, poster…) instead of putting it away.", Icons.Rounded.Palette)
+                    toggle("widget_swipe", "Swipe changes the card", "Swiping the year card brings the next card style (Replay bars, rings, poster…) instead of putting it away.", com.music.bitchord.ui.icons.PrismGlyphs.Palette)
                 }
                 row("Controls", "widget", "buttons", "play", "next") {
-                    toggle("widget_controls", "Buttons", "Play, next, previous and shuffle on the widget. Off hides them.", Icons.Rounded.PlayArrow)
+                    toggle("widget_controls", "Buttons", "Play, next, previous and shuffle on the widget. Off hides them.", com.music.bitchord.ui.icons.PrismGlyphs.Play)
                 }
                 row("Accent gradient behind controls", "widget", "gradient", "accent") {
-                    toggle("widget_gradient", "Accent gradient behind controls", "Tint the gradient behind the playback buttons with the accent colour", Icons.Rounded.Palette)
+                    toggle("widget_gradient", "Accent gradient behind controls", "Tint the gradient behind the playback buttons with the accent colour", com.music.bitchord.ui.icons.PrismGlyphs.Palette)
                 }
                 row("Song name", "widget", "song", "title") {
                     toggle("widget_song", "Song name", null, Icons.Rounded.MusicNote)
                 }
                 row("Artist", "widget", "artist") {
-                    toggle("widget_artist", "Artist", null, Icons.Rounded.Mic)
+                    toggle("widget_artist", "Artist", null, com.music.bitchord.ui.icons.PrismGlyphs.Mic)
                 }
                 row("Song and artist position", "widget", "position", "top", "bottom") {
                     SettingsRow(icon = Icons.Rounded.FormatLineSpacing, title = "Song and artist position")
@@ -1623,7 +1624,7 @@ fun SettingsScreen(
                     )
                 }
                 row("Progress bar", "widget", "progress", "bar", "wave", "squiggle", "glow", "plain") {
-                    SettingsRow(icon = Icons.Rounded.Sync, title = "Progress Bar", subtitle = "One look for the widget, the mini player and the main player")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.Sync, title = "Progress Bar", subtitle = "One look for the widget, the mini player and the main player")
                     WidgetProgressGrid(selected = pick("year_progress"), onSelect = { AppSettings.setCustom("year_progress", it) })
                 }
                 row("Fade", "widget", "fade", "gradient", "colours", "changing", "animated") {
@@ -1655,7 +1656,7 @@ fun SettingsScreen(
                         steps = 0,
                     )
                     SliderRow(
-                        icon = Icons.Rounded.Palette,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                         title = "Corners",
                         value = "${pick("widget_corner")}dp",
                         sliderValue = pick("widget_corner").toFloat(),
@@ -1670,7 +1671,7 @@ fun SettingsScreen(
             }
             if (shows(SettingsCategory.SONG_MIX)) SearchableSettingsGroup(search, header = "Song Mix") {
                 row(GONE, "Song Mix length", "mix", "songs", "length", "ai") {
-                    SettingsRow(icon = Icons.Rounded.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
+                    SettingsRow(icon = com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic, title = "Song Mix length", subtitle = "How many songs the AI picks")
                     SegmentedControl(
                         options = listOf("20 songs", "35 songs", "50 songs"),
                         selectedIndex = pick("song_mix_size"),
@@ -1797,7 +1798,7 @@ fun SettingsScreen(
             row(GONE, "Falling dots", "rain", "dots", "particles", "effects", "snow") {
                 val on = com.music.bitchord.ui.Customize.fallingDots.collectAsStateWithLifecycle().value == 1
                 SettingsRow(
-                    icon = Icons.Rounded.Palette,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Palette,
                     title = "Falling dots",
                     subtitle = "A light fall of soft dots over the background",
                     trailing = { IosSwitch(checked = on, onCheckedChange = { AppSettings.setCustom("falling_dots", if (it) 1 else 0) }) },
@@ -2266,7 +2267,7 @@ fun SettingsScreen(
         if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = "Bring your music") {
             row("Spotify", "spotify", "sync", "import", "playlists", "liked") {
                 SettingsRow(
-                    icon = Icons.Rounded.Sync,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Sync,
                     title = "Spotify",
                     subtitle = if (spotifyCookie.isBlank()) "Sign in to bring your playlists and Liked Songs"
                     else "Signed in \u00B7 open your Spotify playlists",
@@ -2293,7 +2294,7 @@ fun SettingsScreen(
             }
             row("Liked songs from other apps", "liked", "import", "metrolist", "innertune", "vimusic", "other apps", "backup") {
                 SettingsRow(
-                    icon = Icons.Rounded.Favorite,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled,
                     title = "Liked songs from other apps",
                     subtitle = otherAppStatus ?: "Pick a backup from Metrolist, InnerTune, OuterTune or ViMusic",
                     onClick = { otherAppPicker.launch(arrayOf("*/*")) },
@@ -2566,7 +2567,7 @@ fun SettingsScreen(
             row("Open-source licence", "licence", "license", "gpl", "about") {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 SettingsRow(
-                    icon = Icons.Rounded.Info,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Info,
                     title = "Open-source licence",
                     subtitle = "Audiomix is free software under GPL-3.0",
                     onClick = { uri.openUri("https://github.com/Jamell-V/BitChord/blob/main/LICENSE") },
@@ -3507,7 +3508,7 @@ internal fun SettingsRow(
                         Badge(badge)
                     }
                     if (tucked) Icon(
-                        Icons.Outlined.Info,
+                        com.music.bitchord.ui.icons.PrismGlyphs.Info,
                         contentDescription = "About $title",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clip(CircleShape).clickable { open = !open }.padding(6.dp).size(16.dp),
@@ -3921,6 +3922,58 @@ private val THEME_PRESETS = listOf(
     ThemePreset("Forest", 5, 3, 3, com.music.bitchord.data.settings.ThemeMode.DARK, 3, listOf(Color(0xFF0B1410), Color(0xFF22C55E))),
 )
 
+/** Audiomix: Prism's font choice and player settings, on the main Settings page. */
+@Composable
+private fun PrismExtras(onFont: () -> Unit) {
+    @Composable
+    fun switch(title: String, subtitle: String, icon: ImageVector, on: Boolean, set: (Boolean) -> Unit) {
+        SettingsRow(
+            icon = icon, title = title, subtitle = subtitle,
+            trailing = { IosSwitch(checked = on, onCheckedChange = set) },
+            onClick = { set(!on) },
+        )
+    }
+    val font by AppSettings.appFont.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Text") {
+        SettingsRow(icon = SfIcons.Font, title = "Font", value = font.localizedLabel(), onClick = onFont)
+    }
+    val muted = com.music.bitchord.ui.Customize.pauseOnMute.collectAsStateWithLifecycle().value == 1
+    val awake = com.music.bitchord.ui.Customize.playerScreenOn.collectAsStateWithLifecycle().value == 1
+    val upright = com.music.bitchord.ui.Customize.lockPortrait.collectAsStateWithLifecycle().value == 1
+    val stop by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
+    val swipeNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
+    val noRepeats by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Playback") {
+        switch("Pause when muted", "Volume at zero pauses; turning it up resumes", com.music.bitchord.ui.icons.PrismGlyphs.VolumeOff, muted) {
+            AppSettings.setCustom("pause_on_mute", if (it) 1 else 0)
+        }
+        RowDivider()
+        switch("Stop when app is closed", "Swiping Audiomix away stops the music", com.music.bitchord.ui.icons.PrismGlyphs.Close, stop, AppSettings::setStopOnTaskRemoved)
+        RowDivider()
+        switch("Swipe to play next", "Off: swiping a song adds it to the end of the queue", com.music.bitchord.ui.icons.PrismGlyphs.PlaylistPlay, swipeNext, AppSettings::setSwipeToPlayNext)
+        RowDivider()
+        switch("No repeated suggestions", "Suggested songs don't come back in one session", com.music.bitchord.ui.icons.PrismGlyphs.Repeat, noRepeats, AppSettings::setDontRepeatSuggestions)
+    }
+    val noVolume by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
+    val noLyrics by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
+    val noStatus by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
+    SettingsGroup(header = "Now playing") {
+        switch("Keep screen on", "The screen stays awake while the player is open", com.music.bitchord.ui.icons.PrismGlyphs.Sun, awake) {
+            AppSettings.setCustom("player_screen_on", if (it) 1 else 0)
+        }
+        RowDivider()
+        switch("Lock portrait", "The app never turns sideways", com.music.bitchord.ui.icons.PrismGlyphs.Phone, upright) {
+            AppSettings.setCustom("lock_portrait", if (it) 1 else 0)
+        }
+        RowDivider()
+        switch("Hide volume bar", "No volume slider on the player", com.music.bitchord.ui.icons.PrismGlyphs.VolumeDown, noVolume, AppSettings::setHideVolumeBar)
+        RowDivider()
+        switch("Hide lyrics line", "No lyrics preview on the player", com.music.bitchord.ui.icons.PrismGlyphs.Lyrics, noLyrics, AppSettings::setHideLyricsPreview)
+        RowDivider()
+        switch("Hide status bar", "Full screen while the player is open", com.music.bitchord.ui.icons.PrismGlyphs.Fullscreen, noStatus, AppSettings::setHideStatusBarInPlayer)
+    }
+}
+
 @Composable
 private fun ThemePresets() {
     val custom = com.music.bitchord.ui.Customize
@@ -4085,7 +4138,8 @@ fun SettingsChoicePage(
             SettingsChoiceKind.FONT -> {
                 val selected by AppSettings.appFont.collectAsStateWithLifecycle()
                 ChoiceGroup(
-                    options = AppFont.entries,
+                    // Prism's own typefaces only.
+                    options = AppFont.entries.filter { it.isPrism },
                     selected = selected,
                     label = { it.localizedLabel() },
                     detail = { it.description() },

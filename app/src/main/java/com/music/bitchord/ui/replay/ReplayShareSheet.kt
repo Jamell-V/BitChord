@@ -180,7 +180,7 @@ fun ReplayShareSheet(
             }
             ShareAction(
                 label = stringResource(R.string.share),
-                icon = Icons.Rounded.IosShare,
+                icon = com.music.bitchord.ui.icons.PrismGlyphs.Share,
                 accent = true,
                 enabled = ready,
                 modifier = Modifier.weight(1f),
@@ -275,7 +275,7 @@ internal fun ShareAction(
                     )
                 } else {
                     Icon(
-                        imageVector = if (now == ActionState.SAVED) Icons.Rounded.Check else icon,
+                        imageVector = if (now == ActionState.SAVED) com.music.bitchord.ui.icons.PrismGlyphs.Check else icon,
                         contentDescription = null,
                         tint = foreground,
                         modifier = Modifier.size(19.dp),

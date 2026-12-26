@@ -142,9 +142,9 @@ fun DjHostCard(
         ) {
             Icon(
                 when {
-                    !on -> Icons.Rounded.ArrowForward
+                    !on -> com.music.bitchord.ui.icons.PrismGlyphs.ArrowForward
                     phase == 1 -> Icons.Rounded.Stop
-                    else -> Icons.Rounded.Mic
+                    else -> com.music.bitchord.ui.icons.PrismGlyphs.Mic
                 },
                 null, tint = Color.Black, modifier = Modifier.size(28.dp),
             )

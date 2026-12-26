@@ -126,7 +126,7 @@ internal fun SpotifyReleaseHeader(
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (saved != null && onToggleLibrary != null) {
                     Icon(
-                        if (saved) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, if (saved) "Saved" else "Save",
+                        if (saved) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle, if (saved) "Saved" else "Save",
                         tint = if (saved) MaterialTheme.colorScheme.primary else ink.copy(alpha = 0.75f),
                         modifier = Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onToggleLibrary).padding(11.dp),
                     )
@@ -146,7 +146,7 @@ internal fun SpotifyReleaseHeader(
                 }
                 // A list made on this phone has no address to share.
                 if (!page.browseId.startsWith("local:")) Icon(
-                    Icons.Rounded.Share, "Share", tint = ink.copy(alpha = 0.75f),
+                    com.music.bitchord.ui.icons.PrismGlyphs.Share, "Share", tint = ink.copy(alpha = 0.75f),
                     modifier = Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ink.copy(alpha = 0.35f), CircleShape).clickable {
                         val id = page.browseId.removePrefix("VL")
                         context.startActivity(
@@ -167,7 +167,7 @@ internal fun SpotifyReleaseHeader(
                 Box(
                     Modifier.size(width = 68.dp, height = 56.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary).clickable(enabled = songs.isNotEmpty(), onClick = onPlay),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.PlayArrow, "Play", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp)) }
+                ) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp)) }
             }
             if (search != null && !own) search(Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }

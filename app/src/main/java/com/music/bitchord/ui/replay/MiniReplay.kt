@@ -339,7 +339,7 @@ private fun StoryCard(period: ReplayPeriod, s: ReplaySummary?, onPlay: () -> Uni
                 .clip(CircleShape).background(ink).clickable(onClick = onPlay).padding(horizontal = 22.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.PlayArrow, null, tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(20.dp))
+            Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, null, tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(20.dp))
             Text("Swipe through it", color = MaterialTheme.colorScheme.background, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
         }
     }

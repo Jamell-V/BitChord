@@ -197,7 +197,7 @@ fun WrappedStories(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.AutoMirrored.Rounded.ArrowBack, "Close", tint = Color.White,
+                com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Close", tint = Color.White,
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose).padding(10.dp),
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -206,7 +206,7 @@ fun WrappedStories(
                         Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.GraphicEq, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.Equalizer, null, tint = Color.White, modifier = Modifier.size(15.dp))
                         Text(
                             "${track.title} • ${track.artist}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).width(180.dp),
@@ -217,11 +217,11 @@ fun WrappedStories(
                 }
             }
             Icon(
-                Icons.Rounded.Share, "Share", tint = Color.White,
+                com.music.bitchord.ui.icons.PrismGlyphs.Share, "Share", tint = Color.White,
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onShare(pages[current].share) }.padding(11.dp),
             )
             Icon(
-                if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, "Sound", tint = Color.White,
+                if (muted) com.music.bitchord.ui.icons.PrismGlyphs.VolumeOff else com.music.bitchord.ui.icons.PrismGlyphs.VolumeUp, "Sound", tint = Color.White,
                 modifier = Modifier.size(44.dp).clip(CircleShape).clickable { muted = !muted }.padding(10.dp),
             )
         }
@@ -462,7 +462,7 @@ private fun BoxScope.BuckleUp(name: String, t: Float) {
         // A finger, nudging upwards.
         val bob = sin(t / 1000f * 2f * PI.toFloat() * 0.9f) * 10f
         Icon(
-            Icons.Rounded.TouchApp, null, tint = Color.White,
+            com.music.bitchord.ui.icons.PrismGlyphs.Touch, null, tint = Color.White,
             modifier = Modifier.size(54.dp).offset(y = bob.dp).rise(enter(t, 1200f)),
         )
         Text("Swipe up for more", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp, modifier = Modifier.padding(top = 10.dp).rise(enter(t, 1500f)))
@@ -504,7 +504,7 @@ private fun BoxScope.GenreList(genres: List<RankedEntry>, t: Float) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
                     Text(g.title, color = Salmon, fontWeight = FontWeight.Black, fontSize = if (i == 0) 24.sp else 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Icon(if (i == 0) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(if (i == 0) com.music.bitchord.ui.icons.PrismGlyphs.Equalizer else com.music.bitchord.ui.icons.PrismGlyphs.Play, null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
         }

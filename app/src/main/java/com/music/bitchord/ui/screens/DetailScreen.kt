@@ -985,7 +985,7 @@ private fun ReleaseHeader(
                     // greyed-out plus would only promise one. Apple Music's
                     // own pair for that case: Play and Shuffle, side by side.
                     ActionPill(
-                        icon = BitChordIcons.Play,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Play,
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
@@ -993,7 +993,7 @@ private fun ReleaseHeader(
                         modifier = Modifier.weight(1f),
                     )
                     ActionPill(
-                        icon = BitChordIcons.Shuffle,
+                        icon = com.music.bitchord.ui.icons.PrismGlyphs.Shuffle,
                         label = stringResource(R.string.shuffle),
                         onClick = onShuffle,
                         filled = false,
@@ -1013,14 +1013,14 @@ private fun ReleaseHeader(
                     return@Row
                 }
                 CircleIconButton(
-                    icon = BitChordIcons.Shuffle,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Shuffle,
                     contentDescription = stringResource(R.string.shuffle),
                     onClick = onShuffle,
                     haptic = Haptic.Resume,
                     size = RELEASE_SIDE_BUTTON,
                 )
                 ActionPill(
-                    icon = BitChordIcons.Play,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Play,
                     label = stringResource(R.string.play),
                     onClick = onPlay,
                     filled = true,
@@ -1031,7 +1031,7 @@ private fun ReleaseHeader(
                     CircleIconButton(
                         // A tick, not a filled-in plus: the pair reads as
                         // "not yet / done", which is what the state is.
-                        icon = if (library.saved) BitChordIcons.Check else com.music.bitchord.ui.components.ThickIcons.Add,
+                        icon = if (library.saved) com.music.bitchord.ui.icons.PrismGlyphs.Check else com.music.bitchord.ui.components.ThickIcons.Add,
                         contentDescription = if (library.saved) {
                             stringResource(R.string.remove_from_library)
                         } else {
@@ -1107,7 +1107,7 @@ private fun DetailSearchField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = BitChordIcons.Search,
+            imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Search,
             contentDescription = null,
             tint = palette.onBackgroundVariant,
             modifier = Modifier.size(18.dp),
@@ -1145,7 +1145,7 @@ private fun DetailSearchField(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Close,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Close,
                 contentDescription = stringResource(
                     if (query.isEmpty()) R.string.close_search else R.string.clear_search,
                 ),
@@ -1637,11 +1637,11 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
 
 /** The glyph on a release page's placeholder sleeve: what kind of thing has no cover. */
 private fun DetailPage.placeholderIcon(): ImageVector = deviceFolderIcon(browseId) ?: when {
-    LocalGroups.isArtist(browseId) -> Icons.Rounded.Person
-    OfflinePlaylists.isLikedPage(browseId) -> Icons.Rounded.Favorite
-    LocalGroups.isDirectory(browseId) -> Icons.Rounded.Folder
-    type == BrowseType.ALBUM -> Icons.Rounded.Album
-    type == BrowseType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
+    LocalGroups.isArtist(browseId) -> com.music.bitchord.ui.icons.PrismGlyphs.Person
+    OfflinePlaylists.isLikedPage(browseId) -> com.music.bitchord.ui.icons.PrismGlyphs.HeartFilled
+    LocalGroups.isDirectory(browseId) -> com.music.bitchord.ui.icons.PrismGlyphs.Folder
+    type == BrowseType.ALBUM -> com.music.bitchord.ui.icons.PrismGlyphs.Album
+    type == BrowseType.PLAYLIST -> com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic
     else -> BitChordIcons.MusicNote
 }
 

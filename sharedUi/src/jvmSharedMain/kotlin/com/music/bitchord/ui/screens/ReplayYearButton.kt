@@ -164,7 +164,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             },
         ) {
             Icon(
-                imageVector = Icons.Rounded.PlayArrow,
+                imageVector = com.music.bitchord.ui.icons.PrismGlyphs.Play,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(height * 0.62f),

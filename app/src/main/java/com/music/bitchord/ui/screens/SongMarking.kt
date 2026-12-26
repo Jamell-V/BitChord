@@ -90,7 +90,7 @@ internal fun MarkTick(on: Boolean, accent: Color, modifier: Modifier = Modifier)
             .border(1.6.dp, if (on) accent else ink.copy(alpha = 0.35f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+        if (on) Icon(com.music.bitchord.ui.icons.PrismGlyphs.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -140,21 +140,21 @@ internal fun MarkBar(
                 Box(
                     Modifier.size(34.dp).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.07f)).clickable { onClear() },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Close, "Done", tint = cs.onSurface, modifier = Modifier.size(18.dp)) }
+                ) { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Close, "Done", tint = cs.onSurface, modifier = Modifier.size(18.dp)) }
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp, top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 fun done(f: (List<Song>) -> Unit): () -> Unit = { val s = marked; onClear(); f(s) }
-                MarkButton(Icons.Rounded.PlayArrow, "Play", done(actions.onPlay))
-                actions.onPlayNext?.let { MarkButton(Icons.Rounded.QueueMusic, "Play next", done(it)) }
-                MarkButton(Icons.Rounded.PlaylistAdd, "Add to\nplaylist", done(actions.onAddToPlaylist))
+                MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", done(actions.onPlay))
+                actions.onPlayNext?.let { MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic, "Play next", done(it)) }
+                MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.PlaylistAdd, "Add to\nplaylist", done(actions.onAddToPlaylist))
                 MarkButton(com.music.bitchord.ui.components.ThickIcons.Download, "Download", done(actions.onDownload))
-                actions.onRearrange?.let { r -> MarkButton(Icons.Rounded.SwapVert, "Rearrange", { onClear(); r() }) }
-                actions.onRemove?.let { MarkButton(Icons.Rounded.Delete, "Remove", done(it), Color(0xFFE5484D)) }
-                if (marked.size == 1) MarkButton(Icons.Rounded.MoreHoriz, "More", { val s = marked.first(); onClear(); actions.onMore(s) })
-                if (showMarkAll && marked.size < everyKey.size) MarkButton(Icons.Rounded.DoneAll, "Mark all", { marks.all(everyKey) })
+                actions.onRearrange?.let { r -> MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.SwapVertical, "Rearrange", { onClear(); r() }) }
+                actions.onRemove?.let { MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.Delete, "Remove", done(it), Color(0xFFE5484D)) }
+                if (marked.size == 1) MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.More, "More", { val s = marked.first(); onClear(); actions.onMore(s) })
+                if (showMarkAll && marked.size < everyKey.size) MarkButton(com.music.bitchord.ui.icons.PrismGlyphs.DoneAll, "Mark all", { marks.all(everyKey) })
             }
         }
     }

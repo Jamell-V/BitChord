@@ -529,7 +529,7 @@ fun MiniPlayer(
             // The floating circle: just the cover, with the play state on it.
             MiniPlayerArtwork(song, autoMixArtwork)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                androidx.compose.material3.Icon(if (isPlaying) com.music.bitchord.ui.icons.PrismGlyphs.Pause else com.music.bitchord.ui.icons.PrismGlyphs.Play, null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
             return@Box
         }
@@ -571,10 +571,10 @@ fun MiniPlayer(
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
-                        play = Icons.Rounded.PlayArrow,
-                        pause = Icons.Rounded.Pause,
-                        playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                        pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
+                        play = com.music.bitchord.ui.icons.PrismGlyphs.Play,
+                        pause = com.music.bitchord.ui.icons.PrismGlyphs.Pause,
+                        playPainter = rememberVectorPainter(com.music.bitchord.ui.icons.PrismGlyphs.Play),
+                        pausePainter = rememberVectorPainter(com.music.bitchord.ui.icons.PrismGlyphs.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(GLYPH_SIZE),

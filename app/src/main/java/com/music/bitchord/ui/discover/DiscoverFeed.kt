@@ -327,7 +327,7 @@ private fun DiscoverFeed(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TopIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClose)
+            TopIcon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, "Back", onClose)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     feeds.indices.forEach { i ->
@@ -343,7 +343,7 @@ private fun DiscoverFeed(
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            TopIcon(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, "Sound") {
+            TopIcon(if (muted) com.music.bitchord.ui.icons.PrismGlyphs.VolumeOff else com.music.bitchord.ui.icons.PrismGlyphs.VolumeUp, "Sound") {
                 muted = !muted
                 snippet.setMuted(muted)
             }
@@ -512,7 +512,7 @@ private fun SongCard(
                     AsyncImage(cover, song.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     if (loading) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
                     else if (here && !playing) {
-                        Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(10.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, "Play", tint = Color.White, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(10.dp))
                     }
                 }
                 if (hint) {
@@ -521,7 +521,7 @@ private fun SongCard(
                             .clip(com.music.bitchord.ui.appCorner(6)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.ArrowBack, null, tint = Color.Black, modifier = Modifier.size(14.dp))
                         Text("Swipe for more feeds", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
@@ -556,7 +556,7 @@ private fun SongCard(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Rounded.Share, "Share", tint = Color.White, modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onShare).padding(9.dp))
+                    Icon(com.music.bitchord.ui.icons.PrismGlyphs.Share, "Share", tint = Color.White, modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onShare).padding(9.dp))
                 }
                 Spacer(Modifier.height(10.dp))
                 // Tags, and the menu.
@@ -567,11 +567,11 @@ private fun SongCard(
                         tags.forEach { Text(it, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1) }
                     }
                     Box {
-                        Icon(Icons.Rounded.MoreVert, "More", tint = Color.White, modifier = Modifier.size(36.dp).clip(CircleShape).clickable { menu = true }.padding(7.dp))
+                        Icon(com.music.bitchord.ui.icons.PrismGlyphs.MoreVertical, "More", tint = Color.White, modifier = Modifier.size(36.dp).clip(CircleShape).clickable { menu = true }.padding(7.dp))
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Add to queue") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }, onClick = { menu = false; onQueue() })
-                            DropdownMenuItem(text = { Text("Play full song") }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, onClick = { menu = false; onPlayFull() })
-                            DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; onShare() })
+                            DropdownMenuItem(text = { Text("Add to queue") }, leadingIcon = { Icon(com.music.bitchord.ui.icons.PrismGlyphs.QueueMusic, null) }, onClick = { menu = false; onQueue() })
+                            DropdownMenuItem(text = { Text("Play full song") }, leadingIcon = { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Play, null) }, onClick = { menu = false; onPlayFull() })
+                            DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(com.music.bitchord.ui.icons.PrismGlyphs.Share, null) }, onClick = { menu = false; onShare() })
                         }
                     }
                 }
@@ -593,7 +593,7 @@ private fun SongCard(
                         Text(song.artist, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(
-                        if (added) Icons.Rounded.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle,
+                        if (added) com.music.bitchord.ui.icons.PrismGlyphs.CheckCircle else com.music.bitchord.ui.components.ThickIcons.AddCircle,
                         if (added) "Saved" else "Save",
                         tint = if (added) Color(0xFF7C5CFF) else Color.White,
                         modifier = Modifier.size(40.dp).clip(CircleShape).clickable { added = !added; onAdd() }.padding(6.dp),

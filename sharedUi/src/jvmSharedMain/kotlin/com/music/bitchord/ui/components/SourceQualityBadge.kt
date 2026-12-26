@@ -59,7 +59,7 @@ fun SourceQualityBadge(
             SourceQuality.HI_RES_LOSSLESS, SourceQuality.LOSSLESS ->
                 Icon(painterResource(Res.drawable.ic_lossless), null, tint = color)
             SourceQuality.HIGH_QUALITY -> Icon(
-                rememberVectorPainter(Icons.Rounded.Headphones),
+                rememberVectorPainter(com.music.bitchord.ui.icons.PrismGlyphs.Headphones),
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(12.dp),

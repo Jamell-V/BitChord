@@ -150,7 +150,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                         // ring is already saying "downloading", and a second glyph
                         // that says it too is detail nobody can resolve at 15dp.
                         session.busy -> Icons.Rounded.ArrowDownward
-                        else -> Icons.Rounded.DownloadDone
+                        else -> com.music.bitchord.ui.icons.PrismGlyphs.DownloadDone
                     },
                     contentDescription = when {
                         session.busy -> stringResource(
@@ -334,7 +334,7 @@ private fun DownloadManagerRow(
                         imageVector = if (failed != null) {
                             Icons.Rounded.ErrorOutline
                         } else {
-                            Icons.Rounded.DownloadDone
+                            com.music.bitchord.ui.icons.PrismGlyphs.DownloadDone
                         },
                         contentDescription = null,
                         tint = if (failed != null) {
@@ -403,8 +403,8 @@ private fun DownloadManagerRow(
         // track can be stopped, a failed one can be asked for again, and a
         // finished one needs nothing at all.
         when {
-            failed != null -> RowAction(Icons.Rounded.Refresh, stringResource(R.string.retry), onRetry)
-            !progress.settled -> RowAction(Icons.Rounded.Close, stringResource(R.string.cancel), onCancel)
+            failed != null -> RowAction(com.music.bitchord.ui.icons.PrismGlyphs.Refresh, stringResource(R.string.retry), onRetry)
+            !progress.settled -> RowAction(com.music.bitchord.ui.icons.PrismGlyphs.Close, stringResource(R.string.cancel), onCancel)
             else -> Spacer(Modifier.width(36.dp))
         }
     }

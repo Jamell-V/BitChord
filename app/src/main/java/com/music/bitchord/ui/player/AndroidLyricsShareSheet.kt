@@ -273,7 +273,7 @@ internal fun AndroidLyricsShareSheet(
             // Opens as a story; this switches between the two shapes.
             ShareAction(
                 label = stringResource(if (story) R.string.lyrics_share_story_revert else R.string.lyrics_share_story),
-                icon = if (story) Icons.Rounded.Image else ImageVector.vectorResource(R.drawable.ic_instagram),
+                icon = if (story) com.music.bitchord.ui.icons.PrismGlyphs.Photo else ImageVector.vectorResource(R.drawable.ic_instagram),
                 accent = false,
                 enabled = image != null,
                 plainFill = PlainFill,
@@ -286,7 +286,7 @@ internal fun AndroidLyricsShareSheet(
 
             ShareAction(
                 label = if (soft) "Soft grain: on" else "Soft grain: off",
-                icon = Icons.Rounded.Image,
+                icon = com.music.bitchord.ui.icons.PrismGlyphs.Photo,
                 accent = false,
                 enabled = image != null,
                 plainFill = PlainFill,
@@ -375,7 +375,7 @@ internal fun AndroidLyricsShareSheet(
                 )
                 ShareAction(
                     label = stringResource(R.string.share),
-                    icon = Icons.Rounded.IosShare,
+                    icon = com.music.bitchord.ui.icons.PrismGlyphs.Share,
                     accent = true,
                     enabled = image != null && !exporting && !saving,
                     modifier = Modifier.weight(1f),
