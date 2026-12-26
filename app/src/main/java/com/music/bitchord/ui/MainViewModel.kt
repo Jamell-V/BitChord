@@ -2910,7 +2910,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          * long enough that "cold" isn't four lookups, short enough that the
          * list is up by the time the thumb has left the key.
          */
-        const val SUGGEST_DEBOUNCE_MS = 180L
+        const val SUGGEST_DEBOUNCE_MS = 90L
 
         /**
          * Debounce for the parallel media-search pipeline. Slightly longer than
@@ -2918,7 +2918,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          * full search is heavier than a suggestion request, and the UI only
          * needs a few results to fill the dropdown.
          */
-        const val TYPEAHEAD_MEDIA_DEBOUNCE_MS = 350L
+        const val TYPEAHEAD_MEDIA_DEBOUNCE_MS = 150L
 
         /**
          * Maximum number of live media results shown in the typeahead dropdown.

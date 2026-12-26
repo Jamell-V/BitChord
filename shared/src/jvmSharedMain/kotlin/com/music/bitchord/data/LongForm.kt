@@ -7,6 +7,7 @@ import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -89,6 +90,34 @@ object LongForm {
         page?.let { mark(query, it.songs) }
         if (next == null && page != null && page.songs.isNotEmpty()) save(query, page.songs)
         page
+    }
+
+    private val found = java.util.concurrent.ConcurrentHashMap<String, List<Song>>()
+
+    /**
+     * For a search box: YouTube Music and youtube.com are asked at once, and [show] is given
+     * what there is as soon as either answers, then again with the other's added.
+     */
+    suspend fun quick(query: String, show: (List<Song>) -> Unit) {
+        val kept = found[query] ?: saved(query)
+        if (kept.isNotEmpty()) {
+            mark(query, kept)
+            show(kept)
+            if (found.containsKey(query)) return
+        }
+        var all = kept
+        fun add(songs: List<Song>) {
+            if (songs.isEmpty()) return
+            mark(query, songs)
+            all = (all + songs).distinctBy { it.videoId }
+            show(all)
+        }
+        kotlinx.coroutines.coroutineScope {
+            launch { add(fromMusic(query)?.songs.orEmpty()) }
+            launch { add(search(query)?.songs.orEmpty()) }
+        }
+        if (all.isNotEmpty()) found[query] = all
+        show(all)
     }
 
     /** The newer shape of a search result. */

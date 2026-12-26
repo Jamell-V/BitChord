@@ -657,15 +657,21 @@ fun SpokenSearch(query: String, books: Boolean, modifier: Modifier, bottom: andr
     var shows by androidx.compose.runtime.remember(books) { androidx.compose.runtime.mutableStateOf<List<PodcastShow>?>(null) }
     var readings by androidx.compose.runtime.remember(books) { androidx.compose.runtime.mutableStateOf<List<Song>?>(null) }
     androidx.compose.runtime.LaunchedEffect(query, books) {
-        shows = null
-        readings = null
-        // Waits for a pause in the typing.
-        if (query.isNotEmpty()) kotlinx.coroutines.delay(450)
+        // What is on screen stays until the new answer is here, so nothing flashes.
         if (books) {
-            readings = if (query.isEmpty()) emptyList()
-            else com.music.bitchord.data.LongForm.search("$query audiobook")?.songs.orEmpty().distinctBy { it.videoId }
+            if (query.isEmpty()) { readings = emptyList(); return@LaunchedEffect }
+            readings = null
+            kotlinx.coroutines.delay(200)
+            com.music.bitchord.data.LongForm.quick("$query audiobook") { songs -> readings = songs }
         } else {
-            shows = runCatching { if (query.isEmpty()) Podcasts.top(null) else Podcasts.search(query) }.getOrDefault(emptyList()).take(40)
+            if (query.isEmpty()) {
+                shows = runCatching { Podcasts.top(null) }.getOrDefault(emptyList()).take(40)
+                return@LaunchedEffect
+            }
+            shows = Podcasts.known(query).ifEmpty { null }
+            kotlinx.coroutines.delay(200)
+            val answer = runCatching { Podcasts.quick(query) }.getOrDefault(emptyList())
+            if (answer.isNotEmpty() || shows == null) shows = answer
         }
     }
     val known = androidx.compose.runtime.remember(query, books) {

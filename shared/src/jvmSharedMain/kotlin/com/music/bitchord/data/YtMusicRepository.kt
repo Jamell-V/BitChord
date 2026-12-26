@@ -558,8 +558,8 @@ object YtMusicRepository {
         if (here.isNotEmpty()) return here + rows.filterNot { it.hasAll() }
         // Turn the words round at the likeliest joins between a title and a name.
         val joins = listOf(2, typed.size - 2, 3, 1).filter { it in 1 until typed.size }.distinct()
-        val found = coroutineScope {
-            joins.map { at ->
+        val found = kotlinx.coroutines.withTimeoutOrNull(700) { coroutineScope {
+            joins.take(2).map { at ->
                 async {
                     val turned = (typed.drop(at) + typed.take(at)).joinToString(" ")
                     runCatching {
@@ -570,7 +570,7 @@ object YtMusicRepository {
                     }.getOrDefault(emptyList())
                 }
             }.awaitAll()
-        }
+        } }.orEmpty()
         val matches = found.flatten().filter { it.hasAll() }.distinctBy { it.identityKey() }.take(5)
         return (matches + rows).distinctBy { it.identityKey() }
     }
